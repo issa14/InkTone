@@ -25,7 +25,7 @@ class LibraryTopBarActionsSheetTest {
         composeTestRule.setContent {
             MaterialTheme {
                 LibraryTopBar(
-                    onMenuClick = {},
+                    onOpenSettings = {},
                     searchQuery = "",
                     onSearchQueryChange = {},
                     isSearchActive = false,

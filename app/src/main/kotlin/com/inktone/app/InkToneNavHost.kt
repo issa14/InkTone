@@ -15,25 +15,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,8 +49,6 @@ import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.ui.AboutScreen
 import com.inktone.feature.importer.ImportViewModel
-import com.inktone.feature.library.DrawerDestination
-import com.inktone.feature.library.LibraryDrawerContent
 import com.inktone.feature.library.LibraryDetailCategory
 import com.inktone.feature.library.LibraryDetailScreen
 import com.inktone.feature.library.LibraryItemsScreen
@@ -77,7 +70,6 @@ import com.inktone.feature.statistics.BookStatisticsScreen
 import com.inktone.feature.statistics.StatisticsScreen
 import com.inktone.feature.sync.SyncConfigurationScreen
 import com.inktone.feature.sync.SyncConflictBottomSheet
-import kotlinx.coroutines.launch
 
 /**
  * Tâche 9bis.2 — `NavHost` réel, remplace `AppScreen` (état à 3 cas,
@@ -105,101 +97,40 @@ fun InkToneNavHost(
     startDestination: Any = LibraryRoute,
     onLibraryContentReady: () -> Unit = {},
 ) {
-    // Lot 18 — un seul drawer, hoisté ici plutôt que local à
-    // `LibraryScreen` : les 6 destinations principales le partagent et
-    // l'ouvrent par leur hamburger, au lieu d'y accéder uniquement depuis
-    // Bibliothèque avec une flèche de retour partout ailleurs.
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val drawerDestination = currentDestination?.toDrawerDestination()
     val currentTab = currentDestination?.topLevelDestination()
     // Demande de l'onboarding, consommée par la Bibliothèque à son arrivée :
     // tenue ici, l'onboarding quittant la composition en naviguant.
     var openImportPickerOnLibrary by remember { mutableStateOf(false) }
 
     /**
-     * Navigue vers une destination principale du drawer : `launchSingleTop`
-     * + `popUpTo<LibraryRoute>` gardent un back stack plat entre pairs
-     * (aller de Récents à Statistiques n'empile pas Récents), et le retour
-     * système revient toujours à la Bibliothèque plutôt que de dérouler
-     * l'historique de navigation latérale.
+     * Ouvre un onglet : `popUpTo<LibraryRoute>` avec `saveState`/`restoreState`
+     * donne à chaque onglet sa propre pile, retrouvée telle quelle (défilement,
+     * filtre, écran de détail), et le retour système ramène à l'onglet de
+     * départ avant de fermer l'app (décision D5).
      *
      * L'ancre est `LibraryRoute` explicitement, pas
      * `graph.findStartDestination()` : au premier lancement la destination
      * de départ du graphe est `OnboardingRoute`, qui n'est plus dans le
      * back stack une fois l'onboarding terminé — `popUpTo` ne trouverait
-     * rien à dépiler et la pile grossirait à chaque navigation latérale.
+     * rien à dépiler et la pile grossirait à chaque changement d'onglet.
      */
-    fun navigateToDrawerDestination(route: Any) {
-        scope.launch { drawerState.close() }
-        navController.navigate(route) {
+    fun navigateToTab(tab: TopLevelDestination) {
+        navController.navigate(tab.route) {
             popUpTo<LibraryRoute> { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
     }
+    val openSettings: () -> Unit = { navController.navigate(SettingsRoute()) }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        // Le geste de balayage n'ouvre le drawer que sur les 6 destinations
-        // principales : sur le Reader ou un écran de détail, il resterait en
-        // conflit avec les gestes de l'écran (sélection de texte, retour).
-        gesturesEnabled = drawerDestination != null || drawerState.isOpen,
-        drawerContent = {
-            ModalDrawerSheet {
-                LibraryDrawerContent(
-                    selected = drawerDestination ?: DrawerDestination.LIBRARY,
-                    onSelectLibrary = { navigateToDrawerDestination(LibraryRoute) },
-                    onOpenRecents = { navigateToDrawerDestination(RecentsRoute) },
-                    onOpenBookmarks = { navigateToDrawerDestination(BookmarksRoute) },
-                    onOpenOpds = { navigateToDrawerDestination(OpdsRoute) },
-                    onOpenSync = { navigateToDrawerDestination(SyncRoute) },
-                    onOpenStats = { navigateToDrawerDestination(StatisticsRoute) },
-                    // Pied de drawer — poussées classiques à flèche de
-                    // retour, hors du jeu des destinations pairs (décision
-                    // actée, plan du Lot 18) : pas de `popUpTo`.
-                    onOpenSettings = {
-                        scope.launch { drawerState.close() }
-                        navController.navigate(SettingsRoute())
-                    },
-                    onOpenThemes = {
-                        scope.launch { drawerState.close() }
-                        navController.navigate(ThemeGalleryRoute)
-                    },
-                    onOpenAbout = {
-                        scope.launch { drawerState.close() }
-                        navController.navigate(AboutRoute)
-                    },
-                )
-            }
-        },
-    ) {
-    val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
     // Contraste des icônes système — décidé ICI, en un seul point, à partir
-    // de la destination ET de l'état du drawer.
-    //
-    // En edge-to-edge il n'y a plus de couleur de barre à poser : le contenu
-    // peint derrière elle. Reste le contraste des icônes, qui dépend de ce
-    // que ce contenu dessine — d'où le même calcul qu'avant, appliqué
-    // désormais à `SystemBarIconsEffect`.
-    //
-    // Ce calcul a d'abord vécu dans chaque écran, au plus près de la barre du
-    // haut qui le définit. Ce placement ne survit pas au drawer : à son
-    // ouverture seul CE composable recompose (il relit `drawerState`), l'écran
-    // non ; à sa fermeture, l'inverse — personne ne restaure. Deux écrivains
-    // pour une même valeur, aucun ne voyant l'événement de l'autre.
-    // Centraliser est la seule façon d'en faire une fonction de l'état plutôt
-    // qu'une course. Le prix — une table à tenir en phase avec la couleur
-    // réelle des barres du haut — est payé par `usesPrimaryTopBar()`, même
-    // idiome que `hidesMiniPlayer()`/`toDrawerDestination()` juste à côté.
-    //
-    // Drawer ouvert : c'est sa feuille, en `surface`, qui occupe le haut de
-    // l'écran — les icônes doivent contraster avec elle, pas avec la barre du
-    // haut qu'elle recouvre.
+    // de la destination : en edge-to-edge, le contenu peint derrière la barre
+    // de statut, et le contraste de ses icônes dépend de ce qu'il dessine.
+    // La table `usesPrimaryTopBar()` est à tenir en phase avec la couleur
+    // réelle des barres du haut.
     val systemBarBackground = when {
-        drawerState.isOpen -> MaterialTheme.colorScheme.surface
         currentDestination?.usesPrimaryTopBar() == true -> InkToneTopBar.containerColor()
         else -> MaterialTheme.colorScheme.surface
     }
@@ -283,13 +214,13 @@ fun InkToneNavHost(
                 onNavigateToReader = { publicationId, autoStartTts ->
                     navController.navigate(ReaderRoute(publicationId, autoStartTts = autoStartTts))
                 },
-                onMenuClick = openDrawer,
+                onOpenSettings = openSettings,
                 onNavigateToSeriesDetail = { series -> navController.navigate(LibraryDetailRoute("series", series)) },
                 onNavigateToTagDetail = { tag -> navController.navigate(LibraryDetailRoute("tag", tag)) },
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
                 // Lot 19 — « Synchroniser avec le cloud » non configuré
                 // bascule vers l'écran de configuration de la sync.
-                onOpenSync = { navigateToDrawerDestination(SyncRoute) },
+                onOpenSync = { navController.navigate(SyncRoute) },
                 onOpenTextSearch = { navController.navigate(SearchRoute()) },
                 onContentReady = onLibraryContentReady,
             )
@@ -302,7 +233,7 @@ fun InkToneNavHost(
         composable<RecentsRoute> {
             RecentsScreen(
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
-                onMenuClick = openDrawer,
+                onOpenSettings = openSettings,
             )
         }
         composable<ReaderRoute> { entry ->
@@ -464,7 +395,6 @@ fun InkToneNavHost(
         composable<OpdsRoute> {
             CatalogDashboardScreen(
                 onBack = navController::popBackStack,
-                onMenuClick = openDrawer,
                 onOpenPublication = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
             )
         }
@@ -484,7 +414,7 @@ fun InkToneNavHost(
             ) { result -> syncAuthViewModel.onAuthorizationResult(result.data) }
 
             SyncConfigurationScreen(
-                onMenuClick = openDrawer,
+                onBack = navController::popBackStack,
                 onOpenLocalBackup = { navController.navigate(SettingsRoute()) },
                 isGoogleAuthenticating = isAuthenticating,
                 isGoogleConfigured = syncAuthViewModel.isGoogleConfigured,
@@ -522,7 +452,7 @@ fun InkToneNavHost(
                 onNavigateToBookDetail = { bookId ->
                     navController.navigate(BookStatisticsRoute(bookId))
                 },
-                onMenuClick = openDrawer,
+                onOpenSettings = openSettings,
             )
         }
         composable<BookStatisticsRoute> { entry ->
@@ -534,7 +464,7 @@ fun InkToneNavHost(
         }
         composable<BookmarksRoute> {
             LibraryItemsScreen(
-                onMenuClick = openDrawer,
+                onOpenSettings = openSettings,
                 onNavigateToReader = { publicationId, resourceHref, chapterIndex, charOffset ->
                     navController.navigate(
                         ReaderRoute(
@@ -604,20 +534,12 @@ fun InkToneNavHost(
         if (currentTab != null) {
             InkToneNavigationBar(
                 selected = currentTab,
-                onSelect = { tab -> navigateToDrawerDestination(tab.route) },
+                onSelect = ::navigateToTab,
             )
         }
     } // Column (contenu + mini-lecteur + barre d'onglets)
-    } // ModalNavigationDrawer
 }
 
-/**
- * Lot 18 — associe la destination de navigation courante à l'item de
- * drawer à surligner. Une navigation profonde (`BookStatisticsRoute`
- * poussée depuis Statistiques) garde l'item de sa destination parente ;
- * un écran hors drawer (Reader, Réglages, pied de drawer) renvoie `null`
- * — aucun item surligné, et le geste de balayage désactivé.
- */
 /**
  * P2 — écrans où le mini-lecteur ne doit pas apparaître : le Lecteur, qui a
  * ses propres commandes TTS (une seconde barre ferait doublon et volerait de
@@ -645,17 +567,6 @@ private fun NavDestination.usesPrimaryTopBar(): Boolean =
 
 private fun NavDestination.hidesMiniPlayer(): Boolean =
     hasRoute<ReaderRoute>() || hasRoute<OnboardingRoute>()
-
-private fun NavDestination.toDrawerDestination(): DrawerDestination? = when {
-    hasRoute<LibraryRoute>() -> DrawerDestination.LIBRARY
-    hasRoute<RecentsRoute>() -> DrawerDestination.RECENTS
-    hasRoute<BookmarksRoute>() -> DrawerDestination.BOOKMARKS
-    hasRoute<OpdsRoute>() -> DrawerDestination.OPDS
-    hasRoute<SyncRoute>() -> DrawerDestination.SYNC
-    hasRoute<StatisticsRoute>() -> DrawerDestination.STATISTICS
-    hasRoute<BookStatisticsRoute>() -> DrawerDestination.STATISTICS
-    else -> null
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

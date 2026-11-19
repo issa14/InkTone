@@ -88,7 +88,7 @@ fun SyncConfigurationScreen(
     viewModel: SyncViewModel = hiltViewModel(),
     // Lot 18 — la flèche de retour cède la place au hamburger du drawer
     // partagé.
-    onMenuClick: () -> Unit = {},
+    onBack: () -> Unit = {},
     onOpenLocalBackup: () -> Unit = {},
     isGoogleAuthenticating: Boolean = false,
     isGoogleConfigured: Boolean = true,
@@ -110,8 +110,8 @@ fun SyncConfigurationScreen(
             TopAppBar(
                 title = { Text("Synchronisation") },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        AppIcon(AppSymbol.Menu, contentDescription = "Ouvrir le menu")
+                    IconButton(onClick = onBack) {
+                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
                 actions = {

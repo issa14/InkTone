@@ -89,7 +89,7 @@ import com.inktone.domain.valueobject.positionLabel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryItemsScreen(
-    onMenuClick: () -> Unit,
+    onOpenSettings: () -> Unit,
     onNavigateToReader: (publicationId: String, resourceHref: String, chapterIndex: Int, charOffset: Int) -> Unit,
     viewModel: LibraryItemsViewModel = hiltViewModel(),
 ) {
@@ -131,11 +131,6 @@ fun LibraryItemsScreen(
                         Text("Signets et notes")
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        AppIcon(AppSymbol.Menu, contentDescription = "Ouvrir le menu")
-                    }
-                },
                 actions = {
                     IconButton(onClick = { viewModel.onIntent(LibraryItemsIntent.ToggleSearchExpanded) }) {
                         // L'icône dit ce que fait le bouton : fermer quand la
@@ -149,6 +144,9 @@ fun LibraryItemsScreen(
                         sortOrder = state.sortOrder,
                         onSortOrderSelected = { viewModel.onIntent(LibraryItemsIntent.SetSortOrder(it)) },
                     )
+                    IconButton(onClick = onOpenSettings) {
+                        AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
+                    }
                 },
                 colors = InkToneTopBar.colors(),
             )

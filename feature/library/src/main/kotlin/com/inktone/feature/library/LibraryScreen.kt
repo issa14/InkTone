@@ -4,18 +4,14 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.emphasized
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,13 +28,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
@@ -47,35 +40,29 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.NarrationPlayButton
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.InkToneBrandMark
-import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneTopBar
@@ -115,7 +102,7 @@ fun LibraryScreen(
     // Lot 18 — le drawer est hoisté dans InkToneNavHost (partagé par les
     // 6 destinations principales) : cet écran ne porte plus que le bouton
     // hamburger, les callbacks de destinations vivent avec le drawer.
-    onMenuClick: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onNavigateToSeriesDetail: (String) -> Unit = {},
     onNavigateToTagDetail: (String) -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
@@ -197,7 +184,7 @@ fun LibraryScreen(
                 onToggleFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },
                 onClearFormats = { viewModel.onIntent(LibraryIntent.ClearFileFormats) },
                 filterValue = state.filterValue,
-                onMenuClick = onMenuClick,
+                onOpenSettings = onOpenSettings,
                 // Lot 19 — actions du menu 3-points
                 onOpenRandomBook = { viewModel.onIntent(LibraryIntent.OpenRandomBook) },
                 onOpenTextSearch = onOpenTextSearch,
@@ -293,149 +280,12 @@ fun LibraryScreen(
     }
 }
 
-@Composable
-fun LibraryDrawerContent(
-    onOpenBookmarks: () -> Unit,
-    onOpenStats: () -> Unit,
-    onOpenRecents: () -> Unit = {},
-    onSelectLibrary: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onOpenAbout: () -> Unit = {},
-    onOpenThemes: () -> Unit = {},
-    onOpenSync: () -> Unit = {},
-    onOpenOpds: () -> Unit = {},
-    selected: DrawerDestination = DrawerDestination.LIBRARY,
-) {
-    Column(Modifier.fillMaxHeight()) {
-        // En-tête de marque, sur `surface` — la même couleur que le corps du
-        // menu, donc sans couture.
-        //
-        // Remplace un bloc de 140 dp en dégradé `primaryContainer` →
-        // `primary`. Ce dégradé descendait du CLAIR vers le SOMBRE : son
-        // point le plus sombre tombait donc contre le corps du menu, quasi
-        // blanc, plaçant le contraste maximal exactement sur la couture.
-        // Depuis que la barre de statut suit la barre du haut, la colonne
-        // empilait quatre bandes avec deux inversions (système sombre →
-        // lavande clair → violet sombre → blanc cassé).
-        //
-        // « InkTone » est en Literata (`NarrativeAccentFamily`) et non dans
-        // la scale Work Sans : c'est la police d'accent narratif de la
-        // marque, déjà employée pour ce même mot par l'Onboarding
-        // (« Bienvenue sur InkTone »). Elle est posée ICI, au point d'appel,
-        // jamais dans `InkToneTypography` — `TypographyBrandTest` l'interdit
-        // dans la scale.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = InkToneSpacing.xl, end = InkToneSpacing.xl, top = 28.dp, bottom = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            InkToneBrandMark(modifier = Modifier.size(44.dp))
-            Column(modifier = Modifier.padding(start = 14.dp)) {
-                Text(
-                    "InkTone",
-                    style = MaterialTheme.typography.headlineSmall.emphasized(),
-                    fontFamily = NarrativeAccentFamily,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        // Symétrique du séparateur qui coiffe déjà le pied de drawer : sans
-        // elle, la liste de navigation est bornée en bas et pas en haut.
-        HorizontalDivider()
-        Column(Modifier.weight(1f).padding(InkToneSpacing.lg)) {
-        // Récents — Lot 8, en première position des destinations (cible
-        // UX). Destination à part entière qui navigue vers un écran
-        // dédié : ne JAMAIS reproduire le défaut de l'item mort supprimé
-        // au lot 1, dont le onClick posait un filtre sur la Bibliothèque
-        // au lieu de naviguer. Icône `AppSymbol.Recents` (horloge
-        // d'historique) — pas `AppSymbol.Loading` (sablier), défaut de
-        // l'item historique corrigé par suppression au lot 1.
-        NavigationDrawerItem(
-            label = { Text("Récents") },
-            icon = { AppIcon(AppSymbol.Recents,  contentDescription = null) },
-            selected = selected == DrawerDestination.RECENTS,
-            onClick = onOpenRecents,
-        )
-        // Bibliotheque — destination a part entiere. Lot 18 : le drawer
-        // etant hoiste dans InkToneNavHost et partage par les 6
-        // destinations principales, l'item actif est desormais derive de
-        // la destination reelle ([selected]), plus un `true` fige.
-        NavigationDrawerItem(
-            label = { Text("Bibliothèque") },
-            icon = { AppIcon(AppSymbol.Library, contentDescription = null) },
-            selected = selected == DrawerDestination.LIBRARY,
-            onClick = onSelectLibrary,
-        )
-        NavigationDrawerItem(
-            label = { Text("Signets et notes") },
-            icon = { AppIcon(AppSymbol.Bookmark,  contentDescription = null) },
-            selected = selected == DrawerDestination.BOOKMARKS,
-            onClick = onOpenBookmarks,
-        )
-        // Lot 13, tâche 13.6 — « Catalogues OPDS » réactivée en b4
-        // (ADR-023) : seule destination encore masquée à l'issue du lot 11,
-        // désormais navigable vers `CatalogDashboardScreen`. Icône
-        // `AppSymbol.Article` (bibliothèque de sources), pas un ajout ad hoc
-        // hors du registre Material Symbols.
-        NavigationDrawerItem(
-            label = { Text("Catalogues en ligne") },
-            icon = { AppIcon(AppSymbol.Article,  contentDescription = null) },
-            selected = selected == DrawerDestination.OPDS,
-            onClick = onOpenOpds,
-        )
-        // Lot 11, tâche 11.6 — "Synchronisation" réactivée en b5
-        // (UX_FLOW_DESIGN.md §Drawer), entre Marque-pages (b3) et
-        // Statistiques (b6) — b4 (Catalogues OPDS) est réactivée par le
-        // Lot 13. Retour Issa (vérification) : ce n'est PAS un item de
-        // pied de drawer, une première version l'y avait placé à tort.
-        NavigationDrawerItem(
-            label = { Text("Synchronisation") },
-            icon = { AppIcon(AppSymbol.Sync,  contentDescription = null) },
-            selected = selected == DrawerDestination.SYNC,
-            onClick = onOpenSync,
-        )
-        NavigationDrawerItem(
-            label = { Text("Statistiques") },
-            icon = { AppIcon(AppSymbol.Stats,  contentDescription = null) },
-            selected = selected == DrawerDestination.STATISTICS,
-            onClick = onOpenStats,
-        )
-
-        // ──── #2 Footer drawer ────
-        Spacer(Modifier.weight(1f))
-        HorizontalDivider()
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.md),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            DrawerFooterItem("Réglages", AppSymbol.Settings) { onOpenSettings() }
-            // Lot 9 — "Thèmes" réactivé, 3e des 4 destinations masquées au
-            // lot 1 (aucune destination affichée sans écran derrière).
-            DrawerFooterItem("Thèmes", AppSymbol.Theme) { onOpenThemes() }
-            DrawerFooterItem("À propos", AppSymbol.Info) { onOpenAbout() }
-        }
-        } // Column content
-    } // Column root
-}
-
-@Composable
-private fun DrawerFooterItem(label: String, icon: AppSymbol, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick).padding(InkToneSpacing.sm),
-    ) {
-        AppIcon(icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 // ──── #7 TopBar primary + #1 SearchBar collapsible + #4 BottomSheet ────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryTopBar(
-    onMenuClick: () -> Unit,
+    onOpenSettings: () -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     isSearchActive: Boolean,
@@ -489,11 +339,6 @@ internal fun LibraryTopBar(
             // Le filtre se choisit désormais dans la rangée de puces, sous la
             // carte « Reprendre » : le titre n'est plus un menu.
             title = { Text(filterValue ?: "Bibliothèque") },
-            navigationIcon = {
-                IconButton(onClick = onMenuClick) {
-                    AppIcon(AppSymbol.Menu, contentDescription = "Menu")
-                }
-            },
             actions = {
                 IconButton(onClick = { onSearchActiveChange(true) }) {
                     AppIcon(AppSymbol.Search, contentDescription = "Rechercher")
@@ -503,6 +348,9 @@ internal fun LibraryTopBar(
                 }
                 IconButton(onClick = { showActionsSheet = true }) {
                     AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
+                }
+                IconButton(onClick = onOpenSettings) {
+                    AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                 }
             },
             colors = InkToneTopBar.colors(),

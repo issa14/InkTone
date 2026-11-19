@@ -104,7 +104,7 @@ import java.time.LocalDate
 @Composable
 fun StatisticsScreen(
     onNavigateToBookDetail: (String) -> Unit = {},
-    onMenuClick: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -147,9 +147,9 @@ fun StatisticsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Statistiques") },
-                navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        AppIcon(AppSymbol.Menu, contentDescription = "Ouvrir le menu")
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                     }
                 },
                 colors = InkToneTopBar.colors(),

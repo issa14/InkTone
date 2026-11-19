@@ -73,7 +73,6 @@ import com.inktone.domain.model.OpdsCatalog
 fun CatalogDashboardScreen(
     viewModel: OpdsViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
-    onMenuClick: () -> Unit = {},
     onOpenPublication: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,19 +115,15 @@ fun CatalogDashboardScreen(
                     )
                 },
                 navigationIcon = {
-                    // Lot 18 — le tableau de bord est une destination
-                    // principale du drawer (hamburger) ; un flux ouvert
-                    // dans un catalogue reste une profondeur, avec sa
-                    // flèche de retour d'origine (règle d'or `OPDS.md`
-                    // §1.2 : remonter d'un niveau de flux, pas fermer).
-                    if (state is OpdsUiState.Dashboard) {
-                        IconButton(onClick = onMenuClick) {
-                            AppIcon(AppSymbol.Menu, contentDescription = "Ouvrir le menu")
-                        }
-                    } else {
-                        IconButton(onClick = { viewModel.onIntent(OpdsIntent.GoBack) }) {
-                            AppIcon(AppSymbol.Back, contentDescription = "Retour")
-                        }
+                    // Tableau de bord : retour aux Réglages qui l'ont ouvert ;
+                    // dans un flux, remonter d'un niveau, pas fermer
+                    // (règle d'or `OPDS.md` §1.2).
+                    IconButton(
+                        onClick = {
+                            if (state is OpdsUiState.Dashboard) onBack() else viewModel.onIntent(OpdsIntent.GoBack)
+                        },
+                    ) {
+                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
                 actions = {
