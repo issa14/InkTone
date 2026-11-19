@@ -5,6 +5,35 @@
 écarté puis repris par Issa après la maquette « InkTone navigation basse »
 (artifact du 2026-11-19 : Lecture · Bibliothèque · Notes · Statistiques).
 
+## État d'avancement (fin de session du 2026-11-19)
+
+| Tâche | État | Commit |
+|---|---|---|
+| A.1–A.3 Icônes, barre, branchement | Validé sur appareil | `471027c1` |
+| A.4 Section « Plus » des Réglages | Validé sur appareil | `4f8abf22` |
+| A.5 Retrait du tiroir | Validé sur appareil | `e3c69663` |
+| A.6 Barres du haut neutres | **À faire — reprendre ici** | |
+| A.7 Mise à jour de la cible | À faire | |
+| A.8 Vérification du palier A | À faire | |
+| B.1–B.4 Écran Lecture | À faire | |
+
+Rien n'est poussé. Points ouverts pour la reprise :
+
+- **A.6** : `InkToneTopBar` (core/designsystem `TopBar.kt`) reste appliqué par
+  Bibliothèque, Récents, Signets et notes, Statistiques, Synchronisation et
+  Catalogues ; `usesPrimaryTopBar()` et le cas correspondant de
+  `SystemBarIconsEffect` vivent dans `InkToneNavHost.kt` ; couleurs
+  `onPrimary` forcées sur les boutons de barre de `SyncConfigurationScreen.kt`
+  (`barButtonColors`).
+- **Barre du haut de la Bibliothèque chargée** (recherche, filtre, ⋮,
+  Réglages) : signalé à Issa, non tranché. Option : « Réglages » dans la
+  feuille ⋮ de la Bibliothèque seule.
+- **Build debug** : la base répond en plus d'une seconde, le splash se lève à
+  son plafond avant les livres (écran vide quelques secondes). Normal en
+  debug ; vérifié en build optimisé le 2026-11-19 (≈ 1 s).
+- **Tests instrumentés du module `app`** : procédure manuelle ci-dessous
+  (palier A), jamais `connectedDebugAndroidTest`.
+
 ## Contrat applicable (inchangé)
 
 1. Atteignable · 2. Zéro décoration · 3. Testé · 4. Vérifié sur appareil · 5. Écart déclaré.
