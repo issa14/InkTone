@@ -1,0 +1,264 @@
+# Lot Navigation basse — quatre onglets à la place du tiroir
+
+**Base :** `main` à `da6ac3d8` (audit UX intégré). Branche : `lot-navigation-basse`.
+**Origine :** point P1 « Navigation » de l'audit UX sur appareil (2026-11-19),
+écarté puis repris par Issa après la maquette « InkTone navigation basse »
+(artifact du 2026-11-19 : Lecture · Bibliothèque · Notes · Statistiques).
+
+## Contrat applicable (inchangé)
+
+1. Atteignable · 2. Zéro décoration · 3. Testé · 4. Vérifié sur appareil · 5. Écart déclaré.
+
+Un commit par tâche, après vérification ciblée verte et, pour une tâche
+visible, validation d'Issa sur appareil. Claude Code ne déclare pas le lot
+terminé. Discipline : skill `lot-execute`.
+
+## Ce que le lot change, et ce qu'il défait
+
+Le tiroir (Lot 18) porte neuf destinations au même niveau : six pairs
+(Récents, Bibliothèque, Marque-pages et notes, Catalogues, Synchronisation,
+Statistiques) et trois en pied (Réglages, Thèmes, À propos). Toutes sont à
+deux gestes et invisibles tant qu'on ne l'ouvre pas. Le lot les répartit :
+
+| Aujourd'hui (tiroir) | Après le lot |
+|---|---|
+| Récents | Onglet « Récents » au palier A, remplacé par l'onglet **Lecture** au palier B |
+| Bibliothèque | Onglet **Bibliothèque** |
+| Marque-pages et notes | Onglet **Notes** |
+| Statistiques | Onglet **Statistiques** |
+| Catalogues, Synchronisation, Thèmes, À propos | Section de l'écran Réglages, ouverts avec flèche de retour |
+| Réglages | Icône en haut à droite des onglets |
+
+Décisions antérieures que le lot **remplace** (à annoter dans la cible, tâche A.7) :
+
+- `UX_FLOW_DESIGN.md` § Drawer : le tiroir lui-même, l'icône hamburger
+  (« confirmée explicitement par Issa »), et la **couleur des barres du haut
+  des six destinations en `primary`** (décision du Lot 18). Avec une barre
+  d'onglets, l'identité violette passe par l'onglet actif, les puces et les
+  boutons ; un bandeau plein en haut de chaque onglet ferait double
+  signalétique.
+- `UX_FLOW_DESIGN.md` § Récents : écran poussé « flèche de retour vers la
+  Bibliothèque ».
+
+Hors périmètre : le Lecteur (aucune barre d'onglets, inchangé), l'onboarding,
+le contenu des écrans Notes et Statistiques, la recherche plein texte.
+
+## Décisions (validées par Issa le 2026-11-19, telles que recommandées)
+
+Le plan est écrit pour elles.
+
+- **D1 — Onglet de départ.** Recommandé : **Bibliothèque au palier A**
+  (l'attente du splash sur la grille remplie, `1e97a977`, reste valable
+  telle quelle), **Lecture au palier B** (l'écran conçu pour l'ouverture ;
+  le splash attend alors ses données à lui).
+- **D2 — Quatrième onglet.** Recommandé : **Statistiques**, comme la
+  maquette. Catalogues rejoint la section de Réglages. À inverser seulement
+  si les catalogues servent plus souvent que les statistiques.
+- **D3 — Accès aux écrans rares.** Recommandé : une **section en tête de
+  Réglages** (Thèmes, Synchronisation, Catalogues, À propos), chaque ligne
+  ouvrant son écran avec flèche de retour. Alternative écartée : une feuille
+  « Plus » ; un écran de plus à maintenir pour quatre lignes.
+- **D4 — Où la barre d'onglets est visible.** Recommandé : sur les quatre
+  écrans d'onglet et leurs écrans de détail (statistiques d'un livre, détail
+  Séries/Étiquettes) ; **masquée** sur le Lecteur, l'onboarding, la recherche,
+  Réglages et tout ce qui s'ouvre depuis Réglages. Règle M3 : les destinations
+  de premier niveau seules portent la barre.
+- **D5 — Retour système.** Recommandé : depuis un onglet autre que celui de
+  départ, retour à l'onglet de départ ; depuis l'onglet de départ, l'app se
+  ferme. Chaque onglet garde sa pile, son défilement et son filtre.
+- **D6 — Carte « Reprendre » (palier B).** Recommandé : **elle quitte la
+  Bibliothèque**, l'écran Lecture la remplace (maquette). Annule la carte
+  défilante de `9fcacae0`, au profit d'un écran dédié.
+
+---
+
+## Palier A — Barre d'onglets, sans nouvel écran
+
+### Tâche A.1 — Icônes d'onglet à deux états
+
+La barre M3 affiche le glyphe plein sur l'onglet actif, le contour ailleurs.
+Paires disponibles dans `AppSymbol` : `Reading` (`menu_book`), `Recents`
+(`history`), `Stats` (`bar_chart`), `Settings`. Manquent : une paire pour
+**Bibliothèque** (`Library` et `LibraryShelf` sont mono) et la variante
+pleine de **Notes** (`Bookmarks`, `collections_bookmark`, ajouté en
+`fcb9b66b`, mono).
+
+Récupérer les glyphes **officiels** Material Symbols Rounded (FILL 0 et
+FILL 1, wght 400, opsz 24) depuis `google/material-design-icons`, gabarit
+des fichiers existants (grille 960, `translateY`, tracé repris tel quel).
+Jamais de tracé synthétisé. Choix du glyphe Bibliothèque à proposer à Issa
+sur capture (candidats : `library_books`, `local_library`, `shelves`).
+
+`check-icon-family.sh` vert.
+
+`Ajoute les variantes pleines des icônes d'onglet`
+
+### Tâche A.2 — Composant de barre et table des onglets
+
+Dans `app` (les routes y vivent) : `TopLevelDestination` (route, libellé,
+symbole), qui remplace `DrawerDestination` (`feature/library`), et une
+fonction `NavDestination.topLevelDestination()` qui rattache chaque route à
+son onglet, détails compris (D4) — reprise de `toDrawerDestination()`.
+
+Composant `InkToneNavigationBar` : `NavigationBar` M3 sur
+`surfaceContainer`, indicateur `secondaryContainer` (violet sourd depuis
+`ec0c5e4b`), libellés toujours visibles, glyphe plein sur l'onglet actif.
+
+Tests : JVM sur la table (chaque route a au plus un onglet ; les détails
+remontent à leur onglet ; Lecteur, onboarding, Réglages n'en ont pas). Le
+module `app` n'a pas encore de jeu de tests : l'ajouter via son convention
+plugin, sans dépendance nouvelle hors du catalogue.
+
+`Ajoute la barre d'onglets et la table des destinations de premier niveau`
+
+### Tâche A.3 — Brancher la barre dans `InkToneNavHost`
+
+- Mise en page : contenu, puis mini-lecteur, puis barre d'onglets.
+- Navigation entre onglets : `popUpTo(onglet de départ) { saveState = true }`,
+  `launchSingleTop`, `restoreState` — mécanisme déjà employé par
+  `navigateToDrawerDestination`, ancre explicite (pas
+  `findStartDestination()`, qui vaut `OnboardingRoute` au premier lancement).
+- Retour système selon D5.
+- **Encarts système** : la barre d'onglets prend l'encart de navigation ; le
+  mini-lecteur (`MiniPlayerBar.kt:130`, `navigationBarsPadding()`) et les
+  `Scaffold` des écrans d'onglet ne doivent plus le reprendre, sinon bande
+  vide doublée. Vérifier le bouton « + » de la Bibliothèque au-dessus de la
+  barre et du mini-lecteur.
+- Visibilité selon D4.
+
+Tests : instrumenté sur `InkToneNavigationBar` (onglet actif annoncé
+« sélectionné » à TalkBack, clic → rappel avec la bonne destination).
+
+`Remplace la navigation par tiroir par la barre d'onglets`
+
+### Tâche A.4 — Écrans rares sous Réglages
+
+Section en tête de `SettingsScreen` (D3) : Thèmes, Synchronisation,
+Catalogues, À propos, lignes `ListItem` avec chevron, titre de section par
+`InkToneSectionHeader`. Synchronisation et Catalogues passent du hamburger à
+la flèche de retour. L'action « Synchroniser avec le cloud » de la feuille
+⋮ de la Bibliothèque reste : c'est l'action, pas l'écran.
+
+`Regroupe les écrans rares dans une section des Réglages`
+
+### Tâche A.5 — Retirer le tiroir
+
+`LibraryDrawerContent`, `DrawerDestination`, `ModalNavigationDrawer`, les
+paramètres `onMenuClick` des six écrans et leur icône hamburger,
+`LibraryDrawerContentTest`. Récents perd le hamburger (onglet, pas de flèche).
+L'icône Réglages prend la place d'action à droite des barres d'onglet.
+
+Zéro décoration : tout ce qui ne servait qu'au tiroir disparaît, rien n'est
+laissé « au cas où ».
+
+`Retire le tiroir de navigation`
+
+### Tâche A.6 — Barres du haut neutres
+
+`InkToneTopBar` (violet plein en clair, `primaryContainer` en sombre) n'a
+plus d'objet : les barres des onglets prennent la `TopAppBar` neutre par
+défaut, comme les écrans ouverts par Retour. Retirer l'objet,
+`usesPrimaryTopBar()` et le cas correspondant de `SystemBarIconsEffect`
+(une seule couleur de barre à suivre), et les couleurs `onPrimary` forcées
+sur les boutons de barre de Synchronisation (`SyncConfigurationScreen.kt:120`).
+Les puces fixes de la Bibliothèque se posent alors sur un fond neutre :
+vérifier qu'elles restent lisibles comme rangée.
+
+`Passe les barres du haut sur une surface neutre`
+
+### Tâche A.7 — Mettre la cible à jour
+
+`UX_FLOW_DESIGN.md` : § Drawer et § Récents annotés « remplacé par le Lot
+Navigation basse », avec la nouvelle répartition et les décisions D1–D6 ;
+mention de la barre neutre à la place de la décision de couleur du Lot 18.
+`IDENTITE_INKTONE.md` § 5 (registre des décisions) : une ligne.
+
+Même commit que la tâche dont l'écart est constaté, ou commit propre s'il
+porte sur l'ensemble du palier.
+
+### Tâche A.8 — Vérification du palier A
+
+Tests : unitaires et `checkArchitectureRules` des modules touchés ;
+instrumentés modifiés ou supprimés (`LibraryTopBarActionsSheetTest`, et
+les tests de `feature/settings` que la nouvelle section déplacerait, à
+relever à la tâche A.4) relancés sur appareil ;
+`check-icon-family.sh`, `check-no-emoji.sh`.
+
+Sur appareil, clair et sombre : passage entre les quatre onglets avec retour
+à la position et au filtre ; retour système (D5) ; Lecteur ouvert depuis
+chaque onglet puis refermé ; mini-lecteur au-dessus de la barre pendant une
+narration ; bouton « + » non masqué ; aucun écran de l'ancien tiroir
+inaccessible ; navigation par gestes et à trois boutons ; police système
+maximale (libellés d'onglet).
+
+---
+
+## Palier B — L'écran Lecture
+
+### Tâche B.1 — Écran Lecture
+
+`feature/library`, à côté de `RecentsScreen` qu'il remplace. MVI :
+`ReadingHomeViewModel`, état unique. Contenu (maquette) :
+
+- **Livre en cours** : couverture en grand, titre, auteur, progression,
+  temps restant estimé (`estimatedRemainingReadingMs`, même règle que les
+  Statistiques depuis `cee1508a`), boutons « Continuer » (ouvre le Lecteur)
+  et « Écouter » (narration sans ouvrir le Lecteur, comme le bouton Lecture
+  de l'ancienne carte). Livre en cours = `resumePublication()`, la règle
+  déjà commune à la Bibliothèque et aux Statistiques.
+- **Objectif du jour** : ligne compacte (atteint ou « 7 / 10 min »), qui
+  ouvre l'onglet Statistiques.
+- **Récemment ouverts** : bande horizontale de couvertures, règle de Récents
+  (progression ≥ 1 %, ouverture décroissante, 30 au plus).
+- **État vide** (aucun livre ouvert) : message et bouton vers la
+  Bibliothèque ; bibliothèque vide : bouton d'import.
+
+Données : uniquement des use cases existants (`GetCurrentBookUseCase`,
+`GetStatisticsUseCase`, source de Récents). Si l'un manque d'un champ, le
+signaler (écart déclaré) plutôt que d'interroger un repository depuis le
+ViewModel.
+
+Tests : unitaires du ViewModel (livre en cours, objectif atteint ou non,
+liste récente, états vides).
+
+`Ajoute l'écran Lecture`
+
+### Tâche B.2 — Lecture devient l'onglet de départ
+
+L'onglet Récents devient Lecture (glyphe `menu_book`) ; `RecentsScreen`,
+`RecentsRoute` et leur ViewModel sont retirés si plus rien ne les ouvre.
+Onglet de départ = Lecture (D1) ; `onLibraryContentReady` est remplacé par
+le signal de premier chargement de l'écran Lecture, même plafond de 1 s.
+
+`Ouvre l'app sur l'onglet Lecture`
+
+### Tâche B.3 — Retirer la carte « Reprendre » de la Bibliothèque
+
+D6. La Bibliothèque redevient la grille seule. Le drapeau
+`isResumeCardVisible` du mini-lecteur (doublon avec la carte) passe à
+l'onglet Lecture, qui montre le livre en cours.
+
+`Retire la carte Reprendre de la Bibliothèque`
+
+### Tâche B.4 — Vérification du palier B
+
+Tests unitaires et instrumentés touchés. Sur appareil : démarrage à froid
+directement sur Lecture rempli (aucun écran vide, cf. `1e97a977`) ;
+« Continuer » et « Écouter » ; temps restant cohérent avec les Statistiques ;
+objectif ; récents ; états vides (bibliothèque vide après une installation
+neuve, aucun livre ouvert) ; mini-lecteur sans doublon sur Lecture.
+
+Avant push : `./gradlew build` complet, lancé par Issa.
+
+---
+
+## Risques connus
+
+- **Encarts doublés** (A.3) : trois composants les gèrent aujourd'hui chacun
+  de leur côté (`Scaffold` d'écran, mini-lecteur, futur `NavigationBar`).
+- **Tests instrumentés de navigation** : aucun n'existe dans `app` ; la
+  vérification du retour système et de la conservation d'état par onglet
+  reste manuelle, sur appareil.
+- **Couleurs des barres système** : `SystemBarIconsEffect` déduit le
+  contraste des icônes de la barre du haut ; avec des barres neutres partout,
+  vérifier aussi la barre de navigation système sous la barre d'onglets.
