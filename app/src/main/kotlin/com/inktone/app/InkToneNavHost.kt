@@ -429,6 +429,10 @@ fun InkToneNavHost(
                     importBackupLauncher.launch(arrayOf("application/octet-stream", "application/json", "*/*"))
                 },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
+                onOpenThemes = { navController.navigate(ThemeGalleryRoute) },
+                onOpenSync = { navController.navigate(SyncRoute) },
+                onOpenCatalogs = { navController.navigate(OpdsRoute) },
+                onOpenAbout = { navController.navigate(AboutRoute) },
             )
 
             if (isExportPasswordDialogVisible) {

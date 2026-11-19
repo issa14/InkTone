@@ -114,6 +114,10 @@ fun SettingsScreen(
     onExportData: () -> Unit = {},
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
+    onOpenThemes: () -> Unit = {},
+    onOpenSync: () -> Unit = {},
+    onOpenCatalogs: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -148,6 +152,10 @@ fun SettingsScreen(
                 onExportData = onExportData,
                 onImportData = onImportData,
                 onOpenPronunciationRules = onOpenPronunciationRules,
+                onOpenThemes = onOpenThemes,
+                onOpenSync = onOpenSync,
+                onOpenCatalogs = onOpenCatalogs,
+                onOpenAbout = onOpenAbout,
             )
         }
     }
@@ -177,6 +185,10 @@ internal fun SettingsContent(
     onExportData: () -> Unit = {},
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
+    onOpenThemes: () -> Unit = {},
+    onOpenSync: () -> Unit = {},
+    onOpenCatalogs: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     // Arrivée depuis la proposition du Lecteur : la page défile jusqu'à la voix
@@ -202,6 +214,15 @@ internal fun SettingsContent(
             preferences.theme == ReadingTheme.PAPIER_CLAIR.id &&
             preferences.reduceMotion &&
             preferences.libraryLayoutMode == "LIST"
+
+        // Écrans rares, autrefois dans le tiroir (lot Navigation basse, D3) :
+        // en tête, pour rester à un geste de l'icône Réglages.
+        SectionGroup("Plus") {
+            DestinationRow("Thèmes", AppSymbol.Theme, onOpenThemes)
+            DestinationRow("Synchronisation", AppSymbol.Sync, onOpenSync)
+            DestinationRow("Catalogues en ligne", AppSymbol.Article, onOpenCatalogs)
+            DestinationRow("À propos", AppSymbol.Info, onOpenAbout)
+        }
 
         // ── Narration ──
         var showEnginePicker by remember { mutableStateOf(false) }
@@ -614,6 +635,18 @@ private fun SectionGroup(title: String, content: @Composable ColumnScope.() -> U
 /** Fond de la carte sous chaque ligne : `ListItem` peindrait sinon sa propre surface. */
 @Composable
 private fun settingsItemColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
+
+/** Ligne qui ouvre un autre écran : icône de l'écran, chevron de navigation. */
+@Composable
+private fun DestinationRow(label: String, symbol: AppSymbol, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(label) },
+        leadingContent = { AppIcon(symbol, contentDescription = null) },
+        trailingContent = { AppIcon(AppSymbol.ChevronRight, contentDescription = null) },
+        colors = settingsItemColors(),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
 
 /** Réglage à choix : la valeur courante en sous-titre, le choix dans un dialogue. */
 @Composable
