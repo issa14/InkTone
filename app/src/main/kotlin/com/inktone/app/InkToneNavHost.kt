@@ -1,5 +1,8 @@
 package com.inktone.app
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import androidx.compose.animation.EnterExitState
@@ -111,6 +114,7 @@ fun InkToneNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val drawerDestination = currentDestination?.toDrawerDestination()
+    val currentTab = currentDestination?.topLevelDestination()
     // Demande de l'onboarding, consommée par la Bibliothèque à son arrivée :
     // tenue ici, l'onboarding quittant la composition en naviguant.
     var openImportPickerOnLibrary by remember { mutableStateOf(false) }
@@ -227,11 +231,19 @@ fun InkToneNavHost(
     // P2 — le mini-lecteur occupe une bande sous le contenu plutôt que de
     // le recouvrir : une barre flottante masquerait les actions ancrées en
     // bas des écrans (import, filtres de bibliothèque).
+    // Barre d'onglets présente : c'est elle qui prend l'encart de navigation
+    // système. Consommé ici, il n'est plus réservé une seconde fois par les
+    // `Scaffold` des écrans ni par le mini-lecteur posé au-dessus d'elle.
+    val bottomInsetOwnedByTabBar = if (currentTab != null) {
+        Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+    } else {
+        Modifier
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(bottomInsetOwnedByTabBar),
             enterTransition = { fadeIn(animationSpec = screenEnterSpec) },
             exitTransition = { fadeOut(animationSpec = screenHoldSpec) },
             popEnterTransition = { EnterTransition.None },
@@ -575,6 +587,7 @@ fun InkToneNavHost(
         // l'onboarding (aucune narration possible avant le premier import).
         if (currentDestination?.hidesMiniPlayer() != true) {
             MiniPlayerBar(
+                modifier = bottomInsetOwnedByTabBar,
                 onOpenReader = { publicationId ->
                     navController.navigate(ReaderRoute(publicationId)) { launchSingleTop = true }
                 },
@@ -584,7 +597,13 @@ fun InkToneNavHost(
                 isResumeCardVisible = currentDestination?.hasRoute<LibraryRoute>() == true,
             )
         }
-    } // Column (contenu + mini-lecteur)
+        if (currentTab != null) {
+            InkToneNavigationBar(
+                selected = currentTab,
+                onSelect = { tab -> navigateToDrawerDestination(tab.route) },
+            )
+        }
+    } // Column (contenu + mini-lecteur + barre d'onglets)
     } // ModalNavigationDrawer
 }
 

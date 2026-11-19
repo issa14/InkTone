@@ -22,10 +22,14 @@ deux gestes et invisibles tant qu'on ne l'ouvre pas. Le lot les répartit :
 
 | Aujourd'hui (tiroir) | Après le lot |
 |---|---|
-| Récents | Onglet « Récents » au palier A, remplacé par l'onglet **Lecture** au palier B |
-| Bibliothèque | Onglet **Bibliothèque** |
+| Récents | Onglet **Lecture** : liste des Récents au palier A, écran Lecture au palier B |
+| Bibliothèque | Onglet **Livres** |
 | Marque-pages et notes | Onglet **Notes** |
-| Statistiques | Onglet **Statistiques** |
+| Statistiques | Onglet **Stats** |
+
+Libellés d'onglet courts (validé par Issa, 2026-11-19) : « Bibliothèque » était
+coupé à 115 % de police système sur V2206, un quart de largeur par onglet ne
+suffisant pas. Le titre de chaque écran garde le nom complet.
 | Catalogues, Synchronisation, Thèmes, À propos | Section de l'écran Réglages, ouverts avec flèche de retour |
 | Réglages | Icône en haut à droite des onglets |
 
@@ -73,6 +77,19 @@ Le plan est écrit pour elles.
 ---
 
 ## Palier A — Barre d'onglets, sans nouvel écran
+
+**Écarts de découpage (déclarés).** A.1, A.2 et A.3 forment un seul commit :
+committées seules, les icônes (A.1) puis la barre (A.2) n'auraient eu aucun
+chemin de code qui les exerce (zéro décoration). L'onglet porte dès le palier A
+son libellé et son icône définitifs (« Lecture », `menu_book`) au lieu de
+« Récents », pour que la barre ne change plus au palier B (demande d'Issa).
+Glyphe Bibliothèque retenu sur capture : `shelves`.
+
+**Tests instrumentés du module `app` : jamais `connectedDebugAndroidTest`.**
+La tâche désinstalle `com.inktone.app` en fin de test, donc la bibliothèque
+de l'appareil. Procédure : `:app:installDebug`, `:app:assembleDebugAndroidTest`,
+`adb install -r -t` de l'APK de test, `adb shell am instrument -w -e class …`,
+puis `adb uninstall com.inktone.app.test`.
 
 ### Tâche A.1 — Icônes d'onglet à deux états
 

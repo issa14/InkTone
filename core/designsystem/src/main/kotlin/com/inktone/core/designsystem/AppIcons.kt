@@ -28,6 +28,10 @@ enum class AppSymbol(
 ) {
     // --- Navigation — à état ---
     Reading(R.drawable.ic_symbol_reading_outlined, R.drawable.ic_symbol_reading_filled),
+    // Onglet Bibliothèque : étagère, distincte de la pile de Notes et du livre ouvert de Lecture.
+    Shelves(R.drawable.ic_symbol_shelves_outlined, R.drawable.ic_symbol_shelves_filled),
+    // Signets et notes (liste, onglet) : distincte de [Bookmark], qui en pose un.
+    Bookmarks(R.drawable.ic_symbol_bookmarks_outlined, R.drawable.ic_symbol_bookmarks_filled),
     Recents(R.drawable.ic_symbol_recents_outlined, R.drawable.ic_symbol_recents_filled),
     Stats(R.drawable.ic_symbol_stats_outlined, R.drawable.ic_symbol_stats_filled),
     Sync(R.drawable.ic_symbol_sync_outlined, R.drawable.ic_symbol_sync_filled),
@@ -123,8 +127,6 @@ enum class AppSymbol(
     Data(R.drawable.ic_symbol_data),
     Presets(R.drawable.ic_symbol_presets),
     Note(R.drawable.ic_symbol_note),
-    // Liste des signets et notes : distincte de [Bookmark], qui en pose un.
-    Bookmarks(R.drawable.ic_symbol_bookmarks),
     // Lot 21, tâche 7 — partage du texte sélectionné (ACTION_SEND).
     Share(R.drawable.ic_symbol_share),
     Accessibility(R.drawable.ic_symbol_accessibility),

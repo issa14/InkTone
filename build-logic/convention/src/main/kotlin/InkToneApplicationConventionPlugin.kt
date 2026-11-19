@@ -37,6 +37,7 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig {
                     applicationId = "com.inktone.app"
                     minSdk = 26
+                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     // targetSdk 36 : exigence Play (nouvelles soumissions,
                     // echeance du 31 aout 2026) — releve depuis 35. La
                     // bascule edge-to-edge (Android 15, ci-dessous) reste
@@ -192,6 +193,12 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                 add("implementation", "androidx.compose.ui:ui-tooling-preview")
                 add("implementation", "androidx.compose.material3:material3")
                 add("testImplementation", "junit:junit:4.13.2")
+                // Composants propres à `app` (barre d'onglets) : mêmes tests
+                // Compose que les modules feature, mêmes versions.
+                add("androidTestImplementation", "androidx.test:runner:1.6.2")
+                add("androidTestImplementation", platform("androidx.compose:compose-bom:2024.09.02"))
+                add("androidTestImplementation", "androidx.compose.ui:ui-test-junit4")
+                add("debugImplementation", "androidx.compose.ui:ui-test-manifest")
             }
 
             // Bug réel trouvé en CI (checkout propre, sans cache) — reproduit
