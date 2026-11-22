@@ -813,9 +813,8 @@ class ReaderViewModel @Inject constructor(
                     currentPublicationId = publicationId
                     bookLanguage = publication.language
 
-                    // Lot 17, tâche 1 — écrit lastOpened à l'ouverture : la
-                    // carte « Reprendre la lecture » (LibraryUiState) dérive de
-                    // ce champ, jamais écrit jusqu'ici (code mort).
+                    // Écrit lastOpened à l'ouverture : le livre en cours
+                    // (écran Lecture, Statistiques) dérive de ce champ.
                     publicationRepository.setLastOpened(publicationId, System.currentTimeMillis())
 
                     // ───── Lot Sessions : démarre le tracking ─────

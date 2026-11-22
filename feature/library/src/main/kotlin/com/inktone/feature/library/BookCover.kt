@@ -190,8 +190,8 @@ fun BookCover(
         }
 
         // Badge de progression — coin inférieur droit
-        // Sans surimpressions (miniature de la carte « Reprendre », qui affiche
-        // déjà sa barre), pas de badge non plus.
+        // Sans surimpressions (couvertures de l'écran Lecture, qui affiche la
+        // progression en texte), pas de badge non plus.
         if (showOverlays && progressPercent > 0) {
             Box(
                 modifier = Modifier

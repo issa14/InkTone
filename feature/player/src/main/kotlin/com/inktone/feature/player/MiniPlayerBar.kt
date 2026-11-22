@@ -55,11 +55,11 @@ fun MiniPlayerBar(
     onOpenReader: (publicationId: String) -> Unit,
     modifier: Modifier = Modifier,
     /**
-     * Vrai sur la Bibliothèque, seul écran à porter la carte « Reprendre la
-     * lecture ». C'est l'appelant qui le sait (`InkToneNavHost` connaît la
-     * destination) ; ce composable ne devine pas où il est affiché.
+     * Vrai sur l'écran Lecture, seul à montrer le livre en cours avec son
+     * bouton « Écouter ». C'est l'appelant qui le sait (`InkToneNavHost`
+     * connaît la destination) ; ce composable ne devine pas où il est affiché.
      */
-    isResumeCardVisible: Boolean = false,
+    isCurrentBookShown: Boolean = false,
     viewModel: MiniPlayerViewModel = hiltViewModel(),
 ) {
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
@@ -74,9 +74,9 @@ fun MiniPlayerBar(
             title = metadata.title,
             author = metadata.author,
             publicationId = metadata.publicationId,
-            // Doublon seulement si les deux conditions tiennent : la carte est
-            // à l'écran ET elle porte le livre narré.
-            isRedundantWithResumeCard = isResumeCardVisible &&
+            // Doublon seulement si les deux conditions tiennent : le livre en
+            // cours est à l'écran ET c'est le livre narré.
+            isRedundantWithCurrentBook = isCurrentBookShown &&
                 metadata.publicationId != null &&
                 metadata.publicationId == resumePublicationId,
         ),

@@ -46,19 +46,6 @@ class LibraryUiStateTest {
     }
 
     @Test
-    fun carte_de_reprise_choisit_la_derniere_ouverture() {
-        val state = LibraryUiState(
-            publications = listOf(
-                publication("1", "A", "X", importDate = 0L, lastOpened = 100L),
-                publication("2", "B", "X", importDate = 0L, lastOpened = 300L),
-                publication("3", "C", "X", importDate = 0L, lastOpened = null),
-            ),
-        ).withDerivedFields()
-
-        assertEquals("2", state.resumeReadingPublication?.id)
-    }
-
-    @Test
     fun tri_par_auteur_ignore_la_casse_et_place_les_auteurs_absents_en_fin() {
         val state = LibraryUiState(
             publications = listOf(

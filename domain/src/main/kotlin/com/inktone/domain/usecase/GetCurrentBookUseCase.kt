@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.flowOn
 
 /**
  * UseCase « livre en cours » des Statistiques : le livre de reprise, même règle
- * que la carte « Reprendre la lecture » de la Bibliothèque ([resumePublication],
+ * que l'écran Lecture ([resumePublication],
  * audit UX D33). Observé : il suit l'ouverture d'un autre livre.
  *
  * Progression `null` (inconnue) sans état de lecture ou sans longueurs de

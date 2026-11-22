@@ -3,7 +3,6 @@ package com.inktone.feature.library
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
-import com.inktone.domain.usecase.resumePublication
 import com.inktone.domain.service.ImportProgress
 import com.inktone.domain.service.ImportResultEntry
 import com.inktone.domain.service.SyncOperationResult
@@ -51,16 +50,7 @@ data class LibraryUiState(
     val importResults: List<ImportResultEntry> = emptyList(),
     val showImportDetails: Boolean = false,
     val importSessionId: String? = null,
-    /**
-     * Publication actuellement narrée par la session TTS, et si elle joue —
-     * alimentent le bouton Lecture/Pause de la carte « Reprendre la lecture ».
-     * Dérivés de `PlaybackSession` (source de vérité unique, K3), jamais un
-     * drapeau maintenu à la main ici : une pause venue de la notification ou
-     * du Lecteur doit s'y refléter sans une ligne de synchronisation.
-     */
-    val narratingPublicationId: String? = null,
-    val isNarrationPlaying: Boolean = false,
-    // AUDIT_REACTIVITE_UX §3.5 — ces sept dérivations étaient des `get()`
+    // AUDIT_REACTIVITE_UX §3.5 — ces dérivations étaient des `get()`
     // rejouées à CHAQUE recomposition de LibraryScreen (dont à chaque frappe,
     // sans debounce). Elles sont désormais des champs calculés UNE FOIS par
     // émission dans LibraryViewModel (voir `withDerivedFields`), à l'image de
@@ -69,22 +59,8 @@ data class LibraryUiState(
     val availableSeries: List<String> = emptyList(),
     val seriesCounts: Map<String, Int> = emptyMap(),
     val tagCounts: Map<String, Int> = emptyMap(),
-    /**
-     * Tache 9bis.4 — carte "reprendre la lecture" proeminente, pas seulement
-     * un FAB (amelioration legacy). La regle vit dans `resumePublication()`
-     * (domaine), partagee avec le mini-lecteur qui doit savoir s'il ferait
-     * doublon avec cette carte — jamais deux definitions du meme "dernier
-     * livre ouvert".
-     */
-    val resumeReadingPublication: Publication? = null,
     val displayedPublications: List<Publication> = emptyList(),
-) {
-
-    /** Vrai si la carte « Reprendre la lecture » porte le livre en cours de narration. */
-    val isResumeNarrationPlaying: Boolean
-        get() = isNarrationPlaying && narratingPublicationId != null &&
-            narratingPublicationId == resumeReadingPublication?.id
-}
+)
 
 /**
  * Lot 2a.4 — factorisé pour être partagé avec `LibraryDetailUiState`
@@ -140,7 +116,7 @@ internal fun List<Publication>.filterAndSort(
 }
 
 /**
- * AUDIT_REACTIVITE_UX §3.5 — calcule les sept dérivations de [LibraryUiState]
+ * AUDIT_REACTIVITE_UX §3.5 — calcule les dérivations de [LibraryUiState]
  * une fois, à partir des champs de base (publications + filtre/tri/recherche).
  * Appelée dans LibraryViewModel à chaque émission où ces champs changent (et
  * après le debounce de la recherche), jamais dans la composition.
@@ -150,7 +126,6 @@ internal fun LibraryUiState.withDerivedFields(): LibraryUiState = copy(
     availableSeries = publications.mapNotNull { it.seriesName }.distinct().sortedWith(frenchCollator()),
     seriesCounts = publications.mapNotNull { it.seriesName }.groupingBy { it }.eachCount(),
     tagCounts = publications.flatMap { it.subjects }.groupingBy { it }.eachCount(),
-    resumeReadingPublication = publications.resumePublication(),
     displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder),
 )
 
@@ -201,11 +176,6 @@ enum class LibraryLayoutMode { LIST, GRID_COVERS, GRID_DETAILED }
 sealed interface LibraryIntent {
     data class OpenPublication(val publicationId: String, val autoStartTts: Boolean = false) : LibraryIntent
 
-    /**
-     * Bouton Lecture/Pause de la carte « Reprendre la lecture » — bascule la
-     * narration SANS ouvrir le Lecteur (l'ouverture reste le tap sur la carte).
-     */
-    data class ToggleResumeNarration(val publicationId: String) : LibraryIntent
     data class ToggleFavorite(val publicationId: String, val isFavorite: Boolean) : LibraryIntent
     data class TogglePin(val publicationId: String, val isPinned: Boolean) : LibraryIntent
     data class DeletePublication(val publicationId: String) : LibraryIntent

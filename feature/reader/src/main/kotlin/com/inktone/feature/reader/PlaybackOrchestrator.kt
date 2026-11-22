@@ -530,8 +530,7 @@ class PlaybackOrchestrator @Inject constructor(
 
     /**
      * Démarrage à froid d'une narration (contrat [PlaybackSession]) — depuis
-     * la carte « Reprendre la lecture » de la Bibliothèque, sans ouvrir le
-     * Lecteur.
+     * le bouton « Écouter » de l'écran Lecture, sans ouvrir le Lecteur.
      *
      * Refait ici, sans écran, ce que `ReaderViewModel.openPublication` +
      * `playCurrentSentence` font avec lui : résoudre la publication, son

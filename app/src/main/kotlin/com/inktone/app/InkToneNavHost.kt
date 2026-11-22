@@ -536,10 +536,10 @@ fun InkToneNavHost(
                 onOpenReader = { publicationId ->
                     navController.navigate(ReaderRoute(publicationId)) { launchSingleTop = true }
                 },
-                // La Bibliothèque est le seul écran à porter la carte
-                // « Reprendre la lecture » : c'est le seul où cette barre peut
-                // faire doublon (voir MiniPlayerUiState.isRedundantWithResumeCard).
-                isResumeCardVisible = currentDestination?.hasRoute<LibraryRoute>() == true,
+                // L'écran Lecture est le seul à montrer le livre en cours avec
+                // « Écouter » : c'est le seul où cette barre peut faire doublon
+                // (voir MiniPlayerUiState.isRedundantWithCurrentBook).
+                isCurrentBookShown = currentDestination?.hasRoute<ReadingRoute>() == true,
             )
         }
         if (currentTab != null) {

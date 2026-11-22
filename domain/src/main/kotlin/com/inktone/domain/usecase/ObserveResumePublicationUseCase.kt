@@ -9,14 +9,13 @@ import kotlinx.coroutines.flow.map
 /**
  * Livre de REPRISE : le dernier ouvert (`lastOpened` le plus récent).
  *
- * C'est celui que porte la carte « Reprendre la lecture » de la
- * Bibliothèque et le « livre en cours » des Statistiques ([GetCurrentBookUseCase],
+ * C'est le livre en cours de l'écran Lecture et des Statistiques ([GetCurrentBookUseCase],
  * audit UX D33). À ne pas confondre avec le livre **narré**
  * (`PlaybackMetadata.publicationId`) : celui que la session TTS joue, qui survit
  * à l'ouverture d'un autre livre.
  *
  * La règle elle-même vit dans [resumePublication] pour rester unique :
- * `LibraryUiState` la dérive de la liste qu'il observe déjà (aucune
+ * `ReadingHomeViewModel` la dérive de la liste qu'il observe déjà (aucune
  * requête supplémentaire), ce use case l'observe depuis le repository pour
  * les appelants qui n'ont pas cette liste — le mini-lecteur.
  */

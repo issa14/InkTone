@@ -3,7 +3,6 @@ package com.inktone.feature.library
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneTextField
-import com.inktone.core.designsystem.emphasized
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,16 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items as listItems
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,14 +50,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
-import com.inktone.core.designsystem.NarrationPlayButton
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneErrorState
@@ -252,19 +241,6 @@ fun LibraryScreen(
                 else -> {
                     LibraryContent(
                         state = state,
-                        // En-tête qui défile avec les livres : la carte fixe
-                        // occupait ≈ 15 % de l'écran en permanence (audit UX P1).
-                        header = {
-                            state.resumeReadingPublication?.let { resume ->
-                                ResumeReadingCard(
-                                    publication = resume,
-                                    progressPercent = state.progressMap[resume.id], // inconnue : aucun chiffre plutôt que « 0% » (audit UX A19)
-                                    onClick = { viewModel.onIntent(LibraryIntent.OpenPublication(resume.id)) },
-                                    isNarrating = state.isResumeNarrationPlaying,
-                                    onTogglePlayback = { viewModel.onIntent(LibraryIntent.ToggleResumeNarration(resume.id)) },
-                                )
-                            }
-                        },
                         onOpen = { id -> viewModel.onIntent(LibraryIntent.OpenPublication(id)) },
                         onToggleFavorite = { id, isFavorite -> viewModel.onIntent(LibraryIntent.ToggleFavorite(id, isFavorite)) },
                         onTogglePin = { id, isPinned -> viewModel.onIntent(LibraryIntent.TogglePin(id, isPinned)) },
@@ -331,8 +307,8 @@ internal fun LibraryTopBar(
         )
     } else {
         TopAppBar(
-            // Le filtre se choisit désormais dans la rangée de puces, sous la
-            // carte « Reprendre » : le titre n'est plus un menu.
+            // Le filtre se choisit dans la rangée de puces : le titre n'est
+            // plus un menu.
             title = { Text(filterValue ?: "Bibliothèque") },
             actions = {
                 IconButton(onClick = { onSearchActiveChange(true) }) {
@@ -421,7 +397,6 @@ private val LibraryListPadding = PaddingValues(start = InkToneSpacing.sm, top = 
 @Composable
 private fun LibraryContent(
     state: LibraryUiState,
-    header: @Composable () -> Unit,
     onOpen: (String) -> Unit,
     onToggleFavorite: (String, Boolean) -> Unit,
     onTogglePin: (String, Boolean) -> Unit,
@@ -433,7 +408,6 @@ private fun LibraryContent(
                 columns = GridCells.Adaptive(minSize = 120.dp),
                 contentPadding = LibraryListPadding,
             ) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     BookCover(
                         publication = publication,
@@ -455,7 +429,6 @@ private fun LibraryContent(
                 columns = GridCells.Adaptive(minSize = 120.dp),
                 contentPadding = LibraryListPadding,
             ) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     BookGridCell(
                         publication = publication,
@@ -473,7 +446,6 @@ private fun LibraryContent(
 
         LibraryLayoutMode.LIST -> {
             LazyColumn(contentPadding = LibraryListPadding) {
-                item(key = "header", contentType = "header") { header() }
                 listItems(state.displayedPublications, key = { it.id }) { publication ->
                     PublicationListRow(
                         publication = publication,
@@ -539,9 +511,8 @@ private fun BookGridCell(
                 .clickable(onClick = onClick)
                 .padding(top = 6.dp),
         ) {
-            // Même nettoyage des artefacts EPUB (tiret, espaces en tête) que
-            // la carte « Reprendre la lecture » — ces titres viennent des
-            // mêmes métadonnées.
+            // Nettoyage des artefacts EPUB (tiret, espaces en tête) des
+            // métadonnées.
             Text(
                 text = publication.title.cleanedForDisplay(),
                 style = MaterialTheme.typography.titleSmall,
@@ -676,118 +647,6 @@ internal fun PublicationListRow(
             onConfirm = { showDeleteConfirm = false; onDelete() },
             onDismiss = { showDeleteConfirm = false },
         )
-    }
-}
-
-/** Tache 9bis.4 — proeminente en tete de grille, pas seulement un FAB flottant discret (legacy). */
-@Composable
-private fun ResumeReadingCard(
-    publication: Publication,
-    progressPercent: Int?,
-    onClick: () -> Unit,
-    isNarrating: Boolean,
-    onTogglePlayback: () -> Unit,
-) {
-    // Surface pleine sans élévation : sur un fond transparent, l'ombre d'une
-    // ElevatedCard transparaissait à travers le dégradé (audit UI P2-5).
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(InkToneSpacing.sm),
-        shape = InkToneShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(InkToneSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Couverture miniature
-            Box(
-                modifier = Modifier
-                    .size(width = 68.dp, height = 98.dp)
-                    .shadow(4.dp, shape = InkToneShapes.medium)
-                    .clip(InkToneShapes.medium)
-            ) {
-                BookCover(
-                    publication = publication,
-                    onClick = null,
-                    onToggleFavorite = {},
-                    progressPercent = progressPercent ?: 0,
-                    isStarted = true,
-                    showTitle = false,
-                    showOverlays = false,
-                )
-            }
-
-            Spacer(Modifier.width(InkToneSpacing.lg))
-
-            Column(modifier = Modifier.weight(1f)) {
-                // Simple libellé : une pastille pesait plus que le titre du livre.
-                Text(
-                    text = "Reprendre",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = InkToneSpacing.xs),
-                )
-
-                // Titre — nettoyage des artefacts EPUB (tiret, espaces en tête)
-                Text(
-                    text = publication.title.cleanedForDisplay(),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // Auteur — même nettoyage
-                if (publication.authors.isNotEmpty()) {
-                    Text(
-                        text = publication.authors.cleanedAuthorsForDisplay(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = InkToneSpacing.sm)
-                    )
-                }
-
-                // Barre de progression — absente si la progression est inconnue
-                if (progressPercent != null) Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    LinearProgressIndicator(
-                        progress = { progressPercent / 100f },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(CircleShape),
-                    )
-                    Spacer(Modifier.width(InkToneSpacing.sm))
-                    Text(
-                        text = formatPercent(progressPercent),
-                        style = MaterialTheme.typography.labelSmall.emphasized(),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(InkToneSpacing.sm))
-
-            // Bouton Lecture/Pause — pilote la NARRATION seule, sans ouvrir
-            // le Lecteur : écouter n'oblige plus à quitter la Bibliothèque.
-            // L'ouverture du livre reste le tap sur la carte elle-même.
-            NarrationPlayButton(
-                isPlaying = isNarrating,
-                onClick = onTogglePlayback,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                size = 36.dp,
-                shape = CircleShape,
-            )
-        }
     }
 }
 

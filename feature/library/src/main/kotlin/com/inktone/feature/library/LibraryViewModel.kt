@@ -3,14 +3,11 @@ package com.inktone.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.FilterMode
-import com.inktone.domain.model.ReadingState
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.repository.SyncAccountRepository
 import com.inktone.domain.service.ImportProgressObserver
-import com.inktone.domain.service.PlaybackSession
-import com.inktone.domain.service.PlaybackSessionState
 import com.inktone.domain.service.ImportResultsStore
 import com.inktone.domain.service.ImportSessionStore
 import com.inktone.domain.usecase.DeletePublicationUseCase
@@ -28,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,10 +44,6 @@ class LibraryViewModel @Inject constructor(
     // Lot 19 — actions du menu 3-points
     private val synchronizeNow: SynchronizeNowUseCase,
     private val syncAccountRepository: SyncAccountRepository,
-    // Bouton Lecture/Pause de la carte « Reprendre la lecture » : la
-    // narration se pilote par le contrat domaine, jamais en ouvrant le
-    // Lecteur (celui-ci n'est plus qu'un consommateur de la même session).
-    private val playbackSession: PlaybackSession,
     // Audit v1.0.0 (P5) — calcul de progression hors Main (injectable
     // pour les tests, voir di/IoDispatcher.kt).
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -71,23 +63,6 @@ class LibraryViewModel @Inject constructor(
 
     init {
         observePublications(FilterMode.ALL)
-        // Bouton Lecture/Pause de la carte « Reprendre la lecture » : l'état
-        // affiché DÉRIVE de la session (K3), il n'est jamais posé à la main.
-        // Une pause déclenchée depuis la notification, l'écran verrouillé ou
-        // le Lecteur se reflète donc ici sans synchronisation explicite.
-        viewModelScope.launch {
-            playbackSession.metadata.collect { metadata ->
-                _state.value = _state.value.copy(narratingPublicationId = metadata.publicationId)
-            }
-        }
-        viewModelScope.launch {
-            playbackSession.sessionState.collect { sessionState ->
-                _state.value = _state.value.copy(
-                    isNarrationPlaying = sessionState == PlaybackSessionState.PLAYING ||
-                        sessionState == PlaybackSessionState.BUFFERING,
-                )
-            }
-        }
         // Job independant de observeJob (Tache 6.8) - un changement de
         // filtre ne doit jamais interrompre l'observation de la
         // progression d'import, les deux sont sans rapport.
@@ -130,7 +105,6 @@ class LibraryViewModel @Inject constructor(
             is LibraryIntent.OpenPublication -> viewModelScope.launch {
                 _effects.send(LibraryEffect.NavigateToReader(intent.publicationId, intent.autoStartTts))
             }
-            is LibraryIntent.ToggleResumeNarration -> toggleResumeNarration(intent.publicationId)
             is LibraryIntent.ToggleFavorite -> viewModelScope.launch {
                 toggleFavorite(intent.publicationId, intent.isFavorite)
             }
@@ -225,11 +199,6 @@ class LibraryViewModel @Inject constructor(
             val results = importResultsStore.getResults(sessionId)
             _state.value = _state.value.copy(importResults = results)
         }
-    }
-
-    /** Bouton Lecture/Pause de la carte « Reprendre la lecture » : règle dans [toggleNarrationOf]. */
-    private fun toggleResumeNarration(publicationId: String) {
-        playbackSession.toggleNarrationOf(publicationId)
     }
 
     /**

@@ -24,11 +24,11 @@ data class MiniPlayerUiState(
     val author: String? = null,
     val publicationId: String? = null,
     /**
-     * Vrai quand cette barre ferait doublon avec la carte « Reprendre la
-     * lecture » : même écran (Bibliothèque) ET même livre. Faux partout
-     * ailleurs — voir [isVisible].
+     * Vrai quand cette barre ferait doublon avec le livre en cours affiché en
+     * grand : même écran (Lecture) ET même livre. Faux partout ailleurs —
+     * voir [isVisible].
      */
-    val isRedundantWithResumeCard: Boolean = false,
+    val isRedundantWithCurrentBook: Boolean = false,
 ) {
     /**
      * Visible dès qu'une session est engagée — pause réelle comprise : c'est
@@ -36,16 +36,15 @@ data class MiniPlayerUiState(
      * Le titre conditionne l'affichage : une barre sans titre n'apprendrait
      * rien et n'aurait nulle part où ramener.
      *
-     * Masquée quand elle ferait doublon avec la carte « Reprendre la
-     * lecture » (voir [isRedundantWithResumeCard]) : depuis que cette carte
-     * pilote la narration sans ouvrir le Lecteur, lancer la lecture depuis la
-     * Bibliothèque y faisait apparaître un SECOND lecture/pause pour le même
-     * livre. Le masquage est volontairement étroit : sur tout autre écran, ou
-     * dès que le livre narré diffère de celui de la carte, cette barre reste
-     * la seule prise sur la narration — et le seul chemin de retour vers elle.
+     * Masquée quand elle ferait doublon avec le livre en cours de l'écran
+     * Lecture (voir [isRedundantWithCurrentBook]), dont le bouton « Écouter »
+     * pilote déjà la narration : un SECOND lecture/pause pour le même livre.
+     * Le masquage est volontairement étroit : sur tout autre écran, ou dès que
+     * le livre narré diffère du livre en cours, cette barre reste la seule
+     * prise sur la narration — et le seul chemin de retour vers elle.
      */
     val isVisible: Boolean
-        get() = title != null && !isRedundantWithResumeCard && when (sessionState) {
+        get() = title != null && !isRedundantWithCurrentBook && when (sessionState) {
             PlaybackSessionState.PLAYING,
             PlaybackSessionState.BUFFERING,
             PlaybackSessionState.PAUSED,

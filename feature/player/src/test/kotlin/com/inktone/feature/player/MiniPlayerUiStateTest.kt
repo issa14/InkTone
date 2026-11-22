@@ -39,40 +39,39 @@ class MiniPlayerUiStateTest {
         assertFalse(sansTitre.isVisible)
     }
 
-    // ───── Doublon avec la carte « Reprendre la lecture » ─────
+    // ───── Doublon avec le livre en cours de l'écran Lecture ─────
 
     @Test
-    fun masque_quand_la_carte_de_reprise_porte_deja_ce_livre() {
-        // Depuis que la carte pilote la narration sans ouvrir le Lecteur,
-        // lancer la lecture depuis la Bibliothèque y faisait apparaître un
-        // SECOND lecture/pause pour le même livre.
+    fun masque_quand_l_ecran_lecture_montre_deja_ce_livre() {
+        // Le bouton « Écouter » du livre en cours pilote déjà la narration :
+        // la barre y ferait apparaître un SECOND lecture/pause pour le même livre.
         val doublon = narrating.copy(
             sessionState = PlaybackSessionState.PLAYING,
-            isRedundantWithResumeCard = true,
+            isRedundantWithCurrentBook = true,
         )
         assertFalse(doublon.isVisible)
     }
 
     @Test
-    fun reste_affichee_quand_la_carte_porte_un_AUTRE_livre() {
+    fun reste_affichee_quand_le_livre_en_cours_est_un_AUTRE_livre() {
         // Cas réel : on écoute A, on ouvre B pour le lire (`lastOpened` change,
-        // la narration de A continue). La carte montre B — cette barre est
+        // la narration de A continue). Lecture montre B — cette barre est
         // alors la SEULE prise sur A, et le seul chemin de retour vers lui.
         val autreLivre = narrating.copy(
             sessionState = PlaybackSessionState.PLAYING,
-            isRedundantWithResumeCard = false,
+            isRedundantWithCurrentBook = false,
         )
         assertTrue(autreLivre.isVisible)
     }
 
     @Test
-    fun le_masquage_ne_vaut_que_pour_la_bibliotheque() {
-        // `isRedundantWithResumeCard` n'est vrai que si l'appelant a signalé
-        // que la carte est à l'écran : ailleurs (Récents, Statistiques,
+    fun le_masquage_ne_vaut_que_pour_l_ecran_lecture() {
+        // `isRedundantWithCurrentBook` n'est vrai que si l'appelant a signalé
+        // que le livre en cours est à l'écran : ailleurs (Livres, Statistiques,
         // Réglages), la barre reste le seul contrôle disponible.
         val ailleurs = narrating.copy(
             sessionState = PlaybackSessionState.PAUSED,
-            isRedundantWithResumeCard = false,
+            isRedundantWithCurrentBook = false,
         )
         assertTrue(ailleurs.isVisible)
     }
