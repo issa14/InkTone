@@ -5,7 +5,7 @@
 écarté puis repris par Issa après la maquette « InkTone navigation basse »
 (artifact du 2026-11-19 : Lecture · Bibliothèque · Notes · Statistiques).
 
-## État d'avancement (2026-11-22)
+## État d'avancement (2026-11-22, paliers A et B)
 
 | Tâche | État | Commit |
 |---|---|---|
@@ -16,9 +16,43 @@
 | Réglages dans la feuille ⋮ de la Bibliothèque | Vérifié sur appareil | `301ecc02` |
 | A.7 Mise à jour de la cible | Fait | `06b762a8` |
 | A.8 Vérification du palier A | Partielle — deux points pour Issa | `75eafea9` (défaut corrigé) |
-| B.1–B.4 Écran Lecture | À faire | |
+| B.1 Écran Lecture | Vérifié sur appareil | `8d276cc1` |
+| B.2 Lecture onglet de départ | Vérifié sur appareil | `1a2ce51e` |
+| B.3 Carte « Reprendre » retirée | Vérifié sur appareil | `d2da289f` |
+| B.4 Vérification du palier B | Partielle — états vides pour Issa | |
 
-Rien n'est poussé.
+Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
+
+**Palier B, écarts déclarés** (détail dans les messages de commit) :
+Récents (écran, ViewModel, route, symbole) retiré dès B.1, que l'écran
+Lecture remplace dans l'onglet ; livre en cours, auteur et récents lus dans la
+source de Récents (`CurrentBookState` n'a ni auteur ni `Publication`) ;
+objectif quotidien lu dans `PreferencesRepository`, comme aux Statistiques ;
+la bande des récents exclut le livre en cours ; `SyncConflictBottomSheet` suit
+l'onglet de départ ; la Bibliothèque affiche un indicateur à son premier
+chargement, que le splash ne couvre plus ; l'anti-doublon du mini-lecteur
+s'appelle désormais `isCurrentBookShown` / `isRedundantWithCurrentBook`.
+
+**B.4, fait le 2026-11-22** :
+
+- Tests : unitaires et `checkArchitectureRules` de `domain`, `feature:library`,
+  `:player`, `:reader`, `app` ; instrumentés `feature:library` (29),
+  `InkToneNavigationBarTest` (2, procédure manuelle), `MiniPlayerContentTest`
+  (3 sur 4, voir ci-dessous).
+- Sur appareil : trois démarrages à froid directement sur Lecture rempli (pas
+  d'écran vide) ; « Continuer » ; « Écouter » puis « Pause » sur le livre en
+  cours, mini-lecteur absent de Lecture et présent sur Livres ; temps restant
+  identique aux Statistiques (26 h 15) ; objectif atteint, qui ouvre Stats ;
+  vignette des récents qui ouvre le Lecteur et devient le livre en cours ;
+  retour système Livres/Stats → Lecture → sortie ; clair et sombre.
+- **Échec antérieur au lot** : `MiniPlayerContentTest.ramene_au_livre_reellement_narre_et_non_au_dernier_ouvert`
+  (`expected:<pub-1> but was:<null>`) échoue de même sur `main` (worktree
+  propre, 2026-11-22). Piste : `performClick` vise le centre de la rangée
+  fusionnée, qui tombe sur un bouton.
+- **Reste à vérifier par Issa** : états vides de l'écran Lecture
+  (bibliothèque vide après installation neuve, aucun livre ouvert) et fin
+  d'onboarding avec « Importer un livre » — impossibles sans effacer les
+  données de l'appareil ; couverts par `ReadingHomeViewModelTest` pour l'état.
 
 **Réglages dans la feuille ⋮** (décision d'Issa, 2026-11-22) : la barre du
 haut de la Bibliothèque ne porte plus que recherche, filtre et ⋮ ; les trois
