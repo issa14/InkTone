@@ -19,7 +19,7 @@
 | B.1 Écran Lecture | Vérifié sur appareil | `8d276cc1` |
 | B.2 Lecture onglet de départ | Vérifié sur appareil | `1a2ce51e` |
 | B.3 Carte « Reprendre » retirée | Vérifié sur appareil | `d2da289f` |
-| B.4 Vérification du palier B | Partielle — états vides pour Issa | |
+| B.4 Vérification du palier B | Fait | `01143e14` (défaut corrigé) |
 
 Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
 
@@ -49,10 +49,17 @@ s'appelle désormais `isCurrentBookShown` / `isRedundantWithCurrentBook`.
   (`expected:<pub-1> but was:<null>`) échoue de même sur `main` (worktree
   propre, 2026-11-22). Piste : `performClick` vise le centre de la rangée
   fusionnée, qui tombe sur un bouton.
-- **Reste à vérifier par Issa** : états vides de l'écran Lecture
-  (bibliothèque vide après installation neuve, aucun livre ouvert) et fin
-  d'onboarding avec « Importer un livre » — impossibles sans effacer les
-  données de l'appareil ; couverts par `ReadingHomeViewModelTest` pour l'état.
+- États vides et onboarding vérifiés sur une **copie de l'app installée à côté
+  de l'app réelle** (paquet `com.inktone.app.verif`, données vierges, script
+  d'initialisation Gradle hors dépôt, copie désinstallée ensuite) :
+  onboarding → « Importer un livre » ouvre le sélecteur sur la Bibliothèque ;
+  Lecture « Votre bibliothèque est vide » avec import ; un livre importé
+  jamais ouvert → « Aucun livre ouvert » et « Parcourir la bibliothèque »
+  vers Livres.
+- **Défaut trouvé et corrigé** (`01143e14`, antérieur au lot, reproduit sur
+  `main`) : après l'onboarding, deux retours étaient nécessaires pour quitter
+  l'onglet de départ — le `startDestination` du NavHost changeait avec
+  `hasSeenOnboarding`.
 
 **Réglages dans la feuille ⋮** (décision d'Issa, 2026-11-22) : la barre du
 haut de la Bibliothèque ne porte plus que recherche, filtre et ⋮ ; les trois
