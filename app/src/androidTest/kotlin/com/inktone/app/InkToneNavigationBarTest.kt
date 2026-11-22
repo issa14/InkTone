@@ -49,10 +49,10 @@ class InkToneNavigationBarTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Stats").performClick()
+        composeTestRule.onNodeWithText("Plus").performClick()
 
-        assertEquals(TopLevelDestination.STATISTICS, selected)
-        composeTestRule.onNodeWithText("Stats").assertIsSelected()
+        assertEquals(TopLevelDestination.MORE, selected)
+        composeTestRule.onNodeWithText("Plus").assertIsSelected()
     }
 
     @Test
