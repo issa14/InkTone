@@ -22,8 +22,8 @@
 | B.4 Vérification du palier B | Fait | `01143e14` (défaut corrigé) |
 | C.1–C.3 Icône, écran Plus, onglet | Vérifié sur appareil | `e59ddf6f` |
 | C.4 Un seul chemin vers les Réglages | Vérifié sur appareil | `1ed93e8a` |
-| C.5 Mise à jour de la cible | Fait | |
-| C.6 Vérification du palier C | À faire | |
+| C.5 Mise à jour de la cible | Fait | `2c2a5279` |
+| C.6 Vérification du palier C | En cours | `3392f0aa` (test de la barre adapté) |
 
 Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
 
@@ -97,7 +97,36 @@ la cible.
   à 1,5 (`0858b83e`, décision d'Issa) ; « Écouter » coupé en plein mot sur
   l'écran Lecture → boutons en `FlowRow` (`5a45c27b`).
 
+**Reprise (fin de session du 2026-11-22) — reste à faire pour C.6** :
+
+- Fait : tests unitaires et `checkArchitectureRules` de `app`,
+  `feature:library`, `:settings`, `:statistics`, `core:designsystem` ;
+  instrumentés `LibraryTopBarActionsSheetTest`, `SettingsSectionsTest`,
+  `InkToneNavigationBarTest` (3, dont libellés à 2,0) ; sur appareil :
+  onglet Plus, Statistiques depuis Plus et depuis l'objectif de Lecture avec
+  retours D5, aucun engrenage dans les barres, feuille ⋮ sans Réglages,
+  Réglages sans section « Plus » (Thèmes dans Apparence, À propos dans
+  « InkTone »), barre d'onglets visible sur Réglages et Thèmes (D8).
+- **À vérifier au réveil** : le thème de l'interface de l'app peut être
+  resté sur « Clair » (vérification du mode clair interrompue) — le remettre
+  sur « Système » dans Plus › Réglages › Apparence.
+- Reste : écran Plus en mode clair ; police 1,3 et 2,0 (grille en une
+  colonne) et navigation à trois boutons (réglages système : accord d'Issa à
+  redemander) ; `./gradlew build` ; push.
+- **Lenteur de l'écran Plus** : ses cartes mettent environ 28 s à apparaître
+  en build debug, même app déjà chargée (premières émissions des flux Room).
+  Probablement la même cause que le point suivant.
+
 Points ouverts hors lot :
+
+- **Base de 4,3 Go** sur l'appareil d'Issa (`inktone.db`, 2026-11-22), pour
+  une vingtaine de livres. Piste non confirmée : l'index FTS4
+  `sentence_search` gonfle à chaque réindexation de
+  `RefreshStalePreAnalysesUseCase` (un `DELETE` FTS4 ne rend pas la place ;
+  un livre dont `searchIndexVersion` n'est jamais posé serait réindexé à
+  chaque lancement) et tient la connexion d'écriture. Expliquerait la
+  lenteur du Lecteur et de l'écran Plus. Ne pas copier la base sur l'hôte :
+  le disque n'a que ~6 Go libres. À traiter en priorité, lot à part.
 
 - **Lenteur d'ouverture du Lecteur** (mesurée le 2026-11-22, build debug,
   démarrage à froid, Reverend Insanity) : texte affiché en 3,2 à 3,9 s dans
