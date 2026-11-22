@@ -103,7 +103,7 @@ import java.time.LocalDate
 @Composable
 fun StatisticsScreen(
     onNavigateToBookDetail: (String) -> Unit = {},
-    onOpenSettings: () -> Unit = {},
+    onBack: () -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -142,9 +142,10 @@ fun StatisticsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Statistiques") },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
+                // Écran de détail de l'onglet Plus (Lot Navigation basse, D8).
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
             )

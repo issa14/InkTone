@@ -24,14 +24,20 @@ class TopLevelDestinationTest {
     @Test
     fun les_ecrans_de_detail_gardent_l_onglet_de_leur_parent() {
         assertTrue(LibraryDetailRoute::class in TopLevelDestination.LIBRARY.routes)
-        assertTrue(BookStatisticsRoute::class in TopLevelDestination.STATISTICS.routes)
     }
 
     @Test
-    fun le_lecteur_l_onboarding_et_les_reglages_n_ont_pas_d_onglet() {
+    fun ce_que_plus_ouvre_garde_l_onglet_plus() {
         listOf(
-            ReaderRoute::class, OnboardingRoute::class, SettingsRoute::class, SearchRoute::class,
-            SyncRoute::class, OpdsRoute::class, ThemeGalleryRoute::class, AboutRoute::class,
-        ).forEach { assertFalse(it.simpleName, it in allRoutes) }
+            StatisticsRoute::class, BookStatisticsRoute::class, SyncRoute::class, OpdsRoute::class,
+            SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class,
+            ThemeStudioRoute::class, AboutRoute::class,
+        ).forEach { assertTrue(it.simpleName, it in TopLevelDestination.MORE.routes) }
+    }
+
+    @Test
+    fun le_lecteur_l_onboarding_et_la_recherche_n_ont_pas_d_onglet() {
+        listOf(ReaderRoute::class, OnboardingRoute::class, SearchRoute::class)
+            .forEach { assertFalse(it.simpleName, it in allRoutes) }
     }
 }

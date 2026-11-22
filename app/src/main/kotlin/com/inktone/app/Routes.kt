@@ -63,6 +63,10 @@ object PronunciationRulesRoute
 @Serializable
 object StatisticsRoute
 
+/** Onglet Plus : statistiques, synchronisation, catalogues, réglages (Lot Navigation basse, palier C). */
+@Serializable
+object PlusRoute
+
 @Serializable
 data class BookStatisticsRoute(val bookId: String)
 

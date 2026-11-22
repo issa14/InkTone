@@ -33,6 +33,8 @@ enum class AppSymbol(
     // Signets et notes (liste, onglet) : distincte de [Bookmark], qui en pose un.
     Bookmarks(R.drawable.ic_symbol_bookmarks_outlined, R.drawable.ic_symbol_bookmarks_filled),
     Stats(R.drawable.ic_symbol_stats_outlined, R.drawable.ic_symbol_stats_filled),
+    // Onglet Plus : grille de ses cartes (grid_view), distincte du menu ⋮ [MoreActions].
+    More(R.drawable.ic_symbol_more_outlined, R.drawable.ic_symbol_more_filled),
     Sync(R.drawable.ic_symbol_sync_outlined, R.drawable.ic_symbol_sync_filled),
     Theme(R.drawable.ic_symbol_theme_outlined, R.drawable.ic_symbol_theme_filled),
     Settings(R.drawable.ic_symbol_settings_outlined, R.drawable.ic_symbol_settings_filled),

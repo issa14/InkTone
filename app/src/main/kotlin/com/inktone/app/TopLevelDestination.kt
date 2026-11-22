@@ -11,8 +11,8 @@ import kotlin.reflect.KClass
  * suffire en grande police ; le titre de chaque écran reste le nom complet.
  * [routes] rattache à l'onglet sa route racine puis ses écrans de détail, qui
  * gardent la barre et l'onglet surligné (décision D4) ;
- * une route absente de toutes les listes (Lecteur, onboarding, Réglages et ce
- * qu'ils ouvrent) masque la barre.
+ * une route absente de toutes les listes (Lecteur, onboarding, recherche)
+ * masque la barre.
  */
 enum class TopLevelDestination(
     val label: String,
@@ -23,7 +23,17 @@ enum class TopLevelDestination(
     READING("Lecture", AppSymbol.Reading, ReadingRoute, listOf(ReadingRoute::class)),
     LIBRARY("Livres", AppSymbol.Shelves, LibraryRoute, listOf(LibraryRoute::class, LibraryDetailRoute::class)),
     NOTES("Notes", AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
-    STATISTICS("Stats", AppSymbol.Stats, StatisticsRoute, listOf(StatisticsRoute::class, BookStatisticsRoute::class)),
+    // D8 : tout ce que Plus ouvre garde la barre, onglet Plus surligné.
+    MORE(
+        "Plus",
+        AppSymbol.More,
+        PlusRoute,
+        listOf(
+            PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class, SyncRoute::class, OpdsRoute::class,
+            SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class, ThemeStudioRoute::class,
+            AboutRoute::class,
+        ),
+    ),
 }
 
 /** Onglet de la destination courante, ou `null` si la barre doit être masquée. */

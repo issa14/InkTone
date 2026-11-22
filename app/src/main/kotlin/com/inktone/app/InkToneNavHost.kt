@@ -64,6 +64,7 @@ import com.inktone.feature.search.SearchScreen
 import com.inktone.feature.settings.AboutViewModel
 import com.inktone.feature.settings.PronunciationRulesScreen
 import com.inktone.feature.settings.SettingsScreen
+import com.inktone.feature.settings.PlusScreen
 import com.inktone.feature.settings.ThemeGalleryScreen
 import com.inktone.feature.settings.ThemeStudioScreen
 import com.inktone.feature.statistics.BookStatisticsScreen
@@ -125,6 +126,12 @@ fun InkToneNavHost(
         }
     }
     val openSettings: () -> Unit = { navController.navigate(SettingsRoute()) }
+
+    /** Ouvre un écran de l'onglet Plus au-dessus de celui-ci (D8) : retour vers Plus, puis Lecture. */
+    fun openInMoreTab(route: Any) {
+        navigateToTab(TopLevelDestination.MORE)
+        navController.navigate(route) { launchSingleTop = true }
+    }
 
     // Contraste des icônes système, décidé en un seul point : en edge-to-edge,
     // les barres du haut, toutes sur `surface`, peignent derrière la barre de
@@ -224,7 +231,7 @@ fun InkToneNavHost(
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
                 // Lot 19 — « Synchroniser avec le cloud » non configuré
                 // bascule vers l'écran de configuration de la sync.
-                onOpenSync = { navController.navigate(SyncRoute) },
+                onOpenSync = { openInMoreTab(SyncRoute) },
                 onOpenTextSearch = { navController.navigate(SearchRoute()) },
             )
         }
@@ -233,7 +240,7 @@ fun InkToneNavHost(
                 onContentReady = onStartContentReady,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onOpenSettings = openSettings,
-                onOpenStatistics = { navigateToTab(TopLevelDestination.STATISTICS) },
+                onOpenStatistics = { openInMoreTab(StatisticsRoute) },
                 onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
                 // Le sélecteur s'ouvre avec le lanceur de la Bibliothèque, à son arrivée.
                 onImportClick = {
@@ -458,12 +465,20 @@ fun InkToneNavHost(
                 PronunciationRulesScreen()
             }
         }
+        composable<PlusRoute> {
+            PlusScreen(
+                onOpenStatistics = { navController.navigate(StatisticsRoute) },
+                onOpenSync = { navController.navigate(SyncRoute) },
+                onOpenCatalogs = { navController.navigate(OpdsRoute) },
+                onOpenSettings = openSettings,
+            )
+        }
         composable<StatisticsRoute> {
             StatisticsScreen(
                 onNavigateToBookDetail = { bookId ->
                     navController.navigate(BookStatisticsRoute(bookId))
                 },
-                onOpenSettings = openSettings,
+                onBack = navController::popBackStack,
             )
         }
         composable<BookStatisticsRoute> { entry ->
