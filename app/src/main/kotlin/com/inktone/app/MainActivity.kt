@@ -112,8 +112,15 @@ class MainActivity : ComponentActivity() {
                     Surface {
                         if (hasSeenOnboarding == null) return@Surface
 
+                        // Figée au premier rendu : la fin de l'onboarding bascule
+                        // `hasSeenOnboarding`, et un NavHost dont la destination de
+                        // départ change empile une seconde entrée (deux retours
+                        // pour quitter l'onglet de départ, contre D5).
+                        val startDestination = remember {
+                            if (hasSeenOnboarding == true) ReadingRoute else OnboardingRoute
+                        }
                         InkToneNavHost(
-                            startDestination = if (hasSeenOnboarding == true) ReadingRoute else OnboardingRoute,
+                            startDestination = startDestination,
                             onStartContentReady = { startContentReady = true },
                         )
                     }
