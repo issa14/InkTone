@@ -57,7 +57,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.domain.model.OpdsCatalog
 
@@ -134,7 +133,6 @@ fun CatalogDashboardScreen(
                         }
                     }
                 },
-                colors = InkToneTopBar.colors(),
             )
         },
         floatingActionButton = {

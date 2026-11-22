@@ -65,7 +65,6 @@ import com.inktone.core.designsystem.NarrationPlayButton
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.formatPercent
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneErrorState
 import com.inktone.domain.model.FilterMode
@@ -332,7 +331,6 @@ internal fun LibraryTopBar(
                     AppIcon(AppSymbol.Back, contentDescription = "Fermer")
                 }
             },
-            colors = InkToneTopBar.colors(),
         )
     } else {
         TopAppBar(
@@ -353,7 +351,6 @@ internal fun LibraryTopBar(
                     AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                 }
             },
-            colors = InkToneTopBar.colors(),
         )
     }
 

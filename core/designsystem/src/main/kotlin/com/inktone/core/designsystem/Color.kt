@@ -11,8 +11,7 @@ import androidx.compose.ui.graphics.Color
  * fonds réels (#FFFBF5 / #0F1419). En sombre, `primary` est un lavande
  * clair : Material l'emploie comme couleur de texte (boutons texte, liens,
  * onglets), il doit tenir 4,5:1 sur les surfaces. Le violet profond de la
- * marque y passe en `primaryContainer`, que prennent les barres
- * (`InkToneTopBar`).
+ * marque y passe en `primaryContainer`.
  */
 val InkToneLightColorScheme = lightColorScheme(
     primary = Color(0xFF2C1E67),

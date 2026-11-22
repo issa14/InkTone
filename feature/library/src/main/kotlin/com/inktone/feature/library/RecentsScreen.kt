@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.core.designsystem.InkToneEmptyState
 
 /**
@@ -64,7 +63,6 @@ fun RecentsScreen(
                         AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                     }
                 },
-                colors = InkToneTopBar.colors(),
             )
         },
     ) { innerPadding ->

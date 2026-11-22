@@ -84,7 +84,6 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatPercent
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.service.ExportFormat
 import com.inktone.domain.usecase.StatsPeriod
@@ -139,10 +138,6 @@ fun StatisticsScreen(
         }
     }
 
-    // Lot 18 — cet écran n'avait aucune top bar (le `BackScaffold`
-    // générique d'`InkToneNavHost` en tenait lieu). Destination principale
-    // du drawer, il porte désormais la sienne, hamburger compris, comme
-    // les 5 autres.
     Scaffold(
         topBar = {
             TopAppBar(
@@ -152,7 +147,6 @@ fun StatisticsScreen(
                         AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                     }
                 },
-                colors = InkToneTopBar.colors(),
             )
         },
     ) { innerPadding ->

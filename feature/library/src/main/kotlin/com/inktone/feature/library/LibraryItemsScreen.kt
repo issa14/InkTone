@@ -68,7 +68,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.rememberAppHaptics
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.LibraryItem
@@ -148,7 +147,6 @@ fun LibraryItemsScreen(
                         AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                     }
                 },
-                colors = InkToneTopBar.colors(),
             )
         },
     ) { innerPadding ->

@@ -7,7 +7,6 @@ import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
-import com.inktone.core.designsystem.InkToneTopBar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -49,7 +48,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
@@ -115,24 +113,17 @@ fun SyncConfigurationScreen(
                     }
                 },
                 actions = {
-                    // Sans couleur explicite, un TextButton prendrait `primary`,
-                    // proche de la couleur de la barre : libellé invisible.
-                    val barButtonColors = ButtonDefaults.textButtonColors(
-                        contentColor = InkToneTopBar.contentColor(),
-                        disabledContentColor = InkToneTopBar.contentColor().copy(alpha = 0.38f),
-                    )
                     // Rien n'est à enregistrer ici : une connexion prend effet
                     // dès qu'elle réussit. L'ancien « Enregistrer » renvoyait à
                     // la Bibliothèque, et s'affichait grisé avant toute
                     // configuration. « Terminé » ramène au tableau de bord,
                     // seulement quand on y est venu par « Gérer ».
                     if (showOperational) {
-                        TextButton(onClick = { manualShowConfig = true }, colors = barButtonColors) { Text("Gérer") }
+                        TextButton(onClick = { manualShowConfig = true }) { Text("Gérer") }
                     } else if (isConfigured) {
-                        TextButton(onClick = { manualShowConfig = false }, colors = barButtonColors) { Text("Terminé") }
+                        TextButton(onClick = { manualShowConfig = false }) { Text("Terminé") }
                     }
                 },
-                colors = InkToneTopBar.colors(),
             )
         },
     ) { innerPadding ->

@@ -44,7 +44,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.inktone.core.designsystem.Motion
-import com.inktone.core.designsystem.InkToneTopBar
 import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.ui.AboutScreen
@@ -125,16 +124,10 @@ fun InkToneNavHost(
     }
     val openSettings: () -> Unit = { navController.navigate(SettingsRoute()) }
 
-    // Contraste des icônes système — décidé ICI, en un seul point, à partir
-    // de la destination : en edge-to-edge, le contenu peint derrière la barre
-    // de statut, et le contraste de ses icônes dépend de ce qu'il dessine.
-    // La table `usesPrimaryTopBar()` est à tenir en phase avec la couleur
-    // réelle des barres du haut.
-    val systemBarBackground = when {
-        currentDestination?.usesPrimaryTopBar() == true -> InkToneTopBar.containerColor()
-        else -> MaterialTheme.colorScheme.surface
-    }
-    SystemBarIconsEffect(systemBarBackground)
+    // Contraste des icônes système, décidé en un seul point : en edge-to-edge,
+    // les barres du haut, toutes sur `surface`, peignent derrière la barre de
+    // statut. Le Lecteur pose son propre effet par-dessus.
+    SystemBarIconsEffect(MaterialTheme.colorScheme.surface)
     // Transition d'écran UNIQUE, déclarée ici une fois pour toutes les
     // destinations — plus de surcharge par route.
     //
@@ -545,26 +538,6 @@ fun InkToneNavHost(
  * ses propres commandes TTS (une seconde barre ferait doublon et volerait de
  * la hauteur de page), et l'onboarding, où aucune narration ne peut exister.
  */
-/**
- * Destinations du tiroir : leur barre est `InkToneTopBar` (violet de marque),
- * et la barre de statut doit prendre la même couleur. Les écrans ouverts par
- * Retour ont une barre neutre (audit UI P1-2).
- *
- * À tenir en phase avec le `containerColor` réel de ces écrans — c'est le
- * prix de la centralisation (voir le commentaire de `InkToneNavHost`). Les
- * autres destinations gardent `surface`, la couleur de leur `BackScaffold`
- * ou de leur propre barre. `ReaderRoute` en fait partie et n'a rien à y
- * gagner : il masque les barres système et peint lui-même son fond de
- * fenêtre (`WindowBackgroundColorEffect`).
- */
-private fun NavDestination.usesPrimaryTopBar(): Boolean =
-    hasRoute<LibraryRoute>() ||
-        hasRoute<RecentsRoute>() ||
-        hasRoute<BookmarksRoute>() ||
-        hasRoute<StatisticsRoute>() ||
-        hasRoute<SyncRoute>() ||
-        hasRoute<OpdsRoute>()
-
 private fun NavDestination.hidesMiniPlayer(): Boolean =
     hasRoute<ReaderRoute>() || hasRoute<OnboardingRoute>()
 
