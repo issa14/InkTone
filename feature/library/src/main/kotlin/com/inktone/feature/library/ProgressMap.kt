@@ -10,7 +10,7 @@ import com.inktone.domain.model.progressionPercent
  * est connue — même calcul que la ligne de statut du Lecteur
  * ([progressionAt] : position dans le texte du livre entier), jamais un
  * second calcul propre à la Bibliothèque. Partagé entre [LibraryViewModel],
- * `LibraryDetailViewModel` et `RecentsViewModel` : ne pas dupliquer.
+ * `LibraryDetailViewModel` et `ReadingHomeViewModel` : ne pas dupliquer.
  *
  * Remplace l'ancien `chapterIndex / (chapterCount - 1)`, qui ignorait la
  * position dans le chapitre et la taille des chapitres (tout le premier

@@ -53,7 +53,7 @@ import com.inktone.feature.library.LibraryDetailCategory
 import com.inktone.feature.library.LibraryDetailScreen
 import com.inktone.feature.library.LibraryItemsScreen
 import com.inktone.feature.library.LibraryScreen
-import com.inktone.feature.library.RecentsScreen
+import com.inktone.feature.library.ReadingHomeScreen
 import com.inktone.feature.onboarding.OnboardingScreen
 import com.inktone.feature.player.MiniPlayerBar
 import com.inktone.feature.opds.CatalogDashboardScreen
@@ -100,8 +100,9 @@ fun InkToneNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val currentTab = currentDestination?.topLevelDestination()
-    // Demande de l'onboarding, consommée par la Bibliothèque à son arrivée :
-    // tenue ici, l'onboarding quittant la composition en naviguant.
+    // Demande d'import (onboarding, écran Lecture vide), consommée par la
+    // Bibliothèque à son arrivée : tenue ici, le demandeur quittant la
+    // composition en naviguant.
     var openImportPickerOnLibrary by remember { mutableStateOf(false) }
 
     /**
@@ -228,10 +229,17 @@ fun InkToneNavHost(
             // résout jamais tout seul.
             SyncConflictBottomSheet()
         }
-        composable<RecentsRoute> {
-            RecentsScreen(
+        composable<ReadingRoute> {
+            ReadingHomeScreen(
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onOpenSettings = openSettings,
+                onOpenStatistics = { navigateToTab(TopLevelDestination.STATISTICS) },
+                onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
+                // Le sélecteur s'ouvre avec le lanceur de la Bibliothèque, à son arrivée.
+                onImportClick = {
+                    openImportPickerOnLibrary = true
+                    navigateToTab(TopLevelDestination.LIBRARY)
+                },
             )
         }
         composable<ReaderRoute> { entry ->

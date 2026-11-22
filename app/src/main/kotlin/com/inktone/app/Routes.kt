@@ -34,9 +34,9 @@ object LibraryRoute
 @Serializable
 object OnboardingRoute
 
-/** Lot 8 — item de drawer Récents, en première position des destinations. */
+/** Onglet Lecture : livre en cours, objectif du jour, récemment ouverts (Lot Navigation basse). */
 @Serializable
-object RecentsRoute
+object ReadingRoute
 
 /**
  * Recherche plein texte. [publicationId] : livre ouvert dans le Lecteur, la

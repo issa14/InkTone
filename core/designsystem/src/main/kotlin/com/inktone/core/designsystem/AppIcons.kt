@@ -32,7 +32,6 @@ enum class AppSymbol(
     Shelves(R.drawable.ic_symbol_shelves_outlined, R.drawable.ic_symbol_shelves_filled),
     // Signets et notes (liste, onglet) : distincte de [Bookmark], qui en pose un.
     Bookmarks(R.drawable.ic_symbol_bookmarks_outlined, R.drawable.ic_symbol_bookmarks_filled),
-    Recents(R.drawable.ic_symbol_recents_outlined, R.drawable.ic_symbol_recents_filled),
     Stats(R.drawable.ic_symbol_stats_outlined, R.drawable.ic_symbol_stats_filled),
     Sync(R.drawable.ic_symbol_sync_outlined, R.drawable.ic_symbol_sync_filled),
     Theme(R.drawable.ic_symbol_theme_outlined, R.drawable.ic_symbol_theme_filled),

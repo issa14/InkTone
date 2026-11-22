@@ -11,7 +11,7 @@ import javax.inject.Qualifier
 /**
  * Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md, P5) — même pattern que
  * `feature/settings/.../di/IoDispatcher` : permet aux tests
- * (LibraryViewModelTest, RecentsViewModelTest, LibraryDetailViewModelTest)
+ * (LibraryViewModelTest, ReadingHomeViewModelTest, LibraryDetailViewModelTest)
  * de substituer leur `StandardTestDispatcher` à `Dispatchers.Default`
  * pour le calcul de progression (computeProgressMap) qui ne doit pas
  * s'exécuter sur Main à chaque émission du Flow Room. Sans ce point

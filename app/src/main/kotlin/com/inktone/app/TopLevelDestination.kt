@@ -20,9 +20,7 @@ enum class TopLevelDestination(
     val route: Any,
     val routes: List<KClass<*>>,
 ) {
-    // Palier A : l'onglet Lecture ouvre la liste des Récents, en attendant son
-    // écran propre (palier B) ; libellé et icône sont déjà définitifs.
-    READING("Lecture", AppSymbol.Reading, RecentsRoute, listOf(RecentsRoute::class)),
+    READING("Lecture", AppSymbol.Reading, ReadingRoute, listOf(ReadingRoute::class)),
     LIBRARY("Livres", AppSymbol.Shelves, LibraryRoute, listOf(LibraryRoute::class, LibraryDetailRoute::class)),
     NOTES("Notes", AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
     STATISTICS("Stats", AppSymbol.Stats, StatisticsRoute, listOf(StatisticsRoute::class, BookStatisticsRoute::class)),

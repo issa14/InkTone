@@ -227,28 +227,9 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Bouton Lecture/Pause de la carte « Reprendre la lecture » — narration
-     * seule, jamais d'ouverture du Lecteur (réservée au tap sur la carte).
-     *
-     * Trois cas distincts, et un seul écrit la session :
-     * - **ce livre est déjà la session courante** (en lecture ou en pause) :
-     *   simple bascule, la position et la file de synthèse sont conservées ;
-     * - **une AUTRE publication est narrée** : démarrage à froid sur celle-ci,
-     *   qui remplace la session (`play` appelle `stop` en interne) — sans quoi
-     *   le bouton reprendrait silencieusement la lecture d'un autre livre ;
-     * - **aucune session** (cas nominal au lancement de l'app) : démarrage à
-     *   froid depuis la position de reprise enregistrée.
-     */
+    /** Bouton Lecture/Pause de la carte « Reprendre la lecture » : règle dans [toggleNarrationOf]. */
     private fun toggleResumeNarration(publicationId: String) {
-        val isSameBook = _state.value.narratingPublicationId == publicationId
-        val hasSession = playbackSession.sessionState.value != PlaybackSessionState.IDLE &&
-            playbackSession.sessionState.value != PlaybackSessionState.ERROR
-        if (isSameBook && hasSession) {
-            playbackSession.togglePlayPause()
-        } else {
-            playbackSession.startNarration(publicationId)
-        }
+        playbackSession.toggleNarrationOf(publicationId)
     }
 
     /**
