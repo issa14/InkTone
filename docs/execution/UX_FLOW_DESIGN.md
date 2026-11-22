@@ -24,6 +24,8 @@ Premier lancement → Onboarding → Bibliothèque (centre de navigation)
                                               └── Pied : Réglages / Thèmes / À propos
 ```
 
+**Remplacé par le Lot Navigation basse (2026-11-22).** Le drawer n'existe plus : quatre onglets en bas d'écran (Lecture · Livres · Notes · Stats), les écrans rares regroupés dans une section « Plus » en tête des Réglages. Répartition et décisions D1–D6 : § Drawer ci-dessous et `docs/execution/LOT_NAVIGATION_BASSE.md`. Le schéma qui suit est conservé pour mémoire.
+
 **Note :** ce schéma simplifié date du tout début de la session, quand seuls Onboarding/Bibliothèque/Import/Lecture/Réglages étaient identifiés comme hubs. Le drawer et ses six destinations ont émergé et ont été entièrement conçus au fil de la session (voir Point d'étape en fin de document pour l'état final complet).
 
 **Décisions tranchées :**
@@ -222,10 +224,28 @@ Actions, dans l'ordre (la maintenance des couvertures est passée dans Réglages
 2. Rechercher dans les livres
 3. Ouvrir un livre au hasard
 4. Synchroniser avec le cloud — **action ponctuelle**, fonctionne uniquement si un service de sync est déjà configuré. **Si non configuré : le tap déclenche directement l'écran de configuration de la sync** (tranché) — pas un bouton désactivé.
+5. Réglages — ajouté par le Lot Navigation basse (2026-11-22, validé par Issa) : la barre du haut de la Bibliothèque ne porte plus que recherche, filtre et 3-points. Les trois autres onglets gardent l'icône Réglages dans leur barre.
 
 ---
 
 ## Écran : Drawer (menu latéral)
+
+> **Remplacé par le Lot Navigation basse (2026-11-22).** Le drawer, l'icône hamburger et la couleur `primary` des barres du haut (décision du Lot 18, ci-dessous) sont retirés. Nouvelle répartition :
+>
+> | Ancien item du drawer | Après le lot |
+> |---|---|
+> | Récents | Onglet **Lecture** (liste des Récents au palier A, écran Lecture au palier B) |
+> | Bibliothèque | Onglet **Livres** |
+> | Marque-pages et notes | Onglet **Notes** |
+> | Statistiques | Onglet **Stats** |
+> | Catalogues, Synchronisation, Thèmes, À propos | Section « Plus » en tête des Réglages, chaque écran ouvert avec flèche de retour |
+> | Réglages | Icône en haut à droite des onglets ; dans la feuille 3-points pour la Bibliothèque |
+>
+> Décisions D1–D6 (onglet de départ, quatrième onglet, accès aux écrans rares, visibilité de la barre, retour système, carte « Reprendre ») : `docs/execution/LOT_NAVIGATION_BASSE.md`.
+>
+> **Barres du haut neutres.** Toutes les barres prennent la `TopAppBar` M3 par défaut (`surface`). Avec une barre d'onglets, l'identité violette passe par l'onglet actif, les puces et les boutons ; un bandeau plein en haut de chaque onglet ferait double signalétique. `InkToneTopBar` est retiré, et avec lui la règle « `TextButton` en `onPrimary` » ci-dessous (commit `7861cf32`).
+>
+> Le texte qui suit est conservé pour mémoire.
 
 **Couleur des top bars des 6 destinations — décision actée (Lot 18).** Ce document ne spécifiait que le *contenu* des barres du haut (flèche/hamburger, titre, icônes), jamais leur rôle de couleur : le code avait divergé en deux conventions — Bibliothèque et Récents en `primary`/`onPrimary`, Marque-pages, OPDS, Synchronisation et Statistiques sur le conteneur neutre par défaut. Écart invisible tant que le drawer n'était atteignable que depuis la Bibliothèque, flagrant une fois les 6 écrans devenus destinations pairs. **Les 6 barres sont peintes en `primary` avec contenu `onPrimary`**, alignées sur Bibliothèque et Récents.
 
@@ -481,6 +501,8 @@ Barre horizontale fine (cohérente avec tous les autres sliders de ce document),
 
 ## Écran : Récents (item du drawer)
 
+> **Remplacé par le Lot Navigation basse (2026-11-22).** Récents est l'onglet **Lecture** : plus de flèche de retour vers la Bibliothèque, l'icône Réglages en haut à droite. Au palier B, un écran Lecture dédié le remplace (`docs/execution/LOT_NAVIGATION_BASSE.md`, tâche B.1).
+
 **Accès à la Bibliothèque avec vue restreinte** : réutilise l'écran Bibliothèque, topbar simplifiée — juste une flèche de retour vers la Bibliothèque + libellé « Récents » (pas de recherche, filtre, ou menu 3-points). Pas de menu hamburger non plus, la flèche de retour suffit à la navigation.
 
 **Contenu :** uniquement les livres avec une **progression ≥ 1%**, triés par récence d'ouverture (le plus récent en premier), **limité aux 30 derniers**.
@@ -496,6 +518,8 @@ Barre horizontale fine (cohérente avec tous les autres sliders de ce document),
 Écran dense en 5 cartes : Présets rapides, Lecture, Appareil, Données, Prononciation. Traité carte par carte (méthode habituelle, jamais deux cartes en parallèle).
 
 **État d'implémentation (audit UI P1-12, 2026-11-18).** Cinq sections dont le titre dit le contenu : **Narration** (type de voix, voix, voix naturelle, vitesse, intonation, extrait, et une ligne « Règles de prononciation » qui ouvre leur écran dédié, plus de carte inline) · **Apparence** (thème de l'interface, couleurs dynamiques, interrupteur « Profil Accessibilité », réduire les animations) · **Habitudes de lecture** · **Données** · **Confidentialité**. Lignes en `ListItem` M3. Le préréglage **Mode sombre** est retiré (doublon de « Thème de l'interface : Sombre » + bouton Thème du Lecteur) ; le champ persistant `darkModePresetBackup` reste en base, sa suppression demandant une migration. Les cartes « À propos » et « Dossier des modèles » décrites ci-dessous n'existent déjà plus. Le profil Accessibilité reste un interrupteur, pas le bouton proposé par l'audit : à trancher.
+
+**Section « Plus » (Lot Navigation basse, 2026-11-19, `4f8abf22`).** En tête de l'écran, avant Narration : Thèmes, Synchronisation, Catalogues en ligne, À propos — les anciens écrans du drawer qui ne sont pas devenus des onglets. Chaque ligne ouvre son écran avec une flèche de retour.
 
 ### Carte 1 — Présets rapides
 

@@ -224,6 +224,7 @@ Consolidation des principes établis au fil du projet :
 | Iconographie chrome (§3.4) | Validé | 10/08/2026 | Material Symbols Rounded, contour/plein pour l'état inactif/actif |
 | D0 = C — violet par défaut, Material You en option | Validé | 11/08/2026 | Défaut `dynamicColorEnabled` inversé à false ; installs neuves démarrent en violet de marque, Material You disponible en opt-in dans les réglages |
 | Hiérarchie du texte d'interface : échelle M3, rôle par élément (§3.3) | Validé | 18/11/2026 | Échelle de corps écrasée (bodyMedium = bodyLarge, bodySmall = titleSmall) héritée de l'échelle de lecture ; rôles divergents d'un écran à l'autre (lot Hiérarchie typographique) |
+| Barres du haut neutres ; accent porté par l'onglet actif, les puces et les boutons | Validé | 22/11/2026 | Lot Navigation basse : avec une barre d'onglets, une barre du haut violette ferait double signalétique ; remplace la barre `primary` du Lot 18 |
 
 ---
 
