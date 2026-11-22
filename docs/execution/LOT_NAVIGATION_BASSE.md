@@ -5,29 +5,63 @@
 écarté puis repris par Issa après la maquette « InkTone navigation basse »
 (artifact du 2026-11-19 : Lecture · Bibliothèque · Notes · Statistiques).
 
-## État d'avancement (fin de session du 2026-11-19)
+## État d'avancement (2026-11-22)
 
 | Tâche | État | Commit |
 |---|---|---|
 | A.1–A.3 Icônes, barre, branchement | Validé sur appareil | `471027c1` |
 | A.4 Section « Plus » des Réglages | Validé sur appareil | `4f8abf22` |
 | A.5 Retrait du tiroir | Validé sur appareil | `e3c69663` |
-| A.6 Barres du haut neutres | **À faire — reprendre ici** | |
-| A.7 Mise à jour de la cible | À faire | |
-| A.8 Vérification du palier A | À faire | |
+| A.6 Barres du haut neutres | Validé sur appareil (Issa) | `7861cf32` |
+| Réglages dans la feuille ⋮ de la Bibliothèque | Vérifié sur appareil | `301ecc02` |
+| A.7 Mise à jour de la cible | Fait | `06b762a8` |
+| A.8 Vérification du palier A | Partielle — deux points pour Issa | `75eafea9` (défaut corrigé) |
 | B.1–B.4 Écran Lecture | À faire | |
 
-Rien n'est poussé. Points ouverts pour la reprise :
+Rien n'est poussé.
 
-- **A.6** : `InkToneTopBar` (core/designsystem `TopBar.kt`) reste appliqué par
-  Bibliothèque, Récents, Signets et notes, Statistiques, Synchronisation et
-  Catalogues ; `usesPrimaryTopBar()` et le cas correspondant de
-  `SystemBarIconsEffect` vivent dans `InkToneNavHost.kt` ; couleurs
-  `onPrimary` forcées sur les boutons de barre de `SyncConfigurationScreen.kt`
-  (`barButtonColors`).
-- **Barre du haut de la Bibliothèque chargée** (recherche, filtre, ⋮,
-  Réglages) : signalé à Issa, non tranché. Option : « Réglages » dans la
-  feuille ⋮ de la Bibliothèque seule.
+**Réglages dans la feuille ⋮** (décision d'Issa, 2026-11-22) : la barre du
+haut de la Bibliothèque ne porte plus que recherche, filtre et ⋮ ; les trois
+autres onglets gardent l'icône Réglages. Écart à la tâche A.5 (« l'icône
+Réglages prend la place d'action à droite des barres d'onglet »), annoté dans
+la cible.
+
+**A.8, fait le 2026-11-22** (appareil piloté par adb) :
+
+- Tests : unitaires et `checkArchitectureRules` de `app`, `core:designsystem`,
+  `feature:library`, `:opds`, `:settings`, `:statistics`, `:sync` ;
+  instrumentés `LibraryTopBarActionsSheetTest` (2), `SettingsSectionsTest` (3),
+  `InkToneNavigationBarTest` (2, procédure manuelle) ;
+  `check-icon-family.sh`, `check-no-emoji.sh`.
+- Sur appareil, sombre puis clair : défilement et filtre de Livres conservés
+  entre onglets ; retour système selon D5 (Notes → Livres, Lecture → Livres,
+  Livres → sortie) ; Lecteur ouvert depuis Lecture, Livres et Notes puis
+  refermé ; mini-lecteur au-dessus de la barre pendant une narration, masqué
+  sur Livres au profit de la carte « Reprendre » ; « + » visible ; Thèmes,
+  Synchronisation, Catalogues, À propos atteints depuis Réglages › Plus, sans
+  barre d'onglets.
+- **Défaut trouvé et corrigé** (`75eafea9`) : au retour d'un Lecteur à thème
+  clair, les icônes de la barre de statut restaient sombres sur les onglets
+  sombres. Régression de A.6 (couleur constante → appel sauté).
+- **Reste à vérifier par Issa** : navigation à trois boutons et police système
+  maximale (libellés d'onglet). Ces deux réglages système de l'appareil n'ont
+  pas été changés à distance.
+
+Points ouverts hors lot :
+
+- **Lenteur d'ouverture du Lecteur** (mesurée le 2026-11-22, build debug,
+  démarrage à froid, Reverend Insanity) : texte affiché en 3,2 à 3,9 s dans
+  4 essais sur 6, en 13,5 s et plus de 23 s dans les 2 autres (page beige
+  vide entre-temps). Piste relevée dans logcat le même jour : un
+  `DELETE FROM sentence_search WHERE publicationId = ?` a tenu la connexion
+  d'écriture 40 s (`SQLiteConnectionPool: unable to grant a connection`),
+  WAL jusqu'à 82 Mo. Dans le cas lent, le passage affiché différait aussi de
+  celui des cas rapides : position de reprise à vérifier (K3).
+- **Libellé d'accessibilité des couvertures en vue liste** : « Non commencé »
+  sur des livres à 2 % et 52 % dans Récents. `PublicationListRow`
+  (`LibraryScreen.kt`) appelle `BookCover` sans `progressPercent` ni
+  `isStarted`, qui prennent leur valeur par défaut.
+- **KDoc de `AppIcons.kt`** (l. 81–89) : parle encore du tiroir.
 - **Build debug** : la base répond en plus d'une seconde, le splash se lève à
   son plafond avant les livres (écran vide quelques secondes). Normal en
   debug ; vérifié en build optimisé le 2026-11-19 (≈ 1 s).
