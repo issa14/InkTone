@@ -76,7 +76,7 @@ import com.inktone.feature.sync.SyncConflictBottomSheet
  * Phase 7).
  *
  * Lot 10 — [startDestination] devient un paramètre (`OnboardingRoute` au
- * premier lancement, `LibraryRoute` ensuite, arbitré par l'appelant sur
+ * premier lancement, `ReadingRoute` ensuite, arbitré par l'appelant sur
  * `UserPreferences.hasSeenOnboarding` — voir `MainActivity`) plutôt qu'un
  * `LibraryRoute` figé. Aucun `BackHandler` n'intercepte le retour système
  * depuis la carte 1 de l'onboarding : avec un seul back stack entry, le
@@ -94,8 +94,8 @@ import com.inktone.feature.sync.SyncConflictBottomSheet
 @Composable
 fun InkToneNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: Any = LibraryRoute,
-    onLibraryContentReady: () -> Unit = {},
+    startDestination: Any = ReadingRoute,
+    onStartContentReady: () -> Unit = {},
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -106,12 +106,12 @@ fun InkToneNavHost(
     var openImportPickerOnLibrary by remember { mutableStateOf(false) }
 
     /**
-     * Ouvre un onglet : `popUpTo<LibraryRoute>` avec `saveState`/`restoreState`
+     * Ouvre un onglet : `popUpTo<ReadingRoute>` avec `saveState`/`restoreState`
      * donne à chaque onglet sa propre pile, retrouvée telle quelle (défilement,
      * filtre, écran de détail), et le retour système ramène à l'onglet de
      * départ avant de fermer l'app (décision D5).
      *
-     * L'ancre est `LibraryRoute` explicitement, pas
+     * L'ancre est `ReadingRoute` explicitement, pas
      * `graph.findStartDestination()` : au premier lancement la destination
      * de départ du graphe est `OnboardingRoute`, qui n'est plus dans le
      * back stack une fois l'onboarding terminé — `popUpTo` ne trouverait
@@ -119,7 +119,7 @@ fun InkToneNavHost(
      */
     fun navigateToTab(tab: TopLevelDestination) {
         navController.navigate(tab.route) {
-            popUpTo<LibraryRoute> { saveState = true }
+            popUpTo<ReadingRoute> { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
@@ -182,12 +182,17 @@ fun InkToneNavHost(
         composable<OnboardingRoute> {
             OnboardingScreen(
                 onDone = { importFirstBook ->
-                    openImportPickerOnLibrary = importFirstBook
                     // Retire l'onboarding du back stack : un retour système
-                    // depuis la Bibliothèque ne doit jamais y ramener
+                    // depuis l'onglet de départ ne doit jamais y ramener
                     // (indicateur déjà posé, piège explicite du plan).
-                    navController.navigate(LibraryRoute) {
+                    navController.navigate(ReadingRoute) {
                         popUpTo(OnboardingRoute) { inclusive = true }
+                    }
+                    // Le sélecteur d'import vit sur la Bibliothèque, ouverte
+                    // au-dessus de l'onglet de départ pour garder l'ancre (D5).
+                    if (importFirstBook) {
+                        openImportPickerOnLibrary = true
+                        navigateToTab(TopLevelDestination.LIBRARY)
                     }
                 },
             )
@@ -221,16 +226,11 @@ fun InkToneNavHost(
                 // bascule vers l'écran de configuration de la sync.
                 onOpenSync = { navController.navigate(SyncRoute) },
                 onOpenTextSearch = { navController.navigate(SearchRoute()) },
-                onContentReady = onLibraryContentReady,
             )
-            // Lot 11, tâche 11.10 — présenté à la prochaine ouverture de
-            // l'app (Bibliothèque = première destination réelle après
-            // l'onboarding) : un conflit détecté en arrière-plan ne se
-            // résout jamais tout seul.
-            SyncConflictBottomSheet()
         }
         composable<ReadingRoute> {
             ReadingHomeScreen(
+                onContentReady = onStartContentReady,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onOpenSettings = openSettings,
                 onOpenStatistics = { navigateToTab(TopLevelDestination.STATISTICS) },
@@ -241,6 +241,11 @@ fun InkToneNavHost(
                     navigateToTab(TopLevelDestination.LIBRARY)
                 },
             )
+            // Lot 11, tâche 11.10 — présenté à la prochaine ouverture de
+            // l'app (onglet de départ = première destination réelle après
+            // l'onboarding) : un conflit détecté en arrière-plan ne se
+            // résout jamais tout seul.
+            SyncConflictBottomSheet()
         }
         composable<ReaderRoute> { entry ->
             val route = entry.toRoute<ReaderRoute>()
@@ -580,14 +585,14 @@ private const val SEARCH_TARGET_KEY = "searchTarget"
 
 /**
  * Quitte le Lecteur vers l'écran précédent ; sans écran précédent (Lecteur ouvert seul, par exemple
- * depuis une notification ou après une restauration), ouvre la Bibliothèque en vidant la pile :
+ * depuis une notification ou après une restauration), ouvre l'onglet de départ en vidant la pile :
  * `popBackStack()` seul laisserait un écran vide.
  */
 private fun NavHostController.leaveReader() {
     if (previousBackStackEntry != null) {
         popBackStack()
     } else {
-        navigate(LibraryRoute) { popUpTo(graph.id) { inclusive = true } }
+        navigate(ReadingRoute) { popUpTo(graph.id) { inclusive = true } }
     }
 }
 

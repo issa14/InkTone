@@ -91,18 +91,19 @@ class MainActivity : ComponentActivity() {
                 val appTheme by appThemeViewModel.appTheme.collectAsStateWithLifecycle()
                 // Lot 10 — null tant que la préférence n'est pas encore
                 // chargée depuis Room : un seul frame de retard plutôt
-                // qu'un flash sur LibraryRoute avant redirection vers
+                // qu'un flash sur ReadingRoute avant redirection vers
                 // l'onboarding (piège explicite du plan, Tâche 10.4).
                 val hasSeenOnboarding by appThemeViewModel.hasSeenOnboarding.collectAsStateWithLifecycle()
-                // Bibliothèque : le splash attend ses livres, plafonné pour qu'une
-                // base lente ne bloque jamais l'ouverture (audit UX P0-7).
-                var libraryContentReady by remember { mutableStateOf(false) }
-                LaunchedEffect(hasSeenOnboarding, libraryContentReady) {
+                // Onglet de départ (Lecture) : le splash attend ses données,
+                // plafonné pour qu'une base lente ne bloque jamais l'ouverture
+                // (audit UX P0-7).
+                var startContentReady by remember { mutableStateOf(false) }
+                LaunchedEffect(hasSeenOnboarding, startContentReady) {
                     when (hasSeenOnboarding) {
                         null -> Unit
                         false -> isReady = true
                         true -> {
-                            if (!libraryContentReady) delay(SPLASH_LIBRARY_WAIT_MAX_MS)
+                            if (!startContentReady) delay(SPLASH_CONTENT_WAIT_MAX_MS)
                             isReady = true
                         }
                     }
@@ -112,8 +113,8 @@ class MainActivity : ComponentActivity() {
                         if (hasSeenOnboarding == null) return@Surface
 
                         InkToneNavHost(
-                            startDestination = if (hasSeenOnboarding == true) LibraryRoute else OnboardingRoute,
-                            onLibraryContentReady = { libraryContentReady = true },
+                            startDestination = if (hasSeenOnboarding == true) ReadingRoute else OnboardingRoute,
+                            onStartContentReady = { startContentReady = true },
                         )
                     }
                 }
@@ -122,4 +123,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val SPLASH_LIBRARY_WAIT_MAX_MS = 1_000L
+private const val SPLASH_CONTENT_WAIT_MAX_MS = 1_000L

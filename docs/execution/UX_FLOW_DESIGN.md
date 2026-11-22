@@ -29,7 +29,7 @@ Premier lancement → Onboarding → Bibliothèque (centre de navigation)
 **Note :** ce schéma simplifié date du tout début de la session, quand seuls Onboarding/Bibliothèque/Import/Lecture/Réglages étaient identifiés comme hubs. Le drawer et ses six destinations ont émergé et ont été entièrement conçus au fil de la session (voir Point d'étape en fin de document pour l'état final complet).
 
 **Décisions tranchées :**
-- **La Bibliothèque reste le point d'entrée unique** après le premier lancement (confirmé — pas de reprise directe du dernier livre).
+- **La Bibliothèque reste le point d'entrée unique** après le premier lancement (confirmé — pas de reprise directe du dernier livre). *Remplacé par le Lot Navigation basse (D1, 2026-11-22) : l'app s'ouvre sur l'onglet Lecture, qui montre le livre en cours sans l'ouvrir — toujours pas de reprise directe dans le Lecteur.*
 - **Pas de mini-lecteur persistant pour cette v1.** L'audio continue en arrière-plan (`AudioPlaybackService`/Phase 5) quand l'utilisateur quitte le Lecteur, mais sans contrôle visible depuis un autre écran — décision assumée, pas un report silencieux.
 
 ---
@@ -297,7 +297,7 @@ Point connu et déjà planifié, pas un oubli : la barre de statut système rest
 | Réglages, thèmes personnalisés | Dernier écrit gagne |
 | Suppressions | **Écart déclaré** — aucun marqueur de suppression horodaté n'existe encore : un élément supprimé localement peut réapparaître si un autre appareil le televerse encore. Retrofitter les chemins de suppression existants pour écrire une tombe plutôt qu'un DELETE dur est un chantier à part, volontairement hors de ce lot plutôt que fait en hâte. |
 
-La synchro en arrière-plan ne tranche jamais un conflit de position elle-même : elle le détecte et le met en file (persistée, Room), présentée à la prochaine ouverture de l'app (écran Bibliothèque).
+La synchro en arrière-plan ne tranche jamais un conflit de position elle-même : elle le détecte et le met en file (persistée, Room), présentée à la prochaine ouverture de l'app (onglet de départ : Bibliothèque jusqu'au Lot Navigation basse, Lecture depuis).
 
 ---
 

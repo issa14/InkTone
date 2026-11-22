@@ -64,9 +64,15 @@ fun ReadingHomeScreen(
     onOpenStatistics: () -> Unit,
     onOpenLibrary: () -> Unit,
     onImportClick: () -> Unit,
+    // Signale le premier chargement terminé : le splash attend l'écran rempli
+    // plutôt que de découvrir un écran vide (audit UX P0-7).
+    onContentReady: () -> Unit = {},
     viewModel: ReadingHomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) onContentReady()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->

@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -109,14 +110,8 @@ fun LibraryScreen(
     onOpenSync: () -> Unit = {},
     // Audit UX A3 — recherche dans le texte de tous les livres.
     onOpenTextSearch: () -> Unit = {},
-    // Signale le premier chargement terminé : le splash attend la grille
-    // remplie plutôt que de découvrir un écran vide (audit UX P0-7).
-    onContentReady: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.isLoading) {
-        if (!state.isLoading) onContentReady()
-    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -233,10 +228,12 @@ fun LibraryScreen(
                     onDismiss = { viewModel.onIntent(LibraryIntent.DismissImportResults) },
                 )
             } else when {
-                // Premier chargement : rien plutôt qu'un squelette, le splash le
-                // couvre. Changement de filtre : l'ancienne grille reste affichée
-                // jusqu'à l'arrivée de la nouvelle.
-                state.isLoading && state.publications.isEmpty() -> Unit
+                // Premier chargement : le splash ne le couvre plus depuis que
+                // Lecture est l'onglet de départ. Changement de filtre :
+                // l'ancienne grille reste affichée jusqu'à l'arrivée de la nouvelle.
+                state.isLoading && state.publications.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
                 state.errorMessage != null -> ErrorState(
                     message = state.errorMessage!!,
                     onRetry = { viewModel.onIntent(LibraryIntent.Refresh) },
