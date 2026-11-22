@@ -108,6 +108,14 @@ Points ouverts hors lot :
   (`LibraryScreen.kt`) appelle `BookCover` sans `progressPercent` ni
   `isStarted`, qui prennent leur valeur par défaut.
 - **KDoc de `AppIcons.kt`** (l. 81–89) : parle encore du tiroir.
+- **Test instable du Lecteur** : au build complet du 2026-11-22,
+  `ReaderViewModelNavigateToLocatorTest.le_retour_d_un_renvoi_ramene_a_la_position_quittee`
+  (release) a échoué en `UncaughtExceptionsBeforeTest` : une coroutine de
+  `PlaybackOrchestrator.run` sur `Dispatchers.IO`, lancée par un test
+  précédent (`ReaderViewModelBackgroundTrackerTest`), touchait le dispatcher
+  Main après sa réinitialisation. Non reproduit en relançant seul
+  `:feature:reader:testReleaseUnitTest` (2 passages, 326 tests verts). Le lot
+  n'a modifié que des commentaires dans `feature/reader`.
 - **Build debug** : la base répond en plus d'une seconde, le splash se lève à
   son plafond avant les livres (écran vide quelques secondes). Normal en
   debug ; vérifié en build optimisé le 2026-11-19 (≈ 1 s).
