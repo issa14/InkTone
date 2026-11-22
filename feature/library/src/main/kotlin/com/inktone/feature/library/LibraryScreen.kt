@@ -344,11 +344,9 @@ internal fun LibraryTopBar(
                 IconButton(onClick = { showFilterDialog = true }) {
                     AppIcon(AppSymbol.Filter,  contentDescription = "Filtrer")
                 }
+                // Réglages vit dans la feuille ⋮ : quatre icônes chargeaient la barre.
                 IconButton(onClick = { showActionsSheet = true }) {
                     AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
-                }
-                IconButton(onClick = onOpenSettings) {
-                    AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
                 }
             },
         )
@@ -383,6 +381,7 @@ internal fun LibraryTopBar(
                 ActionSheetItem("Rechercher dans les livres", AppSymbol.Search) { showActionsSheet = false; onOpenTextSearch() }
                 ActionSheetItem("Ouvrir un livre au hasard", AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
                 ActionSheetItem("Synchroniser avec le cloud", AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
+                ActionSheetItem("Réglages", AppSymbol.Settings) { showActionsSheet = false; onOpenSettings() }
             }
         }
     }

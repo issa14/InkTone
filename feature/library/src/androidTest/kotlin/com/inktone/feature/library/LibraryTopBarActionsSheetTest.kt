@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.inktone.domain.model.PublicationFormat
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -55,5 +56,35 @@ class LibraryTopBarActionsSheetTest {
         composeTestRule.onNodeWithText("Régénérer les couvertures").assertDoesNotExist()
         // « Actualiser » n'est pas dans les actions de la cible.
         composeTestRule.onNodeWithText("Actualiser").assertDoesNotExist()
+    }
+
+    @Test
+    fun reglages_s_ouvre_depuis_la_feuille_et_non_depuis_la_barre() {
+        var settingsOpened = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                LibraryTopBar(
+                    onOpenSettings = { settingsOpened = true },
+                    searchQuery = "",
+                    onSearchQueryChange = {},
+                    isSearchActive = false,
+                    onSearchActiveChange = {},
+                    sortOrder = LibrarySortOrder.RECENTLY_ADDED,
+                    onSortOrderChange = {},
+                    layoutMode = LibraryLayoutMode.GRID_COVERS,
+                    onLayoutModeChange = {},
+                    selectedFormats = emptySet<PublicationFormat>(),
+                    onToggleFormat = {},
+                    onClearFormats = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Réglages").assertDoesNotExist()
+
+        composeTestRule.onNodeWithContentDescription("Actions").performClick()
+        composeTestRule.onNodeWithText("Réglages").performClick()
+
+        composeTestRule.runOnIdle { assertTrue(settingsOpened) }
     }
 }
