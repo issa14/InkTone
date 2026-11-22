@@ -20,7 +20,10 @@
 | B.2 Lecture onglet de départ | Vérifié sur appareil | `1a2ce51e` |
 | B.3 Carte « Reprendre » retirée | Vérifié sur appareil | `d2da289f` |
 | B.4 Vérification du palier B | Fait | `01143e14` (défaut corrigé) |
-| C.1–C.6 Onglet Plus | Plan à valider (D7–D10) | |
+| C.1–C.3 Icône, écran Plus, onglet | Vérifié sur appareil | `e59ddf6f` |
+| C.4 Un seul chemin vers les Réglages | Vérifié sur appareil | `1ed93e8a` |
+| C.5 Mise à jour de la cible | Fait | |
+| C.6 Vérification du palier C | À faire | |
 
 Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
 
@@ -399,7 +402,7 @@ Onglets après le palier : **Lecture · Livres · Notes · Plus**. « Plus » es
 écran, pas un pop-up : un onglet de barre M3 est une destination (onglet
 surligné, retour D5, état conservé).
 
-### Décisions (à valider par Issa)
+### Décisions (validées par Issa le 2026-11-22)
 
 - **D7 — Contenu de Plus.** Variante B : carte Statistiques pleine largeur
   (anneau de l'objectif, objectif atteint ou « 7 min sur 10 min », série,
@@ -413,8 +416,9 @@ surligné, retour D5, état conservé).
   viennent toutes du domaine (`GetStatisticsUseCase`, `PreferencesRepository`,
   `SyncAccountRepository`, `OpdsCatalogRepository`) ; aucun nouveau module,
   aucune dépendance entre features.
-- **D10 — Grille adaptative.** Deux colonnes ; une seule quand la police
-  système dépasse 1,3 (cartes jamais tronquées, sans plafond de police).
+- **D10 — Grille adaptative.** Deux colonnes tant que « Synchronisation », le
+  plus long mot des titres, tient dans une demi-carte (mesuré) ; une sinon.
+  Écart au plan : le seuil fixe de 1,3 coupait déjà le mot à 1,15.
 
 ### Tâche C.1 — Icône d'onglet Plus
 

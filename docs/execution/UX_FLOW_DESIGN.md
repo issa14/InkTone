@@ -24,7 +24,7 @@ Premier lancement → Onboarding → Bibliothèque (centre de navigation)
                                               └── Pied : Réglages / Thèmes / À propos
 ```
 
-**Remplacé par le Lot Navigation basse (2026-11-22).** Le drawer n'existe plus : quatre onglets en bas d'écran (Lecture · Livres · Notes · Stats), les écrans rares regroupés dans une section « Plus » en tête des Réglages. Répartition et décisions D1–D6 : § Drawer ci-dessous et `docs/execution/LOT_NAVIGATION_BASSE.md`. Le schéma qui suit est conservé pour mémoire.
+**Remplacé par le Lot Navigation basse (2026-11-22).** Le drawer n'existe plus : quatre onglets en bas d'écran (Lecture · Livres · Notes · Plus) ; Statistiques, Synchronisation, Catalogues et Réglages s'ouvrent depuis l'onglet Plus (palier C). Répartition et décisions D1–D10 : § Drawer ci-dessous et `docs/execution/LOT_NAVIGATION_BASSE.md`. Le schéma qui suit est conservé pour mémoire.
 
 **Note :** ce schéma simplifié date du tout début de la session, quand seuls Onboarding/Bibliothèque/Import/Lecture/Réglages étaient identifiés comme hubs. Le drawer et ses six destinations ont émergé et ont été entièrement conçus au fil de la session (voir Point d'étape en fin de document pour l'état final complet).
 
@@ -224,7 +224,7 @@ Actions, dans l'ordre (la maintenance des couvertures est passée dans Réglages
 2. Rechercher dans les livres
 3. Ouvrir un livre au hasard
 4. Synchroniser avec le cloud — **action ponctuelle**, fonctionne uniquement si un service de sync est déjà configuré. **Si non configuré : le tap déclenche directement l'écran de configuration de la sync** (tranché) — pas un bouton désactivé.
-5. Réglages — ajouté par le Lot Navigation basse (2026-11-22, validé par Issa) : la barre du haut de la Bibliothèque ne porte plus que recherche, filtre et 3-points. Les trois autres onglets gardent l'icône Réglages dans leur barre.
+*(Une ligne « Réglages » y a figuré brièvement, 2026-11-22 ; retirée au palier C : les Réglages ne s'ouvrent plus que depuis l'onglet Plus.)*
 
 ---
 
@@ -237,13 +237,15 @@ Actions, dans l'ordre (la maintenance des couvertures est passée dans Réglages
 > | Récents | Onglet **Lecture** (liste des Récents au palier A, écran Lecture au palier B) |
 > | Bibliothèque | Onglet **Livres** |
 > | Marque-pages et notes | Onglet **Notes** |
-> | Statistiques | Onglet **Stats** |
-> | Catalogues, Synchronisation, Thèmes, À propos | Section « Plus » en tête des Réglages, chaque écran ouvert avec flèche de retour |
-> | Réglages | Icône en haut à droite des onglets ; dans la feuille 3-points pour la Bibliothèque |
+> | Statistiques, Synchronisation, Catalogues | Onglet **Plus** (palier C) : cartes de l'écran Plus, chaque écran ouvert au-dessus avec flèche de retour, barre d'onglets conservée (D8) |
+> | Réglages | Onglet **Plus** seulement (carte Réglages) : plus d'engrenage dans les barres |
+> | Thèmes, À propos | Dans les Réglages : Thèmes en tête d'Apparence, À propos dans la section « InkTone » |
 >
 > Décisions D1–D6 (onglet de départ, quatrième onglet, accès aux écrans rares, visibilité de la barre, retour système, carte « Reprendre ») : `docs/execution/LOT_NAVIGATION_BASSE.md`.
 >
 > **Barres du haut neutres.** Toutes les barres prennent la `TopAppBar` M3 par défaut (`surface`). Avec une barre d'onglets, l'identité violette passe par l'onglet actif, les puces et les boutons ; un bandeau plein en haut de chaque onglet ferait double signalétique. `InkToneTopBar` est retiré, et avec lui la règle « `TextButton` en `onPrimary` » ci-dessous (commit `7861cf32`).
+>
+> **Onglet Plus (palier C, 2026-11-22).** Remplace l'onglet Stats. Écran en grille (variante B de la maquette « InkTone onglet Plus ») : carte Statistiques pleine largeur (anneau de l'objectif, série, lecture, écoute, vitesse), Synchronisation et Catalogues en ligne côte à côte avec leur état, Réglages pleine largeur. Deux colonnes tant que le plus long titre tient dans une demi-carte, une sinon (D10). Décisions D7–D10 : `docs/execution/LOT_NAVIGATION_BASSE.md`.
 >
 > Le texte qui suit est conservé pour mémoire.
 
@@ -519,7 +521,7 @@ Barre horizontale fine (cohérente avec tous les autres sliders de ce document),
 
 **État d'implémentation (audit UI P1-12, 2026-11-18).** Cinq sections dont le titre dit le contenu : **Narration** (type de voix, voix, voix naturelle, vitesse, intonation, extrait, et une ligne « Règles de prononciation » qui ouvre leur écran dédié, plus de carte inline) · **Apparence** (thème de l'interface, couleurs dynamiques, interrupteur « Profil Accessibilité », réduire les animations) · **Habitudes de lecture** · **Données** · **Confidentialité**. Lignes en `ListItem` M3. Le préréglage **Mode sombre** est retiré (doublon de « Thème de l'interface : Sombre » + bouton Thème du Lecteur) ; le champ persistant `darkModePresetBackup` reste en base, sa suppression demandant une migration. Les cartes « À propos » et « Dossier des modèles » décrites ci-dessous n'existent déjà plus. Le profil Accessibilité reste un interrupteur, pas le bouton proposé par l'audit : à trancher.
 
-**Section « Plus » (Lot Navigation basse, 2026-11-19, `4f8abf22`).** En tête de l'écran, avant Narration : Thèmes, Synchronisation, Catalogues en ligne, À propos — les anciens écrans du drawer qui ne sont pas devenus des onglets. Chaque ligne ouvre son écran avec une flèche de retour.
+**Section « Plus » (Lot Navigation basse, 2026-11-19, `4f8abf22`) — retirée au palier C (`1ed93e8a`).** Les Réglages s'ouvrent depuis l'onglet Plus ; Synchronisation et Catalogues y sont des cartes. Restent ici : Thèmes, en tête de la section Apparence, et À propos, seule ligne de la section « InkTone » en fin d'écran. La barre d'onglets reste visible sur les Réglages et leurs sous-écrans (D8).
 
 ### Carte 1 — Présets rapides
 
