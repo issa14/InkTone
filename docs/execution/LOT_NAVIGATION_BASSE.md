@@ -15,7 +15,7 @@
 | A.6 Barres du haut neutres | Validé sur appareil (Issa) | `7861cf32` |
 | Réglages dans la feuille ⋮ de la Bibliothèque | Vérifié sur appareil | `301ecc02` |
 | A.7 Mise à jour de la cible | Fait | `06b762a8` |
-| A.8 Vérification du palier A | Partielle — deux points pour Issa | `75eafea9` (défaut corrigé) |
+| A.8 Vérification du palier A | Fait | `75eafea9`, `0858b83e` (défauts corrigés) |
 | B.1 Écran Lecture | Vérifié sur appareil | `8d276cc1` |
 | B.2 Lecture onglet de départ | Vérifié sur appareil | `1a2ce51e` |
 | B.3 Carte « Reprendre » retirée | Vérifié sur appareil | `d2da289f` |
@@ -84,9 +84,14 @@ la cible.
 - **Défaut trouvé et corrigé** (`75eafea9`) : au retour d'un Lecteur à thème
   clair, les icônes de la barre de statut restaient sombres sur les onglets
   sombres. Régression de A.6 (couleur constante → appel sauté).
-- **Reste à vérifier par Issa** : navigation à trois boutons et police système
-  maximale (libellés d'onglet). Ces deux réglages système de l'appareil n'ont
-  pas été changés à distance.
+- Navigation à trois boutons et police système (faits le 2026-11-22 avec
+  l'accord d'Issa, réglages d'origine remis : gestes, police 1,15). Sur ce
+  vivo, le mode se règle par `settings secure navigation_gesture_on` (0
+  boutons, 2 gestes), pas par l'overlay standard seul. Trois boutons : fond
+  continu sous la barre d'onglets, « + » au-dessus. Police 1,3 : tout tient.
+  Police 2,0 : « Lecture » tronqué en « Lectur » → libellés d'onglet plafonnés
+  à 1,5 (`0858b83e`, décision d'Issa) ; « Écouter » coupé en plein mot sur
+  l'écran Lecture → boutons en `FlowRow` (`5a45c27b`).
 
 Points ouverts hors lot :
 
