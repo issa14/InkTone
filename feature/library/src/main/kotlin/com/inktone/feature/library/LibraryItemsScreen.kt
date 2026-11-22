@@ -6,7 +6,6 @@ import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.annotationMarkerColor
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,18 +40,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.snapshotFlow
@@ -88,7 +85,6 @@ import com.inktone.domain.valueobject.positionLabel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryItemsScreen(
-    onOpenSettings: () -> Unit,
     onNavigateToReader: (publicationId: String, resourceHref: String, chapterIndex: Int, charOffset: Int) -> Unit,
     viewModel: LibraryItemsViewModel = hiltViewModel(),
 ) {
@@ -143,9 +139,6 @@ fun LibraryItemsScreen(
                         sortOrder = state.sortOrder,
                         onSortOrderSelected = { viewModel.onIntent(LibraryItemsIntent.SetSortOrder(it)) },
                     )
-                    IconButton(onClick = onOpenSettings) {
-                        AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
-                    }
                 },
             )
         },

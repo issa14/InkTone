@@ -37,12 +37,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.FocusRequester
@@ -88,10 +88,6 @@ fun LibraryScreen(
     onNavigateToReader: (publicationId: String, autoStartTts: Boolean) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
     onImportClick: () -> Unit = {},
-    // Lot 18 — le drawer est hoisté dans InkToneNavHost (partagé par les
-    // 6 destinations principales) : cet écran ne porte plus que le bouton
-    // hamburger, les callbacks de destinations vivent avec le drawer.
-    onOpenSettings: () -> Unit = {},
     onNavigateToSeriesDetail: (String) -> Unit = {},
     onNavigateToTagDetail: (String) -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
@@ -167,7 +163,6 @@ fun LibraryScreen(
                 onToggleFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },
                 onClearFormats = { viewModel.onIntent(LibraryIntent.ClearFileFormats) },
                 filterValue = state.filterValue,
-                onOpenSettings = onOpenSettings,
                 // Lot 19 — actions du menu 3-points
                 onOpenRandomBook = { viewModel.onIntent(LibraryIntent.OpenRandomBook) },
                 onOpenTextSearch = onOpenTextSearch,
@@ -257,7 +252,6 @@ fun LibraryScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryTopBar(
-    onOpenSettings: () -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     isSearchActive: Boolean,
@@ -317,7 +311,6 @@ internal fun LibraryTopBar(
                 IconButton(onClick = { showFilterDialog = true }) {
                     AppIcon(AppSymbol.Filter,  contentDescription = "Filtrer")
                 }
-                // Réglages vit dans la feuille ⋮ : quatre icônes chargeaient la barre.
                 IconButton(onClick = { showActionsSheet = true }) {
                     AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
                 }
@@ -354,7 +347,6 @@ internal fun LibraryTopBar(
                 ActionSheetItem("Rechercher dans les livres", AppSymbol.Search) { showActionsSheet = false; onOpenTextSearch() }
                 ActionSheetItem("Ouvrir un livre au hasard", AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
                 ActionSheetItem("Synchroniser avec le cloud", AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
-                ActionSheetItem("Réglages", AppSymbol.Settings) { showActionsSheet = false; onOpenSettings() }
             }
         }
     }

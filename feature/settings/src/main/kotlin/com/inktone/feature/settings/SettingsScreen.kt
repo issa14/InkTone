@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -45,7 +43,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -56,24 +53,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.domain.model.AppTheme
@@ -115,8 +107,6 @@ fun SettingsScreen(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
-    onOpenSync: () -> Unit = {},
-    onOpenCatalogs: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -153,8 +143,6 @@ fun SettingsScreen(
                 onImportData = onImportData,
                 onOpenPronunciationRules = onOpenPronunciationRules,
                 onOpenThemes = onOpenThemes,
-                onOpenSync = onOpenSync,
-                onOpenCatalogs = onOpenCatalogs,
                 onOpenAbout = onOpenAbout,
             )
         }
@@ -186,8 +174,6 @@ internal fun SettingsContent(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
-    onOpenSync: () -> Unit = {},
-    onOpenCatalogs: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
@@ -214,15 +200,6 @@ internal fun SettingsContent(
             preferences.theme == ReadingTheme.PAPIER_CLAIR.id &&
             preferences.reduceMotion &&
             preferences.libraryLayoutMode == "LIST"
-
-        // Écrans rares, autrefois dans le tiroir (lot Navigation basse, D3) :
-        // en tête, pour rester à un geste de l'icône Réglages.
-        SectionGroup("Plus") {
-            DestinationRow("Thèmes", AppSymbol.Theme, onOpenThemes)
-            DestinationRow("Synchronisation", AppSymbol.Sync, onOpenSync)
-            DestinationRow("Catalogues en ligne", AppSymbol.Article, onOpenCatalogs)
-            DestinationRow("À propos", AppSymbol.Info, onOpenAbout)
-        }
 
         // ── Narration ──
         var showEnginePicker by remember { mutableStateOf(false) }
@@ -336,6 +313,8 @@ internal fun SettingsContent(
         var showAppThemePicker by remember { mutableStateOf(false) }
 
         SectionGroup("Apparence") {
+            // Synchronisation et Catalogues vivent dans l'onglet Plus (Lot Navigation basse, D7).
+            DestinationRow("Thèmes", AppSymbol.Theme, onOpenThemes)
             // ─ Apparence ─
             // Lot 6 — thème système de l'app (SYSTEM/LIGHT/DARK).
             // Ne pas confondre avec preferences.theme (ReadingTheme de lecture).
@@ -482,6 +461,10 @@ internal fun SettingsContent(
                 checked = preferences.crashReportingEnabled,
                 onCheckedChange = { onIntent(SettingsIntent.SetCrashReportingEnabled(it)) },
             )
+        }
+
+        SectionGroup("InkTone") {
+            DestinationRow("À propos", AppSymbol.Info, onOpenAbout)
         }
 
 

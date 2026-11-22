@@ -22,15 +22,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +61,6 @@ import com.inktone.domain.model.cleanedForDisplay
 @Composable
 fun ReadingHomeScreen(
     onNavigateToReader: (publicationId: String) -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenLibrary: () -> Unit,
     onImportClick: () -> Unit,
@@ -86,14 +84,8 @@ fun ReadingHomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Lecture") },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        AppIcon(AppSymbol.Settings, contentDescription = "Réglages")
-                    }
-                },
-            )
+            // Réglages vivent dans l'onglet Plus (Lot Navigation basse, C.4).
+            TopAppBar(title = { Text("Lecture") })
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {

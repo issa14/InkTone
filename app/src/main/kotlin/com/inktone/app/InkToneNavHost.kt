@@ -225,7 +225,6 @@ fun InkToneNavHost(
                 onNavigateToReader = { publicationId, autoStartTts ->
                     navController.navigate(ReaderRoute(publicationId, autoStartTts = autoStartTts))
                 },
-                onOpenSettings = openSettings,
                 onNavigateToSeriesDetail = { series -> navController.navigate(LibraryDetailRoute("series", series)) },
                 onNavigateToTagDetail = { tag -> navController.navigate(LibraryDetailRoute("tag", tag)) },
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
@@ -239,7 +238,6 @@ fun InkToneNavHost(
             ReadingHomeScreen(
                 onContentReady = onStartContentReady,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
-                onOpenSettings = openSettings,
                 onOpenStatistics = { openInMoreTab(StatisticsRoute) },
                 onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
                 // Le sélecteur s'ouvre avec le lanceur de la Bibliothèque, à son arrivée.
@@ -379,8 +377,6 @@ fun InkToneNavHost(
                 },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
                 onOpenThemes = { navController.navigate(ThemeGalleryRoute) },
-                onOpenSync = { navController.navigate(SyncRoute) },
-                onOpenCatalogs = { navController.navigate(OpdsRoute) },
                 onOpenAbout = { navController.navigate(AboutRoute) },
             )
 
@@ -490,7 +486,6 @@ fun InkToneNavHost(
         }
         composable<BookmarksRoute> {
             LibraryItemsScreen(
-                onOpenSettings = openSettings,
                 onNavigateToReader = { publicationId, resourceHref, chapterIndex, charOffset ->
                     navController.navigate(
                         ReaderRoute(
