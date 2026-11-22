@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -126,8 +127,12 @@ fun InkToneNavHost(
 
     // Contraste des icônes système, décidé en un seul point : en edge-to-edge,
     // les barres du haut, toutes sur `surface`, peignent derrière la barre de
-    // statut. Le Lecteur pose son propre effet par-dessus.
-    SystemBarIconsEffect(MaterialTheme.colorScheme.surface)
+    // statut. Le Lecteur pose son propre effet par-dessus : réappliqué à
+    // chaque destination, sinon l'appel à couleur inchangée serait sauté et
+    // le contraste du thème de lecture resterait au retour du Lecteur.
+    key(currentDestination) {
+        SystemBarIconsEffect(MaterialTheme.colorScheme.surface)
+    }
     // Transition d'écran UNIQUE, déclarée ici une fois pour toutes les
     // destinations — plus de surcharge par route.
     //
