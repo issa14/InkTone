@@ -20,6 +20,7 @@
 | B.2 Lecture onglet de départ | Vérifié sur appareil | `1a2ce51e` |
 | B.3 Carte « Reprendre » retirée | Vérifié sur appareil | `d2da289f` |
 | B.4 Vérification du palier B | Fait | `01143e14` (défaut corrigé) |
+| C.1–C.6 Onglet Plus | Plan à valider (D7–D10) | |
 
 Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
 
@@ -383,6 +384,79 @@ objectif ; récents ; états vides (bibliothèque vide après une installation
 neuve, aucun livre ouvert) ; mini-lecteur sans doublon sur Lecture.
 
 Avant push : `./gradlew build` complet, lancé par Issa.
+
+---
+
+## Palier C — L'onglet Plus
+
+**Origine.** Retour d'Issa (2026-11-22) : la navigation n'est « pas premium »,
+surtout les Réglages atteints de plusieurs écrans (engrenage sur trois barres,
+ligne de la feuille ⋮ de la Bibliothèque, section « Plus » en tête des
+Réglages). Maquette retenue : variante B du canevas « InkTone onglet Plus »
+(artifact du 2026-11-22). Même chantier, même branche (décision d'Issa).
+
+Onglets après le palier : **Lecture · Livres · Notes · Plus**. « Plus » est un
+écran, pas un pop-up : un onglet de barre M3 est une destination (onglet
+surligné, retour D5, état conservé).
+
+### Décisions (à valider par Issa)
+
+- **D7 — Contenu de Plus.** Variante B : carte Statistiques pleine largeur
+  (anneau de l'objectif, objectif atteint ou « 7 min sur 10 min », série,
+  lecture, écoute, vitesse), Synchronisation et Catalogues en ligne côte à
+  côte, Réglages pleine largeur. Thèmes et À propos restent dans Réglages.
+- **D8 — Barre d'onglets sous Plus.** Statistiques, statistiques d'un livre,
+  Synchronisation, Catalogues, Réglages et leurs sous-écrans gardent la barre,
+  onglet Plus surligné (écrans de détail, comme sous Livres). Remplace D4 pour
+  Réglages. Restent sans barre : Lecteur, onboarding, recherche.
+- **D9 — Module.** L'écran Plus vit dans `feature/settings` : ses données
+  viennent toutes du domaine (`GetStatisticsUseCase`, `PreferencesRepository`,
+  `SyncAccountRepository`, `OpdsCatalogRepository`) ; aucun nouveau module,
+  aucune dépendance entre features.
+- **D10 — Grille adaptative.** Deux colonnes ; une seule quand la police
+  système dépasse 1,3 (cartes jamais tronquées, sans plafond de police).
+
+### Tâche C.1 — Icône d'onglet Plus
+
+Glyphe `grid_view` officiel Material Symbols Rounded, FILL 0 et FILL 1, même
+gabarit que les autres paires (tâche A.1). `check-icon-family.sh` vert.
+
+### Tâche C.2 — Écran Plus
+
+`PlusScreen` + `PlusViewModel` (MVI, état unique) dans `feature/settings`,
+selon D7, D9, D10. États : synchronisation non configurée, synchronisée (date
+relative de `lastSyncAt`), en échec (`lastAutoSyncFailed`) ; catalogues : aucun
+ou leur nombre. Tests : unitaires du ViewModel (objectif atteint ou non, états
+de synchronisation, nombre de catalogues).
+
+### Tâche C.3 — Plus remplace l'onglet Stats
+
+`TopLevelDestination.MORE` (« Plus ») remplace `STATISTICS` ; routes
+rattachées selon D8. Statistiques passe en écran de détail : flèche de retour,
+plus d'engrenage. La ligne d'objectif de l'écran Lecture ouvre Statistiques
+au-dessus de l'onglet Plus (retour : Plus, puis Lecture). Test JVM de la table
+des onglets mis à jour.
+
+### Tâche C.4 — Un seul chemin vers les Réglages
+
+Retirer l'engrenage des barres de Lecture et de Notes, la ligne « Réglages »
+de la feuille ⋮ de la Bibliothèque (et son test), la section « Plus » des
+Réglages (et `SettingsSectionsTest` à ajuster). « Synchroniser avec le cloud »
+de la feuille ⋮ reste : c'est l'action, pas l'écran.
+
+### Tâche C.5 — Mettre la cible à jour
+
+`UX_FLOW_DESIGN.md` : répartition des onglets, D7–D10, Réglages dans Plus ;
+remplace l'icône Réglages des barres (tâche A.5) et la feuille ⋮ (tâche
+« Réglages dans la feuille ⋮ »).
+
+### Tâche C.6 — Vérification du palier C
+
+Tests unitaires, `checkArchitectureRules`, instrumentés touchés. Sur appareil,
+clair et sombre : écran Plus et ses quatre entrées ; aucun engrenage dans les
+barres ; Statistiques depuis Plus et depuis la ligne d'objectif, retours D5 ;
+barre d'onglets selon D8 ; police 1,3 et 2,0 (grille en une colonne) ;
+navigation à trois boutons.
 
 ---
 
