@@ -113,7 +113,7 @@ Onboarding câblé au premier lancement (`OnboardingRoute`, `startDestination` d
 - Ligne 2 — Type de fichier : cases à cocher, **Tous / EPUB / TXT** (PDF mentionné à l'origine à titre indicatif seulement, pas retenu — cohérent avec ADR-017, qui différe le PDF à une v1.x ultérieure)
 
 **Bottom sheet du menu 3-points (icône a4) :**
-- ~~Importer des livres~~ — **devient le bouton flottant « Importer »** de la Bibliothèque peuplée, en icône seule en permanence, sans libellé ni repli au défilement : le libellé recouvrait la dernière colonne de couvertures (audit UX P0-4 ; cible initiale : replié en icône pendant un défilement vers le bas, audit UI 2026-11-18, P1-11) : l'action principale de l'écran n'est plus à deux gestes. Bibliothèque vide : le bouton de l'état vide, sans bouton flottant.
+- Importer des livres — **en tête du menu, plus en bouton flottant** (finition navigation basse, 2026-11-23) : on importe rarement et par lots, alors que l'action fréquente de la Bibliothèque est d'ouvrir un livre ; le bouton flottant (audit UI P1-11) s'empilait en outre sur la barre d'onglets flottante et cachait un coin de couverture. Bibliothèque vide : le bouton de l'état vide reste.
 - ~~Couverture par défaut~~ / ~~Reconstruire les couvertures~~ — **déplacées dans Réglages › Données** (« Rétablir les couvertures d'origine », « Régénérer les couvertures ») : opérations de maintenance rares, pas au rang de l'import (audit UI 2026-11-16, P1-17)
 - Ouvrir un livre au hasard
 - Synchroniser avec le cloud — **action ponctuelle, fonctionne uniquement si un service de sync est déjà configuré** — **tranché plus loin** (§ Bottom sheet du menu 3-points) : si non configuré, le tap déclenche directement l'écran de configuration, pas un bouton désactivé.

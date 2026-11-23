@@ -44,8 +44,8 @@ class LibraryTopBarActionsSheetTest {
 
         composeTestRule.onNodeWithContentDescription("Actions").performClick()
 
-        // Importer est le bouton flottant de l'écran (audit UI P1-11).
-        composeTestRule.onNodeWithText("Importer").assertDoesNotExist()
+        // Import en tête du menu, plus en bouton flottant (finition navigation basse).
+        composeTestRule.onNodeWithText("Importer des livres").assertExists()
         composeTestRule.onNodeWithText("Rechercher dans les livres").assertExists()
         composeTestRule.onNodeWithText("Ouvrir un livre au hasard").assertExists()
         composeTestRule.onNodeWithText("Synchroniser avec le cloud").assertExists()

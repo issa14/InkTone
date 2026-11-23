@@ -42,7 +42,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -160,29 +159,14 @@ fun LibraryScreen(
         viewModel.onIntent(LibraryIntent.DismissImportResults)
     }
 
-    // Importer est l'action principale de l'écran (audit UI P1-11) : bouton
-    // flottant dès que la bibliothèque montre des livres. Vide, l'état vide
-    // porte déjà « Importer votre premier livre ».
-    val showImportFab = !state.isLoading && state.errorMessage == null && !state.isSearchActive &&
-        !state.showImportDetails && state.displayedPublications.isNotEmpty()
-
     // La barre se replie au défilement et revient dès qu'on remonte : en
-    // paysage, barre, puces et bouton flottant mangeaient la hauteur utile.
+    // paysage, barre et puces mangeaient la hauteur utile.
     val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
-        // Bouton et messages au-dessus de la barre d'onglets, qui flotte sur le contenu.
+        // Messages au-dessus de la barre d'onglets, qui flotte sur le contenu.
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = LocalBottomBarInset.current)) },
-        floatingActionButton = {
-            if (showImportFab) {
-                // Icône seule : le libellé recouvrait la dernière colonne de
-                // couvertures (audit UX P0-4). L'état vide garde le sien.
-                FloatingActionButton(onClick = onImportClick, modifier = Modifier.padding(bottom = LocalBottomBarInset.current)) {
-                    AppIcon(AppSymbol.Add, contentDescription = "Importer")
-                }
-            }
-        },
         topBar = {
             LibraryTopBar(
                 searchQuery = state.searchQuery,
@@ -201,6 +185,7 @@ fun LibraryScreen(
                 onOpenRandomBook = { viewModel.onIntent(LibraryIntent.OpenRandomBook) },
                 onOpenTextSearch = onOpenTextSearch,
                 onSyncNow = { viewModel.onIntent(LibraryIntent.SyncNow) },
+                onImport = onImportClick,
                 scrollBehavior = topBarScrollBehavior,
             )
         },
@@ -304,6 +289,7 @@ internal fun LibraryTopBar(
     onOpenRandomBook: () -> Unit = {},
     onOpenTextSearch: () -> Unit = {},
     onSyncNow: () -> Unit = {},
+    onImport: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
@@ -386,6 +372,9 @@ internal fun LibraryTopBar(
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() })
                 // Icône de document, pas la loupe de la barre : celle-ci cherche
                 // titre et auteur, celle-là le texte (libellé : glossaire).
+                // En tête du menu plutôt qu'en bouton flottant : on importe rarement et par lots,
+                // alors qu'on ouvre un livre chaque jour. La bibliothèque vide garde son bouton.
+                ActionSheetItem("Importer des livres", AppSymbol.Add) { showActionsSheet = false; onImport() }
                 ActionSheetItem("Rechercher dans les livres", AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
                 ActionSheetItem("Ouvrir un livre au hasard", AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
                 ActionSheetItem("Synchroniser avec le cloud", AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
@@ -425,14 +414,13 @@ internal fun LibrarySortOrder.label() = when (this) {
     LibrarySortOrder.RECENTLY_OPENED -> "Récents"
 }
 
-/** Marge basse : le dernier rang défile au-dessus du bouton flottant Importer (plus la barre d'onglets). */
 /** Largeur minimale d'une cellule de grille, marges comprises. */
 private val GridCellMinWidth = 120.dp
 
 /** Seuil de la classe de largeur « moyenne » de Material 3. */
 private val MediumWidthBreakpoint = 600.dp
 
-private val LibraryListPadding = PaddingValues(start = InkToneSpacing.sm, top = InkToneSpacing.sm, end = InkToneSpacing.sm, bottom = 88.dp)
+private val LibraryListPadding = PaddingValues(InkToneSpacing.sm)
 
 @Composable
 private fun LibraryContent(
