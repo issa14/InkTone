@@ -139,6 +139,9 @@ Chacune écarte une alternative réelle, pour une raison écrite.
 3. Vérification sur appareil (benchmark) : deux démarrages à froid sans
    analyse d'EPUB en arrière-plan ; « L'Art d'avoir toujours raison » trouvé
    par la recherche.
+   — **Fait** : après A.1, le livre est analysé et indexé au démarrage suivant,
+   le worker de rafraîchissement se termine en `SUCCESS` sans échec, et la
+   recherche « eristique » le trouve.
 
 ### Palier B — Index de recherche allégé (décisions 1 et 2)
 
@@ -166,6 +169,32 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    recherche sur benchmark.
 
 ### Palier C — Pré-analyse en cache plafonné (décision 3)
+
+> **Écart déclaré (2026-11-23), palier en attente d'arbitrage.** La
+> décision 3 suppose que seul le Lecteur lit la pré-analyse. C'est faux :
+> `ReanchorLocatorsUseCase` (ADR-027) la lit pour **chaque livre** afin de
+> recaler positions de reprise, signets et annotations sur le texte actuel
+> quand le parseur change de version, et `BackfillChapterLengthsUseCase` y
+> lit les longueurs de chapitres. Avec un cache plafonné, ces livres
+> resteraient « en attente » de ré-ancrage indéfiniment : leurs positions
+> pourraient dériver au changement de parseur suivant (K3).
+>
+> Conception corrigée proposée, à valider avant exécution :
+> - le passage de fond qui suit un changement de version (parseur ou index)
+>   analyse chaque livre **en mémoire** et y fait, dans la même passe, la
+>   réindexation, les longueurs **et le ré-ancrage** ; `locatorAnchorVersion`
+>   devient la version d'analyse du livre et déclenche ce passage, à la place
+>   de la fraîcheur de la pré-analyse ;
+> - la pré-analyse n'est persistée que pour les livres ouverts : à la
+>   première ouverture d'un livre sans pré-analyse, le chapitre affiché est
+>   analysé directement (+120–150 ms) et la pré-analyse du livre entier est
+>   construite en arrière-plan, puis le cache est ramené sous 100 Mo (LRU) ;
+> - l'import ne persiste plus la pré-analyse ;
+> - `ReanchorLocatorsUseCase` est absorbé par ce passage unique, avec ses
+>   tests (ADR-027 à mettre à jour).
+>
+> Les tâches 8 à 11 ci-dessous décrivent la version initiale et seront
+> réécrites selon l'arbitrage.
 
 8. **Écriture à la demande, par chapitre** : `EpubChapterParser` écrit dans le
    cache le chapitre qu'il vient d'analyser ; l'import n'écrit plus la
