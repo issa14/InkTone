@@ -10,6 +10,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -165,6 +166,11 @@ fun InkToneNavHost(
     val screenEnterSpec = tween<Float>(screenDurationMs, easing = Motion.EnterEasing)
     val screenExitSpec = tween<Float>(screenDurationMs, easing = Motion.StandardEasing)
     val screenHoldSpec = tween<Float>(durationMillis = 0, delayMillis = screenDurationMs)
+    // Passage d'un onglet à un autre : même fondu, avec un léger zoom d'entrée qui le
+    // distingue de l'ouverture d'un écran dans l'onglet. Rien d'autre ne change : l'ancien
+    // écran reste opaque dessous, le fond de fenêtre n'apparaît toujours pas.
+    val tabEnter = fadeIn(animationSpec = screenEnterSpec) +
+        scaleIn(animationSpec = screenEnterSpec, initialScale = TAB_ENTER_INITIAL_SCALE)
     // P2 — le mini-lecteur occupe une bande sous le contenu plutôt que de
     // le recouvrir : une barre flottante masquerait les actions ancrées en
     // bas des écrans (import, filtres de bibliothèque).
@@ -181,7 +187,11 @@ fun InkToneNavHost(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier.weight(1f).then(bottomInsetOwnedByTabBar),
-            enterTransition = { fadeIn(animationSpec = screenEnterSpec) },
+            enterTransition = {
+                val from = initialState.destination.topLevelDestination()
+                val to = targetState.destination.topLevelDestination()
+                if (from != null && to != null && from != to) tabEnter else fadeIn(animationSpec = screenEnterSpec)
+            },
             exitTransition = { fadeOut(animationSpec = screenHoldSpec) },
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { fadeOut(animationSpec = screenExitSpec) },
@@ -555,7 +565,15 @@ fun InkToneNavHost(
         if (currentTab != null) {
             InkToneNavigationBar(
                 selected = currentTab,
-                onSelect = ::navigateToTab,
+                onSelect = { tab ->
+                    // Onglet déjà actif : retour à sa racine (Statistiques → Plus), comme
+                    // dans les apps Android courantes, au lieu de ne rien faire.
+                    if (tab == currentTab) {
+                        navController.popBackStack(tab.route, inclusive = false)
+                    } else {
+                        navigateToTab(tab)
+                    }
+                },
             )
         }
     } // Column (contenu + mini-lecteur + barre d'onglets)
@@ -608,3 +626,6 @@ private fun NavHostController.leaveReader() {
 
 /** Formats proposés au sélecteur d'import (EPUB, TXT, PDF). */
 private val IMPORT_MIME_TYPES = arrayOf("application/epub+zip", "text/plain", "application/pdf")
+
+/** Zoom d'entrée d'un onglet : à peine perceptible, il signale le changement de contexte. */
+private const val TAB_ENTER_INITIAL_SCALE = 0.96f
