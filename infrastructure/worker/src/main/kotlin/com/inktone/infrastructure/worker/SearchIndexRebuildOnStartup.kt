@@ -13,7 +13,7 @@ import javax.inject.Singleton
  * Travail unique (`KEEP`) : sans reconstruction en attente, il se termine aussitôt.
  *
  * Classe concrète injectée par `InkToneApplication`, qui ne voit pas les contrats du domaine
- * (Blueprint §12.4, même raison que [PreAnalysisRefreshOnStartup]).
+ * (Blueprint §12.4, même raison que [TextDerivedDataRefreshOnStartup]).
  */
 @Singleton
 class SearchIndexRebuildOnStartup @Inject constructor(

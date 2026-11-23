@@ -20,7 +20,7 @@ import com.inktone.domain.model.Chapter
  * sortant le premier. L'import n'en écrit plus : persister celle de toute la
  * bibliothèque coûtait 1,5 Go pour 538 livres. Rien d'autre que le Lecteur
  * ne la lit : index de recherche, longueurs de chapitres et ré-ancrage des
- * positions sont refaits en mémoire par `RefreshStalePreAnalysesUseCase`.
+ * positions sont refaits en mémoire par `RefreshTextDerivedDataUseCase`.
  *
  * Le cache est **versionné** (version du format + version du parseur) et
  * **clé par le `fileHash`** calculé à l'import : il n'est jamais servi pour

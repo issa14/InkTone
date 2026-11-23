@@ -638,7 +638,7 @@ val MIGRATION_38_39 = object : Migration(38, 39) {
  * la libérer en une transaction (2 Go) épuise la mémoire de SQLite et fait planter l'application.
  * [Fts4TablePurger] la vide par petits lots en tâche de fond. Un index est une donnée dérivée :
  * la nouvelle table démarre vide, et la régénération des pré-analyses
- * ([com.inktone.domain.usecase.RefreshStalePreAnalysesUseCase]) la remplit livre par livre.
+ * ([com.inktone.domain.usecase.RefreshTextDerivedDataUseCase]) la remplit livre par livre.
  */
 val MIGRATION_39_40 = object : Migration(39, 40) {
     override fun migrate(db: SupportSQLiteDatabase) {

@@ -5,7 +5,7 @@ import com.inktone.domain.model.Chapter
 /**
  * Produit la pré-analyse complète d'une publication HORS de toute session
  * de lecture — pour la régénérer en tâche de fond
- * (`RefreshStalePreAnalysesUseCase`).
+ * (`RefreshTextDerivedDataUseCase`).
  *
  * Distinct de [ChapterParser], qui sert la session de lecture : son
  * ouverture de l'archive est partagée avec le chargement des chapitres et

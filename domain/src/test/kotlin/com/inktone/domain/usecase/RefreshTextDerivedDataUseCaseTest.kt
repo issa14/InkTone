@@ -36,7 +36,7 @@ import org.junit.Test
  * longueurs de chapitres et ancrage des positions (ADR-027) sont refaits en mémoire, livre par
  * livre ; la pré-analyse n'est persistée que pour un livre déjà ouvert (lot Stockage allégé).
  */
-class RefreshStalePreAnalysesUseCaseTest {
+class RefreshTextDerivedDataUseCaseTest {
 
     private val repository = FakePublicationRepository()
     private val store = FakePreAnalysisStore()
@@ -77,7 +77,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         parser: PublicationParser = parserWithTwoChapters(),
         builder: PreAnalysisBuilder = FakePreAnalysisBuilder(),
         version: Int = PARSER_VERSION,
-    ) = RefreshStalePreAnalysesUseCase(
+    ) = RefreshTextDerivedDataUseCase(
         repository, parser, builder, store, search,
         PublicationLocatorReanchorer(states, bookmarks, annotations),
         currentParserVersion = version,
@@ -138,7 +138,7 @@ class RefreshStalePreAnalysesUseCaseTest {
 
         val outcome = useCase(builder = builder)()
 
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 1, failed = 0), outcome)
+        assertEquals(RefreshTextDerivedDataUseCase.Outcome(refreshed = 0, alreadyFresh = 1, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
     }
 
@@ -150,7 +150,7 @@ class RefreshStalePreAnalysesUseCaseTest {
 
         val outcome = useCase(builder = builder)()
 
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0), outcome)
+        assertEquals(RefreshTextDerivedDataUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
     }
 
@@ -178,7 +178,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         assertEquals(1, first.failed)
         assertEquals("la cause est remontée pour le journal", "Titre pub-1", first.failures.single().title)
         assertEquals("parser=$PARSER_VERSION;index=$SEARCH_INDEX_VERSION", stored().refreshFailedFor)
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0, skippedAfterFailure = 1), second)
+        assertEquals(RefreshTextDerivedDataUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0, skippedAfterFailure = 1), second)
     }
 
     @Test

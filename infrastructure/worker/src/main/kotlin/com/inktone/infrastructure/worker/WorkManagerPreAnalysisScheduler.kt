@@ -16,7 +16,7 @@ import javax.inject.Singleton
  * est planifiée ou en cours ne la relance pas.
  *
  * Porte aussi le rafraîchissement de fond de toute la bibliothèque
- * ([scheduleRefresh], [WORK_NAME_PREANALYSIS_REFRESH]), déclenché au démarrage.
+ * ([scheduleRefresh], [WORK_NAME_TEXT_DERIVED_DATA_REFRESH]), déclenché au démarrage.
  * Classe concrète injectée telle quelle par `InkToneApplication` (même raison
  * que `CoverStorageMigration` : `app` ne connaît pas les contrats du domaine,
  * Blueprint §12.4).
@@ -34,15 +34,15 @@ class WorkManagerPreAnalysisScheduler @Inject constructor(
     }
 
     fun scheduleRefresh() {
-        val request = OneTimeWorkRequestBuilder<PreAnalysisRefreshWorker>()
-            // Attente d'un import en cours (voir PreAnalysisRefreshWorker).
+        val request = OneTimeWorkRequestBuilder<TextDerivedDataRefreshWorker>()
+            // Attente d'un import en cours (voir TextDerivedDataRefreshWorker).
             .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
             .build()
-        workManager.enqueueUniqueWork(WORK_NAME_PREANALYSIS_REFRESH, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueUniqueWork(WORK_NAME_TEXT_DERIVED_DATA_REFRESH, ExistingWorkPolicy.KEEP, request)
     }
 
     companion object {
-        const val WORK_NAME_PREANALYSIS_REFRESH = "inktone_preanalysis_refresh"
+        const val WORK_NAME_TEXT_DERIVED_DATA_REFRESH = "inktone_text_derived_data_refresh"
         private const val WORK_NAME_PREANALYZE_PREFIX = "inktone_preanalyze_"
         private const val RETRY_DELAY_SECONDS = 30L
     }

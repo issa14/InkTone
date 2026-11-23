@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.first
  *
  * @param currentParserVersion version du parseur qui produit l'analyse.
  */
-class RefreshStalePreAnalysesUseCase(
+class RefreshTextDerivedDataUseCase(
     private val publicationRepository: PublicationRepository,
     private val publicationParser: PublicationParser,
     private val preAnalysisBuilder: PreAnalysisBuilder,

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
  * affichée.
  *
  * - EPUB : jamais ici — un EPUB sans longueurs est en retard pour
- *   [RefreshStalePreAnalysesUseCase], qui les calcule en analysant le livre
+ *   [RefreshTextDerivedDataUseCase], qui les calcule en analysant le livre
  *   (la pré-analyse sur disque n'existe plus que pour les livres ouverts).
  * - TXT : son parseur peuple les phrases d'emblée, sans effet de bord.
  * - PDF : jamais — sa progression se compte en pages.

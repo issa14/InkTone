@@ -33,7 +33,7 @@ analysé directement depuis l'EPUB **32–202 ms**. Gain réel : 120–150 ms su
 chapitre affiché à l'ouverture. Ouverture complète d'un livre en benchmark :
 0,42–0,58 s.
 
-**Boucle au démarrage (bug).** `RefreshStalePreAnalysesUseCase` retente à
+**Boucle au démarrage (bug).** `RefreshTextDerivedDataUseCase` retente à
 chaque lancement « L'Art d'avoir toujours raison » et échoue toujours :
 `Chapitre non trouvé dans le readingOrder : OEBPS/Text/titlepage.xhtml`. Le
 `<guide>` de l'OPF désigne une page de titre **absente de l'archive** ;
@@ -101,7 +101,7 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    longueurs de chapitres en dépendent, mais n'en garde rien sur disque.
    Conséquences : un livre jamais rouvert ne coûte plus rien ; un livre
    ancien paie 120–150 ms à l'ouverture de chaque chapitre la première fois.
-   `RefreshStalePreAnalysesUseCase` ne régénère plus la pré-analyse de toute
+   `RefreshTextDerivedDataUseCase` ne régénère plus la pré-analyse de toute
    la bibliothèque à chaque évolution du parseur : une pré-analyse périmée est
    simplement supprimée et se reconstruit à la lecture ; le travail de fond
    ne garde que ce qui doit l'être (index de recherche, longueurs).
@@ -129,13 +129,13 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    l'appareil, le livre est pré-analysé au démarrage suivant (526 → 527) et
    la recherche « eristique » le trouve.
 2. **Marquer l'échec par version du parseur.** Colonne en base, migration
-   avec test (K4) ; `RefreshStalePreAnalysesUseCase` saute un livre marqué
+   avec test (K4) ; `RefreshTextDerivedDataUseCase` saute un livre marqué
    pour la version courante. Tests unitaires du use case (échec marqué, saut,
    nouvelle tentative après changement de version).
    Commit : `Cesse de retenter à chaque démarrage un livre en échec`.
    — **Fait** : colonne `refreshFailedFor` (`MIGRATION_42_43`, testée sur
    appareil et appliquée à la vraie base), clé `parser=N;index=M`, causes
-   journalisées par `PreAnalysisRefreshWorker` (étiquette `PreAnalysisRefresh`).
+   journalisées par `TextDerivedDataRefreshWorker` (étiquette `TextDerivedDataRefresh`).
 3. Vérification sur appareil (benchmark) : deux démarrages à froid sans
    analyse d'EPUB en arrière-plan ; « L'Art d'avoir toujours raison » trouvé
    par la recherche.
@@ -177,7 +177,7 @@ Chacune écarte une alternative réelle, pour une raison écrite.
 > `BackfillChapterLengthsUseCase` y lisait les longueurs. Plafonner le cache
 > tel quel les aurait laissés en attente indéfiniment (K3). Réalisé à la place :
 
-8. **Une passe en mémoire par livre en retard** : `RefreshStalePreAnalysesUseCase`
+8. **Une passe en mémoire par livre en retard** : `RefreshTextDerivedDataUseCase`
    analyse en mémoire chaque EPUB dont l'index, l'ancrage des positions ou les
    longueurs sont en retard, et y fait réindexation, longueurs **et ré-ancrage**
    (`PublicationLocatorReanchorer`, extrait de `ReanchorLocatorsUseCase`, absorbé ;

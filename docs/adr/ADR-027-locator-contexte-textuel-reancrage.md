@@ -13,7 +13,7 @@ parseur** (`JsoupChapterParser`), pas dans le fichier source.
 Quand le parseur évolue, ce texte change : une suite d'espaces regroupée, un
 `<br>` rendu en saut de ligne, une liste qui garde ses puces. Les offsets
 calculés avec l'ancienne version ne désignent plus le même passage.
-`RefreshStalePreAnalysesUseCase` régénère alors la pré-analyse et les
+`RefreshTextDerivedDataUseCase` régénère alors la pré-analyse et les
 longueurs de chapitres (`PARSER_VERSION`, `FilePreAnalysisStore.kt`). Il ne
 touche ni aux signets, ni aux annotations, ni à la position de reprise, qui
 restent dans l'ancien espace d'offsets (audit UX, constat **D17**).
@@ -68,7 +68,7 @@ Il y a deux contraintes :
    `text = null`.
 
 4. **Le ré-ancrage s'exécute quand le texte d'un livre change.** Quand
-   `RefreshStalePreAnalysesUseCase` réanalyse un livre après un changement
+   `RefreshTextDerivedDataUseCase` réanalyse un livre après un changement
    de version du parseur, le même traitement ré-ancre les `Locator` de ce
    livre (`PublicationLocatorReanchorer`), dans cet ordre :
    - chercher `before + after` dans le nouveau texte du même chapitre,
@@ -142,7 +142,7 @@ Il y a deux contraintes :
   construits : `ReaderViewModel` pour la reprise et les signets,
   `AnnotationSelectionHandler` pour les annotations,
   `PlaybackOrchestrator` pour la position pendant la narration.
-- `RefreshStalePreAnalysesUseCase` appelle le ré-ancrage. Celui-ci est
+- `RefreshTextDerivedDataUseCase` appelle le ré-ancrage. Celui-ci est
   testé en JVM avec des textes avant/après évolution du parseur : espaces
   regroupés, `<br>` devenu saut de ligne, passage dupliqué, passage
   supprimé.
@@ -187,7 +187,7 @@ Il y a deux contraintes :
 
 La pré-analyse n'est plus persistée que pour les livres ouverts (cache
 plafonné à 100 Mo). Le ré-ancrage ne lit donc plus le texte dans la
-pré-analyse sur disque : `RefreshStalePreAnalysesUseCase` analyse en
+pré-analyse sur disque : `RefreshTextDerivedDataUseCase` analyse en
 mémoire chaque livre dont `locatorAnchorVersion` est en retard, et ré-ancre
 ses positions dans la même passe, sur ce texte. `ReanchorLocatorsUseCase`,
 qui ne traitait que les livres à pré-analyse fraîche, est absorbé par cette

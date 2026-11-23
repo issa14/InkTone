@@ -10,7 +10,7 @@ import androidx.work.workDataOf
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.service.PreAnalysisStore
-import com.inktone.domain.usecase.RefreshStalePreAnalysesUseCase
+import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 /**
  * Remet à jour en tâche de fond, après un changement de version du parseur ou
  * de l'index, ce qui dérive du texte des livres : index de recherche,
- * longueurs et ancrage des positions ([RefreshStalePreAnalysesUseCase]).
+ * longueurs et ancrage des positions ([RefreshTextDerivedDataUseCase]).
  *
  * Jamais pendant un import : un livre en cours d'import est déjà en base mais
  * pas encore indexé — le traiter en même temps referait le même travail en
@@ -29,11 +29,11 @@ import kotlinx.coroutines.flow.first
  * compterait une régénération comme un import.
  */
 @HiltWorker
-class PreAnalysisRefreshWorker @AssistedInject constructor(
+class TextDerivedDataRefreshWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val copyLibraryToPrivateStorage: CopyLibraryToPrivateStorageUseCase,
-    private val refreshStalePreAnalyses: RefreshStalePreAnalysesUseCase,
+    private val refreshTextDerivedData: RefreshTextDerivedDataUseCase,
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
     private val preAnalysisStore: PreAnalysisStore,
     private val workManager: WorkManager,
@@ -53,7 +53,7 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
         // au premier passage, celle que l'import écrivait pour toute la bibliothèque.
         preAnalysisStore.trimToBudget()
         // Index, longueurs et ancrage des positions (ADR-027), en une passe par livre en retard.
-        val outcome = refreshStalePreAnalyses()
+        val outcome = refreshTextDerivedData()
         outcome.failures.forEach { Log.w(TAG, "Rafraîchissement en échec, plus retenté avant la prochaine version : ${it.title} — ${it.cause}") }
         // Longueurs des TXT importés avant qu'elles n'existent.
         val lengths = backfillChapterLengths()
@@ -73,7 +73,7 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
     }
 
     companion object {
-        private const val TAG = "PreAnalysisRefresh"
+        private const val TAG = "TextDerivedDataRefresh"
         // Diagnostic uniquement (sortie `Data`, non consommée par l'UI).
         const val KEY_REFRESHED = "refreshed"
         const val KEY_ALREADY_FRESH = "already_fresh"

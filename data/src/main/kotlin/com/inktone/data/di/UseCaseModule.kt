@@ -52,7 +52,7 @@ import com.inktone.domain.usecase.UpdateCatalogUseCase
 import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ObserveSyncUiStateUseCase
-import com.inktone.domain.usecase.RefreshStalePreAnalysesUseCase
+import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.usecase.RegenerateCoversUseCase
@@ -148,7 +148,7 @@ object UseCaseModule {
     )
 
     @Provides
-    fun provideRefreshStalePreAnalysesUseCase(
+    fun provideRefreshTextDerivedDataUseCase(
         publicationRepository: PublicationRepository,
         publicationParser: PublicationParser,
         preAnalysisBuilder: PreAnalysisBuilder,
@@ -157,8 +157,8 @@ object UseCaseModule {
         readingStateRepository: ReadingStateRepository,
         bookmarkRepository: BookmarkRepository,
         annotationRepository: AnnotationRepository,
-    ): RefreshStalePreAnalysesUseCase =
-        RefreshStalePreAnalysesUseCase(
+    ): RefreshTextDerivedDataUseCase =
+        RefreshTextDerivedDataUseCase(
             publicationRepository, publicationParser, preAnalysisBuilder, preAnalysisStore, searchService,
             PublicationLocatorReanchorer(readingStateRepository, bookmarkRepository, annotationRepository),
             currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
