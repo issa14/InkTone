@@ -1,5 +1,16 @@
 package com.inktone.feature.library
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import com.inktone.core.designsystem.Motion
+import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneTextField
@@ -22,7 +33,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -80,7 +90,7 @@ import kotlin.math.max
 /**
  * Tache 9bis.4 — reconstruction complete : drawer (filtres/series/tags),
  * recherche titre/auteur integree, tri, bascule grille/liste, carte
- * "reprendre la lecture" proeminente, favoris, chargement shimmer.
+ * "reprendre la lecture" proeminente, favoris, squelette de chargement.
  * Remplace la grille nue de la Tache 6.6.
  *
  * `onNavigateToReader` : câblé par l'appelant (`InkToneNavHost`, Tâche
@@ -239,9 +249,7 @@ fun LibraryScreen(
                 // Premier chargement : le splash ne le couvre plus depuis que
                 // Lecture est l'onglet de départ. Changement de filtre :
                 // l'ancienne grille reste affichée jusqu'à l'arrivée de la nouvelle.
-                state.isLoading && state.publications.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                state.isLoading && state.publications.isEmpty() -> LibrarySkeleton(state.layoutMode)
                 state.errorMessage != null -> ErrorState(
                     message = state.errorMessage!!,
                     onRetry = { viewModel.onIntent(LibraryIntent.Refresh) },
@@ -434,11 +442,11 @@ private fun LibraryContent(
     // largeur le permet. Nombre fixé ici plutôt que par `Adaptive` : la largeur
     // de couverture en découle, et Coil décode à cette taille exacte.
     val gridWidth = maxWidth - InkToneSpacing.sm * 2
-    val gridColumns = max(3, (gridWidth / GridCellMinWidth).toInt())
+    val gridColumns = gridColumnsFor(maxWidth)
     val coverWidth = gridWidth / gridColumns - InkToneSpacing.sm * 2
     // Liste en deux colonnes dès la largeur moyenne de Material (600 dp) : une
     // rangée étirée sur tablette ou en paysage éloigne le titre de ses actions.
-    val listColumns = if (maxWidth < MediumWidthBreakpoint) 1 else 2
+    val listColumns = listColumnsFor(maxWidth)
 
     when (state.layoutMode) {
         LibraryLayoutMode.GRID_COVERS -> {
@@ -500,6 +508,72 @@ private fun LibraryContent(
         }
     }
 }
+
+private fun gridColumnsFor(width: Dp): Int =
+    max(3, ((width - InkToneSpacing.sm * 2) / GridCellMinWidth).toInt())
+
+private fun listColumnsFor(width: Dp): Int = if (width < MediumWidthBreakpoint) 1 else 2
+
+/**
+ * Premier chargement : la forme de la grille ou de la liste à venir plutôt
+ * qu'un indicateur seul au centre. Pulsation douce, figée quand les
+ * animations système sont désactivées.
+ */
+@Composable
+private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) = BoxWithConstraints(
+    Modifier
+        .fillMaxSize()
+        .clearAndSetSemantics { contentDescription = "Chargement de la bibliothèque" },
+) {
+    val pulseMs = reducedMotionDuration(Motion.DURATION_SLOW_MS * 2)
+    val alpha = if (pulseMs == 0) {
+        0.6f
+    } else {
+        rememberInfiniteTransition(label = "squelette").animateFloat(
+            initialValue = 0.4f,
+            targetValue = 0.8f,
+            animationSpec = infiniteRepeatable(tween(pulseMs, easing = Motion.StandardEasing), RepeatMode.Reverse),
+            label = "opacité",
+        ).value
+    }
+    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+    val isList = layoutMode == LibraryLayoutMode.LIST
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth)),
+        contentPadding = LibraryListPadding,
+        userScrollEnabled = false,
+    ) {
+        items(SkeletonItemCount) {
+            if (isList) {
+                Row(Modifier.padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm)) {
+                    Box(Modifier.size(width = 72.dp, height = 102.dp).background(fill, MaterialTheme.shapes.small))
+                    Column(
+                        Modifier.padding(start = InkToneSpacing.md).weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+                    ) {
+                        SkeletonLine(fill, widthFraction = 0.8f)
+                        SkeletonLine(fill, widthFraction = 0.5f)
+                    }
+                }
+            } else {
+                Column(Modifier.padding(InkToneSpacing.sm), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(0.7f).background(fill, MaterialTheme.shapes.small))
+                    if (layoutMode == LibraryLayoutMode.GRID_DETAILED) {
+                        SkeletonLine(fill, widthFraction = 0.9f)
+                        SkeletonLine(fill, widthFraction = 0.6f)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonLine(fill: Color, widthFraction: Float) {
+    Box(Modifier.fillMaxWidth(widthFraction).height(12.dp).background(fill, MaterialTheme.shapes.extraSmall))
+}
+
+private const val SkeletonItemCount = 12
 
 /**
  * Cellule du mode « Grille détaillée » — couverture, puis titre et auteur
