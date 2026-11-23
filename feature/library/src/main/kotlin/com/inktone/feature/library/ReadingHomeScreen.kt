@@ -168,28 +168,38 @@ private fun CurrentBookCard(
                 showTitle = false,
                 showOverlays = false,
             )
-            Spacer(Modifier.size(InkToneSpacing.md))
+            // Trois paliers nets plutôt qu'une ligne fondue : le titre domine,
+            // l'auteur le situe, l'état de lecture sert à décider de reprendre.
             Text(
                 text = publication.title.cleanedForDisplay(),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = InkToneSpacing.lg),
             )
-            val details = listOfNotNull(
-                publication.authors.takeIf { it.isNotEmpty() }?.cleanedAuthorsForDisplay(),
-                progressPercent?.let(::formatPercent),
-                remainingTimeFormatted?.let { "encore ≈$NARROW_NBSP$it" },
-            )
-            if (details.isNotEmpty()) {
+            if (publication.authors.isNotEmpty()) {
                 Text(
-                    text = details.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = publication.authors.cleanedAuthorsForDisplay(),
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = InkToneSpacing.xs),
+                )
+            }
+            val readingState = listOfNotNull(
+                progressPercent?.let { "${formatPercent(it)} lu" },
+                remainingTimeFormatted?.let { "encore ≈$NARROW_NBSP$it" },
+            )
+            if (readingState.isNotEmpty()) {
+                Text(
+                    text = readingState.joinToString(" · "),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = InkToneSpacing.md),
                 )
             }
             // FlowRow : en grande police, « Écouter » passe sous « Continuer »
