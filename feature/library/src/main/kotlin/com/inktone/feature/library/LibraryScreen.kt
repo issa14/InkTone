@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.designsystem.InkToneSpacing
@@ -33,8 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -809,9 +808,9 @@ private fun ImportProgressBanner(progress: ImportProgress) {
 
     // Même conteneur que le résumé de fin d'import, qui lui succède à la même
     // place. Région annoncée : TalkBack suit l'avancement sans quitter la grille.
-    Card(
+    InkToneCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Column(
             modifier = Modifier

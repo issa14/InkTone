@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSectionHeader
 
 import com.inktone.core.designsystem.InkToneSpacing
@@ -24,8 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -239,10 +238,9 @@ private fun ThemeMiniPreviewCard(
 
 @Composable
 private fun CreateThemeCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(
+    InkToneCard(
         onClick = onClick,
         modifier = modifier.aspectRatio(0.72f),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
     ) {
         Column(
             Modifier.fillMaxSize(),

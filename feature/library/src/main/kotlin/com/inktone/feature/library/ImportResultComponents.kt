@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,9 +50,9 @@ fun ImportResultSummary(
     val drmCount = results.count { it.resultType == "drm_protected" }
     val unsupportedCount = results.count { it.resultType == "unsupported_format" }
 
-    Card(
+    InkToneCard(
         modifier = modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Row(
             modifier = Modifier.padding(InkToneSpacing.md),
@@ -119,10 +118,7 @@ fun ImportResultDetail(
 
         Spacer(Modifier.height(InkToneSpacing.xs))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
+        InkToneCard(modifier = Modifier.fillMaxWidth()) {
             LazyColumn(modifier = Modifier.padding(InkToneSpacing.sm)) {
                 // Pas de clé dérivée du contenu : deux fichiers de même nom et
                 // de même issue dans un lot (deux « livre.epub » de dossiers

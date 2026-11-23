@@ -1,5 +1,6 @@
 package com.inktone.core.ui
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import android.content.Intent
@@ -191,11 +192,7 @@ private fun EngagementsGrid() {
 
 @Composable
 private fun EngagementPillar(icon: AppSymbol, title: String, subtitle: String, modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier,
-    ) {
+    InkToneCard(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -219,10 +216,8 @@ private fun EngagementPillar(icon: AppSymbol, title: String, subtitle: String, m
 @Composable
 private fun PrivacyPolicyCard() {
     val uriHandler = LocalUriHandler.current
-    Card(
+    InkToneCard(
         onClick = { uriHandler.openUri("https://github.com/issa14/InkTone/blob/main/PRIVACY.md") },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -242,10 +237,8 @@ private fun PrivacyPolicyCard() {
 @Composable
 private fun GitHubCard() {
     val uriHandler = LocalUriHandler.current
-    Card(
+    InkToneCard(
         onClick = { uriHandler.openUri("https://github.com/issa14/InkTone") },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -264,10 +257,8 @@ private fun GitHubCard() {
 
 @Composable
 private fun ReportProblemCard(onClick: () -> Unit) {
-    Card(
+    InkToneCard(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -288,11 +279,7 @@ private fun ReportProblemCard(onClick: () -> Unit) {
 @Composable
 private fun ArchitectureAccordion() {
     var expanded by remember { mutableStateOf(false) }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    InkToneCard(modifier = Modifier.fillMaxWidth()) {
         Column {
             SectionHeader(
                 text = "Licences",
@@ -352,7 +339,7 @@ private fun SectionHeader(
 
 @Composable
 private fun InfoCard(text: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    InkToneCard(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Justify, modifier = Modifier.padding(14.dp))
     }
 }

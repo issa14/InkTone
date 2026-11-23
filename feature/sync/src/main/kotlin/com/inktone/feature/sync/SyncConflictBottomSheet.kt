@@ -1,5 +1,6 @@
 package com.inktone.feature.sync
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +20,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import android.text.format.DateUtils
 import com.inktone.core.designsystem.AppIcon
@@ -93,7 +91,7 @@ private fun PositionOption(originLabel: String, snapshot: ReadingPositionSnapsho
     // La version la plus récente est signalée, jamais présélectionnée
     // (tâche 11.10) : la fraîcheur n'est qu'une information de contexte
     // parmi d'autres, pas un choix par défaut.
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
+    InkToneCard {
         Column(Modifier.padding(InkToneSpacing.lg), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
             Text(originLabel, style = MaterialTheme.typography.titleSmall)
             Text(

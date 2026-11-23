@@ -18,10 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneShapes
@@ -118,15 +116,10 @@ private fun TileTitleStyle(): TextStyle = MaterialTheme.typography.titleSmall
 
 private val TilePadding = 16.dp
 
-private val CardShape = RoundedCornerShape(22.dp)
-
-@Composable
-private fun cardColors() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatisticsCard(stats: PlusStats?, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = CardShape, colors = cardColors()) {
+    InkToneCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(InkToneSpacing.xl - 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
@@ -207,7 +200,7 @@ private fun Metric(value: String, label: String) {
 
 @Composable
 private fun TileCard(symbol: AppSymbol, title: String, status: String, onClick: () -> Unit, modifier: Modifier) {
-    Card(onClick = onClick, modifier = modifier, shape = CardShape, colors = cardColors()) {
+    InkToneCard(onClick = onClick, modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize().padding(TilePadding),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -223,7 +216,7 @@ private fun TileCard(symbol: AppSymbol, title: String, status: String, onClick: 
 
 @Composable
 private fun EntryRow(symbol: AppSymbol, title: String, status: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = CardShape, colors = cardColors()) {
+    InkToneCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(TilePadding),
             verticalAlignment = Alignment.CenterVertically,

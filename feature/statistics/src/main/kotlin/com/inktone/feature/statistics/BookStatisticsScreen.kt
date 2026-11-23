@@ -1,5 +1,6 @@
 package com.inktone.feature.statistics
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.emphasized
 import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.domain.model.cleanedForDisplay
@@ -22,11 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -193,7 +192,7 @@ private fun KpiCard(
     value: String,
     modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(shape = RoundedCornerShape(12.dp), modifier = modifier) {
+    InkToneCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(InkToneSpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,

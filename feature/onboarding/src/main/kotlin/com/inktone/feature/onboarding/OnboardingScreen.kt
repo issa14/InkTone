@@ -1,5 +1,6 @@
 package com.inktone.feature.onboarding
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneBrand
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -23,11 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -103,12 +101,7 @@ fun OnboardingScreen(
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
                 Box(Modifier.fillMaxSize().padding(start = InkToneSpacing.xl, end = InkToneSpacing.xl, top = InkToneSpacing.lg)) {
-                    Card(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    ) {
+                    InkToneCard(modifier = Modifier.fillMaxSize()) {
                         when (page) {
                             0 -> WelcomeCard(accent)
                             1 -> FeaturesCard(accent)

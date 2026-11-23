@@ -1,6 +1,7 @@
 package com.inktone.feature.library
 
 import com.inktone.domain.model.excerptForDisplay
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneTextField
@@ -19,11 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -288,7 +286,7 @@ private fun LibraryItemRow(
     // Même forme que la carte : sans ce .clip(), les coins carrés de
     // l'arrière-plan de balayage dépassaient derrière les coins arrondis
     // de la carte au repos (artefact rouge visible même sans swiper).
-    val cardShape = RoundedCornerShape(12.dp)
+    val cardShape = MaterialTheme.shapes.large
 
     SwipeToDismissBox(
         state = dismissState,
@@ -314,7 +312,7 @@ private fun LibraryItemRow(
         },
     ) {
         val haptics = rememberAppHaptics()
-        Card(
+        InkToneCard(
             modifier = Modifier
                 .fillMaxWidth()
                 // Épingler est une action rare : elle passe en appui long
@@ -333,8 +331,8 @@ private fun LibraryItemRow(
                         CustomAccessibilityAction("Supprimer") { onRequestDelete(); true },
                     )
                 },
+            interactive = true,
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
             Row(Modifier.padding(InkToneSpacing.md), verticalAlignment = Alignment.Top) {
                 AppIcon(

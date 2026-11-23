@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDecimal
 import com.inktone.core.designsystem.formatFileSize
@@ -40,7 +41,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -596,7 +596,7 @@ private fun dataOperationResultText(result: DataOperationResult): Pair<String, S
 
 /**
  * Refonte Material 3 — titre de section externe en `titleSmall`/couleur
- * primaire, sentence case (plus d'ALL_CAPS) ; `ElevatedCard` pour la
+ * primaire, sentence case (plus d'ALL_CAPS) ; `InkToneCard` pour la
  * hiérarchie de surface standard M3. Le padding horizontal vit désormais
  * sur chaque ligne interactive (20dp), pas sur ce conteneur — ce qui
  * permet aux `HorizontalDivider` internes de courir bord à bord sous le
@@ -606,10 +606,7 @@ private fun dataOperationResultText(result: DataOperationResult): Pair<String, S
 private fun SectionGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
         InkToneSectionHeader(title)
-        ElevatedCard(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        InkToneCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(vertical = InkToneSpacing.sm), content = content)
         }
     }
@@ -781,7 +778,7 @@ private fun PronunciationCard(
                 AppIcon(AppSymbol.Add, contentDescription = "Ajouter une règle de prononciation")
             }
         }
-        ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        InkToneCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(vertical = InkToneSpacing.sm), content = content)
         }
     }

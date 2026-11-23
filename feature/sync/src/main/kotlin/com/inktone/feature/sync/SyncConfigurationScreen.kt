@@ -1,5 +1,6 @@
 package com.inktone.feature.sync
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneSectionHeader
@@ -33,8 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -242,15 +242,11 @@ private fun GoogleDriveCard(
     val isActive = account != null
     var showDisconnectConfirm by remember { mutableStateOf(false) }
 
-    Card(
-        colors = when {
-            isOtherProviderActive -> CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            )
-            isActive -> CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-            )
-            else -> CardDefaults.cardColors()
+    InkToneCard(
+        containerColor = when {
+            isOtherProviderActive -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            isActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            else -> Color.Unspecified
         },
         border = if (isActive && !isOtherProviderActive) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
@@ -343,15 +339,11 @@ private fun WebDavCard(
     var password by remember { mutableStateOf("") }
     var showDisconnectConfirm by remember { mutableStateOf(false) }
 
-    Card(
-        colors = when {
-            isOtherProviderActive -> CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            )
-            isActive -> CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-            )
-            else -> CardDefaults.cardColors()
+    InkToneCard(
+        containerColor = when {
+            isOtherProviderActive -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            isActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            else -> Color.Unspecified
         },
         border = if (isActive && !isOtherProviderActive) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
@@ -446,7 +438,7 @@ private fun WebDavCard(
 
 @Composable
 private fun LocalBackupCard(onOpenLocalBackup: () -> Unit) {
-    Card {
+    InkToneCard {
         Column(Modifier.padding(InkToneSpacing.lg)) {
             Text(
                 "Sauvegarde chiffrée dans un fichier, sans compte en ligne.",
@@ -512,7 +504,7 @@ private fun SyncOperationalContent(state: SyncScreenState, onIntent: (SyncIntent
 
 @Composable
 private fun AutoSyncFailedBanner(onRetry: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+    InkToneCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
         Row(Modifier.padding(start = InkToneSpacing.lg, top = InkToneSpacing.sm, end = InkToneSpacing.sm, bottom = InkToneSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(AppSymbol.Error, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.width(InkToneSpacing.md))
@@ -586,7 +578,7 @@ private fun DeviceFleetCard(fleet: List<DeviceFleetEntry>, currentDeviceId: Stri
     // En-tête et carte empilés : un item de LazyColumn superposerait ses enfants.
     Column {
         InkToneSectionHeader("Appareils (${fleet.size})")
-        Card {
+        InkToneCard {
             Column(Modifier.padding(InkToneSpacing.lg)) {
                 if (fleet.isEmpty()) {
                     Text(
@@ -672,7 +664,7 @@ private fun DeviceRow(entry: DeviceFleetEntry, isCurrent: Boolean, onRemove: () 
 
 @Composable
 private fun SyncTogglesCard(autoEnabled: Boolean, wifiOnly: Boolean, onSetAutoEnabled: (Boolean) -> Unit, onSetWifiOnly: (Boolean) -> Unit) {
-    Card {
+    InkToneCard {
         Column(Modifier.padding(vertical = InkToneSpacing.sm)) {
             ToggleRow(
                 label = "Synchronisation automatique",
@@ -714,7 +706,7 @@ private fun ActivityLogCard(events: List<SyncActivityEvent>) {
     // En-tête et carte empilés : un item de LazyColumn superposerait ses enfants.
     Column {
         InkToneSectionHeader("Journal d'activité")
-        Card {
+        InkToneCard {
             Column(Modifier.padding(InkToneSpacing.lg)) {
                 if (events.isEmpty()) {
                     Text(

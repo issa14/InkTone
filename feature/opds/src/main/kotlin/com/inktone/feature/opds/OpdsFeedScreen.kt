@@ -1,5 +1,6 @@
 package com.inktone.feature.opds
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
@@ -34,7 +35,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -202,7 +202,7 @@ private fun DirectoryCard(
     item: OpdsItem.Navigation,
     onOpenNavigation: (OpdsItem.Navigation) -> Unit,
 ) {
-    Card(onClick = { onOpenNavigation(item) }) {
+    InkToneCard(onClick = { onOpenNavigation(item) }) {
         ListItem(
             headlineContent = { Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             leadingContent = { AppIcon(AppSymbol.Folder, contentDescription = null) },
@@ -221,9 +221,9 @@ private fun BookCard(
     onOpenDetail: () -> Unit,
 ) {
     val coverUrl = item.coverUrl
-    // Card(onClick) et non clickable posé dessus : l'ondulation suit les coins
-    // arrondis et la carte réagit à l'appui.
-    Card(
+    // onClick de la carte et non clickable posé dessus : l'ondulation suit les
+    // coins arrondis et la carte réagit à l'appui.
+    InkToneCard(
         onClick = onOpenDetail,
         modifier = Modifier.semantics { onClick(label = "Voir la fiche de ${item.title}", action = null) },
     ) {

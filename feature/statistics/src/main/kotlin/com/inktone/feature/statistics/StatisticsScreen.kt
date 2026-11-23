@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
+import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.chartColors
 
 import com.inktone.core.designsystem.emphasized
@@ -30,7 +31,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -256,10 +256,7 @@ private fun DailyGoalGauge(kpi: com.inktone.domain.usecase.KpiState) {
     val progressColor = if (progress >= 1f) MaterialTheme.colorScheme.primary
     else MaterialTheme.colorScheme.tertiary
 
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    InkToneCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(InkToneSpacing.cardPadding).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,7 +443,7 @@ private fun HeatmapChart(slots: List<com.inktone.domain.usecase.HeatmapSlot>, pe
     val rowHeight = max(HEATMAP_MIN_ROW_HEIGHT, labelLineHeight + 4.dp)
     val gridHeight = rowHeight * SLOT_NAMES.size
 
-    ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    InkToneCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(InkToneSpacing.cardPadding)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Habitudes de lecture", style = MaterialTheme.typography.titleMedium)
@@ -564,7 +561,7 @@ private fun HistogramChart(dailyStats: List<DailyReadingStats>, isMonthView: Boo
     val markerBgColor = markerColor.copy(alpha = 0.15f)
     val axisTextStyle = MaterialTheme.typography.labelSmall.emphasized().copy(color = markerColor)
 
-    ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    InkToneCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(InkToneSpacing.cardPadding)) {
             val maxMs = remember(dailyStats) {
                 dailyStats.maxOfOrNull { it.visualMs + it.ttsMs }?.coerceAtLeast(1L) ?: 1L
@@ -740,9 +737,8 @@ private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookStat
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
         Text("Livre en cours", style = MaterialTheme.typography.titleMedium)
 
-        ElevatedCard(
+        InkToneCard(
             onClick = { onNavigate(book.id) },
-            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -865,7 +861,7 @@ private fun ExportButton(viewModel: StatisticsViewModel) {
 
 @Composable
 private fun StatCard(icon: AppSymbol, label: String, value: String, modifier: Modifier = Modifier) {
-    ElevatedCard(shape = RoundedCornerShape(12.dp), modifier = modifier) {
+    InkToneCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(InkToneSpacing.md).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
