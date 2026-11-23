@@ -102,7 +102,7 @@ internal fun LibraryFilterChips(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(role = Role.Button) { openSheet = null; onNavigate(name) }
-                            .padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
+                            .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
                     )
                 }
             }

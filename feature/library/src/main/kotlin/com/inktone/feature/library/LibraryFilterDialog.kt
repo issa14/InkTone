@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +83,7 @@ fun LibraryFilterDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,7 +93,7 @@ fun LibraryFilterDialog(
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(InkToneSpacing.xl),
             ) {
                 // ── Ligne 1 : deux colonnes (memes 4 options chacune) ──
                 Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
@@ -201,9 +200,9 @@ private fun LayoutModeCell(
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
             )
-            .padding(vertical = 10.dp, horizontal = InkToneSpacing.xs),
+            .padding(vertical = InkToneSpacing.md, horizontal = InkToneSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs),
     ) {
@@ -248,7 +247,7 @@ private fun FilterRadioRow(label: String, selected: Boolean, onClick: () -> Unit
         modifier = Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 6.dp),
+            .padding(vertical = InkToneSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)

@@ -103,7 +103,7 @@ fun BookActionsSheet(
 @Composable
 private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit, selected: Boolean = false) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, contentDescription = null, selected = selected, modifier = Modifier.padding(end = InkToneSpacing.lg))
@@ -202,7 +202,7 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
 
 @Composable
 private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,

@@ -395,7 +395,7 @@ internal fun LibraryTopBar(
 @Composable
 private fun ActionSheetItem(label: String, icon: AppSymbol, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -630,7 +630,7 @@ private fun BookGridCell(
                 .clearAndSetSemantics {}
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(top = 6.dp),
+                .padding(top = InkToneSpacing.sm),
         ) {
             // Nettoyage des artefacts EPUB (tiret, espaces en tête) des
             // métadonnées.
@@ -681,7 +681,7 @@ internal fun PublicationListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = InkToneSpacing.md, vertical = 9.dp),
+            .padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
     ) {
         // Alignement en haut, pas au centre : la couverture (102dp) est plus
         // haute que le bloc titre/auteur/cœur/3-points depuis
