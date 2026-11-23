@@ -30,8 +30,8 @@ internal object EpubGuideCoverResolver {
     /**
      * @return le href de la couverture, résolu relativement à la racine
      *   de l'archive (même référentiel que `Link.href` de Readium — K6),
-     *   ou `null` si l'OPF/le guide est illisible ou n'a pas de référence
-     *   `type="cover"`.
+     *   ou `null` si l'OPF/le guide est illisible, n'a pas de référence
+     *   `type="cover"`, ou désigne une page absente de l'archive.
      */
     fun findCoverHref(context: Context, fileUri: String): String? {
         return try {
@@ -44,7 +44,13 @@ internal object EpubGuideCoverResolver {
                 ?: return null
             val coverHrefRelativeToOpf = extractGuideCoverHref(opfText) ?: return null
 
-            resolveRelative(opfPath, coverHrefRelativeToOpf)
+            // Un guide peut désigner une page absente de l'archive (référence morte
+            // laissée par l'outil de conversion) : l'ajouter en tête donnerait un
+            // chapitre impossible à charger, que la pré-analyse retenterait à chaque
+            // démarrage. Href percent-encodé décodé avant comparaison (K6).
+            resolveRelative(opfPath, coverHrefRelativeToOpf).takeIf { href ->
+                EpubZipAccess.readEntryBytes(context, fileUri, Uri.decode(href)) != null
+            }
         } catch (e: Exception) {
             null
         }

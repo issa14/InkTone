@@ -35,12 +35,12 @@ chapitre affiché à l'ouverture. Ouverture complète d'un livre en benchmark :
 
 **Boucle au démarrage (bug).** `RefreshStalePreAnalysesUseCase` retente à
 chaque lancement « L'Art d'avoir toujours raison » et échoue toujours :
-`Chapitre non trouvé dans le readingOrder : OEBPS/Text/titlepage.xhtml`. La
-page de titre ajoutée en tête des chapitres par `ReadiumPublicationParser`
-(OPF qui la sort de l'ordre de lecture) n'est pas résolvable par
-`EpubChapterParser.resolveChapterLink`, qui ne cherche que dans le
-`readingOrder`. Le livre n'a ni index de recherche (`searchIndexVersion = 0`)
-ni pré-analyse ; l'échec est compté puis ignoré, donc retenté indéfiniment.
+`Chapitre non trouvé dans le readingOrder : OEBPS/Text/titlepage.xhtml`. Le
+`<guide>` de l'OPF désigne une page de titre **absente de l'archive** ;
+`EpubGuideCoverResolver.findCoverHref` la retenait sans vérifier, et
+`ReadiumPublicationParser` l'ajoutait en tête des chapitres. Le livre n'a ni
+index de recherche (`searchIndexVersion = 0`) ni pré-analyse ; l'échec est
+compté puis ignoré, donc retenté indéfiniment.
 
 **Mesurer sur `benchmark`, jamais sur `debug`.** La version de débogage est
 environ cinq fois plus lente (démarrage 6,97 s contre 1,1–1,5 s ; ouverture
@@ -111,11 +111,11 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    de 120–150 ms sur le livre en cours, sans gain de place notable une fois le
    plafond posé).
 4. **Corriger la cause de la boucle, et rendre l'échec définitif par
-   version.** `EpubChapterParser` résout les hrefs dans les ressources de la
-   publication, pas seulement dans le `readingOrder` (même règle que
-   `ReadiumPublicationParser.resolveCoverHref`). Un livre qui échoue est
-   marqué en base avec la version du parseur et n'est plus retenté avant
-   le prochain changement de version ; l'échec est journalisé avec sa cause.
+   version.** `EpubGuideCoverResolver.findCoverHref` ne retient le href du
+   guide que si l'entrée existe dans l'archive. Un livre qui échoue malgré
+   tout est marqué en base avec la version du parseur et n'est plus retenté
+   avant le prochain changement de version ; l'échec est journalisé avec sa
+   cause.
    *Écarté :* corriger la seule cause — le prochain EPUB malformé recréerait
    la boucle sans que personne ne le voie.
 
@@ -123,10 +123,11 @@ Chacune écarte une alternative réelle, pour une raison écrite.
 
 ### Palier A — Boucle de rafraîchissement (décision 4, priorité)
 
-1. **Résoudre la page de titre ajoutée hors de l'ordre de lecture** dans
-   `EpubChapterParser`. Test : un EPUB dont l'OPF sort la page de titre de
-   l'ordre de lecture s'analyse et s'indexe ; le Lecteur affiche cette page.
-   Commit : `Résout la page de titre ajoutée hors de l'ordre de lecture`.
+1. **Ignorer une page de couverture du guide absente de l'archive**
+   (`EpubGuideCoverResolver`). Test instrumenté : un guide qui désigne une
+   page absente n'ajoute aucun chapitre. — **Fait** (commit « Ignore une page de couverture du guide absente de l'archive ») : sur
+   l'appareil, le livre est pré-analysé au démarrage suivant (526 → 527) et
+   la recherche « eristique » le trouve.
 2. **Marquer l'échec par version du parseur.** Colonne en base, migration
    avec test (K4) ; `RefreshStalePreAnalysesUseCase` saute un livre marqué
    pour la version courante. Tests unitaires du use case (échec marqué, saut,

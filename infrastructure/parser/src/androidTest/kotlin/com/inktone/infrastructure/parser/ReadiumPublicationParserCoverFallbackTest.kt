@@ -93,6 +93,53 @@ class ReadiumPublicationParserCoverFallbackTest {
         assertEquals(1, success.documentModel.chapters[1].index)
     }
 
+    /**
+     * Cas réel (« L'Art d'avoir toujours raison ») : le guide désigne
+     * `Text/titlepage.xhtml`, absent de l'archive. Ajoutée en tête, cette page
+     * était impossible à charger et la pré-analyse du livre échouait à chaque
+     * démarrage.
+     */
+    @Test
+    fun couverture_du_guide_absente_de_l_archive_n_ajoute_aucun_chapitre() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val opf = """<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="BookId">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Test Guide Mort</dc:title>
+    <dc:identifier id="BookId">urn:uuid:test-guide-mort</dc:identifier>
+    <dc:language>fr</dc:language>
+  </metadata>
+  <manifest>
+    <item id="chapter1" href="Text/chapter1.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="chapter1"/>
+  </spine>
+  <guide>
+    <reference type="cover" title="Cover" href="Text/titlepage.xhtml"/>
+  </guide>
+</package>"""
+        val chapter1 = "$xhtmlHeader<p>Premier chapitre, sans page de titre.</p>$xhtmlFooter"
+
+        val epubFile = TestEpubBuilder.writeToCache(
+            context,
+            "fixture-guide-cover-absente.epub",
+            mapOf(
+                "mimetype" to TestEpubBuilder.text(TestEpubBuilder.MIMETYPE),
+                "META-INF/container.xml" to TestEpubBuilder.text(TestEpubBuilder.CONTAINER_XML),
+                "OEBPS/content.opf" to TestEpubBuilder.text(opf),
+                "OEBPS/Text/chapter1.xhtml" to TestEpubBuilder.text(chapter1),
+            ),
+        )
+
+        val result = ReadiumPublicationParser(context, CoverStorage(context)).parse(epubFile.absolutePath)
+        assertTrue("le parsing doit reussir", result is ParseResult.Success)
+        val chapters = (result as ParseResult.Success).documentModel.chapters
+
+        assertEquals("aucune page de titre fantome ajoutee en tete", 1, chapters.size)
+        assertTrue(chapters.first().href.endsWith("chapter1.xhtml"))
+    }
+
     @Test
     fun couverture_deja_presente_dans_readingOrder_n_est_pas_dupliquee() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
