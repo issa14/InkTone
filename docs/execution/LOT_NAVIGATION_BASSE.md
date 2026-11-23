@@ -241,7 +241,10 @@ committées seules, les icônes (A.1) puis la barre (A.2) n'auraient eu aucun
 chemin de code qui les exerce (zéro décoration). L'onglet porte dès le palier A
 son libellé et son icône définitifs (« Lecture », `menu_book`) au lieu de
 « Récents », pour que la barre ne change plus au palier B (demande d'Issa).
-Glyphe Bibliothèque retenu sur capture : `shelves`.
+Glyphe Bibliothèque retenu sur capture : `shelves`. **Remplacé (finition, 2026-11-23)** : la variante
+pleine de `shelves` ne se distinguait presque pas du contour, l'onglet actif se
+repérait mal. Glyphes d'onglet, comparés sur planche : `auto_stories` (Lecture),
+`library_books` (Livres), `bookmarks` (Notes), `grid_view` (Plus, inchangé).
 
 **Tests instrumentés du module `app` : jamais `connectedDebugAndroidTest`.**
 La tâche désinstalle `com.inktone.app` en fin de test, donc la bibliothèque

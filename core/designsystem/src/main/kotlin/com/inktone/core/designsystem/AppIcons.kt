@@ -28,9 +28,15 @@ enum class AppSymbol(
 ) {
     // --- Navigation — à état ---
     Reading(R.drawable.ic_symbol_reading_outlined, R.drawable.ic_symbol_reading_filled),
-    // Onglet Bibliothèque : étagère, distincte de la pile de Notes et du livre ouvert de Lecture.
-    Shelves(R.drawable.ic_symbol_shelves_outlined, R.drawable.ic_symbol_shelves_filled),
-    // Signets et notes (liste, onglet) : distincte de [Bookmark], qui en pose un.
+    // Onglets : quatre silhouettes distinctes (livre qu'on feuillette, pile de livres, rubans,
+    // grille), dont la variante pleine se lit nettement — celle de l'étagère précédente ne
+    // changeait presque pas, l'onglet actif se repérait mal.
+    // Onglet Lecture : livre en train d'être lu (auto_stories), distinct de [Reading].
+    ReadingNow(R.drawable.ic_symbol_reading_now_outlined, R.drawable.ic_symbol_reading_now_filled),
+    // Onglet Livres : pile de livres (library_books).
+    Books(R.drawable.ic_symbol_books_outlined, R.drawable.ic_symbol_books_filled),
+    // Signets et notes (bookmarks, onglet Notes et bouton du Lecteur) : distinct de [Bookmark],
+    // qui en pose un.
     Bookmarks(R.drawable.ic_symbol_bookmarks_outlined, R.drawable.ic_symbol_bookmarks_filled),
     Stats(R.drawable.ic_symbol_stats_outlined, R.drawable.ic_symbol_stats_filled),
     // Onglet Plus : grille de ses cartes (grid_view), distincte du menu ⋮ [MoreActions].
