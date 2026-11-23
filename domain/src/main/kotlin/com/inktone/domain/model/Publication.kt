@@ -51,6 +51,11 @@ data class Publication(
     val locatorAnchorVersion: Int = 0,
     /** Version de l'index plein texte complet de ce livre ; 0 = incomplet ou à refaire (audit UX D11). */
     val searchIndexVersion: Int = 0,
+    /**
+     * Versions (parseur, index) pour lesquelles le rafraîchissement de fond a échoué ; le livre
+     * n'est plus retenté avant qu'elles changent. `null` = aucun échec en cours.
+     */
+    val refreshFailedFor: String? = null,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

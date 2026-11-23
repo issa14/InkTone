@@ -42,4 +42,7 @@ data class PublicationEntity(
     val locatorAnchorVersion: Int = 0,
     // Version de l'index plein texte complet du livre (MIGRATION_39_40) ; 0 = incomplet ou à refaire.
     val searchIndexVersion: Int = 0,
+    // Versions (parseur, index) pour lesquelles le rafraîchissement de fond a échoué
+    // (MIGRATION_42_43) ; null = aucun échec en cours.
+    val refreshFailedFor: String? = null,
 )

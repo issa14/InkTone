@@ -673,3 +673,11 @@ val MIGRATION_41_42 = object : Migration(41, 42) {
         db.execSQL("ALTER TABLE user_preferences ADD COLUMN statusLineShowsClock INTEGER NOT NULL DEFAULT 1")
     }
 }
+
+// Échec du rafraîchissement de fond mémorisé par versions (lot Stockage allégé, A.2) :
+// un livre en échec n'est plus retenté à chaque démarrage.
+val MIGRATION_42_43 = object : Migration(42, 43) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN refreshFailedFor TEXT")
+    }
+}

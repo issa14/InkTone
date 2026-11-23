@@ -2,6 +2,7 @@ package com.inktone.infrastructure.worker
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
+import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -48,6 +49,7 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
         // ancien lien (ADR-028).
         val copies = copyLibraryToPrivateStorage()
         val outcome = refreshStalePreAnalyses()
+        outcome.failures.forEach { Log.w(TAG, "Rafraîchissement en échec, plus retenté avant la prochaine version : ${it.title} — ${it.cause}") }
         // APRÈS la régénération : les longueurs de chapitres d'un EPUB se
         // lisent dans sa pré-analyse, qui vient peut-être d'être réécrite.
         val lengths = backfillChapterLengths()
@@ -69,6 +71,7 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
     }
 
     companion object {
+        private const val TAG = "PreAnalysisRefresh"
         // Diagnostic uniquement (sortie `Data`, non consommée par l'UI).
         const val KEY_REFRESHED = "refreshed"
         const val KEY_ALREADY_FRESH = "already_fresh"

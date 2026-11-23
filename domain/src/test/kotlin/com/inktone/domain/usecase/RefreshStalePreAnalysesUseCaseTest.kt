@@ -56,7 +56,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         val builder = FakePreAnalysisBuilder()
         val search = FakeSearchService()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, search)()
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, search, PARSER_VERSION)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 1, alreadyFresh = 0, failed = 0), outcome)
         assertEquals("l'index du livre est vidé puis refait", listOf("pub-1"), search.deletedPublications)
@@ -78,7 +78,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         }
 
         RefreshStalePreAnalysesUseCase(
-            repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), FakePreAnalysisStore(), FakeSearchService(),
+            repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION,
         )()
 
         val stored = repository.observeAll().first().single()
@@ -92,7 +92,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         val store = FakePreAnalysisStore().apply { save("pub-1", "hash-pub-1", listOf(shell("chap1.xhtml"))) }
         val builder = FakePreAnalysisBuilder()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService())()
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService(), PARSER_VERSION)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 1, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
@@ -104,7 +104,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         val store = FakePreAnalysisStore().apply { save("pub-1", "hash-pub-1", listOf(shell("chap1.xhtml"))) }
         val search = FakeSearchService()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), store, search)()
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), store, search, PARSER_VERSION)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 1, alreadyFresh = 0, failed = 0), outcome)
         assertEquals(listOf(0 to "cover.xhtml", 1 to "chap1.xhtml"), search.indexedChapters)
@@ -123,7 +123,7 @@ class RefreshStalePreAnalysesUseCaseTest {
         }
         val builder = FakePreAnalysisBuilder()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService())()
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
@@ -138,9 +138,57 @@ class RefreshStalePreAnalysesUseCaseTest {
         val store = FakePreAnalysisStore()
         val builder = FakePreAnalysisBuilder(failingFileUris = setOf("content://fake/pub-1"))
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService())()
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService(), PARSER_VERSION)()
 
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 1, alreadyFresh = 0, failed = 1), outcome)
+        assertEquals(1, outcome.refreshed)
+        assertEquals(1, outcome.failed)
         assertTrue(store.isFresh("pub-2", "hash-pub-2"))
+    }
+
+    @Test
+    fun `un livre en echec est marque puis saute tant que les versions ne changent pas`() = runTest {
+        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
+        val builder = FakePreAnalysisBuilder(failingFileUris = setOf("content://fake/pub-1"))
+
+        val first = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+        val second = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+
+        assertEquals(1, first.failed)
+        assertEquals("la cause est remontée pour le journal", "Titre pub-1", first.failures.single().title)
+        assertEquals(
+            "parser=$PARSER_VERSION;index=$SEARCH_INDEX_VERSION",
+            repository.observeAll().first().single().refreshFailedFor,
+        )
+        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0, skippedAfterFailure = 1), second)
+    }
+
+    @Test
+    fun `un livre en echec est retente quand la version du parseur change`() = runTest {
+        val repository = FakePublicationRepository().apply {
+            insert(publication("pub-1").copy(refreshFailedFor = "parser=${PARSER_VERSION - 1};index=$SEARCH_INDEX_VERSION"))
+        }
+        val store = FakePreAnalysisStore()
+
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), store, FakeSearchService(), PARSER_VERSION)()
+
+        assertEquals(1, outcome.refreshed)
+        assertTrue(store.isFresh("pub-1", "hash-pub-1"))
+        assertEquals("le succès efface la marque d'échec", null, repository.observeAll().first().single().refreshFailedFor)
+    }
+
+    @Test
+    fun `une analyse d'EPUB en echec marque aussi le livre`() = runTest {
+        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
+        val parser = FakePublicationParser(result = ParseResult.Corrupted("archive illisible"))
+
+        val outcome = RefreshStalePreAnalysesUseCase(repository, parser, FakePreAnalysisBuilder(), FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+
+        assertEquals(1, outcome.failed)
+        assertTrue(outcome.failures.single().cause.contains("archive illisible"))
+        assertTrue(repository.observeAll().first().single().refreshFailedFor != null)
+    }
+
+    private companion object {
+        const val PARSER_VERSION = 12
     }
 }

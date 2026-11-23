@@ -45,6 +45,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
     override suspend fun setFileUri(id: String, fileUri: String) = Unit
     override suspend fun setLocatorAnchorVersion(id: String, version: Int) = Unit
     override suspend fun setSearchIndexVersion(id: String, version: Int) = Unit
+    override suspend fun setRefreshFailedFor(id: String, versions: String?) = Unit
     override suspend fun setChapterStructure(id: String, chapterCount: Int, chapterLengths: com.inktone.domain.model.ChapterLengths) = Unit
     // Sans effet, comme les deux precedentes : ce test porte sur l'import
     // d'un PDF, aucun de ces champs n'y est lu.

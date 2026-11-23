@@ -133,6 +133,9 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    pour la version courante. Tests unitaires du use case (échec marqué, saut,
    nouvelle tentative après changement de version).
    Commit : `Cesse de retenter à chaque démarrage un livre en échec`.
+   — **Fait** : colonne `refreshFailedFor` (`MIGRATION_42_43`, testée sur
+   appareil et appliquée à la vraie base), clé `parser=N;index=M`, causes
+   journalisées par `PreAnalysisRefreshWorker` (étiquette `PreAnalysisRefresh`).
 3. Vérification sur appareil (benchmark) : deux démarrages à froid sans
    analyse d'EPUB en arrière-plan ; « L'Art d'avoir toujours raison » trouvé
    par la recherche.

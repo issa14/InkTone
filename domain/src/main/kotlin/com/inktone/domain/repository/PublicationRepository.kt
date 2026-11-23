@@ -36,6 +36,9 @@ interface PublicationRepository {
     /** Enregistre la version de l'index plein texte complet du livre ; 0 le déclare à refaire (audit UX D11). */
     suspend fun setSearchIndexVersion(id: String, version: Int)
 
+    /** Enregistre les versions pour lesquelles le rafraîchissement de fond a échoué ; `null` l'efface. */
+    suspend fun setRefreshFailedFor(id: String, versions: String?)
+
     /** Fait pointer une publication sur un autre fichier du même livre (copie privée, ADR-028). */
     suspend fun setFileUri(id: String, fileUri: String)
 

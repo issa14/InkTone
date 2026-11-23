@@ -153,7 +153,10 @@ object UseCaseModule {
         preAnalysisStore: PreAnalysisStore,
         searchService: SearchService,
     ): RefreshStalePreAnalysesUseCase =
-        RefreshStalePreAnalysesUseCase(publicationRepository, publicationParser, preAnalysisBuilder, preAnalysisStore, searchService)
+        RefreshStalePreAnalysesUseCase(
+            publicationRepository, publicationParser, preAnalysisBuilder, preAnalysisStore, searchService,
+            currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
+        )
 
     @Provides
     fun provideCopyLibraryToPrivateStorageUseCase(
