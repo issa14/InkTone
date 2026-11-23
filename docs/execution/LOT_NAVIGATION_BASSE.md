@@ -515,3 +515,21 @@ navigation à trois boutons.
 - **Couleurs des barres système** : `SystemBarIconsEffect` déduit le
   contraste des icônes de la barre du haut ; avec des barres neutres partout,
   vérifier aussi la barre de navigation système sous la barre d'onglets.
+
+## Finition de la barre (2026-11-23, branche `finition-navigation-basse`)
+
+Demande d'Issa : meilleures icônes, meilleurs libellés, onglet actif, transitions.
+
+- **Libellés** inchangés après critique : « En cours » est déjà une puce de filtre de la
+  Bibliothèque, « Collection » désigne en français une série éditoriale et ne tient pas à
+  150 % de police, « Vous » promettrait un compte qu'InkTone n'a pas.
+- **Onglet actif** : pastille `primaryContainer`, glyphe plein en fondu, libellé `primary`
+  en gras.
+- **Transitions** : léger zoom d'entrée (96 → 100 %) entre onglets ; toucher l'onglet actif
+  ramène à sa racine.
+- **Barre en pilule flottante** (variante choisie par Issa sur captures, contre une barre
+  ancrée à coins arrondis) : le contenu défile dessous, chaque écran ajoute
+  `LocalBottomBarInset` à la fin de son contenu défilant et en décale boutons flottants et
+  messages ; le mini-lecteur flotte arrondi au-dessus. Écart assumé avec la convention
+  Material (barre ancrée) : choix d'identité.
+

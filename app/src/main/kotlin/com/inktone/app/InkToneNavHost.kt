@@ -1,5 +1,15 @@
 package com.inktone.app
 
+import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.LocalBottomBarInset
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
@@ -171,22 +181,29 @@ fun InkToneNavHost(
     // écran reste opaque dessous, le fond de fenêtre n'apparaît toujours pas.
     val tabEnter = fadeIn(animationSpec = screenEnterSpec) +
         scaleIn(animationSpec = screenEnterSpec, initialScale = TAB_ENTER_INITIAL_SCALE)
-    // P2 — le mini-lecteur occupe une bande sous le contenu plutôt que de
-    // le recouvrir : une barre flottante masquerait les actions ancrées en
-    // bas des écrans (import, filtres de bibliothèque).
-    // Barre d'onglets présente : c'est elle qui prend l'encart de navigation
-    // système. Consommé ici, il n'est plus réservé une seconde fois par les
-    // `Scaffold` des écrans ni par le mini-lecteur posé au-dessus d'elle.
+    // Barre d'onglets présente : elle flotte en pilule au-dessus du contenu, qui défile dessous
+    // jusqu'au bord de l'écran. Elle prend l'encart de navigation système, consommé ici pour
+    // que les `Scaffold` des écrans ne le réservent pas une seconde fois ; les écrans laissent
+    // à la place, à la fin de leur contenu, la hauteur de ce qui flotte (LocalBottomBarInset).
+    //
+    // Sans barre d'onglets, le mini-lecteur garde sa bande sous le contenu (P2) : flottant, il
+    // masquerait les actions ancrées en bas d'écrans qui ne le prévoient pas.
     val bottomInsetOwnedByTabBar = if (currentTab != null) {
         Modifier.consumeWindowInsets(WindowInsets.navigationBars)
     } else {
         Modifier
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    var bottomOverlayHeight by remember { mutableStateOf(0.dp) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.weight(1f).then(bottomInsetOwnedByTabBar),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (currentTab == null) bottomOverlayHeight else 0.dp)
+                .then(bottomInsetOwnedByTabBar),
             enterTransition = {
                 val from = initialState.destination.topLevelDestination()
                 val to = targetState.destination.topLevelDestination()
@@ -548,11 +565,25 @@ fun InkToneNavHost(
             )
         }
     }
+        } // CompositionLocalProvider
+        // Ce qui flotte au bas de l'écran, mesuré pour que les écrans en tiennent compte.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { bottomOverlayHeight = with(density) { it.height.toDp() } },
+        ) {
         // Masqué sur le Lecteur (qui a ses propres commandes TTS) et sur
         // l'onboarding (aucune narration possible avant le premier import).
         if (currentDestination?.hidesMiniPlayer() != true) {
             MiniPlayerBar(
-                modifier = bottomInsetOwnedByTabBar,
+                // Au-dessus de la pilule, il flotte comme elle.
+                modifier = if (currentTab != null) {
+                    bottomInsetOwnedByTabBar.padding(horizontal = InkToneSpacing.lg)
+                } else {
+                    bottomInsetOwnedByTabBar
+                },
+                shape = if (currentTab != null) MaterialTheme.shapes.large else RectangleShape,
                 onOpenReader = { publicationId ->
                     navController.navigate(ReaderRoute(publicationId)) { launchSingleTop = true }
                 },
@@ -564,6 +595,7 @@ fun InkToneNavHost(
         }
         if (currentTab != null) {
             InkToneNavigationBar(
+                modifier = Modifier.navigationBarsPadding(),
                 selected = currentTab,
                 onSelect = { tab ->
                     // Onglet déjà actif : retour à sa racine (Statistiques → Plus), comme
@@ -576,7 +608,8 @@ fun InkToneNavHost(
                 },
             )
         }
-    } // Column (contenu + mini-lecteur + barre d'onglets)
+        } // Column (mini-lecteur + barre d'onglets)
+    } // Box (contenu + ce qui flotte au bas)
 }
 
 /**

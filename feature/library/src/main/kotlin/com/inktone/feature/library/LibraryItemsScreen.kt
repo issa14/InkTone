@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.domain.model.excerptForDisplay
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
@@ -175,7 +177,12 @@ fun LibraryItemsScreen(
                         }
                     }
 
-                    LazyColumn(Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.sm), state = listState) {
+                    LazyColumn(
+                        Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.sm),
+                        state = listState,
+                        // La dernière note remonte au-dessus de la barre d'onglets, qui flotte dessus.
+                        contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
+                    ) {
                         items(state.items, key = { it.id }) { item ->
                             LibraryItemRow(
                                 item = item,

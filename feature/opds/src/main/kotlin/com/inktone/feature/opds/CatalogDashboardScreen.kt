@@ -1,5 +1,7 @@
 package com.inktone.feature.opds
 
+import com.inktone.core.designsystem.withBottomBarInset
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -102,7 +104,7 @@ fun CatalogDashboardScreen(
     BackHandler { viewModel.onIntent(OpdsIntent.GoBack) }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = LocalBottomBarInset.current)) },
         topBar = {
             TopAppBar(
                 title = {
@@ -137,7 +139,10 @@ fun CatalogDashboardScreen(
         },
         floatingActionButton = {
             if (state is OpdsUiState.Dashboard) {
-                FloatingActionButton(onClick = { editingCatalog = null; showSheet = true }) {
+                FloatingActionButton(
+                    onClick = { editingCatalog = null; showSheet = true },
+                    modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
+                ) {
                     AppIcon(AppSymbol.Add, contentDescription = "Ajouter un catalogue")
                 }
             }
@@ -247,7 +252,7 @@ private fun CatalogDashboardContent(
             // contentPadding et non padding : les cartes défilent jusqu'au bord
             // au lieu d'être coupées 12 dp avant.
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(InkToneSpacing.md),
+            contentPadding = PaddingValues(InkToneSpacing.md).withBottomBarInset(),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             items(state.catalogs, key = { it.id }) { catalog ->

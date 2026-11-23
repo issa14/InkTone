@@ -2,33 +2,40 @@ package com.inktone.app
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.emphasized
 import com.inktone.core.designsystem.reducedMotionDuration
 
 /**
- * Barre de navigation basse.
+ * Barre d'onglets en pilule, posée au-dessus du contenu qui défile dessous (choix d'Issa,
+ * 2026-11-23 : une barre pleine largeur, du même ton que la page, semblait creusée dedans).
+ * Ombre douce en clair, filet à 10 % de `onSurface` pour la détacher en sombre, où l'ombre
+ * ne se voit pas. L'appelant gère les encarts système et la place qu'elle occupe
+ * ([com.inktone.core.designsystem.LocalBottomBarInset]).
  *
  * L'onglet actif se repère à trois signes, jamais à la couleur seule : la pastille
  * `primaryContainer` (violet de la marque, à la place du `secondaryContainer` gris-violet
  * par défaut, peu distinct en clair), le glyphe plein, et le libellé en `primary` et en gras.
- * Fond `surfaceContainerLow` et filet du haut à 6 % de `onSurface` : la barre se détache du
- * contenu comme les cartes ([com.inktone.core.designsystem.InkToneCard]), sans ombre.
  */
 @Composable
 fun InkToneNavigationBar(
@@ -44,9 +51,14 @@ fun InkToneNavigationBar(
         unselectedIconColor = scheme.onSurfaceVariant,
         unselectedTextColor = scheme.onSurfaceVariant,
     )
-    Column(modifier) {
-        HorizontalDivider(thickness = 1.dp, color = scheme.onSurface.copy(alpha = HAIRLINE_ALPHA))
-        NavigationBar(containerColor = scheme.surfaceContainerLow, tonalElevation = 0.dp) {
+    Surface(
+        modifier = modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+        shape = RoundedCornerShape(percent = 50),
+        color = scheme.surfaceContainer,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, scheme.onSurface.copy(alpha = HAIRLINE_ALPHA)),
+    ) {
+        NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, windowInsets = WindowInsets(0)) {
             TopLevelDestination.entries.forEach { tab ->
                 val isSelected = tab == selected
                 NavigationBarItem(
@@ -93,5 +105,5 @@ private fun TabLabel(text: String, isSelected: Boolean) {
 
 internal const val TAB_LABEL_MAX_FONT_SCALE = 1.5f
 
-/** Filet de séparation avec le contenu, même opacité que celui des cartes informatives. */
-private const val HAIRLINE_ALPHA = 0.06f
+/** Filet qui détache la pilule du contenu en thème sombre, comme celui des cartes cliquables. */
+private const val HAIRLINE_ALPHA = 0.10f

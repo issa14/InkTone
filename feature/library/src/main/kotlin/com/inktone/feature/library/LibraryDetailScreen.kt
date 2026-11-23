@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.InkToneEmptyState
 
 import com.inktone.core.designsystem.InkToneSpacing
@@ -147,7 +148,7 @@ fun LibraryDetailScreen(
                     icon = AppSymbol.LibraryShelf,
                     title = "Aucun livre dans cette sélection",
                 )
-                else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm)) {
+                else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
                     items(state.displayedPublications, key = { it.id }) { publication ->
                         PublicationListRow(
                             publication = publication,

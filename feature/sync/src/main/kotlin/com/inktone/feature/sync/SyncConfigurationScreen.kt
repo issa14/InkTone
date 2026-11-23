@@ -1,5 +1,8 @@
 package com.inktone.feature.sync
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.inktone.core.designsystem.withBottomBarInset
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -197,7 +200,8 @@ private fun SyncConfigurationContent(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md),
+            .padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md)
+            .padding(bottom = LocalBottomBarInset.current),
     ) {
         // Sans OAuth dans ce build, Google Drive est une fonction absente, pas
         // un message à montrer à chaque visite : la carte n'est pas composée
@@ -469,7 +473,8 @@ private fun SyncOperationalContent(state: SyncScreenState, onIntent: (SyncIntent
     val isSyncing = state.syncUiState is SyncUiState.Syncing
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md),
+        modifier = Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.lg),
+        contentPadding = PaddingValues(vertical = InkToneSpacing.md).withBottomBarInset(),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.lg),
     ) {
         if (account.lastAutoSyncFailed) {

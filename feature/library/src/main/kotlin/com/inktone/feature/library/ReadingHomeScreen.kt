@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.withBottomBarInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ fun ReadingHomeScreen(
                     action = { Button(onClick = onOpenLibrary) { Text("Parcourir la bibliothèque") } },
                 )
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(InkToneSpacing.lg),
+                    contentPadding = PaddingValues(InkToneSpacing.lg).withBottomBarInset(),
                     verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
                 ) {
                     item(key = "current") {

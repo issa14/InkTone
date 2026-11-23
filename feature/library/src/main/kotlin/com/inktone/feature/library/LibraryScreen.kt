@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.withBottomBarInset
+import com.inktone.core.designsystem.LocalBottomBarInset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.RepeatMode
@@ -170,12 +172,13 @@ fun LibraryScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // Bouton et messages au-dessus de la barre d'onglets, qui flotte sur le contenu.
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = LocalBottomBarInset.current)) },
         floatingActionButton = {
             if (showImportFab) {
                 // Icône seule : le libellé recouvrait la dernière colonne de
                 // couvertures (audit UX P0-4). L'état vide garde le sien.
-                FloatingActionButton(onClick = onImportClick) {
+                FloatingActionButton(onClick = onImportClick, modifier = Modifier.padding(bottom = LocalBottomBarInset.current)) {
                     AppIcon(AppSymbol.Add, contentDescription = "Importer")
                 }
             }
@@ -422,7 +425,7 @@ internal fun LibrarySortOrder.label() = when (this) {
     LibrarySortOrder.RECENTLY_OPENED -> "Récents"
 }
 
-/** Marge basse : le dernier rang défile au-dessus du bouton flottant Importer. */
+/** Marge basse : le dernier rang défile au-dessus du bouton flottant Importer (plus la barre d'onglets). */
 /** Largeur minimale d'une cellule de grille, marges comprises. */
 private val GridCellMinWidth = 120.dp
 
@@ -453,7 +456,7 @@ private fun LibraryContent(
         LibraryLayoutMode.GRID_COVERS -> {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
-                contentPadding = LibraryListPadding,
+                contentPadding = LibraryListPadding.withBottomBarInset(),
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     BookCover(
@@ -475,7 +478,7 @@ private fun LibraryContent(
         LibraryLayoutMode.GRID_DETAILED -> {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
-                contentPadding = LibraryListPadding,
+                contentPadding = LibraryListPadding.withBottomBarInset(),
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     BookGridCell(
@@ -494,7 +497,7 @@ private fun LibraryContent(
         }
 
         LibraryLayoutMode.LIST -> {
-            LazyVerticalGrid(columns = GridCells.Fixed(listColumns), contentPadding = LibraryListPadding) {
+            LazyVerticalGrid(columns = GridCells.Fixed(listColumns), contentPadding = LibraryListPadding.withBottomBarInset()) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     PublicationListRow(
                         publication = publication,
@@ -541,7 +544,7 @@ private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) = BoxWithConstraints(
     val isList = layoutMode == LibraryLayoutMode.LIST
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth)),
-        contentPadding = LibraryListPadding,
+        contentPadding = LibraryListPadding.withBottomBarInset(),
         userScrollEnabled = false,
     ) {
         items(SkeletonItemCount) {

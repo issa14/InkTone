@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun PronunciationRulesScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.padding(horizontal = InkToneSpacing.lg).verticalScroll(rememberScrollState())) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = InkToneSpacing.lg)
+            .verticalScroll(rememberScrollState())
+            // Dans le défilement : la dernière règle remonte au-dessus de la barre d'onglets.
+            .padding(bottom = LocalBottomBarInset.current),
+    ) {
         PronunciationRulesSection(rules = state.pronunciationRules, onIntent = viewModel::onIntent)
     }
 }

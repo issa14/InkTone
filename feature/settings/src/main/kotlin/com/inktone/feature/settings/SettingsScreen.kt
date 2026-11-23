@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDecimal
@@ -191,7 +192,9 @@ internal fun SettingsContent(
         modifier = Modifier
             .padding(horizontal = InkToneSpacing.lg)
             .verticalScroll(scrollState)
-            .onGloballyPositioned { scrolledContent[0] = it },
+            .onGloballyPositioned { scrolledContent[0] = it }
+            // Dans le défilement : la dernière section remonte au-dessus de la barre d'onglets.
+            .padding(bottom = LocalBottomBarInset.current),
     ) {
 
         // Reflète l'état réel : il se désactive dès qu'un des réglages du profil change.

@@ -1,5 +1,6 @@
 package com.inktone.core.ui
 
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -75,7 +76,9 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = InkToneSpacing.lg),
+                .padding(horizontal = 20.dp, vertical = InkToneSpacing.lg)
+                // Dans le défilement : le bas de page remonte au-dessus de la barre d'onglets.
+                .padding(bottom = LocalBottomBarInset.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(20.dp))
@@ -135,7 +138,7 @@ fun AboutScreen(
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomBarInset.current),
         )
     }
 }

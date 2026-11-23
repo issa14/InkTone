@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.LocalBottomBarInset
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,9 @@ fun PlusScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+                .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm)
+                // Dans le défilement : la dernière carte remonte au-dessus de la barre d'onglets.
+                .padding(bottom = LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             StatisticsCard(state.stats, onClick = onOpenStatistics)

@@ -1,5 +1,7 @@
 package com.inktone.feature.settings
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSectionHeader
 
@@ -90,6 +92,7 @@ fun ThemeGalleryScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = InkToneSpacing.lg),
+            contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
         ) {
             item {

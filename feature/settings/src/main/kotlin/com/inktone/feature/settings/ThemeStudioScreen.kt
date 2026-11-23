@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.formatDecimal
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.AppIcon
@@ -106,7 +107,7 @@ fun ThemeStudioScreen(
             LazyColumn(
                 modifier = Modifier.weight(1f).padding(horizontal = InkToneSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(InkToneSpacing.lg),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = InkToneSpacing.lg),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = InkToneSpacing.lg).withBottomBarInset(),
             ) {
                 item {
                     OutlinedTextField(

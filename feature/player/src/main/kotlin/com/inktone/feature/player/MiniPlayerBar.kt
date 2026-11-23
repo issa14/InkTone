@@ -1,5 +1,7 @@
 package com.inktone.feature.player
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.RectangleShape
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.animation.AnimatedVisibility
@@ -60,6 +62,8 @@ fun MiniPlayerBar(
      * connaît la destination) ; ce composable ne devine pas où il est affiché.
      */
     isCurrentBookShown: Boolean = false,
+    /** Forme de la barre : arrondie quand elle flotte au-dessus de la barre d'onglets. */
+    shape: Shape = RectangleShape,
     viewModel: MiniPlayerViewModel = hiltViewModel(),
 ) {
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
@@ -83,6 +87,7 @@ fun MiniPlayerBar(
         onIntent = viewModel::onIntent,
         onOpenReader = onOpenReader,
         modifier = modifier,
+        shape = shape,
     )
 }
 
@@ -97,6 +102,7 @@ internal fun MiniPlayerContent(
     onIntent: (MiniPlayerIntent) -> Unit,
     onOpenReader: (publicationId: String) -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = RectangleShape,
 ) {
     val sessionState = state.sessionState
     val isPlaying = state.isPlaying
@@ -113,6 +119,7 @@ internal fun MiniPlayerContent(
         modifier = modifier,
     ) {
         Surface(
+            shape = shape,
             tonalElevation = 3.dp,
             shadowElevation = 3.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

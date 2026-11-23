@@ -1,5 +1,6 @@
 package com.inktone.feature.statistics
 
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.emphasized
 import com.inktone.core.designsystem.InkToneSectionHeader
@@ -12,12 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,10 +97,8 @@ fun BookStatisticsScreen(
                         .padding(innerPadding)
                         .padding(horizontal = InkToneSpacing.screenHorizontal),
                     verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
-                    contentPadding = PaddingValues(
-                        top = InkToneSpacing.md,
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    ),
+                    // Barre d'onglets flottante (encart système compris) : la dernière carte remonte au-dessus.
+                    contentPadding = PaddingValues(top = InkToneSpacing.md, bottom = LocalBottomBarInset.current),
                 ) {
                     // KPIs
                     item {
