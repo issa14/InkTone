@@ -371,7 +371,9 @@ internal fun LibraryTopBar(
             Column(Modifier.padding(bottom = InkToneSpacing.xxl)) {
                 Text("Bibliothèque", style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm))
-                ActionSheetItem("Rechercher dans les livres", AppSymbol.Search) { showActionsSheet = false; onOpenTextSearch() }
+                // Icône de document, pas la loupe de la barre : celle-ci cherche
+                // titre et auteur, celle-là le texte (libellé : glossaire).
+                ActionSheetItem("Rechercher dans les livres", AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
                 ActionSheetItem("Ouvrir un livre au hasard", AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
                 ActionSheetItem("Synchroniser avec le cloud", AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
             }
