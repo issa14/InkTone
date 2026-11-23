@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +52,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.cleanedAuthorsForDisplay
 import java.io.File
 
 /**
@@ -122,13 +124,15 @@ fun BookCover(
         else -> File(publication.coverUri!!)
     }
 
-    // E.2 — contentDescription global pour TalkBack
+    // E.2 — contentDescription global pour TalkBack. Seule annonce du livre :
+    // badge et légende de la grille détaillée n'en ajoutent pas une seconde.
     val a11yLabel = buildString {
         append(publication.title)
+        if (publication.authors.isNotEmpty()) append(", ").append(publication.authors.cleanedAuthorsForDisplay())
         append(", ")
         append(
             when {
-                progressPercent > 0 -> "$progressPercent% lu"
+                progressPercent > 0 -> "${formatPercent(progressPercent)} lu"
                 isStarted -> "Commencé"
                 else -> "Non commencé"
             },
@@ -209,7 +213,7 @@ fun BookCover(
                     .clip(RoundedCornerShape(50))
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 6.dp)
-                    .semantics { contentDescription = "Progression ${formatPercent(progressPercent)}" },
+                    .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

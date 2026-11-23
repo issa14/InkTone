@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
@@ -548,6 +549,9 @@ private fun BookGridCell(
         )
         Column(
             modifier = Modifier
+                // Titre et auteur sont déjà dans l'annonce de la couverture, qui
+                // porte la même action : pas de seconde cible pour TalkBack.
+                .clearAndSetSemantics {}
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
                 .padding(top = 6.dp),

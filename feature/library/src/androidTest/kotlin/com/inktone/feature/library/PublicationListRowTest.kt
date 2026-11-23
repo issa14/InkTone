@@ -96,7 +96,7 @@ class PublicationListRowTest {
         }
 
         composeTestRule
-            .onNodeWithContentDescription("Germinal, Non commencé", useUnmergedTree = true)
+            .onNodeWithContentDescription("Germinal, Émile Zola, Non commencé", useUnmergedTree = true)
             .performClick()
         assertEquals(true, opened)
     }
