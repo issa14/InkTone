@@ -30,7 +30,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -256,44 +255,21 @@ fun BookCover(
         // remonte en tête quel que soit le tri ; sans témoin, rien
         // n'expliquait pourquoi il échappait à l'ordre choisi.
         if (showOverlays && publication.isPinned) {
-            AppIcon(
+            CoverStateBadge(
                 symbol = AppSymbol.Pin,
                 contentDescription = null, // porté par le libellé global de la couverture
-                selected = true,
-                tint = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .size(20.dp)
-                    .shadow(
-                        elevation = 6.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        spotColor = Color.Black.copy(alpha = 0.7f),
-                    ),
+                modifier = Modifier.align(Alignment.TopStart),
             )
         }
 
-        // Badge favori — coin supérieur droit, visible et plein UNIQUEMENT
-        // quand le livre est favori. Indicateur non interactif (la bascule
-        // vit dans le menu 3-points) : cœur violet de marque « Deadly
-        // Depths » (colorScheme.primary), sans fond.
+        // Badge favori — coin supérieur droit, visible UNIQUEMENT quand le
+        // livre est favori. Indicateur non interactif : la bascule vit dans le
+        // menu 3-points.
         if (showOverlays && publication.isFavorite) {
-            AppIcon(
+            CoverStateBadge(
                 symbol = AppSymbol.Favorite,
                 contentDescription = "Favori",
-                selected = true,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(20.dp)
-                    .shadow(
-                        elevation = 6.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        spotColor = Color.Black.copy(alpha = 0.7f),
-                    ),
+                modifier = Modifier.align(Alignment.TopEnd),
             )
         }
 
@@ -397,3 +373,32 @@ private fun rememberCoverGradient(title: String): Brush = remember(title) {
     Brush.verticalGradient(listOf(pair.first, pair.second))
 }
 
+/**
+ * Témoin d'état posé sur une couverture : pastille opaque de la surface du
+ * thème sous un glyphe `primary`. Une couverture est une image arbitraire ;
+ * sans fond, le glyphe disparaît sur une couverture de même valeur (revue
+ * Bibliothèque P1-2/P1-3). `primary` sur `surface` tient le contraste dans
+ * les deux thèmes.
+ */
+@Composable
+private fun CoverStateBadge(
+    symbol: AppSymbol,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .padding(6.dp)
+            .size(28.dp)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), CircleShape),
+    ) {
+        AppIcon(
+            symbol = symbol,
+            contentDescription = contentDescription,
+            selected = true,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
