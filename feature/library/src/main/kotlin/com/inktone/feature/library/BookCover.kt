@@ -1,6 +1,8 @@
 package com.inktone.feature.library
 
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.Motion
+import com.inktone.core.designsystem.reducedMotionDuration
 
 import com.inktone.core.designsystem.emphasized
 import android.net.Uri
@@ -97,6 +99,7 @@ fun BookCover(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val crossfadeMs = reducedMotionDuration(Motion.DURATION_FAST_MS)
     val density = LocalDensity.current
     val coverDecodeSize = remember(density) {
         val width = with(density) { CoverDecodeWidth.roundToPx() }
@@ -178,7 +181,8 @@ fun BookCover(
                     // de relectures de fichier au retour d'un défilement.
                     .bitmapConfig(Bitmap.Config.RGB_565)
                     .allowHardware(false)
-                    .crossfade(true)
+                    // Fondu coupé quand les animations système sont désactivées.
+                    .crossfade(crossfadeMs)
                     .build(),
                 // Le titre est déjà porté par la sémantique de la couverture.
                 contentDescription = null,
