@@ -94,7 +94,7 @@ Onboarding câblé au premier lancement (`OnboardingRoute`, `startDestination` d
 1. Icône menu hamburger — ouvre le drawer (b). Ajout de Claude à l'origine, non explicitement demandé par Issa — **confirmé depuis** par Issa.
 2. Titre « Bibliothèque » — adaptatif selon l'élément actif du menu latéral (comportement fonctionnel, pas encore visuellement différent dans le mockup de l'état vide).
 3. Icône recherche — repliée par défaut, se déploie au tap (l'animation de déploiement elle-même n'a jamais été détaillée visuellement — seul point resté ouvert de cette barre).
-4. Icône filtre — ouvre un popup de filtrage (contenu détaillé et **maquetté** plus loin, § Popup de filtrage).
+4. Icône filtre — ouvre un popup de filtrage (contenu détaillé et **maquetté** plus loin, § Popup de filtrage). **État réel (revue Bibliothèque P2-11, 2026-11-23) :** le statut se filtre désormais par la rangée de puces, la fenêtre ne porte plus que tri, type de fichier et mise en page ; l'icône devient `AppSymbol.Sort`, libellée « Affichage et tri ».
 5. Icône menu 3-points — ouvre un bottom sheet (contenu détaillé et **maquetté** plus loin, § Bottom sheet du menu 3-points).
 
 **Corps, état vide :**

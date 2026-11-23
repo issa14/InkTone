@@ -332,8 +332,10 @@ internal fun LibraryTopBar(
                 IconButton(onClick = { onSearchActiveChange(true) }) {
                     AppIcon(AppSymbol.Search, contentDescription = "Rechercher")
                 }
+                // Tri, type de fichier et mise en page : le statut se filtre par
+                // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.
                 IconButton(onClick = { showFilterDialog = true }) {
-                    AppIcon(AppSymbol.Filter,  contentDescription = "Filtrer")
+                    AppIcon(AppSymbol.Sort, contentDescription = "Affichage et tri")
                 }
                 IconButton(onClick = { showActionsSheet = true }) {
                     AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
