@@ -206,6 +206,17 @@ Chacune écarte une alternative réelle, pour une raison écrite.
     (migrations, reconstruction), `./gradlew build` avant push.
 13. Stockage de l'app relevé dans les Réglages Android avant/après ; mesures
     reportées dans ce document.
+    — **Relevé (2026-11-23, `du` sur l'appareil)** :
+
+    | | Avant | Après |
+    |---|---|---|
+    | Base (`databases`) | 4,31 Go | 1,32 Go |
+    | Cache (`cache`) | 1,72 Go | 0,31 Go (pré-analyse ≈ 0,1 Go, audio TTS ≈ 0,2 Go) |
+    | Livres et couvertures (`files`) | 0,64 Go | 0,64 Go |
+    | **Total** | **6,67 Go** | **2,27 Go** |
+
+    Reste, tâche 12 : `./gradlew build` complet avant push, lancé sur demande
+    d'Issa.
 
 ## Hors périmètre (mesuré, non retenu)
 
