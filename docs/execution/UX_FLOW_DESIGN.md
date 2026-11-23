@@ -100,7 +100,7 @@ Onboarding câblé au premier lancement (`OnboardingRoute`, `startDestination` d
 **Corps, état vide :**
 - Illustration : étagère avec emplacements de livres en pointillés (suggère l'absence de contenu plutôt qu'un vide complet). **Produite au lot 10** (`EmptyLibraryShelfIllustration`, vectoriel Compose Canvas, même procédé que l'onboarding — couleur paramétrée, proportionnelle à la taille reçue) — ferme la dette signalée au lot 2a.6, `AppIcons.Reading` n'est plus un repli.
 - Titre : « Votre bibliothèque est vide » — **textes validés** (lot 2a).
-- Corps : « Importez votre premier livre pour commencer à lire et écouter avec InkTone. » — **texte validé** (lot 2a).
+- Corps : « Importez votre premier livre pour commencer à lire et écouter avec InkTone. » — **texte validé** (lot 2a). **État réel (code fait foi, constaté 2026-11-23) :** le corps affiché est « EPUB, PDF ou TXT, depuis votre téléphone. » (`LibraryScreen.kt`, `EmptyState`), sous le même titre et le même bouton.
 - Bouton central, icône + libellé : « Importer votre premier livre ».
 - **Ajout à la cible (lot 2a, non prévu à l'origine) :** variante affichée quand un import est déjà en cours (« Import en cours… », pas de bouton) — état réel et utile du code, conservé plutôt que perdu ; à arbitrer si une conception dédiée est souhaitée.
 
@@ -113,7 +113,7 @@ Onboarding câblé au premier lancement (`OnboardingRoute`, `startDestination` d
 - Ligne 2 — Type de fichier : cases à cocher, **Tous / EPUB / TXT** (PDF mentionné à l'origine à titre indicatif seulement, pas retenu — cohérent avec ADR-017, qui différe le PDF à une v1.x ultérieure)
 
 **Bottom sheet du menu 3-points (icône a4) :**
-- ~~Importer des livres~~ — **devient le bouton flottant « Importer »** de la Bibliothèque peuplée, replié en icône pendant un défilement vers le bas (audit UI 2026-11-18, P1-11) : l'action principale de l'écran n'est plus à deux gestes. Bibliothèque vide : le bouton de l'état vide, sans bouton flottant.
+- ~~Importer des livres~~ — **devient le bouton flottant « Importer »** de la Bibliothèque peuplée, en icône seule en permanence, sans libellé ni repli au défilement : le libellé recouvrait la dernière colonne de couvertures (audit UX P0-4 ; cible initiale : replié en icône pendant un défilement vers le bas, audit UI 2026-11-18, P1-11) : l'action principale de l'écran n'est plus à deux gestes. Bibliothèque vide : le bouton de l'état vide, sans bouton flottant.
 - ~~Couverture par défaut~~ / ~~Reconstruire les couvertures~~ — **déplacées dans Réglages › Données** (« Rétablir les couvertures d'origine », « Régénérer les couvertures ») : opérations de maintenance rares, pas au rang de l'import (audit UI 2026-11-16, P1-17)
 - Ouvrir un livre au hasard
 - Synchroniser avec le cloud — **action ponctuelle, fonctionne uniquement si un service de sync est déjà configuré** — **tranché plus loin** (§ Bottom sheet du menu 3-points) : si non configuré, le tap déclenche directement l'écran de configuration, pas un bouton désactivé.
