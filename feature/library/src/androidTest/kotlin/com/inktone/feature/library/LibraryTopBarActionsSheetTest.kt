@@ -1,6 +1,7 @@
 package com.inktone.feature.library
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +16,7 @@ import org.junit.Test
  * maintenance des couvertures n'y revient pas — elle vit dans Réglages ›
  * Données depuis l'audit UI P1-17.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 class LibraryTopBarActionsSheetTest {
 
     @get:Rule

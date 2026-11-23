@@ -36,6 +36,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.Button
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -149,7 +152,12 @@ fun LibraryScreen(
     val showImportFab = !state.isLoading && state.errorMessage == null && !state.isSearchActive &&
         !state.showImportDetails && state.displayedPublications.isNotEmpty()
 
+    // La barre se replie au défilement et revient dès qu'on remonte : en
+    // paysage, barre, puces et bouton flottant mangeaient la hauteur utile.
+    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (showImportFab) {
@@ -178,6 +186,7 @@ fun LibraryScreen(
                 onOpenRandomBook = { viewModel.onIntent(LibraryIntent.OpenRandomBook) },
                 onOpenTextSearch = onOpenTextSearch,
                 onSyncNow = { viewModel.onIntent(LibraryIntent.SyncNow) },
+                scrollBehavior = topBarScrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -282,6 +291,7 @@ internal fun LibraryTopBar(
     onOpenRandomBook: () -> Unit = {},
     onOpenTextSearch: () -> Unit = {},
     onSyncNow: () -> Unit = {},
+    scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
     var showActionsSheet by remember { mutableStateOf(false) }
@@ -329,6 +339,7 @@ internal fun LibraryTopBar(
                     AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
                 }
             },
+            scrollBehavior = scrollBehavior,
         )
     }
 
