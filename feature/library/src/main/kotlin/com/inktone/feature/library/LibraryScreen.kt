@@ -193,7 +193,10 @@ fun LibraryScreen(
 
             // Fixes sous la barre : le filtre actif reste visible et modifiable
             // pendant le défilement, même quand il ne renvoie aucun livre.
-            if (!state.showImportDetails && !(state.isLoading && state.publications.isEmpty())) {
+            // Masquées sur une bibliothèque vide sans filtre : rien à filtrer.
+            val isLibraryEmpty = state.publications.isEmpty() &&
+                state.activeFilter == FilterMode.ALL && state.filterValue == null
+            if (!state.showImportDetails && !(state.isLoading && state.publications.isEmpty()) && !isLibraryEmpty) {
                 LibraryFilterChips(
                     activeFilter = state.activeFilter,
                     onSelectFilter = { viewModel.onIntent(LibraryIntent.ChangeFilter(it)) },
