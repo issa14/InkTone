@@ -51,7 +51,8 @@ import com.inktone.core.designsystem.formatDurationMinutes
 /**
  * Onglet Plus (Lot Navigation basse, tâche C.2, variante B de la maquette du
  * 2026-11-22) : Statistiques en carte large, Synchronisation et Catalogues
- * côte à côte, Réglages en pleine largeur. Seul chemin vers ces écrans.
+ * côte à côte (en rangées quand la grille passe en une colonne), Réglages en
+ * pleine largeur. Seul chemin vers ces écrans.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,25 +77,23 @@ fun PlusScreen(
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             StatisticsCard(state.stats, onClick = onOpenStatistics)
-            val sync = @Composable { modifier: Modifier ->
-                TileCard(AppSymbol.Sync, "Synchronisation", state.sync.label(), onOpenSync, modifier)
-            }
-            val catalogs = @Composable { modifier: Modifier ->
-                TileCard(AppSymbol.Article,"Catalogues en ligne", catalogLabel(state.catalogCount), onOpenCatalogs, modifier)
-            }
+            val syncStatus = state.sync.label()
+            val catalogStatus = catalogLabel(state.catalogCount)
             if (twoColumns) {
                 Row(
                     modifier = Modifier.height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
                 ) {
-                    sync(Modifier.weight(1f).fillMaxHeight())
-                    catalogs(Modifier.weight(1f).fillMaxHeight())
+                    val tile = Modifier.weight(1f).fillMaxHeight()
+                    TileCard(AppSymbol.Sync, "Synchronisation", syncStatus, onOpenSync, tile)
+                    TileCard(AppSymbol.Article, "Catalogues en ligne", catalogStatus, onOpenCatalogs, tile)
                 }
             } else {
-                sync(Modifier.fillMaxWidth())
-                catalogs(Modifier.fillMaxWidth())
+                // En une colonne, une demi-carte étirée laisse un vide entre icône et titre.
+                EntryRow(AppSymbol.Sync, "Synchronisation", syncStatus, onOpenSync)
+                EntryRow(AppSymbol.Article, "Catalogues en ligne", catalogStatus, onOpenCatalogs)
             }
-            SettingsRow(onClick = onOpenSettings)
+            EntryRow(AppSymbol.Settings, "Réglages", "Narration, apparence, données", onOpenSettings)
         }
         }
     }
@@ -223,20 +222,16 @@ private fun TileCard(symbol: AppSymbol, title: String, status: String, onClick: 
 }
 
 @Composable
-private fun SettingsRow(onClick: () -> Unit) {
+private fun EntryRow(symbol: AppSymbol, title: String, status: String, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = CardShape, colors = cardColors()) {
         Row(
             modifier = Modifier.padding(TilePadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SymbolChip(AppSymbol.Settings)
+            SymbolChip(symbol)
             Column(Modifier.weight(1f).padding(horizontal = InkToneSpacing.lg)) {
-                Text("Réglages", style = TileTitleStyle())
-                Text(
-                    "Narration, apparence, données",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(title, style = TileTitleStyle())
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

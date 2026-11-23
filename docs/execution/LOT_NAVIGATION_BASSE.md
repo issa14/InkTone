@@ -115,10 +115,11 @@ la cible.
   retour Plus → Lecture. Réglages système d'origine remis (gestes, police
   1,15, mode sombre).
 - Reste : `./gradlew build` ; push.
-- **Remarque de présentation** (non corrigée, à trancher par Issa) : en une
-  colonne, les cartes Synchronisation et Catalogues gardent la disposition
-  verticale de la demi-carte (icône en haut, vide, titre en bas) au lieu de
-  la rangée de la carte Réglages.
+- **Présentation en une colonne** (décision d'Issa, 2026-11-23) : les cartes
+  Synchronisation et Catalogues gardaient la disposition verticale de la
+  demi-carte (icône en haut, vide, titre en bas) ; elles prennent désormais
+  la rangée de la carte Réglages. Vérifié sur appareil à 1,15 (deux colonnes
+  inchangées), 1,3 et 2,0.
 - **Lenteur de l'écran Plus** : ses cartes mettent environ 28 s à apparaître
   en build debug, même app déjà chargée (premières émissions des flux Room).
   Probablement la même cause que le point suivant. Non reproduit le
@@ -453,7 +454,8 @@ surligné, retour D5, état conservé).
   `SyncAccountRepository`, `OpdsCatalogRepository`) ; aucun nouveau module,
   aucune dépendance entre features.
 - **D10 — Grille adaptative.** Deux colonnes tant que « Synchronisation », le
-  plus long mot des titres, tient dans une demi-carte (mesuré) ; une sinon.
+  plus long mot des titres, tient dans une demi-carte (mesuré) ; une sinon,
+  en rangées comme Réglages.
   Écart au plan : le seuil fixe de 1,3 coupait déjà le mot à 1,15.
 
 ### Tâche C.1 — Icône d'onglet Plus
