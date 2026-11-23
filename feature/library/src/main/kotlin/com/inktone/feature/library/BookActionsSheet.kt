@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.formatFileSize
@@ -102,7 +103,7 @@ fun BookActionsSheet(
 @Composable
 private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit, selected: Boolean = false) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, contentDescription = null, selected = selected, modifier = Modifier.padding(end = InkToneSpacing.lg))

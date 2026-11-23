@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
@@ -100,7 +101,7 @@ internal fun LibraryFilterChips(
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { openSheet = null; onNavigate(name) }
+                            .clickable(role = Role.Button) { openSheet = null; onNavigate(name) }
                             .padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
                     )
                 }
