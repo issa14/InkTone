@@ -4,6 +4,7 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneTextField
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items as listItems
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -45,6 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
@@ -672,16 +678,32 @@ private fun FilterMode.label() = when (this) {
 private fun ImportProgressBanner(progress: ImportProgress) {
     if (!progress.isActive) return
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs)) {
-        if (progress.total > 0) {
-            LinearProgressIndicator(
-                progress = { progress.current.toFloat() / progress.total },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text("Import en cours · ${progress.current}/${progress.total}")
-        } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Text(if (progress.isRunning) "Import en cours…" else "Import en attente…")
+    // Même conteneur que le résumé de fin d'import, qui lui succède à la même
+    // place. Région annoncée : TalkBack suit l'avancement sans quitter la grille.
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(InkToneSpacing.md)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+        ) {
+            val label = when {
+                progress.total > 0 -> "Import en cours · ${progress.current}/${progress.total}"
+                progress.isRunning -> "Import en cours…"
+                else -> "Import en attente…"
+            }
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (progress.total > 0) {
+                LinearProgressIndicator(
+                    progress = { progress.current.toFloat() / progress.total },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }
