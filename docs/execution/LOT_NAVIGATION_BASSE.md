@@ -5,7 +5,7 @@
 écarté puis repris par Issa après la maquette « InkTone navigation basse »
 (artifact du 2026-11-19 : Lecture · Bibliothèque · Notes · Statistiques).
 
-## État d'avancement (2026-11-22, paliers A et B)
+## État d'avancement (2026-11-23, paliers A, B et C)
 
 | Tâche | État | Commit |
 |---|---|---|
@@ -23,9 +23,10 @@
 | C.1–C.3 Icône, écran Plus, onglet | Vérifié sur appareil | `e59ddf6f` |
 | C.4 Un seul chemin vers les Réglages | Vérifié sur appareil | `1ed93e8a` |
 | C.5 Mise à jour de la cible | Fait | `2c2a5279` |
-| C.6 Vérification du palier C | En cours | `3392f0aa` (test de la barre adapté) |
+| C.6 Vérification du palier C | Fait (reste build complet et push) | `3392f0aa` (test de la barre adapté) |
 
-Rien n'est poussé. Avant push : `./gradlew build` complet, lancé par Issa.
+Paliers A et B poussés le 2026-11-22 ; palier C (depuis `2ecb94fe`) non
+poussé. Avant push : `./gradlew build` complet, lancé par Issa.
 
 **Palier B, écarts déclarés** (détail dans les messages de commit) :
 Récents (écran, ViewModel, route, symbole) retiré dès B.1, que l'écran
@@ -97,25 +98,31 @@ la cible.
   à 1,5 (`0858b83e`, décision d'Issa) ; « Écouter » coupé en plein mot sur
   l'écran Lecture → boutons en `FlowRow` (`5a45c27b`).
 
-**Reprise (fin de session du 2026-11-22) — reste à faire pour C.6** :
+**C.6, fait les 2026-11-22 et 2026-11-23** :
 
-- Fait : tests unitaires et `checkArchitectureRules` de `app`,
+- Tests : unitaires et `checkArchitectureRules` de `app`,
   `feature:library`, `:settings`, `:statistics`, `core:designsystem` ;
   instrumentés `LibraryTopBarActionsSheetTest`, `SettingsSectionsTest`,
-  `InkToneNavigationBarTest` (3, dont libellés à 2,0) ; sur appareil :
-  onglet Plus, Statistiques depuis Plus et depuis l'objectif de Lecture avec
-  retours D5, aucun engrenage dans les barres, feuille ⋮ sans Réglages,
-  Réglages sans section « Plus » (Thèmes dans Apparence, À propos dans
-  « InkTone »), barre d'onglets visible sur Réglages et Thèmes (D8).
-- **À vérifier au réveil** : le thème de l'interface de l'app peut être
-  resté sur « Clair » (vérification du mode clair interrompue) — le remettre
-  sur « Système » dans Plus › Réglages › Apparence.
-- Reste : écran Plus en mode clair ; police 1,3 et 2,0 (grille en une
-  colonne) et navigation à trois boutons (réglages système : accord d'Issa à
-  redemander) ; `./gradlew build` ; push.
+  `InkToneNavigationBarTest` (3, dont libellés à 2,0).
+- Sur appareil : onglet Plus, Statistiques depuis Plus et depuis l'objectif
+  de Lecture avec retours D5, aucun engrenage dans les barres, feuille ⋮ sans
+  Réglages, Réglages sans section « Plus » (Thèmes dans Apparence, À propos
+  dans « InkTone »), barre d'onglets visible sur Réglages et Thèmes (D8) ;
+  écran Plus en sombre et en clair (thème de l'interface laissé sur
+  « Système ») ; police 1,3 : grille en une colonne, Réglages atteint en
+  défilant ; police 2,0 : rien de coupé, chiffres des statistiques sur deux
+  lignes ; navigation à trois boutons : fond continu sous la barre d'onglets,
+  retour Plus → Lecture. Réglages système d'origine remis (gestes, police
+  1,15, mode sombre).
+- Reste : `./gradlew build` ; push.
+- **Remarque de présentation** (non corrigée, à trancher par Issa) : en une
+  colonne, les cartes Synchronisation et Catalogues gardent la disposition
+  verticale de la demi-carte (icône en haut, vide, titre en bas) au lieu de
+  la rangée de la carte Réglages.
 - **Lenteur de l'écran Plus** : ses cartes mettent environ 28 s à apparaître
   en build debug, même app déjà chargée (premières émissions des flux Room).
-  Probablement la même cause que le point suivant.
+  Probablement la même cause que le point suivant. Non reproduit le
+  2026-11-23 : cartes affichées en moins de 4 s.
 
 Points ouverts hors lot :
 
