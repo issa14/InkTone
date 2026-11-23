@@ -4,38 +4,33 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 
 /**
- * Stockage persistant de la pré-analyse des chapitres d'une publication
- * (Lot 22, Palier A) — le travail lourd du parsing HTML (`Jsoup`) et du
- * découpage de phrases (`FrenchSentenceSplitter`) est fait **une fois** à
- * l'import, puis relu à chaque ouverture.
+ * Cache disque de la pré-analyse des chapitres d'une publication (Lot 22,
+ * Palier A) : le travail lourd du parsing HTML (`Jsoup`) et du découpage de
+ * phrases, relu à chaque ouverture au lieu d'être refait (5–84 ms contre
+ * 32–202 ms par chapitre, mesuré sur Snapdragon 680).
  *
- * Décision 1 : fichier sérialisé par publication, **pas Room**. Les blocs
- * de chapitre sont des blobs lus séquentiellement, jamais interrogés par
- * requête : Room n'apporterait rien et ferait payer une migration à chaque
- * évolution du parseur, là où un fichier se régénère en incrémentant un
- * numéro de version.
+ * Décision 1 (Lot 22) : fichier sérialisé par publication, **pas Room**. Les
+ * blocs de chapitre sont des blobs lus séquentiellement, jamais interrogés :
+ * Room ferait payer une migration à chaque évolution du parseur.
  *
- * ## Régénération
+ * ## Cache plafonné (lot Stockage allégé)
  *
- * Une pré-analyse absente ou périmée (évolution du parseur, échec à
- * l'import) n'est PAS régénérée par l'import, qui n'a lieu qu'une fois :
- * c'est le rôle de `RefreshStalePreAnalysesUseCase`, planifié en tâche de
- * fond via [PreAnalysisScheduler]. Sans lui, incrémenter la version du
- * parseur rendait la pré-analyse inutilisable pour TOUS les livres déjà
- * importés, définitivement (cas réel du passage à la version 2).
+ * Seuls les livres OUVERTS ont une pré-analyse : elle est construite à la
+ * première ouverture d'un livre ([PreAnalysisScheduler]), et le cache est
+ * ramené sous son plafond en octets, le livre ouvert le moins récemment
+ * sortant le premier. L'import n'en écrit plus : persister celle de toute la
+ * bibliothèque coûtait 1,5 Go pour 538 livres. Rien d'autre que le Lecteur
+ * ne la lit : index de recherche, longueurs de chapitres et ré-ancrage des
+ * positions sont refaits en mémoire par `RefreshStalePreAnalysesUseCase`.
  *
  * Le cache est **versionné** (version du format + version du parseur) et
- * **clé par le `fileHash`** déjà calculé à l'import : il n'est jamais
- * servi pour une source différente, ni après une évolution du format ou du
- * parseur. L'implémentation se charge de comparer les versions et le hash
- * — l'appelant ne passe que le `fileHash` courant.
+ * **clé par le `fileHash`** calculé à l'import : il n'est jamais servi pour
+ * une source différente, ni après une évolution du format ou du parseur.
  *
- * ## Purge (décision 1, prix assumé)
+ * ## Purge
  *
- * Le fichier n'étant pas une table Room, il ne bénéficie pas du
- * `ON DELETE CASCADE`. La purge à la suppression d'une publication est
- * donc du code explicite ([delete]) — jamais implicite. C'est un critère
- * de sortie du Lot, testé.
+ * Le fichier n'étant pas une table Room, la purge à la suppression d'une
+ * publication est du code explicite ([delete]), testé.
  */
 interface PreAnalysisStore {
 
@@ -83,4 +78,10 @@ interface PreAnalysisStore {
 
     /** Supprime la pré-analyse d'une publication (purge à sa suppression). */
     suspend fun delete(publicationId: String)
+
+    /** Vrai si une pré-analyse existe pour [publicationId], même périmée : le livre a été ouvert. */
+    suspend fun exists(publicationId: String): Boolean
+
+    /** Ramène le cache sous son plafond, en retirant d'abord les livres ouverts le moins récemment. */
+    suspend fun trimToBudget()
 }

@@ -35,5 +35,15 @@ class FakePreAnalysisStore : PreAnalysisStore {
         deleted += publicationId
     }
 
+    override suspend fun exists(publicationId: String): Boolean = storage.containsKey(publicationId)
+
+    /** Nombre d'appels à [trimToBudget], pour les assertions. */
+    var trimCount = 0
+        private set
+
+    override suspend fun trimToBudget() {
+        trimCount++
+    }
+
     fun savedChapters(publicationId: String): List<Chapter>? = storage[publicationId]
 }

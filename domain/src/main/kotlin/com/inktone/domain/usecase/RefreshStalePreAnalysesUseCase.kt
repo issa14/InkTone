@@ -3,6 +3,7 @@ package com.inktone.domain.usecase
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.plainText
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PreAnalysisBuilder
@@ -14,25 +15,28 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
- * Régénère la pré-analyse (Lot 22) de chaque EPUB dont la pré-analyse est
- * absente ou périmée — voir « Régénération » dans [PreAnalysisStore].
+ * Remet à jour, pour chaque EPUB en retard sur les versions courantes, ce qui
+ * dérive de l'analyse de son texte : index de recherche, longueurs de chapitres
+ * et ancrage des positions (ADR-027). Un livre est en retard si son index
+ * ([SEARCH_INDEX_VERSION]) ou l'ancrage de ses positions ([currentParserVersion])
+ * est d'une version antérieure, ou s'il n'a pas de longueurs de chapitres.
+ *
+ * Tout est fait **en mémoire**, en une passe par livre : la pré-analyse n'est
+ * persistée que pour un livre déjà ouvert, qui en avait une (cache plafonné,
+ * voir [PreAnalysisStore]). Le ré-ancrage se fait dans la même passe, sur le
+ * texte qui vient d'être analysé : il ne dépend plus de la présence d'une
+ * pré-analyse sur disque, que la plupart des livres n'ont plus.
  *
  * Livre par livre, séquentiellement : c'est un travail de fond, qui ne
- * doit pas disputer le processeur à la lecture. Un livre en échec (source
- * déplacée, permission SAF perdue, EPUB malformé) est compté puis ignoré —
- * il ne bloque jamais les suivants.
- *
- * Réindexe aussi la recherche du livre (même source de phrases).
- *
- * Mêmes chapitres que l'import : la liste vient du parsing d'import
- * ([PublicationParser.parse]), seule source qui inclut la page de
- * couverture ajoutée en tête quand l'OPF la sort de l'ordre de lecture.
+ * doit pas disputer le processeur à la lecture. Mêmes chapitres que l'import :
+ * la liste vient du parsing d'import ([PublicationParser.parse]), qui inclut la
+ * page de couverture ajoutée en tête quand l'OPF la sort de l'ordre de lecture.
  *
  * Un livre en échec est marqué pour les versions courantes (parseur, index) et
  * n'est plus retenté avant qu'elles changent : sans cela, un EPUB malformé était
  * réanalysé à chaque démarrage, indéfiniment (lot Stockage allégé, A.2).
  *
- * @param currentParserVersion version du parseur qui produit la pré-analyse.
+ * @param currentParserVersion version du parseur qui produit l'analyse.
  */
 class RefreshStalePreAnalysesUseCase(
     private val publicationRepository: PublicationRepository,
@@ -40,6 +44,7 @@ class RefreshStalePreAnalysesUseCase(
     private val preAnalysisBuilder: PreAnalysisBuilder,
     private val preAnalysisStore: PreAnalysisStore,
     private val searchService: SearchService,
+    private val reanchorer: PublicationLocatorReanchorer,
     private val currentParserVersion: Int,
 ) {
 
@@ -53,6 +58,9 @@ class RefreshStalePreAnalysesUseCase(
         /** Livres sautés car déjà en échec pour ces versions. */
         val skippedAfterFailure: Int = 0,
         val failures: List<Failure> = emptyList(),
+        /** Positions recalées dans un texte qui avait changé, et celles qui n'ont pas pu l'être. */
+        val reanchored: Int = 0,
+        val notReanchored: Int = 0,
     )
 
     suspend operator fun invoke(): Outcome {
@@ -60,6 +68,8 @@ class RefreshStalePreAnalysesUseCase(
         var alreadyFresh = 0
         var failed = 0
         var skippedAfterFailure = 0
+        var reanchored = 0
+        var notReanchored = 0
         val failures = mutableListOf<Failure>()
         val versions = "parser=$currentParserVersion;index=$SEARCH_INDEX_VERSION"
         suspend fun markFailed(publication: Publication, cause: String) {
@@ -69,7 +79,10 @@ class RefreshStalePreAnalysesUseCase(
         }
         for (publication in publicationRepository.observeAll().first()) {
             if (publication.format != PublicationFormat.EPUB) continue
-            if (publication.searchIndexVersion >= SEARCH_INDEX_VERSION && preAnalysisStore.isFresh(publication.id, publication.fileHash)) {
+            val upToDate = publication.searchIndexVersion >= SEARCH_INDEX_VERSION &&
+                publication.locatorAnchorVersion >= currentParserVersion &&
+                publication.chapterLengths != null
+            if (upToDate) {
                 alreadyFresh++
                 continue
             }
@@ -84,29 +97,36 @@ class RefreshStalePreAnalysesUseCase(
                     markFailed(publication, "analyse de l'EPUB : $parsed")
                     continue
                 }
-                val chapters = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href })
-                preAnalysisStore.save(publication.id, publication.fileHash, chapters)
-                // Un parseur qui évolue peut déplacer les offsets des phrases :
-                // les longueurs de chapitres (progression) suivent la même
-                // analyse que celle que le Lecteur relira.
+                val analyzed = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href })
                 // La structure peut avoir changé (page de couverture ajoutée ou retirée,
                 // audit UX D1, D4) : le nombre de chapitres suit la même analyse.
-                if (chapters.size == shells.size) {
-                    publicationRepository.setChapterStructure(publication.id, shells.size, ChapterLengths.of(chapters))
-                } else if (chapters.size == publication.chapterCount) {
-                    publicationRepository.setChapterLengths(publication.id, ChapterLengths.of(chapters))
+                if (analyzed.size == shells.size) {
+                    publicationRepository.setChapterStructure(publication.id, shells.size, ChapterLengths.of(analyzed))
+                } else if (analyzed.size == publication.chapterCount) {
+                    publicationRepository.setChapterLengths(publication.id, ChapterLengths.of(analyzed))
                 }
-                // L'index de recherche est adressé par les mêmes offsets : il suit la
-                // pré-analyse, sans quoi un parseur ou un tokeniseur qui change le laisse
-                // dans l'ancien espace (audit UX D8, D17).
+                // L'index de recherche est adressé par les mêmes offsets : il suit l'analyse,
+                // sans quoi un parseur ou un tokeniseur qui change le laisse dans l'ancien
+                // espace (audit UX D8, D17).
                 searchService.deletePublication(publication.id)
-                chapters.forEachIndexed { position, chapter ->
+                analyzed.forEachIndexed { position, chapter ->
                     searchService.indexSentences(publication.id, position, chapter.href, chapter.sentences)
                 }
+                // Ancrage sur le texte qui vient d'être analysé. Le rang est celui de l'ordre
+                // de lecture du Lecteur, couverture ajoutée comprise (audit UX D2).
+                val byHref = analyzed.withIndex().associate { (position, chapter) -> chapter.href to (position to chapter.plainText()) }
+                val anchoring = reanchorer.reanchor(publication.id) { href -> byHref[href] }
+                reanchored += anchoring.reanchored
+                notReanchored += anchoring.notReanchored
+                publicationRepository.setLocatorAnchorVersion(publication.id, currentParserVersion)
                 // Posé seulement une fois tous les chapitres indexés : un index interrompu ou partiel
                 // reste à refaire à la passe suivante (audit UX D11).
-                if (chapters.size == shells.size) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
-                preAnalysisBuilder.onPreAnalysisRewritten(publication.id)
+                if (analyzed.size == shells.size) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
+                // Livre déjà ouvert : sa pré-analyse périmée est remplacée, l'analyse est en main.
+                if (preAnalysisStore.exists(publication.id)) {
+                    preAnalysisStore.save(publication.id, publication.fileHash, analyzed)
+                    preAnalysisBuilder.onPreAnalysisRewritten(publication.id)
+                }
                 if (publication.refreshFailedFor != null) publicationRepository.setRefreshFailedFor(publication.id, null)
                 refreshed++
             } catch (e: CancellationException) {
@@ -121,6 +141,8 @@ class RefreshStalePreAnalysesUseCase(
             failed = failed,
             skippedAfterFailure = skippedAfterFailure,
             failures = failures,
+            reanchored = reanchored,
+            notReanchored = notReanchored,
         )
     }
 }

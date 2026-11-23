@@ -1,5 +1,6 @@
 package com.inktone.data.preanalysis
 
+import org.junit.Assert.assertNotNull
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
@@ -172,5 +173,39 @@ class FilePreAnalysisStoreTest {
 
         assertNull(store.loadChapter("pub-1", "hash-abc", "chap1.xhtml"))
         assertFalse(store.isFresh("pub-1", "hash-abc"))
+    }
+
+    @Test
+    fun `le cache plafonne garde les livres lus le plus recemment`() = runTest {
+        val dir = File.createTempFile("preanalysis", "test").apply { delete() }
+        dir.mkdirs()
+        val store = FilePreAnalysisStore(dir)
+        val text = "x".repeat(2_000)
+        store.save("ancien", "h1", listOf(chapter(0, "c.xhtml", text)))
+        store.save("moyen", "h2", listOf(chapter(0, "c.xhtml", text)))
+        store.save("recent", "h3", listOf(chapter(0, "c.xhtml", text)))
+        val base = File(dir, "preanalysis")
+        File(base, "ancien").setLastModified(1_000L)
+        File(base, "moyen").setLastModified(2_000L)
+        File(base, "recent").setLastModified(3_000L)
+        // Relire un chapitre en fait le livre lu le plus récemment.
+        assertNotNull(store.loadChapter("ancien", "h1", "c.xhtml"))
+        val oneBook = File(base, "moyen").walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+
+        store.trim(budget = oneBook * 2 + 10)
+
+        assertTrue("relu à l'instant : gardé", store.exists("ancien"))
+        assertTrue(store.exists("recent"))
+        assertFalse("lu le moins récemment : retiré", store.exists("moyen"))
+    }
+
+    @Test
+    fun `exists signale aussi une pre-analyse perimee`() = runTest {
+        val store = tempStore()
+        store.save("pub-1", "hash-abc", listOf(chapter(0, "c.xhtml", "Bonjour.")))
+
+        assertTrue(store.exists("pub-1"))
+        assertFalse("hash différent : périmée", store.isFresh("pub-1", "autre-hash"))
+        assertFalse(store.exists("pub-2"))
     }
 }

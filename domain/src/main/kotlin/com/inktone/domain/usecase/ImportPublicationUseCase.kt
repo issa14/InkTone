@@ -10,7 +10,6 @@ import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
-import com.inktone.domain.service.PreAnalysisStore
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.PublicationParser
 import com.inktone.domain.service.SEARCH_INDEX_VERSION
@@ -41,7 +40,7 @@ class ImportPublicationUseCase(
     private val fileStorageService: FileStorageService,
     private val searchService: SearchService,
     private val chapterParser: ChapterParser,
-    private val preAnalysisStore: PreAnalysisStore,
+    private val currentParserVersion: Int,
 ) {
     // Protege la section verification+insertion (Tache 6.3, K2) : plusieurs
     // invocations concurrentes de la meme instance (ImportWorker parallelise,
@@ -155,21 +154,15 @@ class ImportPublicationUseCase(
         try {
             if (publication.format == PublicationFormat.EPUB || publication.format == PublicationFormat.PDF) {
                 chapterParser.registerPublication(publication.id, fileUri)
-                // Lot 22, Palier A — les chapitres déjà parsés pour
-                // l'indexation FTS sont aussi matérialisés en pré-analyse
-                // persistée (jamais un second accès ZIP : on réutilise le
-                // Chapter déjà produit par ChapterParser, décision 1).
-                val parsedChapters = mutableListOf<Chapter>()
                 // Longueurs à la position de chaque chapitre : un chapitre
                 // illisible compte pour 0 plutôt que de décaler les suivants.
                 val lengthChapters = mutableListOf<Chapter>()
                 // Index complet seulement si chaque chapitre a été lu puis indexé (audit UX D11).
                 var indexComplete = true
                 documentModel.chapters.forEachIndexed { position, shell ->
-                    // Un chapitre illisible n'interrompt plus l'indexation, la
-                    // pré-analyse ni les longueurs du reste du livre (audit UX
-                    // D56) : le Lecteur tolère ce chapitre, l'import aussi. Il
-                    // reste hors de la pré-analyse, que le Lecteur retente.
+                    // Un chapitre illisible n'interrompt ni l'indexation ni les
+                    // longueurs du reste du livre (audit UX D56) : le Lecteur
+                    // tolère ce chapitre, l'import aussi.
                     val chapter = try {
                         // L'index renvoyé par le parseur ignore la couverture
                         // ajoutée en tête (audit UX D2) : la position dans
@@ -185,7 +178,6 @@ class ImportPublicationUseCase(
                         lengthChapters += shell.copy(index = position)
                         return@forEachIndexed
                     }
-                    parsedChapters += chapter
                     lengthChapters += chapter
                     try {
                         searchService.indexSentences(publication.id, position, chapter.href, chapter.sentences)
@@ -197,11 +189,14 @@ class ImportPublicationUseCase(
                     }
                 }
                 if (indexComplete) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
-                // Le PDF est géré par son propre chemin page-à-page
-                // (Palier C) : la pré-analyse de chapitres/sentences ne
-                // concerne que l'EPUB reflowable.
+                // Le PDF est géré par son propre chemin page-à-page (Lot 12,
+                // Palier C) : longueurs et ancrage ne concernent que l'EPUB.
                 if (publication.format == PublicationFormat.EPUB) {
-                    preAnalysisStore.save(publication.id, hash, parsedChapters)
+                    // Pas de pré-analyse persistée : elle n'est gardée que pour les livres
+                    // ouverts (cache plafonné, lot Stockage allégé). Un livre neuf n'a aucune
+                    // position à ancrer : il est ancré pour ce parseur d'emblée, sans quoi le
+                    // rafraîchissement de fond le réanalyserait aussitôt.
+                    publicationRepository.setLocatorAnchorVersion(publication.id, currentParserVersion)
                     // Progression : longueurs du livre ENTIER, tirées des
                     // chapitres déjà parsés ci-dessus (aucun accès ZIP de
                     // plus, K2), dans l'ordre de lecture des coquilles.

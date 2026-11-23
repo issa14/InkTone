@@ -1,5 +1,7 @@
 package com.inktone.core.testing.fake
 
+import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.service.PreAnalysisBuilder
@@ -11,6 +13,8 @@ import com.inktone.domain.service.PreAnalysisBuilder
  */
 class FakePreAnalysisBuilder(
     private val failingFileUris: Set<String> = emptySet(),
+    /** Texte d'un paragraphe par href, pour les tests qui ancrent des positions dessus. */
+    private val textByHref: Map<String, String> = emptyMap(),
 ) : PreAnalysisBuilder {
 
     val analyzedFileUris = mutableListOf<String>()
@@ -20,7 +24,9 @@ class FakePreAnalysisBuilder(
         if (fileUri in failingFileUris) throw IllegalStateException("Source illisible : $fileUri")
         analyzedFileUris += fileUri
         return chapterHrefs.mapIndexed { index, href ->
-            Chapter(index = index, href = href, title = null, content = ChapterContent.Rich(blocks = emptyList()))
+            val text = textByHref[href]
+            val blocks = if (text == null) emptyList() else listOf(BookBlock.ParagraphBlock(StyledText.plain(text), 0 until text.length))
+            Chapter(index = index, href = href, title = null, content = ChapterContent.Rich(blocks = blocks))
         }
     }
 

@@ -2,7 +2,6 @@ package com.inktone.domain.usecase
 
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeFileStorageService
-import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeSearchService
@@ -50,7 +49,7 @@ class ImportPublicationUseCaseTest {
             fileStorageService = FakeFileStorageService(),
             searchService = searchService,
             chapterParser = FakeChapterParser(),
-            preAnalysisStore = FakePreAnalysisStore(),
+            currentParserVersion = 1,
         )
 
         importPublication("content://fake/livre.epub")
@@ -79,7 +78,7 @@ class ImportPublicationUseCaseTest {
             fileStorageService = FakeFileStorageService(),
             searchService = FakeSearchService(),
             chapterParser = FakeChapterParser(),
-            preAnalysisStore = FakePreAnalysisStore(),
+            currentParserVersion = 1,
         )
 
         val result = importPublication("content://fake/livre.epub")
@@ -99,7 +98,7 @@ class ImportPublicationUseCaseTest {
             fileStorageService = FakeFileStorageService(),
             searchService = FakeSearchService(),
             chapterParser = FakeChapterParser(),
-            preAnalysisStore = FakePreAnalysisStore(),
+            currentParserVersion = 1,
         )
         val fixtureUri = "content://fake/fixture-minimal.epub"
 
@@ -129,7 +128,7 @@ class ImportPublicationUseCaseTest {
             fileStorageService = FakeFileStorageService(),
             searchService = FakeSearchService(),
             chapterParser = FakeChapterParser(),
-            preAnalysisStore = FakePreAnalysisStore(),
+            currentParserVersion = 1,
         )
         val fixtureUri = "content://fake/fixture-minimal.epub"
 
@@ -151,7 +150,6 @@ class ImportPublicationUseCaseTest {
     fun `un chapitre illisible n'interrompt pas l'import du reste du livre`() = runTest {
         val searchService = FakeSearchService()
         val publicationRepository = FakePublicationRepository()
-        val preAnalysisStore = FakePreAnalysisStore()
         val shells = listOf("ch1.xhtml", "casse.xhtml", "ch3.xhtml").map { href ->
             Chapter(index = 0, href = href, title = null, content = ChapterContent.Rich(emptyList()))
         }
@@ -180,15 +178,15 @@ class ImportPublicationUseCaseTest {
             fileStorageService = FakeFileStorageService(),
             searchService = searchService,
             chapterParser = parser,
-            preAnalysisStore = preAnalysisStore,
+            currentParserVersion = 1,
         )
 
         val publication = (importPublication("content://fake/livre.epub") as ImportResult.Success).publication
 
         // Le chapitre après le chapitre cassé est indexé, à sa position.
         assertEquals(listOf(0 to "ch1.xhtml", 2 to "ch3.xhtml"), searchService.indexedChapters)
-        // Pré-analyse sans le chapitre cassé, que le Lecteur retentera.
-        assertEquals(listOf("ch1.xhtml", "ch3.xhtml"), preAnalysisStore.savedChapters(publication.id)?.map { it.href })
+        // Livre neuf : ancré d'emblée pour ce parseur, aucune position à recaler.
+        assertEquals(1, publicationRepository.getById(publication.id)?.locatorAnchorVersion)
         // Longueurs alignées sur les positions : 0 pour le chapitre cassé.
         val lengths = publicationRepository.getById(publication.id)?.chapterLengths
         assertEquals(listOf(11, 0, 11), lengths?.values)

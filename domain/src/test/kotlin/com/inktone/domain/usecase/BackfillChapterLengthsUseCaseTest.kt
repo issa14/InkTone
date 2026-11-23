@@ -1,6 +1,5 @@
 package com.inktone.domain.usecase
 
-import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.Chapter
@@ -41,25 +40,12 @@ class BackfillChapterLengthsUseCaseTest {
     )
 
     @Test
-    fun `un EPUB recoit ses longueurs depuis sa pre-analyse`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
-        val store = FakePreAnalysisStore().apply {
-            save("pub-1", "hash-pub-1", listOf(chapter("cover.xhtml", 0), chapter("ch1.xhtml", 420)))
-        }
-
-        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(), store)()
-
-        assertEquals(BackfillChapterLengthsUseCase.Outcome(filled = 1, pending = 0, failed = 0), outcome)
-        assertEquals(ChapterLengths(listOf(0, 420)), repository.getById("pub-1")?.chapterLengths)
-    }
-
-    @Test
-    fun `un EPUB sans pre-analyse valide reste en attente, jamais rempli de valeurs inventees`() = runTest {
+    fun `un EPUB sans longueurs est laisse au rafraichissement de fond`() = runTest {
         val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
 
-        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(), FakePreAnalysisStore())()
+        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(chapter("ch1.xhtml", 10)))()
 
-        assertEquals(BackfillChapterLengthsUseCase.Outcome(filled = 0, pending = 1, failed = 0), outcome)
+        assertEquals(BackfillChapterLengthsUseCase.Outcome(filled = 0, pending = 0, failed = 0), outcome)
         assertNull(repository.getById("pub-1")?.chapterLengths)
     }
 
@@ -67,20 +53,19 @@ class BackfillChapterLengthsUseCaseTest {
     fun `un TXT recoit ses longueurs depuis son parseur`() = runTest {
         val repository = FakePublicationRepository().apply { insert(publication("txt", PublicationFormat.TXT, chapterCount = 1)) }
 
-        BackfillChapterLengthsUseCase(repository, parserReturning(chapter("txt", 77)), FakePreAnalysisStore())()
+        BackfillChapterLengthsUseCase(repository, parserReturning(chapter("txt", 77)))()
 
         assertEquals(ChapterLengths(listOf(77)), repository.getById("txt")?.chapterLengths)
     }
 
     @Test
     fun `une structure divergente de l'import est un echec, pas des longueurs decalees`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1", chapterCount = 3)) }
-        val store = FakePreAnalysisStore().apply { save("pub-1", "hash-pub-1", listOf(chapter("ch1.xhtml", 10))) }
+        val repository = FakePublicationRepository().apply { insert(publication("txt", PublicationFormat.TXT, chapterCount = 3)) }
 
-        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(), store)()
+        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(chapter("txt", 10)))()
 
         assertEquals(BackfillChapterLengthsUseCase.Outcome(filled = 0, pending = 0, failed = 1), outcome)
-        assertNull(repository.getById("pub-1")?.chapterLengths)
+        assertNull(repository.getById("txt")?.chapterLengths)
     }
 
     @Test
@@ -91,7 +76,7 @@ class BackfillChapterLengthsUseCaseTest {
             insert(known)
         }
 
-        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning(), FakePreAnalysisStore())()
+        val outcome = BackfillChapterLengthsUseCase(repository, parserReturning())()
 
         assertEquals(BackfillChapterLengthsUseCase.Outcome(filled = 0, pending = 0, failed = 0), outcome)
         assertNull(repository.getById("pdf")?.chapterLengths)

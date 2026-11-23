@@ -4,7 +4,6 @@ import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.ParseResult
-import com.inktone.domain.service.PreAnalysisStore
 import com.inktone.domain.service.PublicationParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -15,11 +14,9 @@ import kotlinx.coroutines.flow.first
  * tant qu'elles manquent, leur progression reste « inconnue » et n'est pas
  * affichée.
  *
- * - EPUB : lues dans la pré-analyse, qui contient déjà le texte analysé de
- *   chaque chapitre dans l'ordre de lecture — aucune ouverture de l'archive.
- *   Une pré-analyse absente ou périmée est laissée à
- *   [RefreshStalePreAnalysesUseCase], qui tourne juste avant dans le même
- *   travail de fond : le livre sera rattrapé au passage suivant.
+ * - EPUB : jamais ici — un EPUB sans longueurs est en retard pour
+ *   [RefreshStalePreAnalysesUseCase], qui les calcule en analysant le livre
+ *   (la pré-analyse sur disque n'existe plus que pour les livres ouverts).
  * - TXT : son parseur peuple les phrases d'emblée, sans effet de bord.
  * - PDF : jamais — sa progression se compte en pages.
  *
@@ -30,7 +27,6 @@ import kotlinx.coroutines.flow.first
 class BackfillChapterLengthsUseCase(
     private val publicationRepository: PublicationRepository,
     private val publicationParser: PublicationParser,
-    private val preAnalysisStore: PreAnalysisStore,
 ) {
 
     data class Outcome(val filled: Int, val pending: Int, val failed: Int)
@@ -40,13 +36,12 @@ class BackfillChapterLengthsUseCase(
         var pending = 0
         var failed = 0
         for (publication in publicationRepository.observeAll().first()) {
-            if (publication.chapterLengths != null || publication.format == PublicationFormat.PDF) continue
+            if (publication.chapterLengths != null || publication.format != PublicationFormat.TXT) continue
             try {
                 val lengths = when (publication.format) {
-                    PublicationFormat.EPUB -> preAnalysisStore.chapterLengths(publication.id, publication.fileHash)
                     PublicationFormat.TXT -> (publicationParser.openForReading(publication) as? ParseResult.Success)
                         ?.documentModel?.chapters?.let(ChapterLengths::of)
-                    PublicationFormat.PDF -> null
+                    PublicationFormat.EPUB, PublicationFormat.PDF -> null
                 }
                 when {
                     lengths == null -> pending++

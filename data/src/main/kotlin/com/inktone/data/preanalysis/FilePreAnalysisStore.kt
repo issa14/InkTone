@@ -26,8 +26,12 @@ import javax.inject.Singleton
  * gros livre, ~10 s sur V2206 — pour afficher un seul chapitre.
  *
  * Toute pré-analyse dont l'en-tête diverge (format, parseur, `fileHash`)
- * n'est **jamais** servie (décision 1) ; elle est régénérée en tâche de
- * fond (voir « Régénération » dans [PreAnalysisStore]).
+ * n'est **jamais** servie (décision 1) ; elle est reconstruite à la
+ * prochaine ouverture du livre.
+ *
+ * Cache plafonné à [MAX_BYTES] ([trimToBudget]) : la date de modification
+ * du répertoire d'un livre est sa dernière lecture, touchée à chaque
+ * [loadChapter] ; le livre lu le moins récemment sort le premier.
  *
  * Purge explicite ([delete]) : aucun `ON DELETE CASCADE` de Room
  * (décision 1, critère de sortie testé). Les fichiers plats des formats 1
@@ -76,8 +80,10 @@ class FilePreAnalysisStore @Inject constructor(
             runCatching {
                 val header = readHeader(publicationId)?.takeIf { it.isValidFor(fileHash) } ?: return@runCatching null
                 val index = header.chapterHrefs.indexOf(chapterHref).takeIf { it >= 0 } ?: return@runCatching null
-                val file = File(dirFor(publicationId), chapterFileName(index))
-                json.decodeFromString(ChapterDto.serializer(), file.readText()).toDomain()
+                val dir = dirFor(publicationId)
+                val chapter = json.decodeFromString(ChapterDto.serializer(), File(dir, chapterFileName(index)).readText()).toDomain()
+                dir.setLastModified(System.currentTimeMillis())
+                chapter
             }.getOrNull()
         }
 
@@ -106,6 +112,28 @@ class FilePreAnalysisStore @Inject constructor(
         }
     }
 
+    override suspend fun exists(publicationId: String): Boolean = withContext(Dispatchers.IO) {
+        dirFor(publicationId).isDirectory || legacyFileFor(publicationId).exists()
+    }
+
+    override suspend fun trimToBudget() {
+        withContext(Dispatchers.IO) { trim(MAX_BYTES) }
+    }
+
+    /** Garde les livres lus le plus récemment tant que leur total tient dans [budget] ; supprime le reste. */
+    internal fun trim(budget: Long) {
+        val entries = baseDir.listFiles() ?: return
+        // Fichiers plats des formats 1 et 2 : jamais relus, toujours en trop.
+        entries.filter { it.isFile && it.name.endsWith(".prea") }.forEach { it.delete() }
+        var kept = 0L
+        entries.filter { it.isDirectory && !it.name.endsWith(".tmp") }
+            .sortedByDescending { it.lastModified() }
+            .forEach { dir ->
+                val size = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+                if (kept + size <= budget) kept += size else dir.deleteRecursively()
+            }
+    }
+
     /** En-tête, ou `null` s'il est absent ou illisible (pré-analyse d'un ancien format). */
     private fun readHeader(publicationId: String): PreAnalysisHeader? {
         val file = File(dirFor(publicationId), HEADER_FILE)
@@ -125,6 +153,12 @@ class FilePreAnalysisStore @Inject constructor(
 
     companion object {
         const val HEADER_FILE = "header.json"
+
+        /**
+         * Plafond du cache : ≈ 35 livres de taille moyenne (2,9 Mo mesurés sur 538 livres), soit
+         * bien plus que les livres réellement en cours ; même ordre que le cache audio (Lot 22).
+         */
+        const val MAX_BYTES = 100L * 1024 * 1024
 
         /** Version du format de sérialisation — incrémenter à tout changement de schéma. */
         const val FORMAT_VERSION = 3

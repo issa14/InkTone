@@ -34,7 +34,7 @@ class LibraryPrivateCopyTest {
         fileStorageService = storage,
         searchService = FakeSearchService(),
         chapterParser = FakeChapterParser(),
-        preAnalysisStore = FakePreAnalysisStore(),
+        currentParserVersion = 1,
     )
 
     @Test

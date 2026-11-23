@@ -170,46 +170,35 @@ Chacune écarte une alternative réelle, pour une raison écrite.
 
 ### Palier C — Pré-analyse en cache plafonné (décision 3)
 
-> **Écart déclaré (2026-11-23), palier en attente d'arbitrage.** La
-> décision 3 suppose que seul le Lecteur lit la pré-analyse. C'est faux :
-> `ReanchorLocatorsUseCase` (ADR-027) la lit pour **chaque livre** afin de
-> recaler positions de reprise, signets et annotations sur le texte actuel
-> quand le parseur change de version, et `BackfillChapterLengthsUseCase` y
-> lit les longueurs de chapitres. Avec un cache plafonné, ces livres
-> resteraient « en attente » de ré-ancrage indéfiniment : leurs positions
-> pourraient dériver au changement de parseur suivant (K3).
->
-> Conception corrigée proposée, à valider avant exécution :
-> - le passage de fond qui suit un changement de version (parseur ou index)
->   analyse chaque livre **en mémoire** et y fait, dans la même passe, la
->   réindexation, les longueurs **et le ré-ancrage** ; `locatorAnchorVersion`
->   devient la version d'analyse du livre et déclenche ce passage, à la place
->   de la fraîcheur de la pré-analyse ;
-> - la pré-analyse n'est persistée que pour les livres ouverts : à la
->   première ouverture d'un livre sans pré-analyse, le chapitre affiché est
->   analysé directement (+120–150 ms) et la pré-analyse du livre entier est
->   construite en arrière-plan, puis le cache est ramené sous 100 Mo (LRU) ;
-> - l'import ne persiste plus la pré-analyse ;
-> - `ReanchorLocatorsUseCase` est absorbé par ce passage unique, avec ses
->   tests (ADR-027 à mettre à jour).
->
-> Les tâches 8 à 11 ci-dessous décrivent la version initiale et seront
-> réécrites selon l'arbitrage.
+> **Écart déclaré (2026-11-23), résolu par une conception corrigée.** La
+> décision 3 supposait que seul le Lecteur lit la pré-analyse. Or
+> `ReanchorLocatorsUseCase` (ADR-027) la lisait pour **chaque livre** afin de
+> recaler positions, signets et annotations au changement de parseur, et
+> `BackfillChapterLengthsUseCase` y lisait les longueurs. Plafonner le cache
+> tel quel les aurait laissés en attente indéfiniment (K3). Réalisé à la place :
 
-8. **Écriture à la demande, par chapitre** : `EpubChapterParser` écrit dans le
-   cache le chapitre qu'il vient d'analyser ; l'import n'écrit plus la
-   pré-analyse du livre entier. Format et invalidation (`fileHash`, versions)
-   inchangés.
-9. **Plafond de 100 Mo, LRU par publication** (dernière ouverture), purge à la
-   suppression d'un livre (déjà testée, Lot 22) ; purge initiale de
-   l'existant au-delà du budget (1,5 Go → ≤ 100 Mo).
-10. **Rafraîchissement de fond recentré** : `RefreshStalePreAnalysesUseCase`
-    supprime une pré-analyse périmée au lieu de la régénérer, et ne
-    réanalyse un livre que pour l'index ou les longueurs quand leur version
-    change. Tests unitaires.
-11. Vérification sur benchmark : taille de `cache/preanalysis` ; ouverture
-    d'un livre récent (cache) et d'un livre ancien (analyse directe, puis
-    cache au second passage).
+8. **Une passe en mémoire par livre en retard** : `RefreshStalePreAnalysesUseCase`
+   analyse en mémoire chaque EPUB dont l'index, l'ancrage des positions ou les
+   longueurs sont en retard, et y fait réindexation, longueurs **et ré-ancrage**
+   (`PublicationLocatorReanchorer`, extrait de `ReanchorLocatorsUseCase`, absorbé ;
+   ADR-027 révisé). Il ne persiste la pré-analyse que pour un livre déjà ouvert.
+   `BackfillChapterLengthsUseCase` ne traite plus que le TXT.
+9. **Pré-analyse à la demande** : à l'ouverture d'un livre sans pré-analyse,
+   le chapitre affiché est analysé directement et `PreAnalyzePublicationWorker`
+   construit celle du livre entier ; l'import ne la persiste plus et ancre
+   d'emblée le livre neuf pour le parseur courant.
+10. **Plafond de 100 Mo, LRU par dernière lecture** (`FilePreAnalysisStore` :
+    date du répertoire touchée à chaque chapitre lu, `trimToBudget` au
+    démarrage et après chaque construction).
+11. — **Fait et vérifié sur l'appareil (2026-11-23)** : cache 1,52 Go → 105 Mo
+    au premier démarrage (40 livres gardés), rafraîchissement en `SUCCESS` sans
+    réanalyse ; « Les vertueux » ouvert sur son texte, sa pré-analyse reconstruite
+    par le worker ; positions de la Lecture et de la Bibliothèque identiques
+    avant/après. Écart déclaré : la purge initiale a gardé les pré-analyses
+    écrites le plus récemment, la date de dernière lecture n'étant pas
+    enregistrée avant cette version. Tests : domaine (passe, ancrage porté de
+    l'ancien test, pré-analyse à la demande), stockage (plafond, `exists`),
+    6 tests instrumentés d'import du worker.
 
 ### Palier D — Vérification du lot
 

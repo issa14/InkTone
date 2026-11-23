@@ -64,7 +64,7 @@ class EpubChapterParser @Inject constructor(
     private val publicationRepository: PublicationRepository,
     // Valeur par défaut (aucune planification) pour les tests instrumentés
     // qui construisent ce parseur directement ; Hilt injecte la vraie.
-    private val preAnalysisScheduler: PreAnalysisScheduler = PreAnalysisScheduler {},
+    private val preAnalysisScheduler: PreAnalysisScheduler = PreAnalysisScheduler { },
 ) : ChapterParser, PreAnalysisBuilder {
 
     // ---- Pré-analyse persistée (Lot 22, Palier A) ----
@@ -299,14 +299,14 @@ class EpubChapterParser @Inject constructor(
             ?: publicationRepository.getById(publicationId)?.fileHash?.also { fileHashes[publicationId] = it }
             ?: return null
         preAnalysisStore.loadChapter(publicationId, fileHash, chapterHref)?.let { return it }
-        // Chapitre introuvable : soit la pré-analyse entière est absente ou
-        // périmée — ce livre retomberait alors sur Jsoup à CHAQUE chapitre,
-        // d'où la régénération demandée ici, au moment même où le manque
-        // coûte (idempotent) —, soit elle est valide mais ne contient pas
-        // ce href, et seul ce chapitre passe par Jsoup.
+        // Chapitre introuvable : soit la pré-analyse du livre est absente ou
+        // périmée — cache plafonné, seuls les livres ouverts en ont une — et sa
+        // construction est demandée ici, au moment même où le manque coûte
+        // (idempotent) ; soit elle est valide mais ne contient pas ce href, et
+        // seul ce chapitre passe par Jsoup.
         if (!preAnalysisStore.isFresh(publicationId, fileHash)) {
             stalePreAnalyses += publicationId
-            preAnalysisScheduler.scheduleRefresh()
+            preAnalysisScheduler.schedulePreAnalysis(publicationId)
         }
         return null
     }

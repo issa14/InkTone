@@ -1,14 +1,14 @@
 package com.inktone.domain.service
 
 /**
- * Planifie la régénération en tâche de fond des pré-analyses absentes ou
- * périmées (`RefreshStalePreAnalysesUseCase`).
+ * Planifie en tâche de fond la construction de la pré-analyse d'un livre
+ * (`PreAnalyzePublicationUseCase`), quand son ouverture constate qu'elle est
+ * absente ou périmée : le chapitre affiché est analysé directement, le reste
+ * du livre le sera pour les ouvertures suivantes.
  *
- * Idempotent : une demande pendant qu'une régénération est déjà planifiée
- * ou en cours n'en lance pas une seconde. Peut donc être appelé librement —
- * au démarrage de l'application, et dès qu'une ouverture de livre constate
- * une pré-analyse inutilisable.
+ * Idempotent par livre : une demande pendant que la même construction est
+ * planifiée ou en cours n'en lance pas une seconde.
  */
 fun interface PreAnalysisScheduler {
-    fun scheduleRefresh()
+    fun schedulePreAnalysis(publicationId: String)
 }

@@ -9,19 +9,20 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
-import com.inktone.domain.usecase.ReanchorLocatorsUseCase
+import com.inktone.domain.service.PreAnalysisStore
 import com.inktone.domain.usecase.RefreshStalePreAnalysesUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 
 /**
- * Régénère en tâche de fond les pré-analyses absentes ou périmées
- * ([RefreshStalePreAnalysesUseCase]).
+ * Remet à jour en tâche de fond, après un changement de version du parseur ou
+ * de l'index, ce qui dérive du texte des livres : index de recherche,
+ * longueurs et ancrage des positions ([RefreshStalePreAnalysesUseCase]).
  *
- * Jamais pendant un import : un livre en cours d'import est déjà en base
- * mais n'a pas encore écrit sa pré-analyse — la régénérer en même temps
- * referait le même travail en double. Le worker se replanifie alors
+ * Jamais pendant un import : un livre en cours d'import est déjà en base mais
+ * pas encore indexé — le traiter en même temps referait le même travail en
+ * double. Le worker se replanifie alors
  * (`Result.retry`, backoff du [WorkManagerPreAnalysisScheduler]) jusqu'à la
  * fin de la chaîne d'import. Il n'est volontairement PAS ajouté à cette
  * chaîne : la bannière de progression d'import l'observe, et y
@@ -34,7 +35,7 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
     private val copyLibraryToPrivateStorage: CopyLibraryToPrivateStorageUseCase,
     private val refreshStalePreAnalyses: RefreshStalePreAnalysesUseCase,
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
-    private val reanchorLocators: ReanchorLocatorsUseCase,
+    private val preAnalysisStore: PreAnalysisStore,
     private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
 
@@ -48,13 +49,14 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
         // Avant la régénération, qui lirait sinon les livres par leur
         // ancien lien (ADR-028).
         val copies = copyLibraryToPrivateStorage()
+        // Cache de pré-analyse ramené sous son plafond (lot Stockage allégé) : purge aussi,
+        // au premier passage, celle que l'import écrivait pour toute la bibliothèque.
+        preAnalysisStore.trimToBudget()
+        // Index, longueurs et ancrage des positions (ADR-027), en une passe par livre en retard.
         val outcome = refreshStalePreAnalyses()
         outcome.failures.forEach { Log.w(TAG, "Rafraîchissement en échec, plus retenté avant la prochaine version : ${it.title} — ${it.cause}") }
-        // APRÈS la régénération : les longueurs de chapitres d'un EPUB se
-        // lisent dans sa pré-analyse, qui vient peut-être d'être réécrite.
+        // Longueurs des TXT importés avant qu'elles n'existent.
         val lengths = backfillChapterLengths()
-        // Après la régénération : les positions sont ancrées sur le texte à jour (ADR-027).
-        val anchors = reanchorLocators()
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
@@ -62,8 +64,8 @@ class PreAnalysisRefreshWorker @AssistedInject constructor(
                 KEY_FAILED to outcome.failed,
                 KEY_LENGTHS_FILLED to lengths.filled,
                 KEY_LENGTHS_FAILED to lengths.failed,
-                KEY_REANCHORED to anchors.reanchored,
-                KEY_NOT_REANCHORED to anchors.notReanchored,
+                KEY_REANCHORED to outcome.reanchored,
+                KEY_NOT_REANCHORED to outcome.notReanchored,
                 KEY_COPIED to copies.copied,
                 KEY_COPY_FAILED to copies.failed,
             ),

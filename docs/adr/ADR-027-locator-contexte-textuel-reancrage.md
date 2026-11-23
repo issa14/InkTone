@@ -68,8 +68,9 @@ Il y a deux contraintes :
    `text = null`.
 
 4. **Le ré-ancrage s'exécute quand le texte d'un livre change.** Quand
-   `RefreshStalePreAnalysesUseCase` réécrit la pré-analyse d'un livre, le
-   même traitement ré-ancre les `Locator` de ce livre, dans cet ordre :
+   `RefreshStalePreAnalysesUseCase` réanalyse un livre après un changement
+   de version du parseur, le même traitement ré-ancre les `Locator` de ce
+   livre (`PublicationLocatorReanchorer`), dans cet ordre :
    - chercher `before + after` dans le nouveau texte du même chapitre,
      espaces normalisés des deux côtés ;
    - une seule occurrence : `charOffset` devient la frontière entre
@@ -181,3 +182,16 @@ Il y a deux contraintes :
    recours possible pour une annotation sans contexte.
 4. **Geler le parseur** et renoncer à D12–D14. Écarté : les vers, les
    listes et les dialogues resteraient aplatis.
+
+## Révision (2026-11-23, lot Stockage allégé)
+
+La pré-analyse n'est plus persistée que pour les livres ouverts (cache
+plafonné à 100 Mo). Le ré-ancrage ne lit donc plus le texte dans la
+pré-analyse sur disque : `RefreshStalePreAnalysesUseCase` analyse en
+mémoire chaque livre dont `locatorAnchorVersion` est en retard, et ré-ancre
+ses positions dans la même passe, sur ce texte. `ReanchorLocatorsUseCase`,
+qui ne traitait que les livres à pré-analyse fraîche, est absorbé par cette
+passe. Le rang du chapitre retenu est celui de l'ordre de lecture du Lecteur,
+page de couverture ajoutée comprise (audit UX D2). Un livre importé est ancré
+d'emblée pour le parseur courant : il n'a encore aucune position.
+

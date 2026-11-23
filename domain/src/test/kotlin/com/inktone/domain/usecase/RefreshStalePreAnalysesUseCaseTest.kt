@@ -1,129 +1,154 @@
 package com.inktone.domain.usecase
 
+import com.inktone.core.testing.fake.FakeAnnotationRepository
+import com.inktone.core.testing.fake.FakeBookmarkRepository
 import com.inktone.core.testing.fake.FakePreAnalysisBuilder
 import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
+import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeSearchService
+import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.ReadingState
 import com.inktone.domain.service.ParseResult
+import com.inktone.domain.service.PreAnalysisBuilder
+import com.inktone.domain.service.PublicationParser
 import com.inktone.domain.service.SEARCH_INDEX_VERSION
+import com.inktone.domain.valueobject.Locator
+import com.inktone.domain.valueobject.LocatorText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Régénération des pré-analyses périmées : sans elle, une évolution du
- * parseur (PARSER_VERSION 1 → 2) rendait la pré-analyse inutilisable pour
- * tous les livres déjà importés, définitivement.
+ * Passe de fond qui suit un changement de version du parseur ou de l'index : index de recherche,
+ * longueurs de chapitres et ancrage des positions (ADR-027) sont refaits en mémoire, livre par
+ * livre ; la pré-analyse n'est persistée que pour un livre déjà ouvert (lot Stockage allégé).
  */
 class RefreshStalePreAnalysesUseCaseTest {
 
+    private val repository = FakePublicationRepository()
+    private val store = FakePreAnalysisStore()
+    private val search = FakeSearchService()
+    private val states = FakeReadingStateRepository()
+    private val bookmarks = FakeBookmarkRepository()
+    private val annotations = FakeAnnotationRepository()
+
+    private val oldText = "Il était une fois un roi qui avait trois fils. Le plus jeune partit seul."
+
+    /** Un livre à jour par défaut : chaque test déclare ce qui le met en retard. */
     private fun publication(
         id: String,
         format: PublicationFormat = PublicationFormat.EPUB,
         searchIndexVersion: Int = SEARCH_INDEX_VERSION,
+        locatorAnchorVersion: Int = PARSER_VERSION,
+        chapterLengths: ChapterLengths? = ChapterLengths(listOf(10, 10)),
     ) = Publication(
         id = id, title = "Titre $id", format = format,
         fileUri = "content://fake/$id", fileHash = "hash-$id", fileSize = 100L,
         chapterCount = 2, importDate = 0L, searchIndexVersion = searchIndexVersion,
+        locatorAnchorVersion = locatorAnchorVersion, chapterLengths = chapterLengths,
     )
 
     private fun shell(href: String) =
         Chapter(index = 0, href = href, title = null, content = ChapterContent.Rich(blocks = emptyList()))
 
-    private fun parserWithTwoChapters() = FakePublicationParser(
+    private fun parserWith(vararg hrefs: String) = FakePublicationParser(
         result = ParseResult.Success(
-            documentModel = DocumentModel(
-                chapters = listOf(shell("cover.xhtml"), shell("chap1.xhtml")),
-                tableOfContents = emptyList(),
-                resources = emptyList(),
-            ),
+            documentModel = DocumentModel(chapters = hrefs.map(::shell), tableOfContents = emptyList(), resources = emptyList()),
             isDrmProtected = false,
         ),
     )
 
+    private fun parserWithTwoChapters() = parserWith("cover.xhtml", "chap1.xhtml")
+
+    private fun useCase(
+        parser: PublicationParser = parserWithTwoChapters(),
+        builder: PreAnalysisBuilder = FakePreAnalysisBuilder(),
+        version: Int = PARSER_VERSION,
+    ) = RefreshStalePreAnalysesUseCase(
+        repository, parser, builder, store, search,
+        PublicationLocatorReanchorer(states, bookmarks, annotations),
+        currentParserVersion = version,
+    )
+
+    private suspend fun stored(id: String = "pub-1") = repository.observeAll().first().single { it.id == id }
+
     @Test
-    fun `regenere une pre-analyse absente avec les memes chapitres que l'import`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
-        val store = FakePreAnalysisStore()
-        val builder = FakePreAnalysisBuilder()
-        val search = FakeSearchService()
+    fun `un livre a l'index perime est reindexe sans persister de pre-analyse`() = runTest {
+        repository.insert(publication("pub-1", searchIndexVersion = 0))
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, search, PARSER_VERSION)()
+        val outcome = useCase()()
 
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 1, alreadyFresh = 0, failed = 0), outcome)
+        assertEquals(1, outcome.refreshed)
         assertEquals("l'index du livre est vidé puis refait", listOf("pub-1"), search.deletedPublications)
         assertEquals(listOf(0 to "cover.xhtml", 1 to "chap1.xhtml"), search.indexedChapters)
+        assertEquals(SEARCH_INDEX_VERSION, stored().searchIndexVersion)
+        assertEquals(PARSER_VERSION, stored().locatorAnchorVersion)
+        assertNull("jamais ouvert : pas de pré-analyse sur disque", store.savedChapters("pub-1"))
+    }
+
+    @Test
+    fun `un livre deja ouvert garde une pre-analyse a jour`() = runTest {
+        repository.insert(publication("pub-1", locatorAnchorVersion = PARSER_VERSION - 1))
+        store.save("pub-1", "ancien-hash", listOf(shell("chap1.xhtml")))
+        val builder = FakePreAnalysisBuilder()
+
+        useCase(builder = builder)()
+
         assertEquals(listOf("cover.xhtml", "chap1.xhtml"), store.savedChapters("pub-1")?.map { it.href })
-        assertTrue("la régénération doit être enregistrée sous le hash courant", store.isFresh("pub-1", "hash-pub-1"))
-        assertEquals(
-            "la mémoïsation du Lecteur doit être vidée après réécriture",
-            listOf("pub-1"),
-            builder.rewrittenPublicationIds,
-        )
+        assertTrue(store.isFresh("pub-1", "hash-pub-1"))
+        assertEquals("la mémoïsation du Lecteur est vidée", listOf("pub-1"), builder.rewrittenPublicationIds)
     }
 
     @Test
     fun `une structure qui change met a jour le nombre de chapitres et leurs longueurs`() = runTest {
         // Le livre avait 3 chapitres (couverture ajoutée) ; la structure actuelle en compte 2.
-        val repository = FakePublicationRepository().apply {
-            insert(publication("pub-1").copy(chapterCount = 3, searchIndexVersion = 0))
-        }
+        repository.insert(publication("pub-1", searchIndexVersion = 0, chapterLengths = null).copy(chapterCount = 3))
 
-        RefreshStalePreAnalysesUseCase(
-            repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION,
-        )()
+        useCase()()
 
-        val stored = repository.observeAll().first().single()
-        assertEquals(2, stored.chapterCount)
-        assertEquals(2, stored.chapterLengths?.values?.size)
+        assertEquals(2, stored().chapterCount)
+        assertEquals(2, stored().chapterLengths?.values?.size)
     }
 
     @Test
-    fun `une pre-analyse a jour n'est jamais refaite`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
-        val store = FakePreAnalysisStore().apply { save("pub-1", "hash-pub-1", listOf(shell("chap1.xhtml"))) }
+    fun `un livre sans longueurs de chapitres est analyse`() = runTest {
+        repository.insert(publication("pub-1", chapterLengths = null))
+
+        assertEquals(1, useCase()().refreshed)
+        assertNotNull(stored().chapterLengths)
+    }
+
+    @Test
+    fun `un livre a jour n'est jamais refait`() = runTest {
+        repository.insert(publication("pub-1"))
         val builder = FakePreAnalysisBuilder()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService(), PARSER_VERSION)()
+        val outcome = useCase(builder = builder)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 1, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
     }
 
     @Test
-    fun `un index a refaire est reconstruit meme si la pre-analyse est a jour`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1", searchIndexVersion = 0)) }
-        val store = FakePreAnalysisStore().apply { save("pub-1", "hash-pub-1", listOf(shell("chap1.xhtml"))) }
-        val search = FakeSearchService()
-
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), store, search, PARSER_VERSION)()
-
-        assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 1, alreadyFresh = 0, failed = 0), outcome)
-        assertEquals(listOf(0 to "cover.xhtml", 1 to "chap1.xhtml"), search.indexedChapters)
-        assertEquals(
-            "l'index complet est déclaré à jour",
-            SEARCH_INDEX_VERSION,
-            repository.observeAll().first().single().searchIndexVersion,
-        )
-    }
-
-    @Test
-    fun `seul l'EPUB a une pre-analyse - PDF et TXT sont ignores`() = runTest {
-        val repository = FakePublicationRepository().apply {
-            insert(publication("pdf", PublicationFormat.PDF))
-            insert(publication("txt", PublicationFormat.TXT))
-        }
+    fun `seul l'EPUB est concerne - PDF et TXT sont ignores`() = runTest {
+        repository.insert(publication("pdf", PublicationFormat.PDF, searchIndexVersion = 0))
+        repository.insert(publication("txt", PublicationFormat.TXT, searchIndexVersion = 0))
         val builder = FakePreAnalysisBuilder()
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+        val outcome = useCase(builder = builder)()
 
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
@@ -131,61 +156,123 @@ class RefreshStalePreAnalysesUseCaseTest {
 
     @Test
     fun `un livre illisible est compte en echec sans bloquer les suivants`() = runTest {
-        val repository = FakePublicationRepository().apply {
-            insert(publication("pub-1"))
-            insert(publication("pub-2"))
-        }
-        val store = FakePreAnalysisStore()
+        repository.insert(publication("pub-1", searchIndexVersion = 0))
+        repository.insert(publication("pub-2", searchIndexVersion = 0))
         val builder = FakePreAnalysisBuilder(failingFileUris = setOf("content://fake/pub-1"))
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, store, FakeSearchService(), PARSER_VERSION)()
+        val outcome = useCase(builder = builder)()
 
         assertEquals(1, outcome.refreshed)
         assertEquals(1, outcome.failed)
-        assertTrue(store.isFresh("pub-2", "hash-pub-2"))
+        assertEquals(SEARCH_INDEX_VERSION, stored("pub-2").searchIndexVersion)
     }
 
     @Test
     fun `un livre en echec est marque puis saute tant que les versions ne changent pas`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
+        repository.insert(publication("pub-1", searchIndexVersion = 0))
         val builder = FakePreAnalysisBuilder(failingFileUris = setOf("content://fake/pub-1"))
 
-        val first = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
-        val second = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), builder, FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+        val first = useCase(builder = builder)()
+        val second = useCase(builder = builder)()
 
         assertEquals(1, first.failed)
         assertEquals("la cause est remontée pour le journal", "Titre pub-1", first.failures.single().title)
-        assertEquals(
-            "parser=$PARSER_VERSION;index=$SEARCH_INDEX_VERSION",
-            repository.observeAll().first().single().refreshFailedFor,
-        )
+        assertEquals("parser=$PARSER_VERSION;index=$SEARCH_INDEX_VERSION", stored().refreshFailedFor)
         assertEquals(RefreshStalePreAnalysesUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0, skippedAfterFailure = 1), second)
     }
 
     @Test
     fun `un livre en echec est retente quand la version du parseur change`() = runTest {
-        val repository = FakePublicationRepository().apply {
-            insert(publication("pub-1").copy(refreshFailedFor = "parser=${PARSER_VERSION - 1};index=$SEARCH_INDEX_VERSION"))
-        }
-        val store = FakePreAnalysisStore()
+        repository.insert(
+            publication("pub-1", searchIndexVersion = 0)
+                .copy(refreshFailedFor = "parser=${PARSER_VERSION - 1};index=$SEARCH_INDEX_VERSION"),
+        )
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parserWithTwoChapters(), FakePreAnalysisBuilder(), store, FakeSearchService(), PARSER_VERSION)()
+        val outcome = useCase()()
 
         assertEquals(1, outcome.refreshed)
-        assertTrue(store.isFresh("pub-1", "hash-pub-1"))
-        assertEquals("le succès efface la marque d'échec", null, repository.observeAll().first().single().refreshFailedFor)
+        assertNull("le succès efface la marque d'échec", stored().refreshFailedFor)
     }
 
     @Test
     fun `une analyse d'EPUB en echec marque aussi le livre`() = runTest {
-        val repository = FakePublicationRepository().apply { insert(publication("pub-1")) }
+        repository.insert(publication("pub-1", searchIndexVersion = 0))
         val parser = FakePublicationParser(result = ParseResult.Corrupted("archive illisible"))
 
-        val outcome = RefreshStalePreAnalysesUseCase(repository, parser, FakePreAnalysisBuilder(), FakePreAnalysisStore(), FakeSearchService(), PARSER_VERSION)()
+        val outcome = useCase(parser = parser)()
 
         assertEquals(1, outcome.failed)
         assertTrue(outcome.failures.single().cause.contains("archive illisible"))
-        assertTrue(repository.observeAll().first().single().refreshFailedFor != null)
+        assertNotNull(stored().refreshFailedFor)
+    }
+
+    // ---- Ancrage des positions (ADR-027), refait dans la même passe ----
+
+    @Test
+    fun `le rattrapage donne leur contexte aux positions existantes sans les deplacer`() = runTest {
+        repository.insert(publication("pub-1", locatorAnchorVersion = 0))
+        bookmarks.insert(Bookmark("b1", "pub-1", Locator("chap1.xhtml", 1, charOffset = 40), createdAt = 0L))
+        states.save(ReadingState("pub-1", Locator("chap1.xhtml", 1, charOffset = 25), lastReadAt = 0L))
+
+        useCase(builder = FakePreAnalysisBuilder(textByHref = mapOf("chap1.xhtml" to oldText)))()
+
+        val bookmark = bookmarks.observeForPublication("pub-1").first().single()
+        assertEquals(40, bookmark.locator.charOffset)
+        assertEquals(LocatorText.capture(oldText, 40), bookmark.locator.text)
+        assertNotNull(states.get("pub-1")!!.locator.text)
+        assertEquals(PARSER_VERSION, stored().locatorAnchorVersion)
+    }
+
+    @Test
+    fun `une position avec contexte suit le passage quand le texte du chapitre a change`() = runTest {
+        repository.insert(publication("pub-1", locatorAnchorVersion = PARSER_VERSION - 1))
+        val newText = "Chapitre un\n" + oldText
+        bookmarks.insert(
+            Bookmark("b1", "pub-1", Locator("chap1.xhtml", 1, charOffset = 40, text = LocatorText.capture(oldText, 40)), createdAt = 0L),
+        )
+
+        val outcome = useCase(builder = FakePreAnalysisBuilder(textByHref = mapOf("chap1.xhtml" to newText)))()
+
+        assertEquals(1, outcome.reanchored)
+        assertEquals(40 + "Chapitre un\n".length, bookmarks.observeForPublication("pub-1").first().single().locator.charOffset)
+    }
+
+    @Test
+    fun `une position suit son fichier quand la structure du livre decale les index`() = runTest {
+        // Avant : chap1 au rang 0. Après : couverture ajoutée en tête, chap1 au rang 1 (audit UX D2).
+        repository.insert(publication("pub-1", locatorAnchorVersion = PARSER_VERSION - 1))
+        bookmarks.insert(Bookmark("b1", "pub-1", Locator("chap1.xhtml", 0, charOffset = 40), createdAt = 0L))
+        states.save(ReadingState("pub-1", Locator("chap1.xhtml", 0, charOffset = 25), lastReadAt = 0L))
+
+        useCase(builder = FakePreAnalysisBuilder(textByHref = mapOf("chap1.xhtml" to oldText)))()
+
+        assertEquals(1, bookmarks.observeForPublication("pub-1").first().single().locator.chapterIndex)
+        assertEquals(1, states.get("pub-1")!!.locator.chapterIndex)
+        assertEquals(40, bookmarks.observeForPublication("pub-1").first().single().locator.charOffset)
+    }
+
+    @Test
+    fun `un livre deja ancre n'est pas touche`() = runTest {
+        repository.insert(publication("pub-1"))
+        bookmarks.insert(Bookmark("b1", "pub-1", Locator("chap1.xhtml", 1, charOffset = 40), createdAt = 0L))
+
+        useCase(builder = FakePreAnalysisBuilder(textByHref = mapOf("chap1.xhtml" to oldText)))()
+
+        assertNull(bookmarks.observeForPublication("pub-1").first().single().locator.text)
+    }
+
+    @Test
+    fun `l'ancrage est idempotent`() = runTest {
+        repository.insert(publication("pub-1", locatorAnchorVersion = 0))
+        bookmarks.insert(Bookmark("b1", "pub-1", Locator("chap1.xhtml", 1, charOffset = 40), createdAt = 0L))
+        val builder = FakePreAnalysisBuilder(textByHref = mapOf("chap1.xhtml" to oldText))
+
+        useCase(builder = builder)()
+        val second = useCase(builder = builder)()
+
+        assertEquals(0, second.refreshed)
+        assertEquals(40, bookmarks.observeForPublication("pub-1").first().single().locator.charOffset)
+        assertFalse(builder.analyzedFileUris.size > 1)
     }
 
     private companion object {

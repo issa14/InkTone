@@ -75,7 +75,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.time.Clock
 import javax.inject.Singleton
-import com.inktone.domain.usecase.ReanchorLocatorsUseCase
+import com.inktone.domain.usecase.PreAnalyzePublicationUseCase
+import com.inktone.domain.usecase.PublicationLocatorReanchorer
 
 /**
  * Fournit les Use Cases du domaine a constructeur simple (Tache 1.8 :
@@ -141,9 +142,10 @@ object UseCaseModule {
         fileStorageService: FileStorageService,
         searchService: SearchService,
         chapterParser: ChapterParser,
-        preAnalysisStore: PreAnalysisStore,
-    ): ImportPublicationUseCase =
-        ImportPublicationUseCase(publicationParser, publicationRepository, fileStorageService, searchService, chapterParser, preAnalysisStore)
+    ): ImportPublicationUseCase = ImportPublicationUseCase(
+        publicationParser, publicationRepository, fileStorageService, searchService, chapterParser,
+        currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
+    )
 
     @Provides
     fun provideRefreshStalePreAnalysesUseCase(
@@ -152,11 +154,24 @@ object UseCaseModule {
         preAnalysisBuilder: PreAnalysisBuilder,
         preAnalysisStore: PreAnalysisStore,
         searchService: SearchService,
+        readingStateRepository: ReadingStateRepository,
+        bookmarkRepository: BookmarkRepository,
+        annotationRepository: AnnotationRepository,
     ): RefreshStalePreAnalysesUseCase =
         RefreshStalePreAnalysesUseCase(
             publicationRepository, publicationParser, preAnalysisBuilder, preAnalysisStore, searchService,
+            PublicationLocatorReanchorer(readingStateRepository, bookmarkRepository, annotationRepository),
             currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
         )
+
+    @Provides
+    fun providePreAnalyzePublicationUseCase(
+        publicationRepository: PublicationRepository,
+        publicationParser: PublicationParser,
+        preAnalysisBuilder: PreAnalysisBuilder,
+        preAnalysisStore: PreAnalysisStore,
+    ): PreAnalyzePublicationUseCase =
+        PreAnalyzePublicationUseCase(publicationRepository, publicationParser, preAnalysisBuilder, preAnalysisStore)
 
     @Provides
     fun provideCopyLibraryToPrivateStorageUseCase(
@@ -168,21 +183,8 @@ object UseCaseModule {
     fun provideBackfillChapterLengthsUseCase(
         publicationRepository: PublicationRepository,
         publicationParser: PublicationParser,
-        preAnalysisStore: PreAnalysisStore,
     ): BackfillChapterLengthsUseCase =
-        BackfillChapterLengthsUseCase(publicationRepository, publicationParser, preAnalysisStore)
-
-    @Provides
-    fun provideReanchorLocatorsUseCase(
-        publicationRepository: PublicationRepository,
-        preAnalysisStore: PreAnalysisStore,
-        readingStateRepository: ReadingStateRepository,
-        bookmarkRepository: BookmarkRepository,
-        annotationRepository: AnnotationRepository,
-    ): ReanchorLocatorsUseCase = ReanchorLocatorsUseCase(
-        publicationRepository, preAnalysisStore, readingStateRepository, bookmarkRepository, annotationRepository,
-        currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
-    )
+        BackfillChapterLengthsUseCase(publicationRepository, publicationParser)
 
     @Provides
     fun provideExportLibraryUseCase(
