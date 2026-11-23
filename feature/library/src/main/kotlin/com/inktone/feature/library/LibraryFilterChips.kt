@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -89,7 +91,7 @@ internal fun LibraryFilterChips(
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm),
+                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
             )
             LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
                 items(entries, key = { it.first }) { (name, count) ->

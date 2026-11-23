@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.formatFileSize
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -64,7 +66,7 @@ fun BookActionsSheet(
             Text(
                 publication.title,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm),
+                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -156,7 +158,11 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
                 .padding(bottom = InkToneSpacing.xxl)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(publication.title.cleanedForDisplay(), style = MaterialTheme.typography.titleLarge)
+            Text(
+                publication.title.cleanedForDisplay(),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
             if (!publication.subtitle.isNullOrBlank()) {
                 Text(publication.subtitle!!, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

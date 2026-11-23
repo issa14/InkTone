@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.background
@@ -234,7 +236,9 @@ private fun FilterSectionTitle(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = InkToneSpacing.lg, bottom = InkToneSpacing.xs),
+        modifier = Modifier
+            .padding(top = InkToneSpacing.lg, bottom = InkToneSpacing.xs)
+            .semantics { heading() },
     )
 }
 

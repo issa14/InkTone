@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -379,7 +380,7 @@ internal fun LibraryTopBar(
         ) {
             Column(Modifier.padding(bottom = InkToneSpacing.xxl)) {
                 Text("Bibliothèque", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm))
+                    modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() })
                 // Icône de document, pas la loupe de la barre : celle-ci cherche
                 // titre et auteur, celle-là le texte (libellé : glossaire).
                 ActionSheetItem("Rechercher dans les livres", AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
