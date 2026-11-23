@@ -6,6 +6,7 @@ import com.inktone.core.designsystem.InkToneTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
@@ -71,6 +73,7 @@ import com.inktone.domain.service.ImportProgress
 import com.inktone.domain.service.SyncFailureReason
 import com.inktone.domain.service.SyncOperationResult
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 /**
  * Tache 9bis.4 — reconstruction complete : drawer (filtres/series/tags),
@@ -397,6 +400,9 @@ internal fun LibrarySortOrder.label() = when (this) {
 }
 
 /** Marge basse : le dernier rang défile au-dessus du bouton flottant Importer. */
+/** Largeur minimale d'une cellule de grille, marges comprises. */
+private val GridCellMinWidth = 120.dp
+
 private val LibraryListPadding = PaddingValues(start = InkToneSpacing.sm, top = InkToneSpacing.sm, end = InkToneSpacing.sm, bottom = 88.dp)
 
 @Composable
@@ -406,11 +412,18 @@ private fun LibraryContent(
     onToggleFavorite: (String, Boolean) -> Unit,
     onTogglePin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
-) {
+) = BoxWithConstraints {
+    // Au moins 3 colonnes (UX §Bibliothèque état peuplé), davantage quand la
+    // largeur le permet. Nombre fixé ici plutôt que par `Adaptive` : la largeur
+    // de couverture en découle, et Coil décode à cette taille exacte.
+    val gridWidth = maxWidth - InkToneSpacing.sm * 2
+    val gridColumns = max(3, (gridWidth / GridCellMinWidth).toInt())
+    val coverWidth = gridWidth / gridColumns - InkToneSpacing.sm * 2
+
     when (state.layoutMode) {
         LibraryLayoutMode.GRID_COVERS -> {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 120.dp),
+                columns = GridCells.Fixed(gridColumns),
                 contentPadding = LibraryListPadding,
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
@@ -424,6 +437,7 @@ private fun LibraryContent(
                         isStarted = publication.id in state.startedPublicationIds,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        decodeWidth = coverWidth,
                     )
                 }
             }
@@ -431,7 +445,7 @@ private fun LibraryContent(
 
         LibraryLayoutMode.GRID_DETAILED -> {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 120.dp),
+                columns = GridCells.Fixed(gridColumns),
                 contentPadding = LibraryListPadding,
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
@@ -443,6 +457,7 @@ private fun LibraryContent(
                         isStarted = publication.id in state.startedPublicationIds,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        decodeWidth = coverWidth,
                         modifier = Modifier.padding(InkToneSpacing.sm),
                     )
                 }
@@ -497,6 +512,7 @@ private fun BookGridCell(
     isStarted: Boolean,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    decodeWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -509,6 +525,7 @@ private fun BookGridCell(
             isStarted = isStarted,
             onTogglePin = onTogglePin,
             onDelete = onDelete,
+            decodeWidth = decodeWidth,
         )
         Column(
             modifier = Modifier

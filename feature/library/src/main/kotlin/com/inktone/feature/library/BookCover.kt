@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
@@ -92,6 +93,8 @@ fun BookCover(
     showOverlays: Boolean = true,
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
+    // Largeur affichée de la couverture, connue d'avance par la grille.
+    decodeWidth: Dp = CoverDecodeWidth,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -101,8 +104,8 @@ fun BookCover(
     val context = LocalContext.current
     val crossfadeMs = reducedMotionDuration(Motion.DURATION_FAST_MS)
     val density = LocalDensity.current
-    val coverDecodeSize = remember(density) {
-        val width = with(density) { CoverDecodeWidth.roundToPx() }
+    val coverDecodeSize = remember(density, decodeWidth) {
+        val width = with(density) { decodeWidth.roundToPx() }
         width to (width / 0.7f).toInt()
     }
     // E.3 — Support content:// URI (SAF) en plus de file://
@@ -362,7 +365,7 @@ private val CoverGradientPalette = listOf(
     Color(0xFF4E342E) to Color(0xFF6D4C41), // Brun
 )
 
-/** Largeur de décodage : celle d'une cellule de grille (`GridCells.Adaptive(120.dp)`). */
+/** Largeur de décodage par défaut, hors grille de la Bibliothèque. */
 private val CoverDecodeWidth = 120.dp
 
 private val PlaceholderVeil = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
