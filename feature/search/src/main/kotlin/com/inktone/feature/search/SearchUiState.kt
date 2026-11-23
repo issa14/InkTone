@@ -11,6 +11,8 @@ data class SearchUiState(
     val isBookScoped: Boolean = false,
     /** Titre du livre de chaque résultat, pour une recherche dans toute la bibliothèque. */
     val bookTitles: Map<String, String> = emptyMap(),
+    /** Avancement (0 à 1) de la reconstruction de l'index ; `null` hors reconstruction. */
+    val indexRebuildProgress: Float? = null,
 )
 
 sealed interface SearchIntent {

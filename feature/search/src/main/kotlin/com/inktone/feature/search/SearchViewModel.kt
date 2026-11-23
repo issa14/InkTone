@@ -44,6 +44,11 @@ class SearchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            searchPublication.indexRebuildProgress.collect { progress ->
+                _state.value = _state.value.copy(indexRebuildProgress = progress)
+            }
+        }
+        viewModelScope.launch {
             queryFlow.debounce(300).collectLatest { query ->
                 val results = searchPublication(query, publicationId)
                 // Recherche globale : chaque résultat dit de quel livre il vient.

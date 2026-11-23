@@ -1,5 +1,7 @@
 package com.inktone.feature.search
 
+import androidx.compose.foundation.layout.Arrangement
+import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
@@ -99,6 +101,26 @@ fun SearchScreen(
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             singleLine = true,
         )
+
+        // Index en reconstruction (lot Stockage allégé) : les résultats ne couvrent encore qu'une
+        // partie de la bibliothèque, l'écran le dit plutôt que de les présenter comme complets.
+        state.indexRebuildProgress?.let { progress ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = InkToneSpacing.sm)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs),
+            ) {
+                Text(
+                    "Mise à jour de l'index de recherche : ${formatPercent((progress * 100).toInt())}. " +
+                        "Les résultats sont incomplets d'ici là.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            }
+        }
 
         // Barre fine sous le champ : elle ne décale pas la liste, contrairement à un disque.
         if (state.isSearching) {
