@@ -636,7 +636,7 @@ val MIGRATION_38_39 = object : Migration(38, 39) {
  * Audit UX D8, D11 : l'index plein texte passe au tokeniseur `unicode61` (insensible aux accents et à la
  * casse), dans une NOUVELLE table `sentence_search`. L'ancienne `sentence_fts` n'est pas supprimée ici :
  * la libérer en une transaction (2 Go) épuise la mémoire de SQLite et fait planter l'application.
- * [LegacySearchIndexPurger] la vide par petits lots en tâche de fond. Un index est une donnée dérivée :
+ * [Fts4TablePurger] la vide par petits lots en tâche de fond. Un index est une donnée dérivée :
  * la nouvelle table démarre vide, et la régénération des pré-analyses
  * ([com.inktone.domain.usecase.RefreshStalePreAnalysesUseCase]) la remplit livre par livre.
  */
@@ -679,5 +679,27 @@ val MIGRATION_41_42 = object : Migration(41, 42) {
 val MIGRATION_42_43 = object : Migration(42, 43) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE publications ADD COLUMN refreshFailedFor TEXT")
+    }
+}
+
+/**
+ * Lot Stockage allégé : l'index de recherche n'indexe plus que le texte des phrases (4,2 Go → ≈ 1,35 Go
+ * mesurés sur 538 livres) et fusionne ses segments au fil des insertions (`automerge`).
+ *
+ * La migration ne copie rien : recopier 5 millions de lignes ici bloquerait l'ouverture de l'app
+ * plusieurs minutes, et supprimer l'ancienne table d'un bloc ferait planter SQLite. Elle crée la
+ * nouvelle table vide et, si l'ancienne existe, l'état de la reconstruction que
+ * [SearchIndexRebuilder] mène ensuite en arrière-plan, par lots reprenables.
+ */
+val MIGRATION_43_44 = object : Migration(43, 44) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS `sentence_index` USING FTS4(`publicationId` TEXT NOT NULL, " +
+                "`chapterIndex` INTEGER NOT NULL, `resourceHref` TEXT NOT NULL, `charOffset` INTEGER NOT NULL, " +
+                "`text` TEXT NOT NULL, tokenize=unicode61, notindexed=`publicationId`, notindexed=`chapterIndex`, " +
+                "notindexed=`resourceHref`, notindexed=`charOffset`)",
+        )
+        SearchIndexRebuilder.enableAutomerge(db)
+        SearchIndexRebuilder.scheduleRebuild(db)
     }
 }

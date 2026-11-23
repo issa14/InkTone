@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class LegacySearchIndexPurgerTest {
+class Fts4TablePurgerTest {
     private lateinit var db: InkToneDatabase
 
     @Before
@@ -30,7 +30,7 @@ class LegacySearchIndexPurgerTest {
 
     @Test
     fun sans_ancien_index_il_ne_fait_rien() {
-        assertTrue(LegacySearchIndexPurger.purge(db.openHelper.writableDatabase))
+        assertTrue(Fts4TablePurger.purge(db.openHelper.writableDatabase, "sentence_fts"))
     }
 
     @Test
@@ -51,7 +51,7 @@ class LegacySearchIndexPurgerTest {
         }
         assertEquals(true, legacyTables() > 0)
 
-        assertTrue(LegacySearchIndexPurger.purge(sqlite))
+        assertTrue(Fts4TablePurger.purge(sqlite, "sentence_fts"))
         assertEquals(0, legacyTables())
     }
 
@@ -65,8 +65,8 @@ class LegacySearchIndexPurgerTest {
             )
         }
 
-        assertEquals("arrêté d'emblée : rien n'est fini", false, LegacySearchIndexPurger.purge(sqlite, shouldContinue = { false }))
-        assertTrue("repris : tout est nettoyé", LegacySearchIndexPurger.purge(sqlite))
+        assertEquals("arrêté d'emblée : rien n'est fini", false, Fts4TablePurger.purge(sqlite, "sentence_fts", shouldContinue = { false }))
+        assertTrue("repris : tout est nettoyé", Fts4TablePurger.purge(sqlite, "sentence_fts"))
         assertEquals(0, legacyTables())
     }
 }

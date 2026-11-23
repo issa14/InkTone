@@ -97,7 +97,7 @@ class ImportBenchmarkTest {
             fileStorageService = SafFileStorageService(context),
             // Tache 7.3 : indexation FTS reelle a l'import - le benchmark
             // doit refleter le cout ajoute, pas le contourner avec un fake.
-            searchService = RoomSearchService(db.sentenceFtsDao()),
+            searchService = RoomSearchService(db.sentenceFtsDao(), com.inktone.infrastructure.database.SearchIndexRebuilder(db)),
             // Plan v3 : l'indexation EPUB passe par ChapterParser (parsing
             // paresseux, D2) - le vrai EpubChapterParser ici aussi, pour la
             // meme raison que RoomSearchService ci-dessus (mesurer le vrai cout).

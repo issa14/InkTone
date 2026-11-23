@@ -44,7 +44,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 43, // Échec du rafraîchissement de fond mémorisé (MIGRATION_42_43, lot Stockage allégé)
+    version = 44, // Index de recherche allégé (MIGRATION_43_44, lot Stockage allégé)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

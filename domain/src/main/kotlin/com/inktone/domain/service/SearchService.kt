@@ -1,5 +1,7 @@
 package com.inktone.domain.service
 
+import kotlinx.coroutines.flow.Flow
+
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.valueobject.Locator
@@ -13,6 +15,20 @@ const val SEARCH_INDEX_VERSION = 1
 /** Contrat implémenté par la recherche FTS (Blueprint §6.9, Phase 7). */
 interface SearchService {
     suspend fun search(query: String, publicationId: String? = null): List<SearchResult>
+
+    /**
+     * Avancement (0 à 1) de la reconstruction de l'index après un changement de sa structure ;
+     * `null` quand aucune n'est en cours. Tant qu'elle dure, la recherche ne couvre qu'une
+     * partie de la bibliothèque : l'interface doit le dire.
+     */
+    val indexRebuildProgress: Flow<Float?>
+
+    /**
+     * Fait avancer cette reconstruction tant que [shouldContinue] le permet (travail de fond).
+     *
+     * @return vrai quand elle est terminée ou qu'il n'y en a pas, faux s'il reste du travail.
+     */
+    suspend fun continueIndexRebuild(shouldContinue: () -> Boolean): Boolean
 
     /** Retire de l'index toutes les phrases d'une publication (sa suppression). */
     suspend fun deletePublication(publicationId: String)

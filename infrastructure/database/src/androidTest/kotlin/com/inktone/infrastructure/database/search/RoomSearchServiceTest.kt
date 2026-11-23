@@ -42,7 +42,7 @@ class RoomSearchServiceTest {
         db = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(), InkToneDatabase::class.java,
         ).build()
-        searchService = RoomSearchService(db.sentenceFtsDao())
+        searchService = RoomSearchService(db.sentenceFtsDao(), com.inktone.infrastructure.database.SearchIndexRebuilder(db))
 
         // Les résultats ne portent que sur les livres présents dans la
         // bibliothèque : le corpus doit donc avoir ses livres en base.
@@ -127,7 +127,7 @@ class RoomSearchServiceTest {
 
     /**
      * Audit UX D10 : supprimer un livre purge réellement ses phrases de l'index
-     * (`DELETE` sur `sentence_search`), sans toucher aux autres livres. Le test
+     * (`DELETE` sur `sentence_index`), sans toucher aux autres livres. Le test
      * précédent ne vérifie que leur exclusion par la jointure.
      */
     @Test
@@ -142,7 +142,7 @@ class RoomSearchServiceTest {
     }
 
     private fun indexedSentenceCount(publicationId: String): Int =
-        db.query("SELECT COUNT(*) FROM sentence_search WHERE publicationId = ?", arrayOf(publicationId)).use { cursor ->
+        db.query("SELECT COUNT(*) FROM sentence_index WHERE publicationId = ?", arrayOf(publicationId)).use { cursor ->
             cursor.moveToFirst()
             cursor.getInt(0)
         }

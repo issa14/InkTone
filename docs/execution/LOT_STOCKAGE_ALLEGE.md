@@ -83,8 +83,8 @@ Chacune écarte une alternative réelle, pour une raison écrite.
    en généralisant `LegacySearchIndexPurger`, puis lance `optimize`. Pendant
    ces quelques minutes, la recherche lit **uniquement la nouvelle table** et
    l'écran de recherche affiche l'avancement (« Mise à jour de l'index de
-   recherche : n / 538 livres ») plutôt que des résultats partiels présentés
-   comme complets.
+   recherche : 42 % ») plutôt que des résultats partiels présentés comme
+   complets.
    *Écartés :* la copie dans la migration elle-même (ouverture de l'app
    bloquée plusieurs minutes) ; la réanalyse des 538 EPUB (des dizaines de
    minutes de CPU pour reproduire des données déjà en base) ; la lecture
@@ -155,6 +155,15 @@ Chacune écarte une alternative réelle, pour une raison écrite.
 7. Vérification : taille de la base (cible ≈ 1,35 Go), mêmes résultats sur un
    échantillon de requêtes avant/après (relevés avant migration), durée de la
    reconstruction et temps de recherche mesurés sur benchmark.
+   — **Fait sur l'appareil (2026-11-23, version de débogage)** : base
+   **4,31 → 1,35 Go** ; reconstruction en ≈ 15 min (copie 5 min, purge de
+   l'ancienne table 6 min, `optimize` 3 min), sans relance du worker ;
+   9 requêtes relevées avant la migration (dont « eristique » 16,
+   « ornithorynque » 11, « palimpseste » 5, « dirigeable » 67) donnent des
+   résultats identiques après. Écart déclaré : l'avancement s'affiche en
+   pourcentage de lignes copiées, pas en nombre de livres (la copie procède
+   par plages de `docid`, pas livre par livre). Non mesuré : temps de
+   recherche sur benchmark.
 
 ### Palier C — Pré-analyse en cache plafonné (décision 3)
 

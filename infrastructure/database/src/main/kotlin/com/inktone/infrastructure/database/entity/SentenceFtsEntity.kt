@@ -14,15 +14,23 @@ import androidx.room.FtsOptions
  * Tokeniseur `unicode61` : insensible à la casse et aux accents, « eleve » trouve « Élève »
  * (audit UX D8). Le tokeniseur par défaut n'ignore ni l'un ni l'autre.
  *
- * Table `sentence_search`, et non l'ancienne `sentence_fts` : supprimer cette dernière (2 Go) en une
- * transaction épuise la mémoire de SQLite. [LegacySearchIndexPurger] la vide par lots, puis la supprime.
+ * Seul `text` est indexé : la recherche ne porte que sur lui (`text MATCH`), et indexer aussi
+ * l'identifiant du livre, le chemin du chapitre et les positions doublait la taille de l'index
+ * (4,2 Go mesurés sur 538 livres, lot Stockage allégé). L'index fusionne ses segments au fil des
+ * insertions (`automerge`, posé à sa création).
+ *
+ * Table `sentence_index` (MIGRATION_43_44) ; l'ancienne `sentence_search` est recopiée puis
+ * supprimée par lots en arrière-plan ([SearchIndexRebuilder]).
  */
-@Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61)
-@Entity(tableName = "sentence_search")
+@Fts4(
+    tokenizer = FtsOptions.TOKENIZER_UNICODE61,
+    notIndexed = ["publicationId", "chapterIndex", "resourceHref", "charOffset"],
+)
+@Entity(tableName = "sentence_index")
 data class SentenceFtsEntity(
     val publicationId: String,
     val chapterIndex: Int,
     val resourceHref: String,
     val charOffset: Int,
-    val text: String, // colonne indexee par FTS4
+    val text: String, // seule colonne indexée
 )

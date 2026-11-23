@@ -59,6 +59,8 @@ private class InMemoryPublicationRepository : PublicationRepository {
 }
 
 private class NoOpSearchService : SearchService {
+    override val indexRebuildProgress: kotlinx.coroutines.flow.Flow<Float?> = kotlinx.coroutines.flow.flowOf(null)
+    override suspend fun continueIndexRebuild(shouldContinue: () -> Boolean) = true
     override suspend fun deletePublication(publicationId: String) = Unit
     override suspend fun search(query: String, publicationId: String?) = emptyList<com.inktone.domain.service.SearchResult>()
     override suspend fun indexPublication(publicationId: String, documentModel: DocumentModel) = Unit

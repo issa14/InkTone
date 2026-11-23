@@ -1,5 +1,10 @@
 package com.inktone.infrastructure.database.search
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
+import com.inktone.infrastructure.database.SearchIndexRebuilder
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.service.SearchResult
@@ -25,7 +30,18 @@ import javax.inject.Singleton
 @Singleton
 class RoomSearchService @Inject constructor(
     private val sentenceFtsDao: SentenceFtsDao,
+    private val rebuilder: SearchIndexRebuilder,
 ) : SearchService {
+
+    override val indexRebuildProgress: Flow<Float?> = rebuilder.progress
+        .onStart { withContext(Dispatchers.IO) { rebuilder.refreshProgress() } }
+
+    override suspend fun continueIndexRebuild(shouldContinue: () -> Boolean): Boolean =
+        withContext(Dispatchers.IO) { rebuilder.continueRebuild(shouldContinue) }
+
+    /** Pendant une reconstruction, les anciennes lignes d'un livre réindexé ne doivent plus être recopiées. */
+    private suspend fun markReindexed(publicationId: String) =
+        withContext(Dispatchers.IO) { rebuilder.markReindexed(publicationId) }
 
     override suspend fun search(query: String, publicationId: String?): List<SearchResult> {
         val sanitized = sanitizeFtsQuery(query)
@@ -40,10 +56,12 @@ class RoomSearchService @Inject constructor(
     }
 
     override suspend fun deletePublication(publicationId: String) {
+        markReindexed(publicationId)
         sentenceFtsDao.deleteForPublication(publicationId)
     }
 
     override suspend fun indexPublication(publicationId: String, documentModel: DocumentModel) {
+        markReindexed(publicationId)
         val entities = documentModel.chapters.flatMap { chapter ->
             chapter.sentences.map { sentence ->
                 SentenceFtsEntity(
@@ -64,6 +82,7 @@ class RoomSearchService @Inject constructor(
         resourceHref: String,
         sentences: List<Sentence>,
     ) {
+        markReindexed(publicationId)
         val entities = sentences.map { sentence ->
             SentenceFtsEntity(
                 publicationId = publicationId,

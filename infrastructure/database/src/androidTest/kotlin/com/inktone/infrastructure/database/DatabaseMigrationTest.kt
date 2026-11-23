@@ -1584,7 +1584,7 @@ class DatabaseMigrationTest {
         v39.close()
 
         // validateDroppedTables = false : l'ancienne table n'est PAS supprimée par la migration (2 Go),
-        // LegacySearchIndexPurger la vide par lots ensuite.
+        // Fts4TablePurger la vide par lots ensuite.
         val v40 = helper.runMigrationsAndValidate(
             TEST_DB_NAME, 40, false,
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
@@ -1611,7 +1611,7 @@ class DatabaseMigrationTest {
         // L'ancien index est encore là, intact, jusqu'à son nettoyage.
         v40.query("SELECT count(*) FROM sentence_fts").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
 
-        assertEquals(true, LegacySearchIndexPurger.purge(v40))
+        assertEquals(true, Fts4TablePurger.purge(v40, "sentence_fts"))
         v40.query("SELECT count(*) FROM sqlite_master WHERE name LIKE 'sentence_fts%'").use {
             it.moveToFirst(); assertEquals("l'ancien index et ses tables auxiliaires sont supprimés", 0, it.getInt(0))
         }
@@ -1718,6 +1718,42 @@ class DatabaseMigrationTest {
             assertEquals(true, cursor.isNull(3))
         }
         v43.close()
+    }
+
+    // Index de recherche allégé (MIGRATION_43_44, lot Stockage allégé) : la nouvelle table est créée
+    // vide, l'ancienne et ses phrases restent intactes, et l'état de reconstruction pointe sur elles.
+    @Test
+    fun migration_43_vers_44_cree_l_index_allege_et_planifie_sa_reconstruction() {
+        val v43 = helper.createDatabase(TEST_DB_NAME, 43)
+        repeat(3) { i ->
+            v43.execSQL(
+                "INSERT INTO sentence_search (publicationId, chapterIndex, resourceHref, charOffset, text) VALUES (?, ?, ?, ?, ?)",
+                arrayOf("pub-1", 0, "ch.xhtml", i, "Une élève lit la phrase $i."),
+            )
+        }
+        v43.close()
+
+        // validateDroppedTables = false : l'ancienne table reste en place, et avec elle l'état de la
+        // reconstruction ; SearchIndexRebuilder les supprime une fois la copie faite.
+        val v44 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 44, false,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44,
+        )
+
+        v44.query("SELECT count(*) FROM sentence_index").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        v44.query("SELECT count(*) FROM sentence_search WHERE text MATCH 'eleve'").use { it.moveToFirst(); assertEquals(3, it.getInt(0)) }
+        v44.query("SELECT lastCopiedDocid, maxDocid FROM search_index_rebuild WHERE id = 0").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0L, it.getLong(0))
+            assertEquals(3L, it.getLong(1))
+        }
+        v44.close()
     }
 
     companion object {

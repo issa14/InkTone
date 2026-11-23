@@ -8,6 +8,7 @@ import com.inktone.infrastructure.database.DatabaseWarmup
 import com.inktone.infrastructure.media.PlaybackServiceLauncher
 import com.inktone.infrastructure.parser.CoverStorageMigration
 import com.inktone.infrastructure.worker.PreAnalysisRefreshOnStartup
+import com.inktone.infrastructure.worker.SearchIndexRebuildOnStartup
 import com.inktone.infrastructure.worker.SyncScheduleObserver
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,10 @@ class InkToneApplication : Application(), Configuration.Provider {
     // quand tout est à jour : seuls les en-têtes des fichiers sont lus.
     @Inject lateinit var preAnalysisRefreshOnStartup: PreAnalysisRefreshOnStartup
 
+    // Reconstruction de l'index de recherche après MIGRATION_43_44 (lot Stockage allégé) ;
+    // sans reconstruction en attente, le travail se termine aussitôt.
+    @Inject lateinit var searchIndexRebuildOnStartup: SearchIndexRebuildOnStartup
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -81,5 +86,6 @@ class InkToneApplication : Application(), Configuration.Provider {
         playbackServiceLauncher.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         coverStorageMigration.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         preAnalysisRefreshOnStartup.start()
+        searchIndexRebuildOnStartup.start()
     }
 }
