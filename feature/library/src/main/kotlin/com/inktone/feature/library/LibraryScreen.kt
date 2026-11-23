@@ -578,7 +578,9 @@ internal fun PublicationListRow(
                 Text(
                     publication.title.cleanedForDisplay(),
                     style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
+                    // Deux lignes : ce mode sert la reconnaissance par le texte
+                    // (UX §Bibliothèque), un titre coupé à ~20 caractères la défait.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (publication.authors.isNotEmpty()) {
