@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.reducedMotionDuration
@@ -7,6 +8,7 @@ import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.designsystem.emphasized
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -29,7 +31,6 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -147,7 +148,12 @@ fun BookCover(
     // (`InkToneNavHost`).
     Box(
         modifier = modifier
-            .aspectRatio(0.7f)
+            .aspectRatio(CoverAspectRatio)
+            // Même cadre partout : léger rayon et filet, pour qu'une couverture
+            // claire ne se fonde pas dans le fond et qu'aucun écran ne la
+            // traite autrement (ombre, rayon propre).
+            .clip(CoverShape)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), CoverShape)
             .semantics { contentDescription = a11yLabel }
             .then(
                 if (onClick != null) {
@@ -206,19 +212,18 @@ fun BookCover(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(6.dp)
+                    .padding(OverlayInset)
                     // Pastille qui s'élargit avec son texte : un disque fixe de 32 dp
                     // laissait déborder « 100 % » à grande police (audit UI P2-6).
-                    .defaultMinSize(minWidth = 32.dp, minHeight = 24.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .defaultMinSize(minWidth = 32.dp, minHeight = OverlaySize)
+                    .background(overlayContainer(), CircleShape)
                     .padding(horizontal = 6.dp)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = formatPercent(progressPercent),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelSmall.emphasized(),
                     textAlign = TextAlign.Center,
                 )
@@ -226,8 +231,8 @@ fun BookCover(
         }
 
         // Menu 3-points — coin inférieur gauche, ouvre le popup d'actions.
-        // Disque sombre sous l'icône : une ombre seule laissait le glyphe blanc
-        // invisible sur une couverture claire (audit UI P2-6).
+        // Pastille discrète, de la même famille que les autres témoins : lisible
+        // sur toute couverture sans attirer l'œil (l'appui long fait la même chose).
         if (showOverlays) {
             // Zone tactile de 48 dp (audit UX C3), mais icône calée dans le coin :
             // centrée dans la zone, le glyphe fin flottait à 24 dp du bord.
@@ -246,17 +251,15 @@ fun BookCover(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(start = InkToneSpacing.xs, bottom = InkToneSpacing.xs)
-                        .size(32.dp)
-                        // Voile léger : assez pour détacher le glyphe d'une couverture
-                        // claire, sans tache sombre sur chaque vignette (retour Issa).
-                        .background(Color.Black.copy(alpha = 0.28f), CircleShape),
+                        .padding(start = OverlayInset, bottom = OverlayInset)
+                        .size(OverlaySize)
+                        .background(overlayContainer(), CircleShape),
                 ) {
                     AppIcon(
                         AppSymbol.MoreActions,
                         contentDescription = "Actions sur « ${publication.title} »",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(OverlayGlyph),
                     )
                 }
             }
@@ -401,16 +404,29 @@ private fun CoverStateBadge(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .padding(6.dp)
-            .size(28.dp)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), CircleShape),
+            .padding(OverlayInset)
+            .size(OverlaySize)
+            .background(overlayContainer(), CircleShape),
     ) {
         AppIcon(
             symbol = symbol,
             contentDescription = contentDescription,
             selected = true,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(OverlayGlyph),
         )
     }
 }
+
+/** Fond commun des témoins posés sur une couverture : presque opaque, du thème. */
+@Composable
+private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+
+/** Ratio de toutes les couvertures, quelle que soit l'image source (recadrée). */
+internal const val CoverAspectRatio = 0.7f
+
+private val CoverShape = InkToneShapes.extraSmall
+private const val CoverHairlineAlpha = 0.08f
+private val OverlaySize = 24.dp
+private val OverlayGlyph = 16.dp
+private val OverlayInset = 6.dp

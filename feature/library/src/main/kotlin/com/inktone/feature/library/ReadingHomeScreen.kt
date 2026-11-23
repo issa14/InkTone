@@ -30,8 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,7 +40,6 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneSectionHeader
-import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDurationMinutes
@@ -160,22 +157,17 @@ private fun CurrentBookCard(
             modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 120.dp, height = 172.dp)
-                    .shadow(6.dp, shape = InkToneShapes.medium)
-                    .clip(InkToneShapes.medium),
-            ) {
-                BookCover(
-                    publication = publication,
-                    onClick = onContinue,
-                    onToggleFavorite = {},
-                    progressPercent = progressPercent ?: 0,
-                    isStarted = true,
-                    showTitle = false,
-                    showOverlays = false,
-                )
-            }
+            // Cadre (rayon, filet) porté par BookCover, comme partout ailleurs.
+            BookCover(
+                publication = publication,
+                onClick = onContinue,
+                onToggleFavorite = {},
+                modifier = Modifier.width(120.dp),
+                progressPercent = progressPercent ?: 0,
+                isStarted = true,
+                showTitle = false,
+                showOverlays = false,
+            )
             Spacer(Modifier.size(InkToneSpacing.md))
             Text(
                 text = publication.title.cleanedForDisplay(),
@@ -273,21 +265,16 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
 @Composable
 private fun RecentBookTile(publication: Publication, progressPercent: Int, onClick: () -> Unit) {
     Column(Modifier.width(96.dp)) {
-        Box(
-            modifier = Modifier
-                .size(width = 96.dp, height = 137.dp)
-                .clip(InkToneShapes.medium),
-        ) {
-            BookCover(
-                publication = publication,
-                onClick = onClick,
-                onToggleFavorite = {},
-                progressPercent = progressPercent,
-                isStarted = true,
-                showTitle = false,
-                showOverlays = false,
-            )
-        }
+        BookCover(
+            publication = publication,
+            onClick = onClick,
+            onToggleFavorite = {},
+            modifier = Modifier.width(96.dp),
+            progressPercent = progressPercent,
+            isStarted = true,
+            showTitle = false,
+            showOverlays = false,
+        )
         Text(
             text = publication.title.cleanedForDisplay(),
             style = MaterialTheme.typography.labelMedium,
