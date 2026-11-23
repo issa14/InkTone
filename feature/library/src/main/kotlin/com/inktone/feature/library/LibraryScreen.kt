@@ -131,6 +131,10 @@ fun LibraryScreen(
     BackHandler(enabled = state.isSearchActive) {
         viewModel.onIntent(LibraryIntent.SetSearchActive(false))
     }
+    // Même chose pour le détail d'import : le retour équivaut à « OK ».
+    BackHandler(enabled = state.showImportDetails) {
+        viewModel.onIntent(LibraryIntent.DismissImportResults)
+    }
 
     // Importer est l'action principale de l'écran (audit UI P1-11) : bouton
     // flottant dès que la bibliothèque montre des livres. Vide, l'état vide
