@@ -609,14 +609,27 @@ internal fun PublicationListRow(
                     .weight(1f)
                     .padding(horizontal = InkToneSpacing.md),
             ) {
-                Text(
-                    publication.title.cleanedForDisplay(),
-                    style = MaterialTheme.typography.titleSmall,
-                    // Deux lignes : ce mode sert la reconnaissance par le texte
-                    // (UX §Bibliothèque), un titre coupé à ~20 caractères la défait.
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row {
+                    // Témoin d'épinglage : la miniature n'a pas de surimpression,
+                    // et un livre épinglé remonte en tête sans autre explication.
+                    if (publication.isPinned) {
+                        AppIcon(
+                            AppSymbol.Pin,
+                            contentDescription = "Épinglé",
+                            selected = true,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 2.dp, end = InkToneSpacing.xs).size(16.dp),
+                        )
+                    }
+                    Text(
+                        publication.title.cleanedForDisplay(),
+                        style = MaterialTheme.typography.titleSmall,
+                        // Deux lignes : ce mode sert la reconnaissance par le texte
+                        // (UX §Bibliothèque), un titre coupé à ~20 caractères la défait.
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (publication.authors.isNotEmpty()) {
                     Text(
                         publication.authors.cleanedAuthorsForDisplay(),
