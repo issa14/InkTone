@@ -17,11 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -403,6 +401,9 @@ internal fun LibrarySortOrder.label() = when (this) {
 /** Largeur minimale d'une cellule de grille, marges comprises. */
 private val GridCellMinWidth = 120.dp
 
+/** Seuil de la classe de largeur « moyenne » de Material 3. */
+private val MediumWidthBreakpoint = 600.dp
+
 private val LibraryListPadding = PaddingValues(start = InkToneSpacing.sm, top = InkToneSpacing.sm, end = InkToneSpacing.sm, bottom = 88.dp)
 
 @Composable
@@ -419,6 +420,9 @@ private fun LibraryContent(
     val gridWidth = maxWidth - InkToneSpacing.sm * 2
     val gridColumns = max(3, (gridWidth / GridCellMinWidth).toInt())
     val coverWidth = gridWidth / gridColumns - InkToneSpacing.sm * 2
+    // Liste en deux colonnes dès la largeur moyenne de Material (600 dp) : une
+    // rangée étirée sur tablette ou en paysage éloigne le titre de ses actions.
+    val listColumns = if (maxWidth < MediumWidthBreakpoint) 1 else 2
 
     when (state.layoutMode) {
         LibraryLayoutMode.GRID_COVERS -> {
@@ -465,8 +469,8 @@ private fun LibraryContent(
         }
 
         LibraryLayoutMode.LIST -> {
-            LazyColumn(contentPadding = LibraryListPadding) {
-                listItems(state.displayedPublications, key = { it.id }) { publication ->
+            LazyVerticalGrid(columns = GridCells.Fixed(listColumns), contentPadding = LibraryListPadding) {
+                gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     PublicationListRow(
                         publication = publication,
                         onClick = { onOpen(publication.id) },
