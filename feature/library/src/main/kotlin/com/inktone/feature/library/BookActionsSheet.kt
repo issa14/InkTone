@@ -185,7 +185,7 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
             } else {
                 DetailRow("Chapitres", publication.chapterCount.toString())
             }
-            if (publication.subjects.isNotEmpty()) DetailRow("Sujets", publication.subjects.joinToString())
+            if (publication.subjects.isNotEmpty()) DetailRow("Étiquettes", publication.subjects.joinToString())
             DetailRow("Importé le", DateFormat.getDateInstance().format(Date(publication.importDate)))
             if (!publication.description.isNullOrBlank()) {
                 Spacer(Modifier.height(InkToneSpacing.sm))
