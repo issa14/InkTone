@@ -355,18 +355,19 @@ private fun CoverPlaceholder(title: String, showTitle: Boolean) {
     }
 }
 
-// AUDIT_REACTIVITE_UX §4.8 — hissée hors composition : la liste (8 paires
-// de Color) était réallouée à chaque composition de rememberCoverGradient,
-// malgré son nom, pour CHAQUE vignette sans couverture.
+// Hors composition (AUDIT_REACTIVITE_UX §4.8). Teintes de la famille de la
+// marque (violet, prune, encre), toutes ≥ 6,7:1 sous le titre blanc : la
+// palette arc-en-ciel précédente sortait de l'identité et tombait sous
+// 4,5:1 sur l'orange, le rouge et le teal.
 private val CoverGradientPalette = listOf(
-    Color(0xFF1565C0) to Color(0xFF1E88E5), // Bleu
-    Color(0xFF6A1B9A) to Color(0xFF8E24AA), // Violet
-    Color(0xFF1B5E20) to Color(0xFF2E7D32), // Vert
-    Color(0xFFBF360C) to Color(0xFFE65100), // Orange
-    Color(0xFFC62828) to Color(0xFFE53935), // Rouge
-    Color(0xFF00695C) to Color(0xFF00897B), // Teal
-    Color(0xFF283593) to Color(0xFF3949AB), // Indigo
-    Color(0xFF4E342E) to Color(0xFF6D4C41), // Brun
+    Color(0xFF2C1E67) to Color(0xFF45358F), // Violet de marque
+    Color(0xFF5A2E4E) to Color(0xFF7A4D69), // Prune (tertiary)
+    Color(0xFF1F2A44) to Color(0xFF34406A), // Encre
+    Color(0xFF3B1F4F) to Color(0xFF5B3A73), // Aubergine
+    Color(0xFF3A3550) to Color(0xFF5E5878), // Ardoise violette (secondary)
+    Color(0xFF1E3A44) to Color(0xFF2F5560), // Encre bleu-vert
+    Color(0xFF4A1F33) to Color(0xFF6E3450), // Lie-de-vin
+    Color(0xFF1A202C) to Color(0xFF353C4A), // Nuit (fond sombre)
 )
 
 /** Largeur de décodage par défaut, hors grille de la Bibliothèque. */
