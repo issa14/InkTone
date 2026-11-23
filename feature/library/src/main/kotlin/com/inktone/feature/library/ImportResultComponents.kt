@@ -155,7 +155,8 @@ private fun ImportResultRow(
         AppIcon(
             when {
                 isAlert -> AppSymbol.Error
-                isDuplicate -> AppSymbol.Reading
+                // Information neutre (UX §Import : icône ⓘ), pas un livre.
+                isDuplicate -> AppSymbol.Info
                 else -> AppSymbol.Success
             },
             contentDescription = when {
