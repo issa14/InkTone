@@ -219,6 +219,9 @@ private fun LayoutModeCell(
             text = mode.label(),
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
+            // Deux lignes réservées même pour « Liste » : sinon sa cellule est
+            // plus basse que celles des deux libellés qui passent à la ligne.
+            minLines = 2,
             maxLines = 2,
             color = if (selected) {
                 MaterialTheme.colorScheme.onPrimaryContainer
