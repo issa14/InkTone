@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -194,11 +195,19 @@ private fun LayoutModeCell(
     Column(
         modifier = modifier
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            // Contour primary en plus du fond : en clair, primaryContainer et
+            // surfaceVariant sont presque de la même valeur, le mode actif ne
+            // se distinguait pas.
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape = MaterialTheme.shapes.medium,
+            )
             .background(
                 color = if (selected) {
                     MaterialTheme.colorScheme.primaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceVariant
+                    MaterialTheme.colorScheme.surfaceContainerLow
                 },
                 shape = MaterialTheme.shapes.medium,
             )
