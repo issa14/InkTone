@@ -73,12 +73,14 @@ fun BookActionsSheet(
             // contrôle superposé encombrant.
             BookActionItem(
                 label = if (publication.isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
-                icon = if (publication.isFavorite) AppSymbol.Favorite else AppSymbol.Favorite,
+                icon = AppSymbol.Favorite,
+                selected = publication.isFavorite,
                 onClick = { onDismiss(); onToggleFavorite() },
             )
             BookActionItem(
                 label = if (publication.isPinned) "Détacher" else "Épingler",
-                icon = if (publication.isPinned) AppSymbol.Pin else AppSymbol.Pin,
+                icon = AppSymbol.Pin,
+                selected = publication.isPinned,
                 onClick = { onDismiss(); onTogglePin() },
             )
             BookActionItem(
@@ -96,12 +98,12 @@ fun BookActionsSheet(
 }
 
 @Composable
-private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit) {
+private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit, selected: Boolean = false) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = InkToneSpacing.xl, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(icon, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.lg))
+        AppIcon(icon, contentDescription = null, selected = selected, modifier = Modifier.padding(end = InkToneSpacing.lg))
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
