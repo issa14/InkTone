@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -172,6 +174,7 @@ fun ReadingHomeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CurrentBookCard(
     availableHeight: Dp,
@@ -234,10 +237,12 @@ private fun CurrentBookCard(
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            Row(
+            // FlowRow : en grande police, « Écouter » passe sous « Continuer »
+            // au lieu d'être coupé en plein mot.
+            FlowRow(
                 modifier = Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
             ) {
                 Button(
                     onClick = onContinue,
