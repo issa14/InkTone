@@ -4,6 +4,13 @@ import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -46,7 +53,12 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -66,8 +78,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -180,7 +192,6 @@ fun LibraryScreen(
                 selectedFormats = state.selectedFormats,
                 onToggleFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },
                 onClearFormats = { viewModel.onIntent(LibraryIntent.ClearFileFormats) },
-                filterValue = state.filterValue,
                 // Lot 19 — actions du menu 3-points
                 onOpenRandomBook = { viewModel.onIntent(LibraryIntent.OpenRandomBook) },
                 onOpenTextSearch = onOpenTextSearch,
@@ -284,7 +295,6 @@ internal fun LibraryTopBar(
     selectedFormats: Set<com.inktone.domain.model.PublicationFormat>,
     onToggleFormat: (com.inktone.domain.model.PublicationFormat) -> Unit,
     onClearFormats: () -> Unit,
-    filterValue: String? = null,
     // Lot 19 — actions du menu 3-points
     onOpenRandomBook: () -> Unit = {},
     onOpenTextSearch: () -> Unit = {},
@@ -295,54 +305,95 @@ internal fun LibraryTopBar(
     var showFilterDialog by remember { mutableStateOf(false) }
     var showActionsSheet by remember { mutableStateOf(false) }
 
-    if (isSearchActive) {
-        // Clavier ouvert à l'ouverture de la recherche, pas quand la barre
-        // réapparaît avec une requête déjà tapée (retour du Lecteur) : le
-        // clavier recouvrirait les résultats.
-        val searchFocusRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) {
-            if (searchQuery.isEmpty()) searchFocusRequester.requestFocus()
-        }
-        // État recherche : SearchBar pleine largeur qui remplace la TopBar
-        TopAppBar(
-            title = {
-                TextField(
-                    shape = InkToneTextField.searchShape,
-                    colors = InkToneTextField.searchColors(),
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
-                    placeholder = { Text("Titre, auteur, série, étiquette…") },
-                    singleLine = true,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { onSearchActiveChange(false) }) {
-                    AppIcon(AppSymbol.Back, contentDescription = "Fermer")
-                }
-            },
-        )
-    } else {
-        TopAppBar(
-            // Le filtre se choisit dans la rangée de puces : le titre n'est
-            // plus un menu.
-            title = { Text(filterValue ?: "Bibliothèque") },
-            actions = {
-                IconButton(onClick = { onSearchActiveChange(true) }) {
-                    AppIcon(AppSymbol.Search, contentDescription = "Rechercher")
-                }
-                // Tri, type de fichier et mise en page : le statut se filtre par
-                // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.
-                IconButton(onClick = { showFilterDialog = true }) {
-                    AppIcon(AppSymbol.Sort, contentDescription = "Affichage et tri")
-                }
-                IconButton(onClick = { showActionsSheet = true }) {
-                    AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
-                }
-            },
-            scrollBehavior = scrollBehavior,
-        )
+    // Pas de titre : la recherche, toujours visible en pilule, en tient lieu. Au toucher,
+    // la loupe devient un retour et le champ s'élargit sur la place des actions.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(isSearchActive) {
+        if (!isSearchActive) focusManager.clearFocus()
     }
+    val fieldEndPadding by animateDpAsState(if (isSearchActive) InkToneSpacing.md else 0.dp, label = "searchEnd")
+    TopAppBar(
+        title = {
+            val searchColors = InkToneTextField.searchColors()
+            val searchShape = InkToneTextField.searchShape
+            val interactionSource = remember { MutableInteractionSource() }
+            // Champ de base habillé du décor Material : le TextField impose 56 dp de haut,
+            // trop massif en tête d'écran au-dessus des puces.
+            BasicTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                interactionSource = interactionSource,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = fieldEndPadding)
+                    .height(SearchFieldHeight)
+                    .onFocusChanged { if (it.isFocused && !isSearchActive) onSearchActiveChange(true) },
+            ) { innerTextField ->
+                TextFieldDefaults.DecorationBox(
+                    value = searchQuery,
+                    innerTextField = innerTextField,
+                    enabled = true,
+                    singleLine = true,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interactionSource,
+                    placeholder = {
+                        Text(
+                            if (isSearchActive) "Titre, auteur, série, étiquette…" else "Rechercher un livre",
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon = {
+                        Crossfade(targetState = isSearchActive, label = "searchLeading") { active ->
+                            if (active) {
+                                IconButton(onClick = { onSearchActiveChange(false) }) {
+                                    AppIcon(AppSymbol.Back, contentDescription = "Fermer la recherche")
+                                }
+                            } else {
+                                AppIcon(AppSymbol.Search, contentDescription = null)
+                            }
+                        }
+                    },
+                    trailingIcon = if (isSearchActive && searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                AppIcon(AppSymbol.Close, contentDescription = "Effacer")
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    shape = searchShape,
+                    colors = searchColors,
+                    contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(top = 0.dp, bottom = 0.dp),
+                )
+            }
+        },
+        actions = {
+            AnimatedVisibility(
+                visible = !isSearchActive,
+                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
+                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
+            ) {
+                Row {
+                    // Tri, type de fichier et mise en page : le statut se filtre par
+                    // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.
+                    IconButton(onClick = { showFilterDialog = true }) {
+                        AppIcon(AppSymbol.Sort, contentDescription = "Affichage et tri")
+                    }
+                    IconButton(onClick = { showActionsSheet = true }) {
+                        AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
+                    }
+                }
+            }
+        },
+        // Pendant une recherche, le champ reste en place au défilement des résultats.
+        scrollBehavior = if (isSearchActive) null else scrollBehavior,
+    )
 
     // ──── Popup de filtrage (lot 2a.2) ────
     if (showFilterDialog) {
@@ -440,10 +491,20 @@ private fun LibraryContent(
     // rangée étirée sur tablette ou en paysage éloigne le titre de ses actions.
     val listColumns = listColumnsFor(maxWidth)
 
+    // Fermer la recherche ramène la grille en haut : sinon elle reste calée sur le
+    // premier résultat, et les livres qui le précèdent passent au-dessus de l'écran.
+    val gridState = rememberLazyGridState()
+    var wasSearching by remember { mutableStateOf(state.isSearchActive) }
+    LaunchedEffect(state.isSearchActive) {
+        if (wasSearching && !state.isSearchActive) gridState.scrollToItem(0)
+        wasSearching = state.isSearchActive
+    }
+
     when (state.layoutMode) {
         LibraryLayoutMode.GRID_COVERS -> {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
+                state = gridState,
                 contentPadding = LibraryListPadding.withBottomBarInset(),
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
@@ -466,6 +527,7 @@ private fun LibraryContent(
         LibraryLayoutMode.GRID_DETAILED -> {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
+                state = gridState,
                 contentPadding = LibraryListPadding.withBottomBarInset(),
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
@@ -485,7 +547,7 @@ private fun LibraryContent(
         }
 
         LibraryLayoutMode.LIST -> {
-            LazyVerticalGrid(columns = GridCells.Fixed(listColumns), contentPadding = LibraryListPadding.withBottomBarInset()) {
+            LazyVerticalGrid(columns = GridCells.Fixed(listColumns), state = gridState, contentPadding = LibraryListPadding.withBottomBarInset()) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     PublicationListRow(
                         publication = publication,
@@ -500,6 +562,8 @@ private fun LibraryContent(
         }
     }
 }
+
+private val SearchFieldHeight = 48.dp
 
 private fun gridColumnsFor(width: Dp): Int =
     max(3, ((width - InkToneSpacing.sm * 2) / GridCellMinWidth).toInt())
