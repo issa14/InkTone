@@ -108,6 +108,21 @@ class JsoupChapterParser {
     }
 
     /**
+     * Feuilles déjà analysées, par texte : un livre lie la même feuille à chacun de ses
+     * chapitres, qu'il ne faut analyser qu'une fois (mesure d'import, 2026-11-24).
+     */
+    private val styleSheets = object : LinkedHashMap<String, StyleSheet>(MAX_CACHED_STYLE_SHEETS, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, StyleSheet>) = size > MAX_CACHED_STYLE_SHEETS
+    }
+
+    private fun styleSheetOf(css: String): StyleSheet {
+        synchronized(styleSheets) { styleSheets[css] }?.let { return it }
+        val sheet = StyleSheet.parse(css)
+        synchronized(styleSheets) { styleSheets[css] = sheet }
+        return sheet
+    }
+
+    /**
      * Applique au DOM ce que le CSS (blocs `<style>`, feuilles liées, attribut `style`) dit de
      * l'italique, du gras et du contenu masqué : l'italique et le gras deviennent des balises
      * `<i>` et `<b>` autour du contenu, le contenu masqué est retiré (audit UX D16). Le centrage
@@ -116,15 +131,14 @@ class JsoupChapterParser {
      * du CSS est ignoré : le modèle de texte ne le porte pas.
      */
     private fun applyStyles(document: org.jsoup.nodes.Document, chapterHref: String, loadStyleSheet: ((String) -> String?)?) {
-        val css = StringBuilder()
-        document.select("style").forEach { css.append(it.data()).append('\n') }
+        var sheet = StyleSheet.EMPTY
+        document.select("style").forEach { sheet += styleSheetOf(it.data()) }
         if (loadStyleSheet != null) {
             document.select("link[href]").filter { it.attr("rel").contains("stylesheet", ignoreCase = true) }.forEach { link ->
                 runCatching { loadStyleSheet(resolveHref(chapterHref, link.attr("href"))) }.getOrNull()
-                    ?.let { css.append(it).append('\n') }
+                    ?.let { sheet += styleSheetOf(it) }
             }
         }
-        val sheet = StyleSheet.parse(css.toString())
         val body = document.body()
         val hidden = mutableListOf<Element>()
         for (element in body.allElements) {
@@ -984,5 +998,8 @@ class JsoupChapterParser {
 
         /** Conteneurs dont les enfants deviennent des blocs distincts : ils lisent leur centrage eux-mêmes. */
         private val STRUCTURAL_TAGS = setOf("ul", "ol", "dl", "table", "thead", "tbody", "tfoot", "tr")
+
+        /** Quelques feuilles par livre suffisent : au-delà, c'est qu'on a changé de livre. */
+        private const val MAX_CACHED_STYLE_SHEETS = 16
     }
 }

@@ -23,6 +23,9 @@ import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.resource.Resource
 import java.io.ByteArrayInputStream
+import java.util.Collections
+import java.util.Optional
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -351,15 +354,24 @@ class EpubChapterParser @Inject constructor(
      * suspendu : la lecture s'y fait en bloquant, sur le thread de parsing déjà dédié.
      */
     private fun styleSheetLoader(publication: Publication): (String) -> String? = { path ->
-        runBlocking {
-            val url = Url(path)
-            val link = url?.let { publication.linkWithHref(it) }
-            val resource = link?.let { publication.get(it) }
-            val length = resource?.length()?.getOrNull()?.toLong()
-            if (resource == null || length == null) null
-            else resource.read(0L until length).getOrNull()?.toString(Charsets.UTF_8)
-        }
+        // Lue une fois par publication ouverte : chaque chapitre lie la même feuille. Le même
+        // texte rendu à chaque chapitre est aussi ce qui évite à Jsoup de la réanalyser.
+        val sheets = styleSheetTexts.getOrPut(publication) { ConcurrentHashMap() }
+        sheets.getOrPut(path) { Optional.ofNullable(readStyleSheet(publication, path)) }.orElse(null)
     }
+
+    private fun readStyleSheet(publication: Publication, path: String): String? = runBlocking {
+        val url = Url(path)
+        val link = url?.let { publication.linkWithHref(it) }
+        val resource = link?.let { publication.get(it) }
+        val length = resource?.length()?.getOrNull()?.toLong()
+        if (resource == null || length == null) null
+        else resource.read(0L until length).getOrNull()?.toString(Charsets.UTF_8)
+    }
+
+    /** Par identité de publication, oubliées avec elle : une ouverture détachée ne reste pas en mémoire. */
+    private val styleSheetTexts: MutableMap<Publication, ConcurrentHashMap<String, Optional<String>>> =
+        Collections.synchronizedMap(WeakHashMap())
 
     private companion object {
         /** 5 MB en octets. */

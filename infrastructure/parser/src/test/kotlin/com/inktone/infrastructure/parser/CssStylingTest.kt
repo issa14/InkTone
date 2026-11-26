@@ -61,6 +61,24 @@ class CssStylingTest {
     }
 
     @Test
+    fun la_feuille_ajoutee_apres_l_emporte_sur_la_precedente() {
+        val element = Jsoup.parse("<p class=\"a\">x</p>").body().child(0)
+        val first = StyleSheet.parse(".a { font-style: italic; font-weight: bold }")
+        val second = StyleSheet.parse("p { font-style: normal }")
+        assertEquals(CssEffect(italic = false, bold = true), (first + second).effectFor(element))
+        assertEquals(CssEffect(italic = true, bold = true), (second + first).effectFor(element))
+    }
+
+    @Test
+    fun chaque_regle_d_une_longue_feuille_garde_son_selecteur() {
+        val css = (0 until 500).joinToString("\n") { ".c$it { text-indent: ${it % 3}em }" }
+        val sheet = StyleSheet.parse(css)
+        assertEquals(CssEffect(indentEm = 1f), sheet.effectFor(Jsoup.parse("<p class=\"c499\">x</p>").body().child(0)))
+        assertEquals(CssEffect(indentEm = 0f), sheet.effectFor(Jsoup.parse("<p class=\"c0\">x</p>").body().child(0)))
+        assertEquals(CssEffect(), sheet.effectFor(Jsoup.parse("<p class=\"c500\">x</p>").body().child(0)))
+    }
+
+    @Test
     fun l_attribut_style_est_lu() {
         assertEquals(CssEffect(italic = true, bold = true), parseDeclarations("font-style:italic; font-weight:bold; color:red"))
     }

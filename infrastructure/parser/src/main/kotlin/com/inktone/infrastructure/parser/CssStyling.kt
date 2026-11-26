@@ -34,14 +34,26 @@ private data class CssRule(val tag: String?, val classes: Set<String>, val id: S
 internal class StyleSheet private constructor(private val rules: List<CssRule>) {
 
     fun effectFor(element: Element): CssEffect {
+        if (rules.isEmpty()) return CssEffect()
+        // Lus une fois par élément : classNames() recrée un ensemble à chaque appel.
+        val name = element.normalName()
+        val id = element.id()
+        val classes = element.classNames()
         var result = CssEffect()
         for (rule in rules) {
-            if (rule.tag != null && rule.tag != element.normalName()) continue
-            if (rule.id != null && rule.id != element.id()) continue
-            if (!element.classNames().containsAll(rule.classes)) continue
+            if (rule.tag != null && rule.tag != name) continue
+            if (rule.id != null && rule.id != id) continue
+            if (!classes.containsAll(rule.classes)) continue
             result = result.overriddenBy(rule.effect)
         }
         return result
+    }
+
+    /** Règles de [this] puis de [other], dans cet ordre : la dernière qui s'applique l'emporte. */
+    operator fun plus(other: StyleSheet): StyleSheet = when {
+        other.rules.isEmpty() -> this
+        rules.isEmpty() -> other
+        else -> StyleSheet(rules + other.rules)
     }
 
     companion object {
@@ -49,19 +61,21 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
 
         fun parse(css: String): StyleSheet {
             val rules = mutableListOf<CssRule>()
-            var rest = stripAtRules(css.replace(COMMENT, ""))
+            val text = stripAtRules(css.replace(COMMENT, ""))
+            // Parcours par position, sans recopier le reste de la feuille à chaque règle.
+            var start = 0
             while (true) {
-                val open = rest.indexOf('{')
+                val open = text.indexOf('{', start)
                 if (open < 0) break
-                val close = rest.indexOf('}', open)
+                val close = text.indexOf('}', open)
                 if (close < 0) break
-                val effect = parseDeclarations(rest.substring(open + 1, close))
+                val effect = parseDeclarations(text.substring(open + 1, close))
                 if (!effect.isEmpty) {
-                    for (selector in rest.substring(0, open).split(',')) {
+                    for (selector in text.substring(start, open).split(',')) {
                         simpleRule(selector.trim(), effect)?.let(rules::add)
                     }
                 }
-                rest = rest.substring(close + 1)
+                start = close + 1
             }
             return StyleSheet(rules)
         }
