@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <external-files-path name="opds_downloads" path="opds_downloads/" />
+    <!-- Copie privée des livres importés (ADR-028), comme en production. -->
+    <files-path name="library" path="library/" />
 </paths>
