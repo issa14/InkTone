@@ -508,18 +508,21 @@ private fun LibraryContent(
                 contentPadding = LibraryListPadding.withBottomBarInset(),
             ) {
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
-                    BookCover(
-                        publication = publication,
-                        onClick = { onOpen(publication.id) },
-                        onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
-                        modifier = Modifier.padding(InkToneSpacing.sm),
-                        showTitle = false,
-                        progressPercent = state.progressMap[publication.id] ?: 0,
-                        isStarted = publication.id in state.startedPublicationIds,
-                        onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
-                        onDelete = { onDelete(publication.id) },
-                        decodeWidth = coverWidth,
-                    )
+                    val progressPercent = state.progressMap[publication.id] ?: 0
+                    Column(Modifier.padding(InkToneSpacing.sm)) {
+                        BookCover(
+                            publication = publication,
+                            onClick = { onOpen(publication.id) },
+                            onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
+                            showTitle = false,
+                            progressPercent = progressPercent,
+                            isStarted = publication.id in state.startedPublicationIds,
+                            onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
+                            onDelete = { onDelete(publication.id) },
+                            decodeWidth = coverWidth,
+                        )
+                        CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
+                    }
                 }
             }
         }
@@ -677,6 +680,7 @@ private fun BookGridCell(
             onDelete = onDelete,
             decodeWidth = decodeWidth,
         )
+        CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
         Column(
             modifier = Modifier
                 // Titre et auteur sont déjà dans l'annonce de la couverture, qui
@@ -709,6 +713,8 @@ private fun BookGridCell(
         }
     }
 }
+
+private val CoverProgressGap = 6.dp
 
 /**
  * Rangée compacte pour le mode Liste — couverture miniature à gauche,

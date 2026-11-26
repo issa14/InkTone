@@ -5,20 +5,22 @@ import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.reducedMotionDuration
 
-import com.inktone.core.designsystem.emphasized
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +33,6 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,7 +40,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -63,10 +63,8 @@ import java.io.File
  * Pattern legacy porté et amélioré :
  * - Couverture via Coil (`AsyncImage` + `crossfade`) depuis `coverUri`
  * - Repli : dégradé déterministe basé sur `title.hashCode()`
- * - Badge de progression : cercle semi-transparent, pourcentage ≥1%
- *   (jamais 0% si progression > 0)
- * - Menu 3-points : icône `MoreVert` blanche, simple shadow (plus de
- *   fond circulaire — retour UX, trop lourd visuellement)
+ * - Progression : sous la couverture, par [CoverProgressLine]
+ * - Menu d'actions : ⋮ blanc nu sur halo fondu, ou appui long
  * - Favori : badge cœur plein affiché UNIQUEMENT quand le livre est
  *   favori (coin supérieur droit) ; la bascule vit dans le menu
  *   3-points (« Ajouter aux favoris » / « Retirer des favoris »)
@@ -76,8 +74,8 @@ import java.io.File
  *   [ReadingState]. Si 0, le badge est masqué.
  * @param showTitle  affiche le titre sous la couverture (désactivé
  *   en mode GRID_COVERS_ONLY)
- * @param showOverlays  menu 3-points superposé à la couverture —
- *   désactivé pour la miniature du mode Liste
+ * @param showOverlays  progression et témoins posés sur la couverture,
+ *   appui long — désactivés pour la miniature du mode Liste
  *   ([PublicationListRow] porte ses propres contrôles, lot 2b.4).
  */
 @Composable
@@ -205,41 +203,15 @@ fun BookCover(
             )
         }
 
-        // Badge de progression — coin inférieur droit
-        // Sans surimpressions (couvertures de l'écran Lecture, qui affiche la
-        // progression en texte), pas de badge non plus.
-        if (showOverlays && progressPercent > 0) {
+        // Menu ⋮ — coin inférieur droit. Glyphe blanc nu sur un halo sombre fondu, sans
+        // pastille ni contour : lisible sur toute couverture sans y poser de forme.
+        // La progression vit sous la couverture ([CoverProgressLine]).
+        if (showOverlays) {
+            // Zone tactile de 48 dp (audit UX C3), glyphe calé dans le coin.
             Box(
+                contentAlignment = Alignment.BottomEnd,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(OverlayInset)
-                    // Pastille qui s'élargit avec son texte : un disque fixe de 32 dp
-                    // laissait déborder « 100 % » à grande police (audit UI P2-6).
-                    .defaultMinSize(minWidth = 32.dp, minHeight = OverlaySize)
-                    .background(overlayContainer(), CircleShape)
-                    .padding(horizontal = 6.dp)
-                    .clearAndSetSemantics {},
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = formatPercent(progressPercent),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelSmall.emphasized(),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-
-        // Menu 3-points — coin inférieur gauche, ouvre le popup d'actions.
-        // Pastille discrète, de la même famille que les autres témoins : lisible
-        // sur toute couverture sans attirer l'œil (l'appui long fait la même chose).
-        if (showOverlays) {
-            // Zone tactile de 48 dp (audit UX C3), mais icône calée dans le coin :
-            // centrée dans la zone, le glyphe fin flottait à 24 dp du bord.
-            Box(
-                contentAlignment = Alignment.BottomStart,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
                     .size(48.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -251,15 +223,14 @@ fun BookCover(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(start = OverlayInset, bottom = OverlayInset)
-                        .size(OverlaySize)
-                        .background(overlayContainer(), CircleShape),
+                        .size(MenuHaloSize)
+                        .background(MenuHalo),
                 ) {
                     AppIcon(
                         AppSymbol.MoreActions,
                         contentDescription = "Actions sur « ${publication.title} »",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(OverlayGlyph),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -428,5 +399,42 @@ internal const val CoverAspectRatio = 0.7f
 private val CoverShape = InkToneShapes.extraSmall
 private const val CoverHairlineAlpha = 0.08f
 private val OverlaySize = 24.dp
+private val MenuHaloSize = 36.dp
+// Ombre douce plutôt que pastille : fondue jusqu'au transparent, elle n'a pas de bord.
+private val MenuHalo = Brush.radialGradient(
+    0f to Color.Black.copy(alpha = 0.45f),
+    0.55f to Color.Black.copy(alpha = 0.2f),
+    1f to Color.Transparent,
+)
+
+/**
+ * Progression d'un livre sous sa couverture : trait aux couleurs du thème, posé sur le
+ * fond de l'écran plutôt que sur l'image, où aucune teinte n'est lisible partout.
+ * Hauteur réservée même à 0 %, pour garder les titres alignés d'une cellule à l'autre.
+ */
+@Composable
+internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(ProgressLineHeight)
+            .clip(CircleShape)
+            .background(
+                if (progressPercent > 0) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
+            ),
+    ) {
+        if (progressPercent > 0) {
+            Box(
+                Modifier
+                    .fillMaxWidth(progressPercent.coerceIn(0, 100) / 100f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
+}
+
+private val ProgressLineHeight = 4.dp
 private val OverlayGlyph = 16.dp
 private val OverlayInset = 6.dp

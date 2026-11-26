@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Assert.assertEquals
@@ -13,7 +15,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Lot 2b.5 — popup d'actions par livre (UX §Bibliothèque état peuplé).
+ * Lot 2b.5 — popup d'actions par livre (UX §Bibliothèque état peuplé), ouvert par
+ * appui long sur la couverture ou par son ⋮.
  * Garde-fou du critère 2 : `DecorativeDots` (lot 2b.3, retiré) aurait
  * fait échouer ces tests puisqu'il n'appelait rien.
  */
@@ -22,6 +25,12 @@ class BookCoverActionsTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    // La couverture ne porte plus de bouton : son menu s'ouvre par appui long.
+    private fun openActionsByLongPress() {
+        composeTestRule.onNodeWithContentDescription("Les Misérables, Victor Hugo", substring = true)
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+    }
+
     private fun publication(isPinned: Boolean = false, isFavorite: Boolean = false) = Publication(
         id = "pub-1", title = "Les Misérables", authors = listOf("Victor Hugo"),
         format = PublicationFormat.EPUB, fileUri = "content://fake/1", fileHash = "hash-1",
@@ -29,7 +38,7 @@ class BookCoverActionsTest {
     )
 
     @Test
-    fun le_menu_3_points_ouvre_le_popup_et_chaque_action_emet_son_intent() {
+    fun l_appui_long_ouvre_le_popup_et_chaque_action_emet_son_intent() {
         var pinned = false
         composeTestRule.setContent {
             MaterialTheme {
@@ -43,7 +52,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
         composeTestRule.onNodeWithText("Épingler").assertExists()
         composeTestRule.onNodeWithText("Détails du livre").assertExists()
         composeTestRule.onNodeWithText("Retirer de la bibliothèque").assertExists()
@@ -54,7 +63,7 @@ class BookCoverActionsTest {
     }
 
     @Test
-    fun le_menu_3_points_ajoute_aux_favoris() {
+    fun l_appui_long_permet_d_ajouter_aux_favoris() {
         var favorited = false
         composeTestRule.setContent {
             MaterialTheme {
@@ -66,10 +75,23 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
         composeTestRule.onNodeWithText("Ajouter aux favoris").performClick()
 
         assertEquals(true, favorited)
+    }
+
+    @Test
+    fun le_menu_sur_la_couverture_ouvre_le_meme_popup() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                BookCover(publication = publication(), onClick = {}, onToggleFavorite = {})
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+
+        composeTestRule.onNodeWithText("Détails du livre").assertExists()
     }
 
     @Test
@@ -104,7 +126,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
 
         composeTestRule.onNodeWithText("Détacher").assertExists()
     }
@@ -117,7 +139,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
         composeTestRule.onNodeWithText("Détails du livre").performClick()
 
         composeTestRule.onNodeWithText("Victor Hugo").assertExists()
@@ -137,7 +159,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
         composeTestRule.onNodeWithText("Retirer de la bibliothèque").performClick()
         composeTestRule.onNodeWithText("Annuler").performClick()
 
@@ -158,7 +180,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        openActionsByLongPress()
         composeTestRule.onNodeWithText("Retirer de la bibliothèque").performClick()
         composeTestRule.onNodeWithText("Retirer").performClick()
 
