@@ -280,7 +280,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .clickable(onClickLabel = "Voir les statistiques", role = Role.Button, onClick = onClick)
-            .padding(horizontal = InkToneSpacing.xs, vertical = 6.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.Center) {
