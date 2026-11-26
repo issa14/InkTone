@@ -1,38 +1,47 @@
 package com.inktone.feature.library
 
-import com.inktone.core.designsystem.withBottomBarInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,21 +49,21 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
-import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
+import kotlin.math.roundToInt
 
 /**
  * Écran Lecture, onglet de départ (Lot Navigation basse, tâche B.1, maquette
  * « InkTone navigation basse ») : le livre en cours en grand, l'objectif du
  * jour, puis les livres récemment ouverts.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingHomeScreen(
     onNavigateToReader: (publicationId: String) -> Unit,
@@ -80,12 +89,17 @@ fun ReadingHomeScreen(
     }
 
     Scaffold(
-        topBar = {
-            // Réglages vivent dans l'onglet Plus (Lot Navigation basse, C.4).
-            TopAppBar(title = { Text("Lecture") })
-        },
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .statusBarsPadding()
+                .padding(bottom = LocalBottomBarInset.current)
+                .padding(horizontal = InkToneSpacing.lg),
+        ) {
             val currentBook = state.currentBook
             when {
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
@@ -102,12 +116,13 @@ fun ReadingHomeScreen(
                     message = "Le livre que vous lisez apparaîtra ici.",
                     action = { Button(onClick = onOpenLibrary) { Text("Parcourir la bibliothèque") } },
                 )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(InkToneSpacing.lg).withBottomBarInset(),
-                    verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
-                ) {
-                    item(key = "current") {
+                else -> FillHeightColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    spacing = 12.dp,
+                    verticalPadding = InkToneSpacing.xs,
+                    first = { availableHeight ->
                         CurrentBookCard(
+                            availableHeight = availableHeight,
                             publication = currentBook,
                             progressPercent = state.currentBookProgressPercent,
                             remainingTimeFormatted = state.remainingTimeFormatted,
@@ -115,24 +130,38 @@ fun ReadingHomeScreen(
                             onContinue = { viewModel.onIntent(ReadingHomeIntent.ContinueReading) },
                             onToggleListening = { viewModel.onIntent(ReadingHomeIntent.ToggleListening) },
                         )
-                    }
+                    },
+                ) {
                     state.goal?.let { goal ->
-                        item(key = "goal") { DailyGoalRow(goal = goal, onClick = onOpenStatistics) }
+                        DailyGoalRow(goal = goal, onClick = onOpenStatistics)
                     }
+
                     if (state.recentBooks.isNotEmpty()) {
-                        item(key = "recents") {
-                            Column {
-                                InkToneSectionHeader("Récemment ouverts", startPadding = 0.dp)
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-                                    items(state.recentBooks, key = { it.id }) { publication ->
-                                        RecentBookTile(
-                                            publication = publication,
-                                            progressPercent = state.progressMap[publication.id] ?: 0,
-                                            onClick = {
-                                                viewModel.onIntent(ReadingHomeIntent.OpenPublication(publication.id))
-                                            },
-                                        )
-                                    }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = InkToneSpacing.xs),
+                        ) {
+                            Text(
+                                text = "Récemment ouverts",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(bottom = 6.dp)
+                                    .semantics { heading() },
+                            )
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+                                contentPadding = PaddingValues(end = InkToneSpacing.md),
+                            ) {
+                                items(state.recentBooks, key = { it.id }) { publication ->
+                                    RecentBookTile(
+                                        publication = publication,
+                                        progressPercent = state.progressMap[publication.id] ?: 0,
+                                        onClick = {
+                                            viewModel.onIntent(ReadingHomeIntent.OpenPublication(publication.id))
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -143,9 +172,9 @@ fun ReadingHomeScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CurrentBookCard(
+    availableHeight: Dp,
     publication: Publication,
     progressPercent: Int?,
     remainingTimeFormatted: String?,
@@ -154,40 +183,42 @@ private fun CurrentBookCard(
     onToggleListening: () -> Unit,
 ) {
     InkToneCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        CoverFillingLayout(
+            targetHeight = availableHeight - CardVerticalPadding * 2,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
+            cover = {
+                BookCover(
+                    publication = publication,
+                    onClick = onContinue,
+                    onToggleFavorite = {},
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                    progressPercent = progressPercent ?: 0,
+                    isStarted = true,
+                    showTitle = false,
+                    showOverlays = false,
+                    decodeWidth = HeroCoverMaxWidth,
+                )
+            },
         ) {
-            // Cadre (rayon, filet) porté par BookCover, comme partout ailleurs.
-            BookCover(
-                publication = publication,
-                onClick = onContinue,
-                onToggleFavorite = {},
-                modifier = Modifier.width(120.dp),
-                progressPercent = progressPercent ?: 0,
-                isStarted = true,
-                showTitle = false,
-                showOverlays = false,
-            )
-            // Trois paliers nets plutôt qu'une ligne fondue : le titre domine,
-            // l'auteur le situe, l'état de lecture sert à décider de reprendre.
             Text(
                 text = publication.title.cleanedForDisplay(),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = InkToneSpacing.lg),
+                modifier = Modifier.padding(top = 10.dp),
             )
             if (publication.authors.isNotEmpty()) {
                 Text(
                     text = publication.authors.cleanedAuthorsForDisplay(),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    modifier = Modifier.padding(top = 3.dp),
                 )
             }
             val readingState = listOfNotNull(
@@ -200,19 +231,24 @@ private fun CurrentBookCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = InkToneSpacing.md),
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            // FlowRow : en grande police, « Écouter » passe sous « Continuer »
-            // au lieu d'être coupé en plein mot.
-            FlowRow(
-                modifier = Modifier.padding(top = InkToneSpacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+            Row(
+                modifier = Modifier.padding(top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = onContinue) { Text("Continuer") }
-                // Narration seule, sans ouvrir le Lecteur.
-                OutlinedButton(onClick = onToggleListening) {
+                Button(
+                    onClick = onContinue,
+                    contentPadding = PaddingValues(horizontal = 26.dp, vertical = 9.dp),
+                ) {
+                    Text("Continuer")
+                }
+                OutlinedButton(
+                    onClick = onToggleListening,
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 9.dp),
+                ) {
                     AppIcon(
                         if (isNarrating) AppSymbol.Pause else AppSymbol.Play,
                         contentDescription = null,
@@ -230,13 +266,13 @@ private fun CurrentBookCard(
 private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
     InkToneCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { (goal.todayMinutes.toFloat() / goal.goalMinutes.coerceAtLeast(1)).coerceAtMost(1f) },
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(32.dp),
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
                 if (goal.isReached) {
@@ -244,11 +280,11 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
                         AppSymbol.Success,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
-            Spacer(Modifier.width(InkToneSpacing.lg))
+            Spacer(Modifier.width(InkToneSpacing.md))
             Column {
                 Text(
                     text = if (goal.isReached) "Objectif du jour atteint" else "Objectif du jour",
@@ -265,7 +301,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
                         // Abrégé comme aux Statistiques (« 7 j ») : la ligne tient en grande police.
                         goal.streakDays.takeIf { it > 0 }?.let { "série de $it${NARROW_NBSP}j" },
                     ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -275,12 +311,12 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
 
 @Composable
 private fun RecentBookTile(publication: Publication, progressPercent: Int, onClick: () -> Unit) {
-    Column(Modifier.width(96.dp)) {
+    Column(Modifier.width(88.dp)) {
         BookCover(
             publication = publication,
             onClick = onClick,
             onToggleFavorite = {},
-            modifier = Modifier.width(96.dp),
+            modifier = Modifier.width(88.dp),
             progressPercent = progressPercent,
             isStarted = true,
             showTitle = false,
@@ -291,7 +327,97 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, onCli
             style = MaterialTheme.typography.labelMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = InkToneSpacing.xs),
+            modifier = Modifier.padding(top = 4.dp),
         )
+        if (publication.authors.isNotEmpty()) {
+            Text(
+                text = publication.authors.cleanedAuthorsForDisplay(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.dp),
+            )
+        }
+    }
+}
+
+private val HeroCoverMinWidth = 120.dp
+private val HeroCoverMaxWidth = 200.dp
+private val CardVerticalPadding = 16.dp
+
+/**
+ * Colonne défilante dont le premier bloc reçoit la hauteur que les suivants laissent libre
+ * dans l'écran : rempli sans vide sous le dernier bloc, l'écran ne défile que si le contenu
+ * minimal ne tient pas. Les suivants sont mesurés d'abord, le premier composé ensuite.
+ */
+@Composable
+private fun FillHeightColumn(
+    modifier: Modifier,
+    spacing: Dp,
+    verticalPadding: Dp,
+    first: @Composable (availableHeight: Dp) -> Unit,
+    rest: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val viewportPx = constraints.maxHeight
+        SubcomposeLayout(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { constraints ->
+            val width = constraints.maxWidth
+            val gap = spacing.roundToPx()
+            val pad = verticalPadding.roundToPx()
+            val loose = Constraints(maxWidth = width)
+            val following = subcompose(FillSlot.Rest, rest).map { it.measure(loose) }
+            val used = following.sumOf { it.height } + gap * following.size + 2 * pad
+            val available = (viewportPx - used).coerceAtLeast(0).toDp()
+            val head = subcompose(FillSlot.First) { first(available) }.map { it.measure(loose) }
+            val placeables = head + following
+            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1).coerceAtLeast(0) + 2 * pad
+            layout(width, height) {
+                var y = pad
+                placeables.forEach {
+                    it.placeRelative(0, y)
+                    y += it.height + gap
+                }
+            }
+        }
+    }
+}
+
+private enum class FillSlot { First, Rest }
+
+/**
+ * Couverture au-dessus du reste de la carte, agrandie pour que l'ensemble atteigne
+ * [targetHeight], entre [HeroCoverMinWidth] et [HeroCoverMaxWidth] de large. Au-delà du
+ * plafond, le contenu est centré dans la hauteur visée.
+ */
+@Composable
+private fun CoverFillingLayout(
+    targetHeight: Dp,
+    modifier: Modifier,
+    cover: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Layout(
+        contents = listOf(
+            cover,
+            { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, content = content) },
+        ),
+        modifier = modifier,
+    ) { (coverMeasurables, contentMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val target = targetHeight.roundToPx()
+        val body = contentMeasurables.single().measure(Constraints(minWidth = width, maxWidth = width))
+        val minCoverHeight = (HeroCoverMinWidth.toPx() / CoverAspectRatio).roundToInt()
+        val maxCoverHeight = (HeroCoverMaxWidth.toPx() / CoverAspectRatio).roundToInt()
+        val coverHeight = (target - body.height).coerceIn(minCoverHeight, maxCoverHeight)
+        val coverWidth = (coverHeight * CoverAspectRatio).roundToInt().coerceAtMost(width)
+        val coverPlaceable = coverMeasurables.single().measure(Constraints.fixed(coverWidth, coverHeight))
+        val total = coverHeight + body.height
+        val height = constraints.constrainHeight(maxOf(total, target))
+        layout(width, height) {
+            val top = (height - total).coerceAtLeast(0) / 2
+            coverPlaceable.placeRelative((width - coverWidth) / 2, top)
+            body.placeRelative(0, top + coverHeight)
+        }
     }
 }
