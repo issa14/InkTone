@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -122,7 +124,14 @@ fun ReadingHomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     spacing = 12.dp,
                     verticalPadding = InkToneSpacing.xs,
-                    first = { availableHeight ->
+                    // Objectif en tête : simple information, il fait descendre « Continuer » et
+                    // « Écouter » vers la zone du pouce.
+                    leading = {
+                        state.goal?.let { goal ->
+                            DailyGoalRow(goal = goal, onClick = onOpenStatistics)
+                        }
+                    },
+                    flexible = { availableHeight ->
                         CurrentBookCard(
                             availableHeight = availableHeight,
                             publication = currentBook,
@@ -134,10 +143,6 @@ fun ReadingHomeScreen(
                         )
                     },
                 ) {
-                    state.goal?.let { goal ->
-                        DailyGoalRow(goal = goal, onClick = onOpenStatistics)
-                    }
-
                     if (state.recentBooks.isNotEmpty()) {
                         Column(
                             modifier = Modifier
@@ -269,47 +274,50 @@ private fun CurrentBookCard(
 
 @Composable
 private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
-    InkToneCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { (goal.todayMinutes.toFloat() / goal.goalMinutes.coerceAtLeast(1)).coerceAtMost(1f) },
-                    modifier = Modifier.size(32.dp),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
-                if (goal.isReached) {
-                    AppIcon(
-                        AppSymbol.Success,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Column {
-                Text(
-                    text = if (goal.isReached) "Objectif du jour atteint" else "Objectif du jour",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                val today = formatDurationMinutes(goal.todayMinutes)
-                Text(
-                    text = listOfNotNull(
-                        if (goal.isReached) {
-                            "$today aujourd'hui"
-                        } else {
-                            "$today sur ${formatDurationMinutes(goal.goalMinutes.toLong())}"
-                        },
-                        // Abrégé comme aux Statistiques (« 7 j ») : la ligne tient en grande police.
-                        goal.streakDays.takeIf { it > 0 }?.let { "série de $it${NARROW_NBSP}j" },
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    // Sans carte : en tête d'écran, une ligne d'information discrète plutôt qu'une bannière.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClickLabel = "Voir les statistiques", role = Role.Button, onClick = onClick)
+            .padding(horizontal = InkToneSpacing.xs, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                progress = { (goal.todayMinutes.toFloat() / goal.goalMinutes.coerceAtLeast(1)).coerceAtMost(1f) },
+                modifier = Modifier.size(32.dp),
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            if (goal.isReached) {
+                AppIcon(
+                    AppSymbol.Success,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
                 )
             }
+        }
+        Spacer(Modifier.width(InkToneSpacing.md))
+        Column {
+            Text(
+                text = if (goal.isReached) "Objectif du jour atteint" else "Objectif du jour",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            val today = formatDurationMinutes(goal.todayMinutes)
+            Text(
+                text = listOfNotNull(
+                    if (goal.isReached) {
+                        "$today aujourd'hui"
+                    } else {
+                        "$today sur ${formatDurationMinutes(goal.goalMinutes.toLong())}"
+                    },
+                    // Abrégé comme aux Statistiques (« 7 j ») : la ligne tient en grande police.
+                    goal.streakDays.takeIf { it > 0 }?.let { "série de $it${NARROW_NBSP}j" },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -352,17 +360,18 @@ private val HeroCoverMaxWidth = 200.dp
 private val CardVerticalPadding = 16.dp
 
 /**
- * Colonne défilante dont le premier bloc reçoit la hauteur que les suivants laissent libre
- * dans l'écran : rempli sans vide sous le dernier bloc, l'écran ne défile que si le contenu
- * minimal ne tient pas. Les suivants sont mesurés d'abord, le premier composé ensuite.
+ * Colonne défilante dont le bloc [flexible] reçoit la hauteur que [leading] et [trailing]
+ * laissent libre dans l'écran : rempli sans vide sous le dernier bloc, l'écran ne défile que
+ * si le contenu minimal ne tient pas. Les autres blocs sont mesurés d'abord.
  */
 @Composable
 private fun FillHeightColumn(
     modifier: Modifier,
     spacing: Dp,
     verticalPadding: Dp,
-    first: @Composable (availableHeight: Dp) -> Unit,
-    rest: @Composable () -> Unit,
+    leading: @Composable () -> Unit,
+    flexible: @Composable (availableHeight: Dp) -> Unit,
+    trailing: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val viewportPx = constraints.maxHeight
@@ -371,11 +380,13 @@ private fun FillHeightColumn(
             val gap = spacing.roundToPx()
             val pad = verticalPadding.roundToPx()
             val loose = Constraints(maxWidth = width)
-            val following = subcompose(FillSlot.Rest, rest).map { it.measure(loose) }
-            val used = following.sumOf { it.height } + gap * following.size + 2 * pad
+            val before = subcompose(FillSlot.Leading, leading).map { it.measure(loose) }
+            val after = subcompose(FillSlot.Trailing, trailing).map { it.measure(loose) }
+            val fixed = before + after
+            val used = fixed.sumOf { it.height } + gap * fixed.size + 2 * pad
             val available = (viewportPx - used).coerceAtLeast(0).toDp()
-            val head = subcompose(FillSlot.First) { first(available) }.map { it.measure(loose) }
-            val placeables = head + following
+            val middle = subcompose(FillSlot.Flexible) { flexible(available) }.map { it.measure(loose) }
+            val placeables = before + middle + after
             val height = placeables.sumOf { it.height } + gap * (placeables.size - 1).coerceAtLeast(0) + 2 * pad
             layout(width, height) {
                 var y = pad
@@ -388,7 +399,7 @@ private fun FillHeightColumn(
     }
 }
 
-private enum class FillSlot { First, Rest }
+private enum class FillSlot { Leading, Flexible, Trailing }
 
 /**
  * Couverture au-dessus du reste de la carte, agrandie pour que l'ensemble atteigne
