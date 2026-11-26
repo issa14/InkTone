@@ -291,10 +291,10 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
             )
             if (goal.isReached) {
                 AppIcon(
-                    AppSymbol.Success,
+                    AppSymbol.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

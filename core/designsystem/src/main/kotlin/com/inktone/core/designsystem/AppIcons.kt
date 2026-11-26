@@ -64,6 +64,8 @@ enum class AppSymbol(
     Error(R.drawable.ic_symbol_error),
     Warning(R.drawable.ic_symbol_warning),
     Success(R.drawable.ic_symbol_success),
+    // Coche seule, sans cercle : à poser dans un anneau qui en tient déjà lieu.
+    Check(R.drawable.ic_symbol_check),
 
     // --- Mono — contour au repos ---
     Info(R.drawable.ic_symbol_info),
