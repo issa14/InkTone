@@ -158,13 +158,21 @@ class EdgeTtsClient @Inject constructor(
                 "\"outputFormat\":\"audio-24khz-48kbitrate-mono-mp3\"}}}}"
         }
 
-        /** Classification par **type** d'exception, jamais par message (legacy). */
-        fun isNetworkError(e: Throwable): Boolean {
-            return e is UnknownHostException ||
-                e is SocketTimeoutException ||
-                e is ConnectException ||
-                e is SocketException
-        }
+        /**
+         * Classification par **type** d'exception, jamais par message (legacy), cause
+         * comprise : l'échec WebSocket arrive enveloppé dans une `IllegalStateException`,
+         * et une coupure DNS passait pour une erreur permanente (phrase sautée au lieu
+         * du repli hors ligne).
+         */
+        fun isNetworkError(e: Throwable): Boolean =
+            generateSequence(e) { it.cause }.take(MAX_CAUSE_DEPTH).any {
+                it is UnknownHostException ||
+                    it is SocketTimeoutException ||
+                    it is ConnectException ||
+                    it is SocketException
+            }
+
+        private const val MAX_CAUSE_DEPTH = 8
     }
 
     /**
@@ -202,7 +210,9 @@ class EdgeTtsClient @Inject constructor(
             } catch (e: TimeoutCancellationException) {
                 // Timeout = transitoire → retry (sauf dernière tentative).
                 lastException = e
-                if (attempt == MAX_RETRIES - 1) throw e
+                // Dernière tentative : un serveur muet est une panne réseau, pas une annulation ;
+                // remontée comme telle, elle déclenche le repli hors ligne au lieu d'un saut de phrase.
+                if (attempt == MAX_RETRIES - 1) throw SocketTimeoutException("Edge TTS : délai dépassé").initCause(e)
                 Log.w(TAG, "Timeout synthèse (tentative ${attempt + 1}/$MAX_RETRIES)")
             } catch (e: CancellationException) {
                 throw e // annulation réelle : jamais retryée ni avalée

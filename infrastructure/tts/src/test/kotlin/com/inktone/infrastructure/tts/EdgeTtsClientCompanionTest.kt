@@ -48,4 +48,11 @@ class EdgeTtsClientCompanionTest {
         assertFalse(EdgeTtsClient.isNetworkError(IllegalStateException("Réseau indisponible")))
         assertFalse(EdgeTtsClient.isNetworkError(RuntimeException("boom")))
     }
+
+    @Test
+    fun isNetworkError_reconnait_une_coupure_enveloppee_dans_l_echec_websocket() {
+        val wrapped = IllegalStateException("Edge TTS : échec WebSocket — dns", UnknownHostException("speech.platform.bing.com"))
+        assertTrue(EdgeTtsClient.isNetworkError(wrapped))
+        assertFalse(EdgeTtsClient.isNetworkError(IllegalStateException("échec", RuntimeException("boom"))))
+    }
 }
