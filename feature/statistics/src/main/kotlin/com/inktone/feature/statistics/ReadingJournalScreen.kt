@@ -216,10 +216,13 @@ private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDa
         }
         val cells = List(month.leadingBlanks) { null } + month.days
         cells.chunked(7).forEach { week ->
+            // Une semaine sans livre se replie sur ses numéros : les périodes creuses se
+            // resserrent, celles de lecture gardent la place des couvertures.
+            val showCovers = week.any { it != null && it.books.isNotEmpty() }
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                 (0 until 7).forEach { i ->
                     Box(Modifier.weight(1f).padding(horizontal = 2.dp)) {
-                        week.getOrNull(i)?.let { JournalDayCell(it, onDayClick) }
+                        week.getOrNull(i)?.let { JournalDayCell(it, showCovers, onDayClick) }
                     }
                 }
             }
@@ -229,7 +232,7 @@ private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDa
 
 /** Numéro du jour et, dessous, la mosaïque des couvertures. */
 @Composable
-private fun JournalDayCell(day: JournalDay, onDayClick: (java.time.LocalDate) -> Unit) {
+private fun JournalDayCell(day: JournalDay, showCovers: Boolean, onDayClick: (java.time.LocalDate) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val description = when {
         day.isFuture -> "${day.date.dayOfMonth} : à venir"
@@ -266,8 +269,10 @@ private fun JournalDayCell(day: JournalDay, onDayClick: (java.time.LocalDate) ->
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (day.isFuture) 0.4f else 1f),
             )
         }
-        Spacer(Modifier.height(2.dp))
-        CoverMosaic(day.books)
+        if (showCovers) {
+            Spacer(Modifier.height(2.dp))
+            CoverMosaic(day.books)
+        }
     }
 }
 
