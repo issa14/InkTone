@@ -85,7 +85,8 @@ class SleepTimerPanelTest {
             )
         }
 
-        // Valeurs par défaut de la roue : 0h30 (voir CustomDurationWheel).
+        // La roue est repliée derrière « Autre » ; valeurs par défaut : 0h30.
+        composeTestRule.onNodeWithText("Autre").performClick()
         composeTestRule.onNodeWithText("Démarrer").performClick()
 
         assertEquals(30, received)
@@ -120,6 +121,7 @@ class SleepTimerPanelTest {
             )
         }
 
+        composeTestRule.onNodeWithText("Autre").performClick()
         composeTestRule.onNodeWithTag(WHEEL_MINUTES_TAG).performTouchInput { swipeUp() }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Démarrer").performClick()

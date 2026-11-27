@@ -10,7 +10,6 @@ import com.inktone.core.designsystem.NARROW_NBSP
 
 import androidx.compose.material3.LocalTextStyle
 import com.inktone.core.designsystem.emphasized
-import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.domain.model.UserPreferences
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
@@ -29,10 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
@@ -51,18 +51,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilledTonalButton
 
 /**
- * 3d.4 — Panneau Minuteur : deux fonctions sous une seule icône (voir doc
- * du lot 3d, tâche 3d.4, et `UX_FLOW_DESIGN.md` §Minuteur). Section 1 —
- * minuteur de sommeil TTS (ce fichier) : puces 15/30/45 + roue de sélection
- * personnalisée (heures/minutes), remplace le cycle `nextSleepTimerMinutes`
- * retiré de `ReaderScreen`. Puces et roue émettent le MÊME intent
- * (`ReaderIntent.SetSleepTimer`) — même sorte d'état, pas deux mécanismes
- * distincts.
- *
- * La valeur 60 des anciennes puces (enfouies dans le panneau Voix avant ce
- * lot) n'est pas reprise ici : la roue la couvre.
+ * Panneau Minuteur : minuteur de sommeil de la narration (puces 15/30/45, ou
+ * « Autre » qui dévoile la roue heures/minutes) et rappel de repos oculaire,
+ * indépendant de la narration. Puces et roue émettent le même intent
+ * (`ReaderIntent.SetSleepTimer`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,14 +77,12 @@ fun SleepTimerPanel(
     onSetEyeRestReminderEnabled: (Boolean) -> Unit,
     onSetEyeRestReminderInterval: (Int) -> Unit,
     onDismiss: () -> Unit,
-    // Lot 12, tache 12.10 — le minuteur de sommeil n'a pas de sens sans
-    // lecture audio a mettre en pause (decision actee 16 du plan) ; le
-    // repos oculaire (Section 2 ci-dessous), independant du TTS, reste
-    // toujours accessible — c'est pourquoi ce panneau reste ouvrable pour
-    // un PDF plutot que de masquer son bouton declencheur en bloc.
+    // Sans narration à mettre en pause (PDF), seul le repos oculaire a un sens (décision actée 16).
     showSleepTimer: Boolean = true,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val armedIsCustom = armedMinutes != null && armedMinutes !in SLEEP_TIMER_CHIP_MINUTES
+    var showWheel by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -95,60 +93,99 @@ fun SleepTimerPanel(
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
             if (showSleepTimer) {
-                Text(
-                    "Minuteur de sommeil",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(Modifier.height(InkToneSpacing.xs))
+                Text("Minuteur", style = MaterialTheme.typography.titleLarge)
 
-                if (remainingMs != null) {
+                // Une seule ligne d'état : ce que fait le minuteur, ou quand il s'arrêtera.
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        "Actif — ${formatSleepTimerRemaining(remainingMs)} restantes",
+                        if (remainingMs != null) {
+                            "Pause dans ${formatSleepTimerRemaining(remainingMs)}"
+                        } else {
+                            "Met la narration en pause"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (remainingMs != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onSetSleepTimer(null) }) { Text("Annuler") }
-                }
-
-                Spacer(Modifier.height(InkToneSpacing.md))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
-                    SLEEP_TIMER_CHIP_MINUTES.forEach { minutes ->
-                        FilterChip(
-                            // Comparée à la durée ARMÉE, pas au temps restant :
-                            // sinon la puce choisie se désélectionnerait au bout
-                            // d'une seconde de décompte.
-                            selected = armedMinutes == minutes,
-                            onClick = { onSetSleepTimer(minutes) },
-                            label = { Text("$minutes min") },
-                        )
+                    if (remainingMs != null) {
+                        TextButton(onClick = { onSetSleepTimer(null) }) { Text("Annuler") }
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
-                Text("Durée personnalisée", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                CustomDurationWheel(onConfirm = { totalMinutes -> onSetSleepTimer(totalMinutes) })
 
-                Spacer(Modifier.height(InkToneSpacing.xl))
-                HorizontalDivider()
+                // Même forme que les marges d'Apparence ; sans coche, pour tenir sur une ligne.
+                val segmentCount = SLEEP_TIMER_CHIP_MINUTES.size + 1
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SLEEP_TIMER_CHIP_MINUTES.forEachIndexed { index, minutes ->
+                        SegmentedButton(
+                            // Comparée à la durée ARMÉE, pas au temps restant :
+                            // sinon le segment se désélectionnerait au bout d'une seconde.
+                            selected = armedMinutes == minutes && !showWheel,
+                            onClick = {
+                                showWheel = false
+                                onSetSleepTimer(minutes)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = segmentCount),
+                            icon = {},
+                        ) { Text("$minutes min", maxLines = 1) }
+                    }
+                    SegmentedButton(
+                        selected = showWheel || armedIsCustom,
+                        onClick = { showWheel = !showWheel },
+                        shape = SegmentedButtonDefaults.itemShape(index = segmentCount - 1, count = segmentCount),
+                        icon = {},
+                    ) { Text("Autre", maxLines = 1) }
+                }
+
+                if (showWheel) {
+                    Spacer(Modifier.height(InkToneSpacing.md))
+                    CustomDurationWheel(
+                        onConfirm = { totalMinutes ->
+                            showWheel = false
+                            onSetSleepTimer(totalMinutes)
+                        },
+                    )
+                }
+
                 Spacer(Modifier.height(InkToneSpacing.lg))
+                HorizontalDivider()
+                Spacer(Modifier.height(InkToneSpacing.sm))
             }
 
-            // ── Section 2 — Repos oculaire, indépendant du TTS (3d.5) ──
+            // ── Repos oculaire, indépendant de la narration ──
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = eyeRestReminderEnabled,
+                        onValueChange = onSetEyeRestReminderEnabled,
+                        role = Role.Switch,
+                    )
+                    .padding(vertical = InkToneSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                InkToneSectionHeader("Rappel de repos oculaire")
-                Switch(checked = eyeRestReminderEnabled, onCheckedChange = onSetEyeRestReminderEnabled)
+                Column(Modifier.weight(1f)) {
+                    Text("Rappel de repos oculaire", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Invite à lever les yeux de l'écran",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                // La ligne entière porte la sémantique d'interrupteur.
+                Switch(checked = eyeRestReminderEnabled, onCheckedChange = null)
             }
 
             if (eyeRestReminderEnabled) {
-                Spacer(Modifier.height(InkToneSpacing.md))
-                Text("Intervalle", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(InkToneSpacing.xs))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Toutes les", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = {
                             onSetEyeRestReminderInterval(
@@ -156,9 +193,15 @@ fun SleepTimerPanel(
                             )
                         },
                     ) { AppIcon(AppSymbol.Remove, contentDescription = "Diminuer l'intervalle") }
-                    Text(formatEyeRestInterval(eyeRestReminderIntervalMinutes), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        formatEyeRestInterval(eyeRestReminderIntervalMinutes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 56.dp),
+                    )
                     IconButton(
-                        // Même plafond qu'aux Réglages (audit UX B9 : aucun ici).
+                        // Même plafond qu'aux Réglages (audit UX B9).
                         onClick = {
                             onSetEyeRestReminderInterval(
                                 (eyeRestReminderIntervalMinutes + UserPreferences.EYE_REST_INTERVAL_STEP).coerceIn(UserPreferences.EYE_REST_INTERVAL_RANGE),
@@ -227,29 +270,31 @@ private fun CustomDurationWheel(onConfirm: (totalMinutes: Int) -> Unit) {
     var hours by remember { mutableStateOf(0) }
     var minutes by remember { mutableStateOf(30) }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        WheelColumn(
-            range = 0..5,
-            selected = hours,
-            onSelect = { hours = it },
-            // Étiquettes de test : la sélection de ces roues dépend de la
-            // géométrie réelle (voir WheelColumn), elle ne se prouve donc que
-            // par un test Compose qui les fait défiler pour de vrai.
-            modifier = Modifier.width(56.dp).testTag(WHEEL_HOURS_TAG),
-        )
-        Text("h", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(InkToneSpacing.md))
-        WheelColumn(
-            range = 0..59,
-            selected = minutes,
-            onSelect = { minutes = it },
-            modifier = Modifier.width(56.dp).testTag(WHEEL_MINUTES_TAG),
-        )
-        Text("min", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(InkToneSpacing.lg))
-        TextButton(
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WheelColumn(
+                range = 0..5,
+                selected = hours,
+                onSelect = { hours = it },
+                // Étiquettes de test : la sélection dépend de la géométrie réelle
+                // (voir WheelColumn), elle ne se prouve qu'en faisant défiler la roue.
+                modifier = Modifier.width(56.dp).testTag(WHEEL_HOURS_TAG),
+            )
+            Text("h", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.width(InkToneSpacing.lg))
+            WheelColumn(
+                range = 0..59,
+                selected = minutes,
+                onSelect = { minutes = it },
+                modifier = Modifier.width(56.dp).testTag(WHEEL_MINUTES_TAG),
+            )
+            Text("min", style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(InkToneSpacing.sm))
+        FilledTonalButton(
             onClick = { onConfirm((hours * 60 + minutes).coerceAtLeast(1)) },
             enabled = hours > 0 || minutes > 0,
+            modifier = Modifier.fillMaxWidth(),
         ) { Text("Démarrer") }
     }
 }
