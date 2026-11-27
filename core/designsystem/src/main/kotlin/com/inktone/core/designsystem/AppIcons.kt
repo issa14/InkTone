@@ -150,6 +150,7 @@ enum class AppSymbol(
     Download(R.drawable.ic_symbol_download),
     ChevronRight(R.drawable.ic_symbol_chevron_right),
     ChevronLeft(R.drawable.ic_symbol_chevron_left),
+    Calendar(R.drawable.ic_symbol_calendar),
     Article(R.drawable.ic_symbol_article),
     Folder(R.drawable.ic_symbol_folder),
     Speed(R.drawable.ic_symbol_speed),

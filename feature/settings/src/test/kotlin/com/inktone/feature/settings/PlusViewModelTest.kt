@@ -50,10 +50,10 @@ class PlusViewModelTest {
 
     private fun viewModel() = PlusViewModel(
         GetStatisticsUseCase(sessions, publications, clock, preferencesRepository = preferences),
-        preferences,
         syncAccount,
         catalogs,
         dispatcher,
+        clock,
     )
 
     // Statistiques calculées sur Dispatchers.Default, hors du planificateur de
@@ -77,15 +77,14 @@ class PlusViewModelTest {
     )
 
     @Test
-    fun objectif_du_jour_atteint_ou_non() = runTest {
-        preferences.update(preferences.get().copy(dailyGoalMinutes = 10))
+    fun apercu_du_mois_en_cours_temps_et_jours_lus() = runTest {
         readToday(7)
-        val pending = viewModel().withStats()
-        assertEquals(7L, pending.todayMinutes)
-        assertFalse(pending.isGoalReached)
-
         readToday(5)
-        assertTrue(viewModel().withStats().isGoalReached)
+
+        val stats = viewModel().withStats()
+
+        assertEquals("12\u202Fmin", stats.monthTotalFormatted)
+        assertEquals(1, stats.monthReadDays)
     }
 
     @Test

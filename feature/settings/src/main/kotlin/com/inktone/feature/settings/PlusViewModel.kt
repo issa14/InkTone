@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.repository.OpdsCatalogRepository
-import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.SyncAccountRepository
 import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.StatisticsResult
@@ -21,8 +20,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.Clock
 import java.time.YearMonth
-import com.inktone.core.ui.buildReadingMonth
+import java.util.Locale
+import java.time.format.TextStyle
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -35,10 +36,10 @@ import javax.inject.Inject
 @HiltViewModel
 class PlusViewModel @Inject constructor(
     getStatistics: GetStatisticsUseCase,
-    preferencesRepository: PreferencesRepository,
     syncAccountRepository: SyncAccountRepository,
     opdsCatalogRepository: OpdsCatalogRepository,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlusUiState())
@@ -50,38 +51,28 @@ class PlusViewModel @Inject constructor(
                 // Émet `null` d'abord : les statistiques sont lentes à calculer,
                 // Synchronisation, Catalogues et Réglages n'ont pas à les attendre.
                 getStatistics().map<StatisticsResult, StatisticsResult?> { it }.onStart { emit(null) },
-                preferencesRepository.observe(),
                 syncAccountRepository.observe(),
                 opdsCatalogRepository.observeAll().map { it.size },
-            ) { stats, prefs, account, catalogCount ->
-                buildState(stats, prefs.dailyGoalMinutes, account, catalogCount)
+            ) { stats, account, catalogCount ->
+                buildState(stats, account, catalogCount)
             }.flowOn(dispatcher).collect { _state.value = it }
         }
     }
 
     private fun buildState(
         stats: StatisticsResult?,
-        dailyGoalMinutes: Int,
         account: SyncAccount?,
         catalogCount: Int,
     ) = PlusUiState(
         isLoading = false,
-        stats = stats?.let {
+        stats = stats?.let { result ->
+            val month = YearMonth.now(clock)
+            // Les statistiques couvrent les soixante derniers jours : le mois en cours y est entier.
+            val days = result.dailyStats.filter { YearMonth.from(LocalDate.parse(it.date)) == month }
             PlusStats(
-                todayMinutes = it.todayReadingMinutes,
-                dailyGoalMinutes = dailyGoalMinutes,
-                streakDays = it.currentStreakDays,
-                totalReadingFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it.totalVisualMs)),
-                totalListeningFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it.totalTtsMs)),
-                averageWpm = it.averageWpm,
-                month = LocalDate.now().let { today ->
-                    buildReadingMonth(
-                        YearMonth.from(today),
-                        today,
-                        it.dailyStats.associate { day -> LocalDate.parse(day.date) to (day.visualMs + day.ttsMs) / 60_000L },
-                        dailyGoalMinutes,
-                    )
-                },
+                monthName = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH),
+                monthTotalFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(days.sumOf { it.visualMs + it.ttsMs })),
+                monthReadDays = days.count { it.visualMs + it.ttsMs > 0 },
             )
         },
         sync = when {

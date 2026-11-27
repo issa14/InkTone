@@ -1,11 +1,9 @@
 package com.inktone.feature.settings
 
-import com.inktone.core.ui.ReadingMonth
 
 /**
- * Onglet Plus (Lot Navigation basse, palier C, D7) : un aperçu vivant de
- * chaque entrée — statistiques, synchronisation, catalogues — plutôt qu'une
- * simple liste de liens.
+ * Onglet Plus : un menu dont chaque ligne mène ailleurs et en donne un aperçu d'une ligne.
+ * L'objectif du jour n'y figure pas : il vit dans l'onglet Lecture.
  */
 data class PlusUiState(
     val isLoading: Boolean = true,
@@ -15,19 +13,14 @@ data class PlusUiState(
     val catalogCount: Int = 0,
 )
 
+/** Aperçu du mois en cours, pour les lignes Statistiques et Calendrier de lecture. */
 data class PlusStats(
-    val todayMinutes: Long,
-    val dailyGoalMinutes: Int,
-    val streakDays: Int,
-    val totalReadingFormatted: String,
-    val totalListeningFormatted: String,
-    /** `0` tant qu'aucune lecture visuelle n'est mesurée : l'écran affiche un tiret. */
-    val averageWpm: Int,
-    /** Jours lus du mois en cours, pour le calendrier de la carte. */
-    val month: ReadingMonth? = null,
-) {
-    val isGoalReached: Boolean get() = todayMinutes >= dailyGoalMinutes
-}
+    /** « novembre ». */
+    val monthName: String,
+    /** Temps lu et écouté dans le mois (« 51 h 05 »). */
+    val monthTotalFormatted: String,
+    val monthReadDays: Int,
+)
 
 sealed interface PlusSyncStatus {
     data object NotConfigured : PlusSyncStatus
