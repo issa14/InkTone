@@ -325,7 +325,8 @@ object UseCaseModule {
     @Provides
     fun provideObserveResumePublicationUseCase(
         publicationRepository: PublicationRepository,
-    ): ObserveResumePublicationUseCase = ObserveResumePublicationUseCase(publicationRepository)
+        readingStateRepository: ReadingStateRepository,
+    ): ObserveResumePublicationUseCase = ObserveResumePublicationUseCase(publicationRepository, readingStateRepository)
 
     @Provides
     fun provideDeleteCustomThemeUseCase(

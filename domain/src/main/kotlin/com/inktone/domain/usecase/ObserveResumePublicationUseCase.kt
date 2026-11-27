@@ -1,5 +1,13 @@
 package com.inktone.domain.usecase
 
+import kotlinx.coroutines.flow.combine
+
+import com.inktone.domain.repository.ReadingStateRepository
+
+import com.inktone.domain.model.isFinishedAt
+
+import com.inktone.domain.model.ReadingState
+
 import com.inktone.domain.model.Publication
 import com.inktone.domain.repository.PublicationRepository
 import kotlinx.coroutines.flow.Flow
@@ -7,7 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * Livre de REPRISE : le dernier ouvert (`lastOpened` le plus récent).
+ * Livre de REPRISE : le dernier ouvert (`lastOpened` le plus récent) qui n'est pas terminé.
  *
  * C'est le livre en cours de l'écran Lecture et des Statistiques ([GetCurrentBookUseCase],
  * audit UX D33). À ne pas confondre avec le livre **narré**
@@ -21,16 +29,23 @@ import kotlinx.coroutines.flow.map
  */
 class ObserveResumePublicationUseCase(
     private val publicationRepository: PublicationRepository,
+    private val readingStateRepository: ReadingStateRepository,
 ) {
     operator fun invoke(): Flow<Publication?> =
-        publicationRepository.observeAll()
-            .map { it.resumePublication() }
-            .distinctUntilChanged()
+        combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
+            publications.resumePublication(states)
+        }.distinctUntilChanged()
 }
 
 /**
- * Le livre de reprise d'une liste : le plus récemment ouvert, ou `null` si
- * aucun ne l'a jamais été. Fonction pure — SEULE définition de cette règle.
+ * Le livre de reprise d'une liste : le plus récemment ouvert parmi ceux que leur position
+ * actuelle ([readingStates]) ne rend pas terminés ([isFinishedAt]), ou `null` s'il n'y en a
+ * pas. Un livre terminé n'invite plus à reprendre ; relu depuis le début, il redevient en
+ * cours. Fonction pure — SEULE définition de cette règle.
  */
-fun List<Publication>.resumePublication(): Publication? =
-    filter { it.lastOpened != null }.maxByOrNull { it.lastOpened!! }
+fun List<Publication>.resumePublication(readingStates: List<ReadingState>): Publication? {
+    val positions = readingStates.associate { it.publicationId to it.locator }
+    return filter { publication ->
+        publication.lastOpened != null && positions[publication.id]?.let { publication.isFinishedAt(it) } != true
+    }.maxByOrNull { it.lastOpened!! }
+}

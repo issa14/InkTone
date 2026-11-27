@@ -10,7 +10,7 @@ data class ReadingHomeUiState(
     val isLoading: Boolean = true,
     /** Vrai dès qu'un livre est importé : distingue « bibliothèque vide » de « aucun livre ouvert ». */
     val hasBooks: Boolean = false,
-    /** Livre de reprise (`resumePublication()`, même règle que les Statistiques). */
+    /** Livre de reprise (`resumePublication`, même règle que les Statistiques) : le dernier ouvert non terminé. */
     val currentBook: Publication? = null,
     /** Progression du livre en cours, `null` si inconnue (aucun chiffre plutôt que « 0 % »). */
     val currentBookProgressPercent: Int? = null,

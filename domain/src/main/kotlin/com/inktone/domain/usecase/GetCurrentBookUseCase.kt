@@ -8,6 +8,7 @@ import com.inktone.domain.repository.ReadingSessionRepository
 import com.inktone.domain.repository.ReadingStateRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 
@@ -25,8 +26,9 @@ class GetCurrentBookUseCase(
     private val readingStateRepository: ReadingStateRepository,
 ) {
     operator fun invoke(): Flow<CurrentBookState?> =
-        publicationRepository.observeAll()
-            .map { publications -> publications.resumePublication() }
+        combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
+            publications.resumePublication(states)
+        }
             .map { publication -> publication?.let { toState(it) } }
             .flowOn(Dispatchers.Default)
 

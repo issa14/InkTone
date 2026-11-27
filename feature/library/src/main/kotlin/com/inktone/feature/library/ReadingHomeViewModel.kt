@@ -103,7 +103,7 @@ class ReadingHomeViewModel @Inject constructor(
     ): ReadingHomeUiState {
         val progressMap = computeProgressMap(publications, readingStates)
         val startedIds = startedPublicationIds(readingStates)
-        val currentBook = publications.resumePublication()
+        val currentBook = publications.resumePublication(readingStates)
         val remainingMs = bookStats
             ?.takeIf { it.id == currentBook?.id }
             ?.let { estimatedRemainingReadingMs(it.totalBookTimeMs, it.progressPercent, it.totalChars, stats.averageWpm) }
