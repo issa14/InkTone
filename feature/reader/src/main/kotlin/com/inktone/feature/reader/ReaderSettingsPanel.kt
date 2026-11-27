@@ -49,23 +49,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.domain.model.FontFamily as DomainFontFamily
 import com.inktone.domain.model.UserPreferences
 import kotlin.math.roundToInt
 
 /**
- * 3d.2 — Panneau de typographie seule (taille, interligne) : le thème n'y
- * vit plus, la bascule cyclique du lot 3b (icône Thème du panneau unifié)
- * l'a rendu redondant. Curseurs continus (`steps = 0`, avant : paliers de
- * taille discrets) avec un aperçu en direct du texte RÉELLEMENT en cours
- * de lecture — jamais un exemple statique, c'est l'intérêt de la cible
- * (voir doc du lot 3d, tâche 3d.2, et `UX_FLOW_DESIGN.md` §TT).
+ * Panneau Apparence du Lecteur, en trois sections : Page (thème, luminosité),
+ * Texte (taille, interligne, police, marges, justification), Confort.
+ * L'aperçu montre le texte réellement en cours de lecture, dans sa police.
  *
- * L'aperçu suit la valeur *en cours de drag* du slider (état local), pas
- * seulement la valeur persistée : `onValueChangeFinished` déclenche
- * l'intent réel (`SetOverrides`/`SetLineHeight`) au relâchement, pour ne
- * pas spammer la persistance/la repagination à chaque pixel glissé.
+ * L'aperçu suit la valeur *en cours de geste* des curseurs (état local) ;
+ * l'intent n'est émis qu'au relâchement, pour ne pas repaginer à chaque pixel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +86,8 @@ fun ReaderSettingsPanel(
     previewText: String,
     previewTextColor: Color,
     previewBackgroundColor: Color,
+    // Police réellement appliquée au livre : sans elle, l'aperçu s'affichait dans celle de l'interface.
+    previewFontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     onFontSizeChange: (Int) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onMarginStepChange: (Int) -> Unit,
@@ -148,7 +146,7 @@ fun ReaderSettingsPanel(
             )
             Spacer(Modifier.height(InkToneSpacing.lg))
 
-            // ── Aperçu en direct — le vrai texte du chapitre en cours ──
+            // ── Aperçu en direct — le vrai texte du chapitre, dans la police de lecture ──
             Text(
                 previewText,
                 modifier = Modifier
@@ -156,20 +154,28 @@ fun ReaderSettingsPanel(
                     .background(previewBackgroundColor, RoundedCornerShape(12.dp))
                     .padding(InkToneSpacing.lg),
                 color = previewTextColor,
+                fontFamily = previewFontFamily,
                 fontSize = fontSizeDraft.sp,
                 lineHeight = (fontSizeDraft * lineHeightDraft).sp,
-                // L'aperçu montre AUSSI la justification : un aperçu qui
-                // ignorerait un réglage du même panneau mentirait sur son
-                // effet, ce qui est pire que pas d'aperçu du tout.
+                // Un aperçu qui ignorerait un réglage du même panneau mentirait sur son effet.
                 textAlign = if (isTextJustified) TextAlign.Justify else TextAlign.Unspecified,
                 maxLines = 5,
             )
 
-            Spacer(Modifier.height(InkToneSpacing.lg))
+            Spacer(Modifier.height(InkToneSpacing.sm))
 
+            // En tête : il décide où s'enregistre tout ce qui suit.
+            SettingSwitchRow(
+                label = "Pour ce livre uniquement",
+                // Décrit l'option, pas son état : le texte ne change pas de sens à la bascule.
+                supporting = "Taille et thème propres à ce livre",
+                checked = isBookSpecific,
+                onCheckedChange = onBookSpecificChange,
+            )
+
+            // ── Page ──
+            InkToneSectionHeader("Page", startPadding = 0.dp)
             if (themes.isNotEmpty()) {
-                Text("Thème", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(InkToneSpacing.sm))
                 Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.lg)) {
                     themes.forEach { theme ->
                         ThemeSwatch(theme, selected = theme.id == currentThemeId, onClick = { onThemeSelected(theme.id) })
@@ -177,27 +183,13 @@ fun ReaderSettingsPanel(
                 }
                 Spacer(Modifier.height(InkToneSpacing.lg))
             }
-
-            // En tête : le seul réglage qu'on retouche au fil de la lumière ambiante.
-            Text("Luminosité", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(InkToneSpacing.xs))
+            Text("Luminosité", style = MaterialTheme.typography.bodyLarge)
             ReaderBrightnessControl(value = brightness, onValueChange = onBrightnessChange)
 
-            Spacer(Modifier.height(InkToneSpacing.lg))
-
-            SettingSwitchRow(
-                label = "Pour ce livre uniquement",
-                // Décrit l'option, pas son état : le texte ne change pas de sens à la bascule.
-                supporting = "Taille et thème propres à ce livre.",
-                checked = isBookSpecific,
-                onCheckedChange = onBookSpecificChange,
-            )
-
-            Spacer(Modifier.height(InkToneSpacing.lg))
-
-            // ── Taille du texte — curseur continu (3d.2 : plus de paliers) ──
-            // `onValueChangeFinished` conservé : appliquer chaque valeur
-            // intermédiaire repaginerait le chapitre à chaque pixel du geste.
+            // ── Texte ──
+            InkToneSectionHeader("Texte", startPadding = 0.dp)
+            // `onValueChangeFinished` : appliquer chaque valeur intermédiaire
+            // repaginerait le chapitre à chaque pixel du geste.
             InkToneSlider(
                 label = "Taille du texte",
                 value = fontSizeDraft,
@@ -205,10 +197,6 @@ fun ReaderSettingsPanel(
                 onValueChange = { fontSizeDraft = it },
                 onValueChangeFinished = { onFontSizeChange(fontSizeDraft.roundToInt()) },
             )
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Interligne — 3d.2 : seul vrai ajout de modèle du lot ──
             InkToneSlider(
                 label = "Interligne",
                 value = lineHeightDraft,
@@ -217,13 +205,6 @@ fun ReaderSettingsPanel(
                 onValueChangeFinished = { onLineHeightChange(lineHeightDraft) },
                 displayFormatter = { "${formatDecimal(it.toDouble(), 1)}×" },
             )
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Police — menu déroulant (5 segments à libellés longs
-            // débordaient du panneau, rendu grotesque). Seul point
-            // d'accès réel à OpenDyslexic (hors préréglage d'accessibilité)
-            // et Source Serif 4, mappées mais jusqu'ici inatteignables ──
             SettingsDropdown(
                 label = "Police",
                 current = currentFontFamily,
@@ -233,14 +214,9 @@ fun ReaderSettingsPanel(
                 options = FONT_FAMILY_CHOICES,
                 onSelect = onFontFamilyChange,
             )
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Marges — P4 : trois crans, pas un curseur continu ──
-            Text(
-                "Marges (${readerMarginLabel(currentMarginStep).lowercase()})",
-                style = MaterialTheme.typography.labelLarge,
-            )
+            // Le segment coché dit déjà la valeur : le libellé ne la répète pas.
+            Spacer(Modifier.height(InkToneSpacing.sm))
+            Text("Marges", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(InkToneSpacing.sm))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 UserPreferences.MARGIN_STEP_RANGE.forEachIndexed { index, step ->
@@ -256,10 +232,8 @@ fun ReaderSettingsPanel(
                     }
                 }
             }
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Justification — la césure vient avec, jamais séparément ──
+            Spacer(Modifier.height(InkToneSpacing.sm))
+            // La césure vient avec la justification, jamais séparément.
             SettingSwitchRow(
                 label = "Texte justifié",
                 supporting = "Aligne les deux bords, avec césure",
@@ -267,44 +241,48 @@ fun ReaderSettingsPanel(
                 onCheckedChange = onTextJustifiedChange,
             )
 
-            Spacer(Modifier.height(InkToneSpacing.sm))
-
-            SettingSwitchRow(
-                label = "Garder l'écran allumé",
-                supporting = "Pendant la lecture visuelle uniquement",
-                checked = keepScreenOn,
-                onCheckedChange = onKeepScreenOnChange,
+            // ── Confort ──
+            InkToneSectionHeader("Confort", startPadding = 0.dp)
+            // Mode défilement seulement, jamais sous mouvement réduit : l'explication
+            // n'apparaît que lorsque le réglage est indisponible.
+            SettingsDropdown(
+                label = "Défilement automatique",
+                current = autoScrollSpeed,
+                optionLabel = { autoScrollSpeedLabel(it) },
+                options = UserPreferences.AUTO_SCROLL_SPEED_RANGE.toList(),
+                onSelect = onAutoScrollSpeedChange,
+                enabled = isScrollMode && !reduceMotion,
+                supporting = when {
+                    !isScrollMode -> "En mode défilement uniquement"
+                    reduceMotion -> "Désactivé par le mouvement réduit"
+                    else -> null
+                },
             )
-
-            Spacer(Modifier.height(InkToneSpacing.sm))
-
             SettingSwitchRow(
                 label = "Réglette de lecture",
-                supporting = "Une bande suit la ligne lue pendant la narration",
+                supporting = "Une bande suit la ligne narrée",
                 checked = isReadingRulerEnabled,
                 onCheckedChange = onReadingRulerChange,
             )
-
-            Spacer(Modifier.height(InkToneSpacing.sm))
-
+            SettingSwitchRow(
+                label = "Garder l'écran allumé",
+                supporting = "Pendant la lecture visuelle",
+                checked = keepScreenOn,
+                onCheckedChange = onKeepScreenOnChange,
+            )
             SettingSwitchRow(
                 label = "Touches de volume",
                 supporting = "Tournent la page en mode paginé",
                 checked = volumeKeysTurnPages,
                 onCheckedChange = onVolumeKeysChange,
             )
-
-            Spacer(Modifier.height(InkToneSpacing.sm))
-
             SettingSwitchRow(
                 label = "Afficher l'heure",
-                supporting = "Dans la ligne de statut, en bas de la page",
+                supporting = "En bas de la page",
                 checked = statusLineShowsClock,
                 onCheckedChange = onStatusLineShowsClockChange,
             )
-
             if (showPdfInversion) {
-                Spacer(Modifier.height(InkToneSpacing.sm))
                 SettingSwitchRow(
                     label = "Inverser les pages scannées",
                     supporting = "Pour lire un PDF scanné en thème sombre",
@@ -312,35 +290,6 @@ fun ReaderSettingsPanel(
                     onCheckedChange = onForcePdfInversionChange,
                 )
             }
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Auto-scroll — Lot 21, tâche 9 : vitesse réglable, mode
-            // SCROLL uniquement, jamais quand reduceMotion est actif. Menu
-            // déroulant (les 4 segments débordaient aussi du panneau) ──
-            Text(
-                "Défilement automatique",
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Spacer(Modifier.height(InkToneSpacing.xs))
-            Text(
-                when {
-                    !isScrollMode -> "Disponible en mode défilement uniquement"
-                    reduceMotion -> "Désactivé : le mouvement réduit est actif"
-                    else -> "Défilement continu, arrêté au premier toucher"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            SettingsDropdown(
-                label = "Vitesse",
-                current = autoScrollSpeed,
-                optionLabel = { autoScrollSpeedLabel(it) },
-                options = UserPreferences.AUTO_SCROLL_SPEED_RANGE.toList(),
-                onSelect = onAutoScrollSpeedChange,
-                enabled = isScrollMode && !reduceMotion,
-            )
 
             Spacer(Modifier.height(InkToneSpacing.xxl))
         }
@@ -393,6 +342,7 @@ private fun <T> SettingsDropdown(
     options: List<T>,
     onSelect: (T) -> Unit,
     enabled: Boolean = true,
+    supporting: String? = null,
     optionFontFamily: (T) -> androidx.compose.ui.text.font.FontFamily? = { null },
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -405,11 +355,16 @@ private fun <T> SettingsDropdown(
                 .padding(vertical = InkToneSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                if (supporting != null) {
+                    Text(
+                        supporting,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Text(
                 optionLabel(current),
                 style = MaterialTheme.typography.bodyMedium,

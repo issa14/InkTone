@@ -1,47 +1,38 @@
 package com.inktone.core.designsystem
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 
 /**
- * Barre de niveau d'InkTone — rail arrondi **sans pouce visible**, que l'on
- * saisit n'importe où sur sa surface.
+ * Barre de niveau d'InkTone — même dessin que [InkToneSlider] (piste fine,
+ * pouce rond), mais **sans chiffre** et saisissable n'importe où sur sa
+ * largeur.
  *
  * Réservée aux valeurs continues dont le chiffre n'apprend rien au lecteur :
  * en pratique la **luminosité**, où seul le résultat à l'écran compte. Pour
- * tout réglage dont la valeur se lit et se compare — taille de texte,
- * interligne, vitesse —, utiliser [InkToneSlider], qui affiche ce chiffre.
+ * tout réglage dont la valeur se lit et se compare, utiliser [InkToneSlider].
  *
- * ## Pourquoi une forme distincte plutôt qu'un curseur de plus
- *
- * C'est la forme d'Apple Books et de la luminosité iOS, et elle est ici un
- * choix d'ergonomie avant d'être un choix d'esthétique : ce réglage se
- * manipule au pouce, en pleine page, souvent dans le noir. Une cible de 32 dp
- * de haut sur toute la largeur se trouve sans regarder, là où il faut viser le
- * pouce d'un curseur. L'absence de pouce évite aussi d'afficher un repère de
- * précision pour une grandeur qui ne se règle qu'à l'œil.
+ * Ce réglage se manipule au pouce, souvent dans le noir : la cible tactile
+ * garde 48 dp de haut sur toute la largeur, et un toucher n'importe où sur la
+ * barre y place le niveau, sans viser le pouce.
  *
  * Le rendu ne dépend d'aucun état interne : [value] reste la seule source de
  * vérité, ce composant ne fait que la lire et signaler les gestes.
@@ -63,52 +54,52 @@ fun InkToneLevelBar(
     // relancer le `pointerInput` (et donc d'interrompre un glissement en
     // cours) à chaque nouvelle valeur remontée par l'appelant.
     val currentOnValueChange by rememberUpdatedState(onValueChange)
-    var widthPx by remember { mutableFloatStateOf(0f) }
-
-    fun report(x: Float) {
-        if (widthPx <= 0f) return
-        currentOnValueChange((x / widthPx).coerceIn(0f, 1f))
-    }
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = inactiveTrackColor()
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(BAR_HEIGHT)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                widthPx = placeable.width.toFloat()
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-            }
+            .height(TOUCH_HEIGHT)
             .pointerInput(Unit) {
+                // Le centre du pouce parcourt la piste diminuée d'un rayon à chaque bout,
+                // comme celui d'InkToneSlider : ses bords restent alignés sur la marge.
+                val radius = THUMB_DIAMETER.toPx() / 2
+                fun report(x: Float) {
+                    val span = size.width - 2 * radius
+                    if (span > 0f) currentOnValueChange(((x - radius) / span).coerceIn(0f, 1f))
+                }
                 detectTapGestures { offset -> report(offset.x) }
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ -> report(change.position.x) }
+                val radius = THUMB_DIAMETER.toPx() / 2
+                detectHorizontalDragGestures { change, _ ->
+                    val span = size.width - 2 * radius
+                    if (span > 0f) currentOnValueChange(((change.position.x - radius) / span).coerceIn(0f, 1f))
+                }
             }
             .progressSemantics(level)
             .semantics {
                 this.contentDescription = contentDescription
-                // Réglable avec TalkBack : sans action de réglage, la barre ne se
-                // modifiait qu'au toucher (audit UX B16).
+                // Réglable avec TalkBack, pas seulement au toucher (audit UX B16).
                 setProgress { target ->
                     currentOnValueChange(target.coerceIn(0f, 1f))
                     true
                 }
+            }
+            .drawBehind {
+                val track = TRACK_HEIGHT.toPx()
+                val radius = THUMB_DIAMETER.toPx() / 2
+                val top = (size.height - track) / 2
+                val thumbX = radius + level * (size.width - 2 * radius)
+                val corner = CornerRadius(track / 2)
+                drawRoundRect(inactiveColor, Offset(0f, top), Size(size.width, track), corner)
+                drawRoundRect(activeColor, Offset(0f, top), Size(thumbX, track), corner)
+                drawCircle(activeColor, radius, Offset(thumbX, size.height / 2))
             },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(level)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-    }
+    )
 }
 
-/**
- * Hauteur du rail : au-delà de la cible tactile de 48 dp en largeur, c'est
- * cette épaisseur qui rend la barre saisissable sans viser.
- */
-private val BAR_HEIGHT = 32.dp
+private val TRACK_HEIGHT = 4.dp
+private val THUMB_DIAMETER = 20.dp
+private val TOUCH_HEIGHT = 48.dp

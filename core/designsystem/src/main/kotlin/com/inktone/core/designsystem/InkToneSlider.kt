@@ -91,7 +91,7 @@ fun InkToneSlider(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             if (minIcon != null) {
                 AppIcon(
@@ -106,16 +106,12 @@ fun InkToneSlider(
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = range,
                 steps = steps,
-                colors = SliderDefaults.colors(
-                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
+                colors = SliderDefaults.colors(inactiveTrackColor = inactiveTrackColor()),
                 track = { sliderState ->
                     SliderDefaults.Track(
                         sliderState = sliderState,
                         modifier = Modifier.height(TRACK_HEIGHT),
-                        colors = SliderDefaults.colors(
-                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        ),
+                        colors = SliderDefaults.colors(inactiveTrackColor = inactiveTrackColor()),
                         // Material3 1.3 découpe la piste autour du pouce
                         // (`thumbTrackGapSize`, 6 dp par défaut). Sur un pouce
                         // de 20 dp, cet évidement se lit comme un contour clair
@@ -130,8 +126,10 @@ fun InkToneSlider(
                     )
                 },
                 thumb = {
+                    // Largeur du seul cercle : Material retire la demi-largeur du pouce
+                    // à chaque bout de piste, qui s'alignait 24 dp en retrait du libellé.
                     Box(
-                        modifier = Modifier.size(TOUCH_TARGET),
+                        modifier = Modifier.size(width = THUMB_DIAMETER, height = TOUCH_TARGET),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
@@ -144,7 +142,10 @@ fun InkToneSlider(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = TOUCH_TARGET)
-                    .padding(horizontal = InkToneSpacing.md)
+                    .padding(
+                        start = if (minIcon != null) InkToneSpacing.md else 0.dp,
+                        end = if (maxIcon != null) InkToneSpacing.md else 0.dp,
+                    )
                     .semantics {
                         contentDescription = "$label, valeur ${displayFormatter(value)}"
                     },
@@ -159,6 +160,13 @@ fun InkToneSlider(
         }
     }
 }
+
+/**
+ * Partie inactive de la piste. `surfaceVariant` se confondait avec le fond des
+ * panneaux du Lecteur, où il vaut la surface elle-même : la piste disparaissait.
+ */
+@Composable
+internal fun inactiveTrackColor() = MaterialTheme.colorScheme.outlineVariant
 
 /** Piste volontairement plus fine que les 16 dp de Material3 1.3. */
 private val TRACK_HEIGHT = 4.dp

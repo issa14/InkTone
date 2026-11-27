@@ -149,12 +149,11 @@ class ReaderSettingsPanelTest {
         }
 
         composeTestRule.onNodeWithText("Défilement automatique").assertExists()
-        composeTestRule.onNodeWithText("Vitesse").assertExists()
         // Valeur courante (autoScrollSpeed = 2 → « Moyenne ») affichée.
         composeTestRule.onNodeWithText("Moyenne").assertExists()
         // Les autres options sont derrière le menu déroulant : on l'ouvre.
         // Le panneau défile ; le menu est en bas, hors de la zone visible.
-        composeTestRule.onNodeWithText("Vitesse").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Défilement automatique").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Désactivé").assertExists()
         composeTestRule.onNodeWithText("Lente").assertExists()
         composeTestRule.onNodeWithText("Rapide").assertExists()
@@ -266,7 +265,7 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Taille et thème propres à ce livre.").assertExists()
+        composeTestRule.onNodeWithText("Taille et thème propres à ce livre").assertExists()
         composeTestRule.onNodeWithText("Pour ce livre uniquement").performClick()
 
         assertEquals(true, bookSpecific)

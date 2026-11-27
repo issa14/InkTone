@@ -114,10 +114,8 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
                 .padding(horizontal = InkToneSpacing.sm, vertical = 6.dp),
         )
         Spacer(Modifier.width(InkToneSpacing.sm))
-        // Rail sans pouce plutôt qu'un curseur : ce réglage se manipule au
-        // pouce, en pleine page et souvent dans le noir — une cible pleine
-        // largeur se trouve sans regarder, et le chiffre exact n'apprend
-        // rien au lecteur, seul le résultat à l'écran compte.
+        // Barre de niveau plutôt qu'un curseur chiffré : le chiffre n'apprend
+        // rien au lecteur, et toute la largeur se saisit sans viser le pouce.
         InkToneLevelBar(
             // En mode « Auto », la barre montre la luminosité réelle du système plutôt que d'être vide.
             value = live ?: systemBrightness,

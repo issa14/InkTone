@@ -1649,6 +1649,7 @@ SelectionActionPopup(
                 previewText = previewText,
                 previewTextColor = ThemeColors.text(state.resolvedTheme),
                 previewBackgroundColor = ThemeColors.background(state.resolvedTheme),
+                previewFontFamily = ThemeColors.toComposeFontFamily(ThemeColors.effectiveFontFamily(state.effectiveSettings, state.resolvedTheme)),
                 onFontSizeChange = { size -> viewModel.onIntent(ReaderIntent.SetFontSize(size)) },
                 // Les trois ambiances de référence, plus le thème actif s'il est personnalisé.
                 themes = (ReadingTheme.CYCLE + state.resolvedTheme).distinctBy { it.id },
