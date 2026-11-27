@@ -1,6 +1,6 @@
 package com.inktone.domain.usecase
 
-import com.inktone.domain.model.DailyReadingStats
+import com.inktone.domain.model.ReadingPeriod
 
 /**
  * État du tableau de bord statistiques (Lot Statistiques Palier 2).
@@ -13,7 +13,7 @@ sealed interface StatisticsUiState {
     data object Loading : StatisticsUiState
     data class Ready(
         val kpi: KpiState,
-        val activity: ActivityChartState,
+        val period: PeriodState,
         val currentBook: CurrentBookState?,
     ) : StatisticsUiState
 }
@@ -44,23 +44,19 @@ data class KpiState(
 )
 
 /**
- * Sélecteur de période pour la carte "Activité" (Tache 7.4).
- */
-enum class StatsPeriod { WEEK, MONTH }
-
-/**
- * Section 2 — Graphiques d'Activité.
+ * Période choisie et son résumé, déjà formatés par le ViewModel.
  *
- * [variationPercent] : "+12%" en cas de hausse par rapport à la
- * période équivalente précédente (calculée sur [period]), "—" si
- * aucune variation calculable. [periodTotalFormatted] est le total de
- * la période sélectionnée (ex. "6h 25m").
+ * @property title « Novembre 2026 » ou « 2026 ».
+ * @property canGoNext faux sur la période en cours : il n'y a rien à voir au-delà.
+ * @property summary « 7 livres lus · 186 h », ou « Aucune lecture en novembre 2026 ».
+ * @property detail « dont 40 h d'écoute · 222 mots/min en lecture », `null` s'il n'y a rien à préciser.
  */
-data class ActivityChartState(
-    val dailyStats: List<DailyReadingStats>,
-    val variationPercent: String,
-    val period: StatsPeriod,
-    val periodTotalFormatted: String,
+data class PeriodState(
+    val period: ReadingPeriod,
+    val title: String,
+    val canGoNext: Boolean,
+    val summary: String,
+    val detail: String?,
 )
 
 /**

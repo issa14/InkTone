@@ -11,7 +11,7 @@ import com.inktone.domain.model.ReadingMode
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
-import com.inktone.domain.usecase.StatsPeriod
+import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
 import com.inktone.domain.usecase.StatisticsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,6 +85,7 @@ class StatisticsViewModelTest {
     fun etat_initial_est_Loading() = runTest {
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -106,6 +107,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -125,6 +127,7 @@ class StatisticsViewModelTest {
     fun livre_en_cours_est_null_sans_session() = runTest {
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -149,6 +152,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), publicationRepo),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), publicationRepo, clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, publicationRepo, FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -173,6 +177,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -194,6 +199,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = prefsRepo,
             exportService = FakeStatisticsExportService(),
@@ -211,6 +217,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = prefsRepo,
             exportService = FakeStatisticsExportService(),
@@ -239,6 +246,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -266,6 +274,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -288,6 +297,7 @@ class StatisticsViewModelTest {
 
         val vm = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -307,6 +317,7 @@ class StatisticsViewModelTest {
         val noStreak = FakeReadingSessionRepository()
         val vmNoStreak = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(noStreak, FakePublicationRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(noStreak, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(noStreak, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -321,6 +332,7 @@ class StatisticsViewModelTest {
         }
         val vmLongStreak = StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(longStreak, FakePublicationRepository(), clock),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(longStreak, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(longStreak, FakePublicationRepository(), FakeReadingStateRepository()),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
@@ -332,131 +344,70 @@ class StatisticsViewModelTest {
         assertNotEquals(readyNoStreak.kpi.regularityLabel, readyLongStreak.kpi.regularityLabel)
     }
 
-    // ───── Tache 7.4 — sélecteur Semaine/Mois ─────
+    // ───── Période civile ─────
 
-    @Test
-    fun changer_de_periode_change_le_total_et_potentiellement_la_variation() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        val now = fixedNow
-        val oneDayMs = TimeUnit.DAYS.toMillis(1)
-        // 20 jours d'activité récente, au-delà de la semaine mais dans le mois.
-        for (i in 0 until 20) {
-            readingSessionRepo.insert(session("d-$i", "pub-1", now - i * oneDayMs, visualMs = 60_000L))
-        }
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
+    private fun periodViewModel(sessions: FakeReadingSessionRepository, publications: FakePublicationRepository = FakePublicationRepository()) =
+        StatisticsViewModel(
+            getStatistics = GetStatisticsUseCase(sessions, publications, clock),
+            getCurrentBook = GetCurrentBookUseCase(sessions, publications, FakeReadingStateRepository()),
+            getPeriodStatistics = GetPeriodStatisticsUseCase(sessions, publications, clock),
             preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
             clock = clock,
         )
 
-        // Semaine par défaut : la période la plus parlante au quotidien.
-        val weekState = vm.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-        assertEquals(StatsPeriod.WEEK, weekState.activity.period)
-
-        vm.onPeriodSelected(StatsPeriod.MONTH)
-        val monthState = vm.state.first { (it as? StatisticsUiState.Ready)?.activity?.period == StatsPeriod.MONTH } as StatisticsUiState.Ready
-
-        // Le mois (20 jours d'activité) cumule strictement plus que la semaine (7 jours).
-        assertNotEquals(monthState.activity.periodTotalFormatted, weekState.activity.periodTotalFormatted)
-    }
-
-    // ───── Densification des jours manquants (carte Activité) ─────
+    private suspend fun StatisticsViewModel.readyFor(title: String) =
+        state.first { (it as? StatisticsUiState.Ready)?.period?.title == title } as StatisticsUiState.Ready
 
     @Test
-    fun activite_contient_toujours_exactement_7_jours_en_vue_semaine_meme_avec_des_trous() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        val now = fixedNow
-        val oneDayMs = TimeUnit.DAYS.toMillis(1)
-        // Deux sessions non consecutives : aujourd'hui et il y a 3 jours.
-        // Cote SQL, les jours sans session n'ont aucune ligne (GROUP BY date) :
-        // sans densification, la liste ne contiendrait que 2 entrees.
-        readingSessionRepo.insert(session("today", "pub-1", now, visualMs = 60_000L))
-        readingSessionRepo.insert(session("j-3", "pub-1", now - 3 * oneDayMs, visualMs = 30_000L))
+    fun l_ecran_s_ouvre_sur_le_mois_en_cours_sans_mois_suivant() = runTest {
+        val ready = periodViewModel(FakeReadingSessionRepository()).readyFor("Août 2026")
 
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-            clock = clock,
-        )
-        vm.onPeriodSelected(StatsPeriod.WEEK)
-
-        val ready = vm.state.first { (it as? StatisticsUiState.Ready)?.activity?.period == StatsPeriod.WEEK } as StatisticsUiState.Ready
-
-        // 7 jours calendaires consecutifs, pas seulement les 2 jours actifs.
-        assertEquals(7, ready.activity.dailyStats.size)
-        // La derniere entree est bien aujourd'hui (avec la session inseree).
-        assertEquals(60_000L, ready.activity.dailyStats.last().visualMs)
-        // Un jour sans session est present, a zero — pas absent de la liste.
-        assertTrue(ready.activity.dailyStats.any { it.visualMs == 0L && it.ttsMs == 0L })
-    }
-
-    // ───── Correction du calcul de variation (fenetres calendaires, pas les N derniers jours actifs) ─────
-
-    @Test
-    fun variation_compare_les_bonnes_fenetres_calendaires_meme_avec_un_trou() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        val now = fixedNow
-        val oneDayMs = TimeUnit.DAYS.toMillis(1)
-
-        // Periode actuelle : J-0 a J-6, activite chaque jour.
-        for (i in 0..6) {
-            readingSessionRepo.insert(session("cur-$i", "pub-1", now - i * oneDayMs, visualMs = 60_000L))
-        }
-        // Trou calendaire de J-7 a J-20 : aucune session (la vraie semaine
-        // precedente, J-7..J-13, est donc entierement vide).
-        // Activite plus ancienne, J-21 a J-27 : avec l'ancien code (takeLast/
-        // dropLast sur la liste creuse), ces 7 entrees etaient prises a tort
-        // comme "periode precedente" puisque ce sont les 7 entrees actives
-        // juste avant les 7 dernieres, quel que soit leur veritable ecart
-        // calendaire.
-        for (i in 21..27) {
-            readingSessionRepo.insert(session("old-$i", "pub-1", now - i * oneDayMs, visualMs = 90_000L))
-        }
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-            clock = clock,
-        )
-        vm.onPeriodSelected(StatsPeriod.WEEK)
-
-        val ready = vm.state.first { (it as? StatisticsUiState.Ready)?.activity?.period == StatsPeriod.WEEK } as StatisticsUiState.Ready
-
-        // La vraie semaine precedente (J-7..J-13) est vide : pas de comparaison
-        // possible, et surtout pas un pourcentage calcule a partir de
-        // l'activite de J-21..J-27.
-        assertEquals("—", ready.activity.variationPercent)
+        assertEquals(false, ready.period.canGoNext)
+        assertEquals("Aucune lecture en août 2026", ready.period.summary)
+        assertEquals(null, ready.period.detail)
     }
 
     @Test
-    fun variation_est_un_tiret_quand_la_periode_precedente_est_entierement_vide() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        val now = fixedNow
-        val oneDayMs = TimeUnit.DAYS.toMillis(1)
+    fun le_resume_compte_les_livres_lus_et_rattache_la_vitesse_a_la_lecture() = runTest {
+        val sessions = FakeReadingSessionRepository()
+        val publications = FakePublicationRepository()
+        publications.insert(publication("pub-1"))
+        sessions.insert(session("a", "pub-1", fixedNow, wordsRead = 4_000, visualMs = 20 * 60_000L))
+        sessions.insert(session("b", "pub-1", fixedNow + 1, ttsMs = 100 * 60_000L))
 
-        // Seule la semaine en cours a de l'activite, rien avant.
-        for (i in 0..6) {
-            readingSessionRepo.insert(session("cur-$i", "pub-1", now - i * oneDayMs, visualMs = 45_000L))
-        }
+        val ready = periodViewModel(sessions, publications).readyFor("Août 2026")
 
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-            clock = clock,
-        )
-        vm.onPeriodSelected(StatsPeriod.WEEK)
+        assertEquals("1 livre lu · 2 h 00", ready.period.summary.replace('\u202F', ' '))
+        assertEquals("dont 1 h 40 d'écoute · 200 mots/min en lecture", ready.period.detail?.replace('\u202F', ' '))
+    }
 
-        val ready = vm.state.first { (it as? StatisticsUiState.Ready)?.activity?.period == StatsPeriod.WEEK } as StatisticsUiState.Ready
+    @Test
+    fun la_navigation_passe_d_un_mois_a_l_autre_et_ne_depasse_pas_aujourd_hui() = runTest {
+        val vm = periodViewModel(FakeReadingSessionRepository())
+        vm.readyFor("Août 2026")
 
-        assertEquals("—", ready.activity.variationPercent)
+        vm.onIntent(StatisticsIntent.NextPeriod)
+        vm.onIntent(StatisticsIntent.PreviousPeriod)
+        val july = vm.readyFor("Juillet 2026")
+
+        assertEquals(true, july.period.canGoNext)
+    }
+
+    @Test
+    fun passer_a_l_annee_puis_aux_mois_revient_au_mois_en_cours_ou_a_decembre() = runTest {
+        val vm = periodViewModel(FakeReadingSessionRepository())
+        vm.readyFor("Août 2026")
+
+        vm.onIntent(StatisticsIntent.ShowYears)
+        vm.readyFor("2026")
+        vm.onIntent(StatisticsIntent.ShowMonths)
+        vm.readyFor("Août 2026")
+
+        vm.onIntent(StatisticsIntent.ShowYears)
+        vm.onIntent(StatisticsIntent.PreviousPeriod)
+        vm.readyFor("2025")
+        vm.onIntent(StatisticsIntent.ShowMonths)
+        vm.readyFor("Décembre 2025")
     }
 }

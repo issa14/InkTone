@@ -149,6 +149,7 @@ enum class AppSymbol(
     Close(R.drawable.ic_symbol_close),
     Download(R.drawable.ic_symbol_download),
     ChevronRight(R.drawable.ic_symbol_chevron_right),
+    ChevronLeft(R.drawable.ic_symbol_chevron_left),
     Article(R.drawable.ic_symbol_article),
     Folder(R.drawable.ic_symbol_folder),
     Speed(R.drawable.ic_symbol_speed),

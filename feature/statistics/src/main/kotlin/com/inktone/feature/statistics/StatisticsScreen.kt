@@ -2,16 +2,13 @@ package com.inktone.feature.statistics
 
 import com.inktone.core.designsystem.LocalBottomBarInset
 
-import androidx.compose.ui.graphics.drawscope.DrawScope
 
 import com.inktone.core.designsystem.InkToneCard
-import com.inktone.core.designsystem.chartColors
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 
 import com.inktone.core.designsystem.emphasized
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,10 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -42,33 +37,21 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalDensity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -81,13 +64,12 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatPercent
-import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.service.ExportFormat
-import com.inktone.domain.usecase.StatsPeriod
+import com.inktone.domain.usecase.PeriodState
+import com.inktone.domain.model.ReadingPeriod
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.collectLatest
 import java.io.File
-import java.time.LocalDate
 
 /**
  * Tableau de bord statistiques (Lot Statistiques Palier 3).
@@ -199,14 +181,8 @@ private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState
                 )
             }
         }
-        item { Section1Kpis(state.kpi) }
-        item {
-            Section2Charts(
-                state.activity,
-                dailyGoalMinutes = state.kpi.dailyGoalMinutes,
-                onPeriodSelected = viewModel::onPeriodSelected,
-            )
-        }
+        item { DailyGoalSection(state.kpi) }
+        item { PeriodSection(state.period, onIntent = viewModel::onIntent) }
         if (state.currentBook != null) {
             item { Section3CurrentBook(state.currentBook!!, onNavigateToBookDetail) }
         }
@@ -214,51 +190,15 @@ private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState
 }
 
 // ═══════════════════════════════════════════════
-// Section 1 — KPIs & Objectifs
+// Objectif du jour
 // ═══════════════════════════════════════════════
 
+/** Quotidien, indépendant de la période choisie plus bas. */
 @Composable
-private fun Section1Kpis(kpi: com.inktone.domain.usecase.KpiState) {
+private fun DailyGoalSection(kpi: com.inktone.domain.usecase.KpiState) {
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-        // Bloc 1 — Objectif du jour : jauge circulaire, Série et Record en
-        // regard, libellé de régularité (Tache 7.2).
         SectionTitle("Objectif du jour")
         DailyGoalGauge(kpi)
-
-        // Bloc 2 — Ventilation : Lecture visuelle · Écoute TTS (conforme à la
-        // cible, inchangé depuis le palier précédent).
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-            StatCard(
-                icon = AppSymbol.VisualReading, label = "Lecture",
-                value = kpi.totalVisualTimeFormatted, modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                icon = AppSymbol.TtsListening, label = "Écoute",
-                value = kpi.totalTtsTimeFormatted, modifier = Modifier.weight(1f),
-            )
-        }
-
-        // Bloc 3 — Livres finis · Vitesse de lecture.
-        //
-        // « Pages lues » et « Mots parcourus » ont été retirés : la première
-        // n'avait aucune source (un nombre de mots divisé par une moyenne
-        // éditoriale inventée, alors que le domaine refuse justement un
-        // pageCount générique pour les EPUB reflowables), et la seconde est un
-        // total brut dont le lecteur ne peut rien faire. La vitesse, elle, dit
-        // quelque chose — et n'est mesurée que sur la lecture visuelle.
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-            StatCard(
-                icon = AppSymbol.Success, label = "Livres finis",
-                value = kpi.booksFinished.toString(), modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                icon = AppSymbol.Reading, label = "Vitesse de lecture",
-                // Tiret et non « 0 » tant qu'aucune session visuelle n'a été
-                // enregistrée : un zéro se lirait comme une mesure.
-                value = if (kpi.averageWpm > 0) "${kpi.averageWpm} mots/min" else "—",
-                modifier = Modifier.weight(1f),
-            )
-        }
     }
 }
 
@@ -369,262 +309,71 @@ private fun GoalStreakItem(icon: AppSymbol, label: String, value: String) {
 }
 
 // ═══════════════════════════════════════════════
-// Section 2 — Graphiques d'Activité
+// Période : Mois ou Année civils
 // ═══════════════════════════════════════════════
 
 @Composable
-private fun Section2Charts(
-    activity: com.inktone.domain.usecase.ActivityChartState,
-    dailyGoalMinutes: Int,
-    onPeriodSelected: (StatsPeriod) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-        // En-tête : titre et sélecteur sur une ligne, total et variation dessous —
-        // côte à côte, le sous-titre écrasait le sélecteur (« Sem »).
-        Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SectionTitle("Activité")
-                PeriodSelector(selected = activity.period, onSelected = onPeriodSelected)
+private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionTitle("Activité")
+            PeriodKindSelector(isYear = period.period is ReadingPeriod.Year, onIntent = onIntent)
+        }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onIntent(StatisticsIntent.PreviousPeriod) }) {
+                AppIcon(AppSymbol.ChevronLeft, contentDescription = "Période précédente")
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    activity.periodTotalFormatted,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Sans période précédente à comparer (« — »), rien n'est affiché.
-                if (activity.variationPercent != "—") {
-                    val varColor = if (activity.variationPercent.startsWith("+")) chartColors().positive else MaterialTheme.colorScheme.error
-                    Spacer(Modifier.width(6.dp))
-                    Text(activity.variationPercent, style = MaterialTheme.typography.labelLarge, color = varColor)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        if (activity.period == StatsPeriod.WEEK) "vs semaine précédente" else "vs mois précédent",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Text(
+                period.title,
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            // Masquée plutôt que grisée sur la période en cours : il n'y a rien au-delà.
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                if (period.canGoNext) {
+                    IconButton(onClick = { onIntent(StatisticsIntent.NextPeriod) }) {
+                        AppIcon(AppSymbol.ChevronRight, contentDescription = "Période suivante")
+                    }
                 }
             }
         }
-
-        // Histogramme — juste sous l'en-tête, qu'il décrit (total, variation, sélecteur Semaine/Mois).
-        HistogramChart(activity.dailyStats, isMonthView = activity.period == StatsPeriod.MONTH, dailyGoalMinutes = dailyGoalMinutes)
+        Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
+            Text(period.summary, style = MaterialTheme.typography.titleMedium.emphasized())
+            period.detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-// Sélecteur secondaire de la carte : compact, sans coche, il ne doit pas
-// peser plus que le titre « Activité » à côté duquel il se trouve.
+// Sélecteur secondaire : compact, sans coche, il ne doit pas peser plus que le titre à côté.
 private val PeriodButtonHeight = 32.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PeriodSelector(selected: StatsPeriod, onSelected: (StatsPeriod) -> Unit) {
+private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> Unit) {
     SingleChoiceSegmentedButtonRow {
         SegmentedButton(
-            selected = selected == StatsPeriod.WEEK,
-            onClick = { onSelected(StatsPeriod.WEEK) },
+            selected = !isYear,
+            onClick = { onIntent(StatisticsIntent.ShowMonths) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            icon = {},
-            modifier = Modifier.height(PeriodButtonHeight),
-            label = { Text("Semaine", style = MaterialTheme.typography.labelMedium) },
-        )
-        SegmentedButton(
-            selected = selected == StatsPeriod.MONTH,
-            onClick = { onSelected(StatsPeriod.MONTH) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             icon = {},
             modifier = Modifier.height(PeriodButtonHeight),
             label = { Text("Mois", style = MaterialTheme.typography.labelMedium) },
         )
-    }
-}
-
-private val DAY_LABELS = listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
-
-// ───── Histogramme Canvas ─────
-
-private fun dayShortLabel(date: LocalDate): String = DAY_LABELS[date.dayOfWeek.value - 1]
-
-private data class HistogramAxisLabel(val index: Int, val text: String)
-
-// Zone des barres ; celle des repères de l'axe X, dessinés dans le même
-// Canvas, suit la taille du texte (calculée dans HistogramChart).
-private val HISTOGRAM_BAR_AREA_HEIGHT = 140.dp
-private val HISTOGRAM_BASELINE_HEIGHT = 3.dp
-
-@Composable
-private fun HistogramChart(dailyStats: List<DailyReadingStats>, isMonthView: Boolean, dailyGoalMinutes: Int) {
-    // Couleurs et style fixes, calculés une fois par (re)composition — jamais
-    // à l'intérieur du DrawScope du Canvas (pas d'allocation par frame).
-    // Deux teintes du même violet (ChartColors) : la lecture foncée, l'écoute claire.
-    val colors = chartColors()
-    val visualColor = colors.visual
-    val ttsColor = colors.tts
-    val markerColor = MaterialTheme.colorScheme.primary
-    // Couleur de schéma : un gris fixe quasi noir disparaissait sur fond sombre (1,04:1).
-    val baselineColor = MaterialTheme.colorScheme.outlineVariant
-    val goalColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-    val markerBgColor = markerColor.copy(alpha = 0.15f)
-    val axisTextStyle = MaterialTheme.typography.labelSmall.emphasized().copy(color = markerColor)
-
-    InkToneCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(InkToneSpacing.cardPadding)) {
-            val goalMs = dailyGoalMinutes * 60_000L
-            // L'échelle englobe l'objectif : sa ligne reste dans le graphique même un jour creux.
-            val maxMs = remember(dailyStats, goalMs) {
-                maxOf(dailyStats.maxOfOrNull { it.visualMs + it.ttsMs } ?: 0L, goalMs, 1L)
-            }
-            // `dailyStats` est dense (StatisticsViewModel.fillMissingDays) :
-            // exactement une entrée par jour calendaire, alignée sur
-            // aujourd'hui — sa taille suit déjà isMonthView (7 ou 30).
-            val barCount = dailyStats.size
-
-            // Repères de l'axe X : le jour courant en vue Semaine, trois
-            // jalons (début, milieu, aujourd'hui) en vue Mois pour ne pas
-            // surcharger 30 colonnes étroites.
-            val axisLabels = remember(dailyStats, isMonthView) {
-                if (dailyStats.isEmpty()) {
-                    emptyList()
-                } else {
-                    val lastIndex = dailyStats.size - 1
-                    val todayLabel = dayShortLabel(LocalDate.parse(dailyStats[lastIndex].date)) + " •"
-                    if (isMonthView) {
-                        val midIndex = (lastIndex / 2).coerceIn(0, lastIndex)
-                        listOf(0, midIndex, lastIndex).distinct().map { i ->
-                            val text = if (i == lastIndex) todayLabel else dayShortLabel(LocalDate.parse(dailyStats[i].date))
-                            HistogramAxisLabel(i, text)
-                        }
-                    } else {
-                        // Vue Semaine : les 7 colonnes tiennent large, un
-                        // label par jour,
-                        // le jour courant se distinguant par le point.
-                        dailyStats.indices.map { i ->
-                            val text = if (i == lastIndex) todayLabel else dayShortLabel(LocalDate.parse(dailyStats[i].date))
-                            HistogramAxisLabel(i, text)
-                        }
-                    }
-                }
-            }
-            val textMeasurer = rememberTextMeasurer()
-            // Mesuré une fois hors DrawScope, réutilisé tel quel dans le Canvas.
-            val measuredLabels = remember(axisLabels, axisTextStyle) {
-                axisLabels.map { it to textMeasurer.measure(it.text, style = axisTextStyle) }
-            }
-
-            val labelAreaHeight = with(LocalDensity.current) { axisTextStyle.lineHeight.toDp() } + 4.dp
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(HISTOGRAM_BAR_AREA_HEIGHT + labelAreaHeight)
-                    .semantics { contentDescription = histogramDescription(dailyStats) },
-            ) {
-                if (barCount == 0) return@Canvas
-                val barAreaHeight = HISTOGRAM_BAR_AREA_HEIGHT.toPx()
-                val baselineHeightPx = HISTOGRAM_BASELINE_HEIGHT.toPx()
-                val colWidth = size.width / barCount
-                val barW = colWidth * 0.7f
-                val gap = colWidth * 0.3f
-
-                // Ligne de l'objectif du jour, nommée dans la légende : dans le
-                // graphique, son libellé passait sous les barres.
-                if (goalMs > 0) {
-                    val goalY = barAreaHeight - goalMs.toFloat() / maxMs * barAreaHeight
-                    drawDashedLine(goalColor, goalY, size.width)
-                }
-
-                dailyStats.forEachIndexed { i, day ->
-                    val x = i * colWidth + gap / 2
-                    val ttsH = (day.ttsMs.toFloat() / maxMs * barAreaHeight)
-                    val visualH = (day.visualMs.toFloat() / maxMs * barAreaHeight)
-                    val totalH = ttsH + visualH
-
-                    // Repère de fond du jour courant (toujours la dernière
-                    // colonne, la série étant dense et se terminant aujourd'hui).
-                    if (i == barCount - 1) {
-                        drawRect(markerBgColor, Offset(x - 2.dp.toPx(), 0f), Size(barW + 4.dp.toPx(), barAreaHeight))
-                    }
-
-                    // Socle systématique : matérialise CHAQUE colonne, même
-                    // sans activité. Sans lui, une journée à zéro ne
-                    // dessinait rien — la "colonne fantôme" qui donnait
-                    // l'impression d'un graphique cassé dès que peu de jours
-                    // étaient actifs. Dessiné avant les barres de données :
-                    // une vraie barre le recouvre entièrement.
-                    drawRoundRect(
-                        color = baselineColor,
-                        topLeft = Offset(x, barAreaHeight - baselineHeightPx),
-                        size = Size(barW, baselineHeightPx),
-                        cornerRadius = CornerRadius(1.dp.toPx()),
-                    )
-
-                    // Empilement vertical : TTS en bas, visuel posé dessus.
-                    // Le Y du visuel est dicté par la hauteur TTS en dessous.
-                    if (ttsH > 1f) {
-                        drawRect(ttsColor, Offset(x, barAreaHeight - ttsH), Size(barW, ttsH))
-                    }
-                    if (visualH > 1f) {
-                        drawRect(visualColor, Offset(x, barAreaHeight - totalH), Size(barW, visualH))
-                    }
-                }
-
-                // Repères de l'axe X — centrés sur leur colonne, dessinés à
-                // partir des mesures pré-calculées (zéro measure() ici).
-                measuredLabels.forEach { (label, measured) ->
-                    val centerX = label.index * colWidth + colWidth / 2
-                    drawText(
-                        measured,
-                        topLeft = Offset(centerX - measured.size.width / 2f, barAreaHeight + 2.dp.toPx()),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            // Légende en pied
-            Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.lg)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(12.dp)) { drawRect(visualColor) }
-                    Spacer(Modifier.width(InkToneSpacing.xs))
-                    Text("Lecture", style = MaterialTheme.typography.labelSmall)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(12.dp)) { drawRect(ttsColor) }
-                    Spacer(Modifier.width(InkToneSpacing.xs))
-                    Text("Écoute", style = MaterialTheme.typography.labelSmall)
-                }
-                if (dailyGoalMinutes > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Canvas(Modifier.size(width = 16.dp, height = 12.dp)) { drawDashedLine(goalColor, size.height / 2, size.width) }
-                        Spacer(Modifier.width(InkToneSpacing.xs))
-                        Text("Objectif", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Pointillé horizontal à la hauteur [y], sur toute la largeur [width]. */
-private fun DrawScope.drawDashedLine(color: Color, y: Float, width: Float) {
-    var x = 0f
-    while (x < width) {
-        drawLine(color, Offset(x, y), Offset((x + 5.dp.toPx()).coerceAtMost(width), y), strokeWidth = 1.dp.toPx())
-        x += 9.dp.toPx()
-    }
-}
-
-/** Résumé de l'histogramme pour TalkBack : durée totale et part d'écoute. */
-internal fun histogramDescription(dailyStats: List<DailyReadingStats>): String {
-    val totalMinutes = dailyStats.sumOf { it.visualMs + it.ttsMs } / 60_000
-    val listeningMinutes = dailyStats.sumOf { it.ttsMs } / 60_000
-    val period = if (dailyStats.size == 1) "Aujourd'hui" else "${dailyStats.size} derniers jours"
-    return if (listeningMinutes > 0) {
-        "$period : ${formatDurationMinutes(totalMinutes)}, dont ${formatDurationMinutes(listeningMinutes)} d'écoute."
-    } else {
-        "$period : ${formatDurationMinutes(totalMinutes)}."
+        SegmentedButton(
+            selected = isYear,
+            onClick = { onIntent(StatisticsIntent.ShowYears) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            icon = {},
+            modifier = Modifier.height(PeriodButtonHeight),
+            label = { Text("Année", style = MaterialTheme.typography.labelMedium) },
+        )
     }
 }
 
@@ -745,23 +494,6 @@ private fun ExportFormatSheet(viewModel: StatisticsViewModel, onDismiss: () -> U
             },
         )
         Spacer(Modifier.height(InkToneSpacing.xxl))
-    }
-}
-
-// ───── Carte statistique générique ─────
-
-@Composable
-private fun StatCard(icon: AppSymbol, label: String, value: String, modifier: Modifier = Modifier) {
-    InkToneCard(modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(InkToneSpacing.md).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(InkToneSpacing.xs))
-            Text(value, style = MaterialTheme.typography.titleMedium.emphasized(), textAlign = TextAlign.Center)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
     }
 }
 

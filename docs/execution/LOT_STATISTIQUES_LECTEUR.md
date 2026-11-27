@@ -156,6 +156,10 @@ Commit : `Calcule les statistiques d'un mois ou d'une année civile`.
    `NextPeriod` ; résumé sur deux lignes selon les règles de la cible ;
    suppression des tuiles, de la vue Semaine et de la variation.
    Commit : `Résume la période choisie dans les Statistiques`.
+   *Écart déclaré :* l'histogramme par jour part dès ce commit, avec
+   `StatsPeriod` et la variation qui le cadraient ; l'adapter aux périodes
+   civiles pour le retirer deux commits plus tard aurait été du travail
+   jeté. Le point 4 ne fait donc qu'ajouter la tendance annuelle.
 2. **Étagère des livres lus** : couvertures, temps dans la période,
    toucher vers la fiche du livre.
    Commit : `Montre les livres lus dans la période`.

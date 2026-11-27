@@ -3,20 +3,20 @@ package com.inktone.feature.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.designsystem.formatDurationMinutes
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.model.estimatedRemainingReadingMs
-import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.service.ExportFormat
 import com.inktone.domain.service.StatisticsExportService
-import com.inktone.domain.usecase.ActivityChartState
 import com.inktone.domain.usecase.CurrentBookState
 import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
+import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
+import com.inktone.domain.usecase.PeriodState
+import com.inktone.domain.usecase.PeriodStatistics
+import com.inktone.domain.model.ReadingPeriod
 import com.inktone.domain.usecase.KpiState
 import com.inktone.domain.usecase.StatisticsResult
 import com.inktone.domain.usecase.StatisticsUiState
-import com.inktone.domain.usecase.StatsPeriod
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.time.YearMonth
+import java.time.format.TextStyle
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -39,9 +40,8 @@ import javax.inject.Inject
 /**
  * ViewModel du tableau de bord statistiques (Lot Statistiques Palier 2).
  *
- * Combine deux flux :
- * 1. Les statistiques brutes de [GetStatisticsUseCase].
- * 2. La publication en cours (dernière lue, via [ReadingSessionRepository]).
+ * Combine les statistiques générales (objectif du jour, série), le livre en
+ * cours et celles de la période civile choisie par [onIntent].
  *
  * Le formatage des durées est exécuté sur [Dispatchers.Default] pour
  * ne jamais bloquer le thread UI. L'état est exposé via [stateIn] avec
@@ -52,6 +52,7 @@ import javax.inject.Inject
 class StatisticsViewModel @Inject constructor(
     getStatistics: GetStatisticsUseCase,
     getCurrentBook: GetCurrentBookUseCase,
+    private val getPeriodStatistics: GetPeriodStatisticsUseCase,
     private val preferencesRepository: PreferencesRepository,
     private val exportService: StatisticsExportService,
     private val clock: Clock = Clock.systemDefaultZone(),
@@ -60,11 +61,11 @@ class StatisticsViewModel @Inject constructor(
     private val _effects = Channel<ExportEvent>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    // Tache 7.4 — sélection Semaine/Mois de la carte "Activité", pilotée
-    // par un intent explicite (onPeriodSelected), combinée dans l'état
-    // unique du tableau de bord.
-    private val selectedPeriod = MutableStateFlow(StatsPeriod.WEEK)
+    // Période civile choisie : le mois en cours à l'ouverture.
+    private val selectedPeriod = MutableStateFlow<ReadingPeriod>(ReadingPeriod.Month(YearMonth.now(clock)))
 
+    // La période est recalculée à chaque émission des statistiques générales, qui
+    // se rafraîchissent pendant une narration (audit UX D34) : le mois en cours suit.
     val state: StateFlow<StatisticsUiState> = combine(
         getStatistics(),
         getCurrentBook(),
@@ -73,14 +74,29 @@ class StatisticsViewModel @Inject constructor(
     ) { rawStats, book, prefs, period ->
         StatisticsUiState.Ready(
             kpi = rawStats.toKpiState(prefs.dailyGoalMinutes),
-            activity = rawStats.toActivityState(period),
+            period = getPeriodStatistics(period).toPeriodState(),
             currentBook = book?.withRemainingTime(rawStats.averageWpm),
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatisticsUiState.Loading)
 
-    fun onPeriodSelected(period: StatsPeriod) {
-        selectedPeriod.value = period
+    fun onIntent(intent: StatisticsIntent) {
+        val current = selectedPeriod.value
+        val today = LocalDate.now(clock)
+        selectedPeriod.value = when (intent) {
+            StatisticsIntent.ShowMonths -> when (current) {
+                is ReadingPeriod.Month -> current
+                // L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois.
+                is ReadingPeriod.Year ->
+                    if (current.year == today.year) ReadingPeriod.Month(YearMonth.from(today)) else ReadingPeriod.Month(YearMonth.of(current.year, 12))
+            }
+            StatisticsIntent.ShowYears -> when (current) {
+                is ReadingPeriod.Month -> ReadingPeriod.Year(current.yearMonth.year)
+                is ReadingPeriod.Year -> current
+            }
+            StatisticsIntent.PreviousPeriod -> current.previous()
+            StatisticsIntent.NextPeriod -> current.next().takeIf { !it.start.isAfter(today) } ?: current
+        }
     }
 
     // ───── Formatage ─────
@@ -97,40 +113,6 @@ class StatisticsViewModel @Inject constructor(
         regularityLabel = regularityLabelFor(currentStreakDays, maxStreakDays),
     )
 
-    private fun StatisticsResult.toActivityState(period: StatsPeriod): ActivityChartState {
-        val windowDays = if (period == StatsPeriod.WEEK) DAYS_IN_WEEK else DAYS_IN_MONTH
-        // `dailyStats` est creuse : `getDailyStatsSince` groupe uniquement les
-        // jours ayant une session (GROUP BY date), un jour sans activité n'a
-        // aucune ligne. Sans densification, les barres de l'histogramme
-        // s'enchaîneraient sans tenir compte des jours vides, désalignant
-        // visuellement l'axe des jours — et rendant le marqueur "jour
-        // courant" (dernière barre) faux dès que le jour courant n'a encore
-        // aucune session.
-        val windowedStats = fillMissingDays(dailyStats, windowDays)
-        val periodTotalMs = windowedStats.sumOf { it.visualMs + it.ttsMs }
-        return ActivityChartState(
-            dailyStats = windowedStats,
-            variationPercent = computeVariation(dailyStats, windowDays),
-            period = period,
-            periodTotalFormatted = formatDuration(periodTotalMs),
-        )
-    }
-
-    /**
-     * Complète la série creuse par des jours à zéro pour obtenir exactement
-     * [windowDays] entrées consécutives se terminant aujourd'hui — la somme
-     * totale est inchangée (un jour manquant ne contribue de toute façon que
-     * pour 0), seul l'alignement visuel des barres en dépend.
-     */
-    private fun fillMissingDays(dailyStats: List<DailyReadingStats>, windowDays: Int): List<DailyReadingStats> {
-        val byDate = dailyStats.associateBy { it.date }
-        val today = LocalDate.now(clock)
-        return (windowDays - 1 downTo 0).map { offset ->
-            val date = today.minusDays(offset.toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE)
-            byDate[date] ?: DailyReadingStats(date = date, visualMs = 0L, ttsMs = 0L)
-        }
-    }
-
     private fun formatDuration(ms: Long): String = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(ms))
 
     /**
@@ -144,20 +126,39 @@ class StatisticsViewModel @Inject constructor(
         return if (toBeat > 1) "Encore $toBeat jours pour battre votre record" else "Encore 1 jour pour battre votre record"
     }
 
-    /**
-     * Calcule la variation en % de la période sélectionnée par rapport à
-     * la période équivalente précédente (Tache 7.4 — semaine vs semaine
-     * précédente, ou mois vs mois précédent). Retourne "+12%", "—" si pas
-     * de période de comparaison, ou "0%" si identique.
-     */
-    private fun computeVariation(dailyStats: List<DailyReadingStats>, windowDays: Int): String {
-        val dense = fillMissingDays(dailyStats, windowDays * 2)
-        val current = dense.takeLast(windowDays).sumOf { it.visualMs + it.ttsMs }
-        val previous = dense.dropLast(windowDays).takeLast(windowDays).sumOf { it.visualMs + it.ttsMs }
-        if (previous == 0L) return "—"
-        val pct = ((current - previous) * 100.0 / previous).toInt()
-        return "${if (pct >= 0) "+" else ""}${formatPercent(pct)}"
+    // ───── Période ─────
+
+    private fun PeriodStatistics.toPeriodState(): PeriodState {
+        val totalMs = visualMs + ttsMs
+        val inPeriod = when (val p = period) {
+            is ReadingPeriod.Month -> "en ${monthName(p.yearMonth)} ${p.yearMonth.year}"
+            is ReadingPeriod.Year -> "en ${p.year}"
+        }
+        val summary = when {
+            totalMs == 0L -> "Aucune lecture $inPeriod"
+            booksRead.isEmpty() -> "${formatDuration(totalMs)} de lecture"
+            else -> "${booksRead.size} ${if (booksRead.size == 1) "livre lu" else "livres lus"} · ${formatDuration(totalMs)}"
+        }
+        // La vitesse est rattachée à la lecture à l'écran, seule à la mesurer :
+        // sous un total surtout écouté, un chiffre nu laisserait croire l'inverse.
+        val detail = listOfNotNull(
+            ttsMs.takeIf { it > 0 }?.let { "dont ${formatDuration(it)} d'écoute" },
+            averageWpm?.let { "$it mots/min en lecture" },
+        ).joinToString(" · ").ifEmpty { null }
+        return PeriodState(
+            period = period,
+            title = when (val p = period) {
+                is ReadingPeriod.Month -> monthName(p.yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) } + " " + p.yearMonth.year
+                is ReadingPeriod.Year -> p.year.toString()
+            },
+            canGoNext = !period.next().start.isAfter(LocalDate.now(clock)),
+            summary = summary,
+            detail = detail,
+        )
     }
+
+    private fun monthName(yearMonth: YearMonth): String =
+        yearMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
 
     // ───── Livre en cours (formatage, pas de query) ─────
 
@@ -183,10 +184,15 @@ class StatisticsViewModel @Inject constructor(
         }
     }
 
-    private companion object {
-        const val DAYS_IN_WEEK = 7
-        const val DAYS_IN_MONTH = 30
-    }
+}
+
+/** Intents de l'écran Statistiques : choix et navigation de la période. */
+sealed interface StatisticsIntent {
+    data object ShowMonths : StatisticsIntent
+    data object ShowYears : StatisticsIntent
+    data object PreviousPeriod : StatisticsIntent
+    /** Sans effet sur la période en cours. */
+    data object NextPeriod : StatisticsIntent
 }
 
 sealed interface ExportEvent {
