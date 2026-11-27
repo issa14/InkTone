@@ -1,6 +1,5 @@
 package com.inktone.feature.statistics
 
-import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
 import com.inktone.core.testing.fake.FakeReadingStateRepository
@@ -89,7 +88,6 @@ class StatisticsViewModelTest {
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
             getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
         )
 
@@ -111,7 +109,6 @@ class StatisticsViewModelTest {
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
             getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
         )
 
@@ -121,8 +118,6 @@ class StatisticsViewModelTest {
         // Les durées brutes sont transformées en Strings formatées
         assertEquals("0\u202Fmin", ready.kpi.totalVisualTimeFormatted)
         assertEquals("0\u202Fmin", ready.kpi.totalTtsTimeFormatted)
-        assertTrue(ready.kpi.currentStreakDays >= 0)
-        assertTrue(ready.kpi.averageWpm >= 0)
     }
 
     @Test
@@ -131,7 +126,6 @@ class StatisticsViewModelTest {
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
             getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
         )
 
@@ -156,7 +150,6 @@ class StatisticsViewModelTest {
             getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), publicationRepo),
             getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), publicationRepo, clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, publicationRepo, FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
         )
 
@@ -181,7 +174,6 @@ class StatisticsViewModelTest {
             getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
             getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
             getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
         )
 
@@ -194,166 +186,11 @@ class StatisticsViewModelTest {
 
     // ───── Tache 7.1 — objectif quotidien branché sur les préférences ─────
 
-    @Test
-    fun objectif_quotidien_utilise_la_preference_et_pas_la_valeur_en_dur() = runTest {
-        val prefsRepo = FakePreferencesRepository()
-        prefsRepo.update(prefsRepo.get().copy(dailyGoalMinutes = 45))
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = prefsRepo,
-            exportService = FakeStatisticsExportService(),
-        )
-
-        val state = vm.state.first { it is StatisticsUiState.Ready }
-        val ready = state as StatisticsUiState.Ready
-
-        assertEquals(45, ready.kpi.dailyGoalMinutes)
-    }
-
-    @Test
-    fun objectif_quotidien_se_recalibre_sans_redemarrage_quand_la_preference_change() = runTest {
-        val prefsRepo = FakePreferencesRepository()
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(FakeReadingSessionRepository(), FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = prefsRepo,
-            exportService = FakeStatisticsExportService(),
-        )
-
-        val initial = vm.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-        assertEquals(30, initial.kpi.dailyGoalMinutes)
-
-        // L'utilisateur règle 45 min dans les Réglages, sans redémarrer l'app :
-        // le même ViewModel doit refléter le changement.
-        prefsRepo.update(prefsRepo.get().copy(dailyGoalMinutes = 45))
-
-        val updated = vm.state.first { (it as? StatisticsUiState.Ready)?.kpi?.dailyGoalMinutes == 45 } as StatisticsUiState.Ready
-        assertEquals(45, updated.kpi.dailyGoalMinutes)
-    }
-
-    // ───── Vitesse de lecture (chantier statistiques V1) ─────
-
-    @Test
-    fun vitesse_de_lecture_est_calculee_sur_la_lecture_visuelle() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        // 600 mots en 2 minutes de lecture visuelle → 300 mots/min.
-        readingSessionRepo.insert(
-            session("s1", "pub-1", 0L, wordsRead = 600, visualMs = TimeUnit.MINUTES.toMillis(2)),
-        )
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-        )
-
-        val ready = vm.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-
-        assertEquals(300, ready.kpi.averageWpm)
-    }
-
-    @Test
-    fun vitesse_de_lecture_ne_garde_que_la_part_visuelle_d_un_fragment_mixte() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        // 600 mots lus seuls en 2 min ; un fragment mixte compte 3000 mots dont 600 lus à l'écran
-        // en 2 min : seule sa part visuelle entre dans la vitesse (1200 mots en 4 min).
-        readingSessionRepo.insert(
-            session("s1", "pub-1", 0L, wordsRead = 600, visualMs = TimeUnit.MINUTES.toMillis(2)),
-        )
-        readingSessionRepo.insert(
-            session(
-                "s2", "pub-1", 1L, wordsRead = 3000, visualWords = 600,
-                visualMs = TimeUnit.MINUTES.toMillis(2), ttsMs = TimeUnit.MINUTES.toMillis(1),
-            ),
-        )
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-        )
-
-        val ready = vm.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-
-        assertEquals(300, ready.kpi.averageWpm)
-    }
-
-    @Test
-    fun vitesse_de_lecture_ignore_les_fragments_narres() = runTest {
-        val readingSessionRepo = FakeReadingSessionRepository()
-        // Écoute seule : la « vitesse » d'un fragment narré n'est que celle du
-        // synthétiseur, réglée par l'utilisateur. La compter reviendrait à lui
-        // afficher son propre réglage sous le nom de vitesse de lecture.
-        readingSessionRepo.insert(
-            session("s1", "pub-1", 0L, wordsRead = 600, ttsMs = TimeUnit.MINUTES.toMillis(2)),
-        )
-
-        val vm = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(readingSessionRepo, FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(readingSessionRepo, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(readingSessionRepo, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-        )
-
-        val ready = vm.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-
-        assertEquals(
-            "aucune vitesse ne doit être déduite d'une écoute — l'écran affiche alors un tiret",
-            0,
-            ready.kpi.averageWpm,
-        )
-    }
-
-    @Test
-    fun libelle_de_regularite_reflete_l_assiduite_reelle() = runTest {
-        val noStreak = FakeReadingSessionRepository()
-        val vmNoStreak = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(noStreak, FakePublicationRepository()),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(noStreak, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(noStreak, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-        )
-        val readyNoStreak = vmNoStreak.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-
-        val longStreak = FakeReadingSessionRepository()
-        val now = fixedNow
-        val oneDayMs = TimeUnit.DAYS.toMillis(1)
-        for (i in 0 until 8) {
-            longStreak.insert(session("streak-$i", "pub-1", now - i * oneDayMs, visualMs = 1_000L))
-        }
-        val vmLongStreak = StatisticsViewModel(
-            getStatistics = GetStatisticsUseCase(longStreak, FakePublicationRepository(), clock),
-            getPeriodStatistics = GetPeriodStatisticsUseCase(longStreak, FakePublicationRepository(), clock),
-            getCurrentBook = GetCurrentBookUseCase(longStreak, FakePublicationRepository(), FakeReadingStateRepository()),
-            preferencesRepository = FakePreferencesRepository(),
-            exportService = FakeStatisticsExportService(),
-            clock = clock,
-        )
-        val readyLongStreak = vmLongStreak.state.first { it is StatisticsUiState.Ready } as StatisticsUiState.Ready
-
-        // Le libellé n'est pas constant : il varie avec la série réelle.
-        assertNotEquals(readyNoStreak.kpi.regularityLabel, readyLongStreak.kpi.regularityLabel)
-    }
-
-    // ───── Période civile ─────
-
     private fun periodViewModel(sessions: FakeReadingSessionRepository, publications: FakePublicationRepository = FakePublicationRepository()) =
         StatisticsViewModel(
             getStatistics = GetStatisticsUseCase(sessions, publications, clock),
             getCurrentBook = GetCurrentBookUseCase(sessions, publications, FakeReadingStateRepository()),
             getPeriodStatistics = GetPeriodStatisticsUseCase(sessions, publications, clock),
-            preferencesRepository = FakePreferencesRepository(),
             exportService = FakeStatisticsExportService(),
             clock = clock,
         )

@@ -209,4 +209,47 @@ class GetStatisticsUseCaseTest {
         assertEquals(1, withGoal.currentStreakDays)
         assertEquals(2, withoutGoal.currentStreakDays)
     }
+
+    // ───── Vitesse de lecture : lecture à l'écran seulement (audit UX D29 c) ─────
+
+    /** [visualWords] : part des mots lue à l'écran ; par défaut tous sans narration, aucun avec. */
+    private fun wpmSession(
+        id: String, wordsRead: Int, visualMs: Long = 0, ttsMs: Long = 0,
+        visualWords: Int = if (ttsMs == 0L) wordsRead else 0,
+    ) = ReadingSession(
+        id = id, publicationId = "pub-1", startedAt = 0L, endedAt = visualMs + ttsMs,
+        mode = if (ttsMs > 0) ReadingMode.AUDIO else ReadingMode.VISUAL,
+        wordsRead = wordsRead, visualDurationMs = visualMs, ttsDurationMs = ttsMs, visualWordsRead = visualWords,
+    )
+
+    private suspend fun averageWpmOf(vararg sessions: ReadingSession): Int {
+        val repository = FakeReadingSessionRepository()
+        sessions.forEach { repository.insert(it) }
+        return GetStatisticsUseCase(repository, FakePublicationRepository()).invoke().first().averageWpm
+    }
+
+    @Test
+    fun vitesse_de_lecture_est_calculee_sur_la_lecture_visuelle() = runTest {
+        // 600 mots en 2 minutes de lecture visuelle → 300 mots/min.
+        assertEquals(300, averageWpmOf(wpmSession("s1", wordsRead = 600, visualMs = TimeUnit.MINUTES.toMillis(2))))
+    }
+
+    @Test
+    fun vitesse_de_lecture_ne_garde_que_la_part_visuelle_d_un_fragment_mixte() = runTest {
+        // Un fragment mixte compte 3000 mots dont 600 lus à l'écran en 2 min : seule sa part
+        // visuelle entre dans la vitesse (1200 mots en 4 min).
+        assertEquals(
+            300,
+            averageWpmOf(
+                wpmSession("s1", wordsRead = 600, visualMs = TimeUnit.MINUTES.toMillis(2)),
+                wpmSession("s2", wordsRead = 3000, visualWords = 600, visualMs = TimeUnit.MINUTES.toMillis(2), ttsMs = TimeUnit.MINUTES.toMillis(1)),
+            ),
+        )
+    }
+
+    @Test
+    fun vitesse_de_lecture_ignore_les_fragments_narres() = runTest {
+        // La « vitesse » d'un fragment narré n'est que celle du synthétiseur, réglée par l'utilisateur.
+        assertEquals(0, averageWpmOf(wpmSession("s1", wordsRead = 600, ttsMs = TimeUnit.MINUTES.toMillis(2))))
+    }
 }

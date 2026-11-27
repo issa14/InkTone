@@ -20,28 +20,15 @@ sealed interface StatisticsUiState {
 }
 
 /**
- * Section 1 — KPIs & Objectifs.
- *
- * Les durées sont déjà formatées par le ViewModel sur Dispatchers.Default
- * (ex: "14h 32m"). Le composable UI reçoit des Strings prêtes à afficher.
+ * Totaux généraux, qui ne servent plus qu'à reconnaître un compte sans aucune lecture
+ * (audit UX C13) : l'objectif du jour et la série vivent dans l'onglet Lecture.
+ * Durées déjà formatées par le ViewModel.
  */
 data class KpiState(
     val totalVisualTimeFormatted: String,
     val totalTtsTimeFormatted: String,
     val booksFinished: Int,
-    val currentStreakDays: Int,
-    val maxStreakDays: Int,
-    /**
-     * Vitesse de lecture en mots par minute, mesurée sur la seule lecture
-     * visuelle. `0` tant qu'aucune session visuelle n'a été enregistrée —
-     * l'écran affiche alors un tiret plutôt qu'un zéro, qui se lirait comme
-     * une mesure.
-     */
-    val averageWpm: Int,
     val todayReadingMinutes: Long,
-    val dailyGoalMinutes: Int,
-    /** Libellé de régularité de la carte objectif du jour (Tache 7.2). */
-    val regularityLabel: String,
 )
 
 /**

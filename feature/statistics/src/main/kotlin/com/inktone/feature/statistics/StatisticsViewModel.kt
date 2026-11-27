@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.domain.model.estimatedRemainingReadingMs
-import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.service.ExportFormat
 import com.inktone.domain.service.StatisticsExportService
 import com.inktone.domain.usecase.CurrentBookState
@@ -56,7 +55,6 @@ class StatisticsViewModel @Inject constructor(
     getStatistics: GetStatisticsUseCase,
     getCurrentBook: GetCurrentBookUseCase,
     private val getPeriodStatistics: GetPeriodStatisticsUseCase,
-    private val preferencesRepository: PreferencesRepository,
     private val exportService: StatisticsExportService,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
@@ -72,11 +70,10 @@ class StatisticsViewModel @Inject constructor(
     val state: StateFlow<StatisticsUiState> = combine(
         getStatistics(),
         getCurrentBook(),
-        preferencesRepository.observe(),
         selectedPeriod,
-    ) { rawStats, book, prefs, period ->
+    ) { rawStats, book, period ->
         StatisticsUiState.Ready(
-            kpi = rawStats.toKpiState(prefs.dailyGoalMinutes),
+            kpi = rawStats.toKpiState(),
             period = getPeriodStatistics(period).toPeriodState(),
             currentBook = book?.withRemainingTime(rawStats.averageWpm),
         )
@@ -103,30 +100,14 @@ class StatisticsViewModel @Inject constructor(
 
     // ───── Formatage ─────
 
-    private fun StatisticsResult.toKpiState(dailyGoalMinutes: Int) = KpiState(
+    private fun StatisticsResult.toKpiState() = KpiState(
         totalVisualTimeFormatted = formatDuration(totalVisualMs),
         totalTtsTimeFormatted = formatDuration(totalTtsMs),
         booksFinished = booksFinished,
-        currentStreakDays = currentStreakDays,
-        maxStreakDays = maxStreakDays,
-        averageWpm = averageWpm,
         todayReadingMinutes = todayReadingMinutes,
-        dailyGoalMinutes = dailyGoalMinutes,
-        regularityLabel = regularityLabelFor(currentStreakDays, maxStreakDays),
     )
 
     private fun formatDuration(ms: Long): String = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(ms))
-
-    /**
-     * Libellé de régularité de la carte objectif du jour (Tache 7.2),
-     * dérivé de la série en cours — jamais un texte constant.
-     */
-    private fun regularityLabelFor(currentStreakDays: Int, maxStreakDays: Int): String {
-        if (currentStreakDays <= 0) return "Lisez aujourd'hui pour commencer une série"
-        if (currentStreakDays >= maxStreakDays) return "Votre meilleure série"
-        val toBeat = maxStreakDays - currentStreakDays + 1
-        return if (toBeat > 1) "Encore $toBeat jours pour battre votre record" else "Encore 1 jour pour battre votre record"
-    }
 
     // ───── Période ─────
 
