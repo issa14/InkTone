@@ -442,7 +442,6 @@ fun InkToneNavHost(
                 },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
                 onOpenThemes = { navController.navigate(ThemeGalleryRoute) },
-                onOpenAbout = { navController.navigate(AboutRoute) },
             )
 
             if (isExportPasswordDialogVisible) {

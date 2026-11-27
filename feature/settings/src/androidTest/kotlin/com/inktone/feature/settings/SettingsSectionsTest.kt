@@ -24,9 +24,11 @@ class SettingsSectionsTest {
             MaterialTheme { SettingsContent(preferences = UserPreferences(), onIntent = {}) }
         }
 
-        for (section in listOf("Narration", "Apparence", "Habitudes de lecture", "Données", "Confidentialité", "InkTone")) {
+        for (section in listOf("Narration", "Apparence", "Habitudes de lecture", "Données", "Confidentialité")) {
             composeTestRule.onNodeWithText(section).performScrollTo()
         }
+        // À propos a rejoint l'onglet Plus : la section « InkTone » qui ne contenait que lui disparaît.
+        composeTestRule.onNodeWithText("InkTone").assertDoesNotExist()
         composeTestRule.onNodeWithText("Préréglages").assertDoesNotExist()
         composeTestRule.onNodeWithText("Mode sombre").assertDoesNotExist()
         composeTestRule.onNodeWithText("Profil Accessibilité").performScrollTo()
@@ -50,9 +52,12 @@ class SettingsSectionsTest {
         assertTrue(opened)
     }
 
-    /** Lot Navigation basse, D7 : Thèmes et À propos restent ici ; Synchronisation et Catalogues sont dans Plus. */
+    /**
+     * Thèmes s'ouvre d'ici ; Synchronisation, Catalogues et À propos sont dans l'onglet Plus
+     * (D7, revu le 2026-11-27 : À propos y a rejoint le groupe Application).
+     */
     @Test
-    fun themes_et_a_propos_s_ouvrent_d_ici_et_plus_la_synchronisation_ni_les_catalogues() {
+    fun les_themes_s_ouvrent_d_ici_et_plus_la_synchronisation_les_catalogues_ni_a_propos() {
         val opened = mutableListOf<String>()
         composeTestRule.setContent {
             MaterialTheme {
@@ -60,15 +65,13 @@ class SettingsSectionsTest {
                     preferences = UserPreferences(),
                     onIntent = {},
                     onOpenThemes = { opened += "themes" },
-                    onOpenAbout = { opened += "a-propos" },
                 )
             }
         }
 
-        for (label in listOf("Thèmes", "À propos")) {
-            composeTestRule.onNodeWithText(label).performScrollTo().performClick()
-        }
-        assertEquals(listOf("themes", "a-propos"), opened)
+        composeTestRule.onNodeWithText("Thèmes").performScrollTo().performClick()
+        assertEquals(listOf("themes"), opened)
+        composeTestRule.onNodeWithText("À propos").assertDoesNotExist()
         composeTestRule.onNodeWithText("Synchronisation").assertDoesNotExist()
         composeTestRule.onNodeWithText("Catalogues en ligne").assertDoesNotExist()
     }

@@ -63,6 +63,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import com.inktone.core.designsystem.formatDurationMinutes
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.FontFamily
@@ -103,7 +105,6 @@ fun SettingsScreen(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
-    onOpenAbout: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -140,7 +141,6 @@ fun SettingsScreen(
                 onImportData = onImportData,
                 onOpenPronunciationRules = onOpenPronunciationRules,
                 onOpenThemes = onOpenThemes,
-                onOpenAbout = onOpenAbout,
             )
         }
     }
@@ -171,7 +171,6 @@ internal fun SettingsContent(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
-    onOpenAbout: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     // Arrivée depuis la proposition du Lecteur : la page défile jusqu'à la voix
@@ -251,8 +250,6 @@ internal fun SettingsContent(
                 label = "Vitesse d'élocution",
                 value = activeSpeed.coerceIn(VoiceProfile.SPEED_RANGE),
                 range = VoiceProfile.SPEED_RANGE,
-                minIcon = AppSymbol.SlowMotionVideo,
-                maxIcon = AppSymbol.FastForward,
                 displayFormatter = ::formatMultiplier,
                 onValueChange = { onIntent(SettingsIntent.SetVoiceSpeed(it)) },
             )
@@ -268,8 +265,6 @@ internal fun SettingsContent(
                     label = "Intonation",
                     value = activePitch.coerceIn(VoiceProfile.PITCH_RANGE),
                     range = VoiceProfile.PITCH_RANGE,
-                    minIcon = AppSymbol.KeyboardArrowDown,
-                    maxIcon = AppSymbol.KeyboardArrowUp,
                     displayFormatter = ::formatMultiplier,
                     onValueChange = { onIntent(SettingsIntent.SetVoicePitch(it)) },
                 )
@@ -367,7 +362,7 @@ internal fun SettingsContent(
         SectionGroup("Habitudes de lecture") {
             SettingRow(
                 label = "Objectif quotidien de lecture",
-                value = "${preferences.dailyGoalMinutes} min",
+                value = formatDurationMinutes(preferences.dailyGoalMinutes.toLong()),
                 onClick = { showGoalPicker = true },
             )
             // Le repos oculaire se règle au seul Lecteur, panneau Minuteur, là
@@ -398,18 +393,12 @@ internal fun SettingsContent(
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = InkToneSpacing.lg))
 
-            // Taille réelle calculée (Context.cacheDir), pas estimée.
-            ListItem(
-                headlineContent = { Text("Vider le cache") },
-                supportingContent = { Text("${formatFileSize(cacheSizeBytes)} occupés") },
-                // Icône en tête comme les autres lignes de la section, pas dans le bouton.
-                leadingContent = { AppIcon(AppSymbol.DeleteSweep, contentDescription = null) },
-                trailingContent = {
-                    TextButton(onClick = { showClearCacheConfirm = true }, enabled = cacheSizeBytes > 0) {
-                        Text("Vider")
-                    }
-                },
-                colors = settingsItemColors(),
+            // Taille réelle calculée (Context.cacheDir), pas estimée ; même forme que les lignes voisines.
+            ActionRow(
+                icon = AppSymbol.DeleteSweep,
+                title = "Vider le cache",
+                subtitle = if (cacheSizeBytes > 0) "${formatFileSize(cacheSizeBytes)} occupés" else "Cache vide",
+                onClick = { if (cacheSizeBytes > 0) showClearCacheConfirm = true },
             )
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = InkToneSpacing.lg))
@@ -462,9 +451,6 @@ internal fun SettingsContent(
             )
         }
 
-        SectionGroup("InkTone") {
-            DestinationRow("À propos", AppSymbol.Info, onOpenAbout)
-        }
 
 
         // ── Dialogues ──────────────────────────────────────────────────────────
@@ -844,14 +830,17 @@ private fun <T> PickerDialog(
     )
 }
 
-/** Lot 6 — Dialog curseur pour l'objectif quotidien (10–120 min). */
+/**
+ * Curseur de l'objectif quotidien : de 10 min à 6 h, par pas de 5 min, affiché en heures
+ * au-delà d'une heure. Le plafond de 2 h excluait un lecteur assidu.
+ */
 @Composable
 private fun GoalPickerDialog(
     current: Int,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var value by remember { mutableStateOf(current.toFloat()) }
+    var value by remember { mutableStateOf(current.coerceIn(GOAL_MIN_MINUTES, GOAL_MAX_MINUTES).toFloat()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Objectif quotidien de lecture") },
@@ -860,17 +849,22 @@ private fun GoalPickerDialog(
                 InkToneSlider(
                     label = "Minutes par jour",
                     value = value,
-                    range = 10f..120f,
+                    range = GOAL_MIN_MINUTES.toFloat()..GOAL_MAX_MINUTES.toFloat(),
                     onValueChange = { value = it },
-                    displayFormatter = { "${it.toInt()} min" },
+                    steps = (GOAL_MAX_MINUTES - GOAL_MIN_MINUTES) / GOAL_STEP_MINUTES - 1,
+                    displayFormatter = { formatDurationMinutes(it.roundToInt().toLong()) },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("10 min", style = MaterialTheme.typography.labelSmall)
-                    Text("120 min", style = MaterialTheme.typography.labelSmall)
+                    Text(formatDurationMinutes(GOAL_MIN_MINUTES.toLong()), style = MaterialTheme.typography.labelSmall)
+                    Text(formatDurationMinutes(GOAL_MAX_MINUTES.toLong()), style = MaterialTheme.typography.labelSmall)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value.toInt()) }) { Text("Enregistrer") } },
+        confirmButton = { TextButton(onClick = { onConfirm(value.roundToInt()) }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
 }
+
+private const val GOAL_MIN_MINUTES = 10
+private const val GOAL_MAX_MINUTES = 6 * 60
+private const val GOAL_STEP_MINUTES = 5
