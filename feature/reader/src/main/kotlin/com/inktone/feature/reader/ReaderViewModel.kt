@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.selection.expandToWordBoundaries
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
@@ -1048,7 +1049,12 @@ class ReaderViewModel @Inject constructor(
         val publicationId = currentPublicationId ?: return
         val sentences = chapter.sentences
 
-        val freeRange = _state.value.freeSelectionRange ?: return
+        val chapterText = contextTextOf(chapter)
+        // Jamais de surlignage arrêté en plein mot : la poignée a pu être lâchée une
+        // lettre trop tôt, et la sélection native du mode paginé le permet aussi.
+        val freeRange = _state.value.freeSelectionRange
+            ?.let { range -> chapterText?.let { expandToWordBoundaries(it, range) } ?: range }
+            ?: return
         val endOffsetExclusive = freeRange.last + 1
         // Lot 21, tâche 6 — les blocs du chapitre alimentent le
         // `paragraphIndex` des Locators (renfort, `charOffset` reste
@@ -1056,7 +1062,7 @@ class ReaderViewModel @Inject constructor(
         val blocks = (chapter.content as? ChapterContent.Rich)?.blocks.orEmpty()
         val (startLocator, endLocator) = annotationSelectionHandler.resolveCharRange(
             freeRange.first, endOffsetExclusive, chapter.index, chapter.href, blocks,
-            chapterText = contextTextOf(chapter),
+            chapterText = chapterText,
         ) ?: return
         val excerpt = sliceChapterText(sentences, freeRange.first, endOffsetExclusive)
             .take(Annotation.MAX_EXCERPT_LENGTH)

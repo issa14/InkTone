@@ -81,4 +81,37 @@ class SelectionGeometryTest {
         assertEquals(20f, autoScrollStep(y = 1300f, top = 0f, bottom = 1000f, edge = 100f, maxStep = 20f))
         assertEquals(-20f, autoScrollStep(y = -40f, top = 0f, bottom = 1000f, edge = 100f, maxStep = 20f))
     }
+
+    private val phrase = "les élèves arrivèrent en faisant des pas"
+
+    private fun selected(range: IntRange) = phrase.substring(range.first, range.last + 1)
+
+    @Test
+    fun `une selection arretee en plein mot est etendue a la fin du mot`() {
+        val start = phrase.indexOf("arrivèrent")
+        val cut = phrase.indexOf("faisant d") + "faisant d".length - 1
+        assertEquals("arrivèrent en faisant des", selected(expandToWordBoundaries(phrase, start..cut)))
+    }
+
+    @Test
+    fun `une selection commencee en plein mot est etendue au debut du mot`() {
+        val start = phrase.indexOf("ivèrent")
+        val end = phrase.indexOf("arrivèrent") + "arrivèrent".length - 1
+        assertEquals("arrivèrent", selected(expandToWordBoundaries(phrase, start..end)))
+    }
+
+    @Test
+    fun `une selection deja calee sur les mots ne bouge pas`() {
+        val start = phrase.indexOf(" en ") + 1
+        val end = phrase.indexOf("faisant") + "faisant".length - 1
+        assertEquals(start..end, expandToWordBoundaries(phrase, start..end))
+    }
+
+    @Test
+    fun `apostrophe et trait d'union restent dans le mot`() {
+        val text = "il n’est peut-être pas là"
+        val start = text.indexOf("’est")
+        val end = text.indexOf("peut-") + 2
+        assertEquals("n’est peut-être", text.substring(expandToWordBoundaries(text, start..end).let { it.first..it.last }))
+    }
 }

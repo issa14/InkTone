@@ -62,3 +62,22 @@ internal fun autoScrollStep(y: Float, top: Float, bottom: Float, edge: Float, ma
         else -> 0f
     }
 }
+
+/**
+ * Étend [range] (bornes incluses, offsets de [text]) aux limites des mots qu'il coupe :
+ * un surlignage ne s'arrête jamais en plein mot (« en faisant d »). Une borne déjà
+ * posée entre deux mots ne bouge pas. Apostrophes et traits d'union collés à des
+ * lettres font partie du mot (« n’est », « peut-être »).
+ */
+internal fun expandToWordBoundaries(text: CharSequence, range: IntRange): IntRange {
+    if (range.isEmpty() || text.isEmpty()) return range
+    var start = range.first.coerceIn(0, text.length - 1)
+    var endExclusive = (range.last + 1).coerceIn(start + 1, text.length)
+    while (start > 0 && isWordChar(text[start - 1]) && isWordChar(text[start])) start--
+    while (endExclusive < text.length && isWordChar(text[endExclusive - 1]) && isWordChar(text[endExclusive])) endExclusive++
+    return start until endExclusive
+}
+
+private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c in WORD_JOINERS
+
+private const val WORD_JOINERS = "'’-\u00AD"

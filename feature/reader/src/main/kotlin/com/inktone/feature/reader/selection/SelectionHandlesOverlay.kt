@@ -45,7 +45,7 @@ private class ActiveDrag(var handle: SelectionHandle, var finger: Offset, val fr
 
 /**
  * Poignées de la sélection libre en mode défilement, en surimpression de la liste
- * (ADR-029) : glissement au caractère d'un paragraphe à l'autre, loupe sur le
+ * (ADR-029) : glissement au mot d'un paragraphe à l'autre, loupe sur le
  * texte visé, défilement automatique près des bords. À placer dans la même `Box`
  * que la `LazyColumn`, après elle, à la même taille.
  *
@@ -73,7 +73,11 @@ internal fun SelectionHandlesOverlay(
 
     fun applyTarget(active: ActiveDrag) {
         val range = currentSelection ?: return
-        val caret = registry.caretAt(active.target) ?: return
+        // Au mot, pas au caractère : la poignée saute à la limite du mot visé, du côté
+        // où elle étend la sélection, comme dans les liseuses usuelles.
+        val caret = registry.caretAt(active.target)
+            ?.let { registry.snapToWord(it, towardEnd = active.handle == SelectionHandle.END) }
+            ?: return
         val result = dragHandle(range, active.handle, caret)
         active.handle = result.dragged
         if (result.range != range) {

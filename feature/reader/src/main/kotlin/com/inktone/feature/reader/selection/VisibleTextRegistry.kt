@@ -66,6 +66,21 @@ internal class VisibleTextRegistry {
     }
 
     /**
+     * Cale [caret] sur la limite du mot qu'il coupe, du côté où la poignée étend la
+     * sélection ([towardEnd] : fin du mot, sinon début). Un curseur déjà entre deux
+     * mots, ou dans un bloc non composé, est rendu tel quel.
+     */
+    fun snapToWord(caret: Int, towardEnd: Boolean): Int {
+        val entry = entries.values.firstOrNull { caret in it.range && it.isReady() } ?: return caret
+        val layout = entry.layout!!
+        val local = caret - entry.range.first
+        if (local <= 0 || local >= layout.layoutInput.text.length) return caret
+        val word = layout.getWordBoundary(local)
+        if (local <= word.start || local >= word.end) return caret
+        return entry.range.first + if (towardEnd) word.end else word.start
+    }
+
+    /**
      * Point d'ancrage fenêtre d'une poignée : bas de la ligne, à gauche du curseur
      * [caret] pour [SelectionHandle.START], à droite du dernier caractère pour END.
      * Null si le caractère visé n'est pas composé.

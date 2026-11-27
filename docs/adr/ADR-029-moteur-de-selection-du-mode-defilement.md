@@ -62,7 +62,8 @@ pas le besoin, quelle que soit sa fluidité.
 4. **Poignées** : dessinées par le Lecteur, en surimpression de la liste, aux
    extrémités de la plage quand elles sont visibles ; cible tactile de 48 dp.
    Glisser une poignée garde l'autre extrémité fixe et déplace celle-ci au
-   caractère ; croiser l'autre poignée inverse les rôles sans perte.
+   mot (révisé le 2026-11-27, voir plus bas) ; croiser l'autre poignée inverse
+   les rôles sans perte.
 5. **Loupe** : `Modifier.magnifier` (public et stable dans foundation 1.7.2,
    sans opt-in), centrée sur le doigt pendant le glissement d'une poignée.
 6. **Défilement** : libre avec une sélection active. Pendant un glissement de
@@ -87,3 +88,15 @@ pas le besoin, quelle que soit sa fluidité.
 - Si une version future de Compose expose des offsets de sélection publics,
   l'option B pourra être réexaminée : ce choix ne touche ni l'état ni la
   persistance.
+
+## Révision du 2026-11-27 : poignées au mot
+
+Le glissement au caractère laissait enregistrer des surlignages arrêtés en plein
+mot (« en faisant d ») dès que le doigt lâchait la poignée une lettre trop tôt.
+La poignée se cale désormais sur la limite du mot qu'elle coupe, du côté où elle
+étend la sélection (`VisibleTextRegistry.snapToWord`, `getWordBoundary` de la
+mise en page du bloc). En complément, `ReaderViewModel.confirmAnnotation` étend
+toute plage aux limites des mots avant de l'enregistrer
+(`expandToWordBoundaries`), ce qui couvre aussi la sélection native du mode
+paginé. Alternative écartée : garder le caractère et ne corriger qu'à
+l'enregistrement : le surlignage posé aurait différé de la sélection affichée.
