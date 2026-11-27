@@ -97,6 +97,10 @@ interface PublicationDao {
     @Query("UPDATE publications SET chapterHeadings = :chapterHeadings WHERE id = :id")
     suspend fun setChapterHeadings(id: String, chapterHeadings: String)
 
+    /** Sommaires enregistrés, sans le reste des livres : de quoi nommer les passages de l'onglet Notes. */
+    @Query("SELECT id, chapterHeadings FROM publications WHERE chapterHeadings IS NOT NULL")
+    fun observeChapterHeadings(): Flow<List<PublicationChapterHeadings>>
+
     @Query("UPDATE publications SET fileUri = :fileUri WHERE id = :id")
     suspend fun setFileUri(id: String, fileUri: String)
 
@@ -117,3 +121,6 @@ interface PublicationDao {
     )
     suspend fun countFiltered(mode: String, value: String? = null): Int
 }
+
+/** Ligne de [PublicationDao.observeChapterHeadings] : le sommaire d'un livre, en JSON. */
+data class PublicationChapterHeadings(val id: String, val chapterHeadings: String)

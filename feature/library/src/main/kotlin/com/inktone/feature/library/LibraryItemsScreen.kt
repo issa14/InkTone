@@ -345,11 +345,21 @@ private fun LibraryItemRow(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
                     )
+                    // Titre du chapitre d'après le sommaire, sinon son rang ; il cède la place
+                    // à la date, toujours entière.
                     Text(
-                        "${item.startLocator.positionLabel()} · ${formatItemDate(item.createdAt)}",
+                        item.chapterTitle ?: item.startLocator.positionLabel(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp).weight(1f, fill = false),
+                    )
+                    Text(
+                        " · ${formatItemDate(item.createdAt)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
             }

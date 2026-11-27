@@ -1,5 +1,6 @@
 package com.inktone.data.repository
 
+import com.inktone.data.mapper.chapterHeadingsFromColumn
 import com.inktone.data.mapper.toDomain
 import com.inktone.data.mapper.toSqlTypeFilter
 import com.inktone.domain.model.LibraryItem
@@ -7,7 +8,9 @@ import com.inktone.domain.model.LibraryItemFilter
 import com.inktone.domain.model.LibraryItemSortOrder
 import com.inktone.domain.repository.LibraryItemRepository
 import com.inktone.infrastructure.database.dao.LibraryItemDao
+import com.inktone.infrastructure.database.dao.PublicationDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.text.Normalizer
 import java.util.Locale
@@ -15,7 +18,13 @@ import javax.inject.Inject
 
 class RoomLibraryItemRepository @Inject constructor(
     private val dao: LibraryItemDao,
+    private val publicationDao: PublicationDao,
 ) : LibraryItemRepository {
+
+    /** Sommaires par livre, relus seulement quand la table des livres change. */
+    private val headingsByPublication = publicationDao.observeChapterHeadings()
+        .map { rows -> rows.mapNotNull { row -> chapterHeadingsFromColumn(row.chapterHeadings)?.let { row.id to it } }.toMap() }
+
     /**
      * Sans recherche, filtre, tri et borne restent en SQL. Avec une recherche, SQLite ne sait pas
      * ignorer les accents (« eleve » ne trouve pas « élève », audit UX D66) : la sélection se fait ici,
@@ -34,15 +43,17 @@ class RoomLibraryItemRepository @Inject constructor(
             searchQuery = "",
             alphabetical = sortOrder == LibraryItemSortOrder.ALPHABETICAL,
             limit = if (searching) Int.MAX_VALUE else limit,
-        ).map { list ->
-            val items = list.map { it.toDomain() }
+        ).combine(headingsByPublication) { list, headings ->
+            val items = list.map { view ->
+                view.toDomain().let { it.copy(chapterTitle = headings[it.publicationId]?.titleAt(it.startLocator)) }
+            }
             if (searching) items.filter { it.matches(needle) }.take(limit) else items
         }
     }
 }
 
 internal fun LibraryItem.matches(foldedNeedle: String): Boolean =
-    sequenceOf(excerpt, note, publicationTitle).any { it != null && it.foldedForSearch().contains(foldedNeedle) }
+    sequenceOf(excerpt, note, publicationTitle, chapterTitle).any { it != null && it.foldedForSearch().contains(foldedNeedle) }
 
 private val combiningMarks = Regex("\\p{Mn}+")
 

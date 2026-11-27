@@ -25,6 +25,11 @@ class LibraryItemSearchTest {
     }
 
     @Test
+    fun un_passage_se_trouve_par_le_titre_de_son_chapitre() {
+        assertTrue(item(excerpt = "rien").copy(chapterTitle = "Le Phare").matches("phare".foldedForSearch()))
+    }
+
+    @Test
     fun les_jokers_sql_se_cherchent_tels_quels() {
         val needle = "50%".foldedForSearch()
         assertTrue(item(note = "soit 50% du total").matches(needle))

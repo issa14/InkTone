@@ -26,6 +26,8 @@ data class LibraryItem(
     val note: String?,
     val isPinned: Boolean,
     val createdAt: Long,
+    /** Titre du chapitre du passage, d'après le sommaire du livre ; `null` s'il est inconnu. */
+    val chapterTitle: String? = null,
 )
 
 enum class LibraryItemSortOrder { CHRONOLOGICAL, ALPHABETICAL }
