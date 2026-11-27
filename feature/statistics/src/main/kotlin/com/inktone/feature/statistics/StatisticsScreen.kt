@@ -187,7 +187,7 @@ private fun DashboardContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = InkToneSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xl),
         // Barre d'onglets flottante (encart système compris) : la dernière carte remonte au-dessus.
         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
     ) {
@@ -232,7 +232,7 @@ private fun PeriodSection(
     onBookClick: (String) -> Unit,
     onOpenJournal: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,13 +330,14 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
     }
 }
 
-private val ShelfCoverWidth = 64.dp
-private val ShelfCoverHeight = 96.dp
+// Assez grandes pour se lire comme des livres, l'écran ayant de la place depuis le retrait de l'objectif.
+private val ShelfCoverWidth = 80.dp
+private val ShelfCoverHeight = 120.dp
 
 @Composable
 private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, details: List<String> = emptyList()) {
     Column(Modifier.weight(weight)) {
-        Text(value, style = MaterialTheme.typography.headlineSmall.emphasized(), maxLines = 1)
+        Text(value, style = MaterialTheme.typography.headlineMedium.emphasized(), maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (details.isNotEmpty()) {
             Spacer(Modifier.height(InkToneSpacing.xs))
