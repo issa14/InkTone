@@ -5,7 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.inktone.infrastructure.database.entity.ReadingSessionEntity
 import com.inktone.infrastructure.database.projection.DailyStatsProjection
-import com.inktone.infrastructure.database.projection.HeatmapProjection
+import com.inktone.infrastructure.database.projection.BookDurationProjection
 import com.inktone.infrastructure.database.projection.TotalStatsProjection
 
 /**
@@ -44,19 +44,6 @@ interface ReadingSessionDao {
         ORDER BY date ASC
     """)
     suspend fun getDailyStatsSince(sinceTimestamp: Long): List<DailyStatsProjection>
-
-    // ───── Heatmap (jour de semaine × heure) ─────
-
-    @Query("""
-        SELECT 
-            cast(strftime('%w', startedAt / 1000, 'unixepoch', 'localtime') as INTEGER) as dayOfWeek,
-            cast(strftime('%H', startedAt / 1000, 'unixepoch', 'localtime') as INTEGER) as hourOfDay,
-            SUM(visualDurationMs + ttsDurationMs) as durationMs
-        FROM reading_sessions
-        WHERE startedAt >= :sinceTimestamp
-        GROUP BY dayOfWeek, hourOfDay
-    """)
-    suspend fun getHeatmapStatsSince(sinceTimestamp: Long): List<HeatmapProjection>
 
     // ───── Streak : dates distinctes triées décroissantes ─────
 
@@ -101,6 +88,44 @@ interface ReadingSessionDao {
         LIMIT :limit
     """)
     suspend fun getRecentSessionsWithWords(limit: Int = 30): List<ReadingSessionEntity>
+
+    // ───── Statistiques d'une période civile : [from] inclus, [until] exclu ─────
+
+    @Query("""
+        SELECT
+            date(startedAt / 1000, 'unixepoch', 'localtime') as date,
+            SUM(visualDurationMs) as visualMs,
+            SUM(ttsDurationMs) as ttsMs
+        FROM reading_sessions
+        WHERE startedAt >= :from AND startedAt < :until
+        GROUP BY date
+        ORDER BY date ASC
+    """)
+    suspend fun getDailyStatsBetween(from: Long, until: Long): List<DailyStatsProjection>
+
+    /**
+     * Une requête pour tous les livres de la période (K8), seuil appliqué par la base.
+     * La somme est répétée en clair : dans HAVING et ORDER BY, `durationMs` désignerait
+     * la colonne de la table, pas l'alias.
+     */
+    @Query("""
+        SELECT publicationId, SUM(visualDurationMs + ttsDurationMs) as durationMs
+        FROM reading_sessions
+        WHERE startedAt >= :from AND startedAt < :until
+            AND publicationId IN (SELECT id FROM publications)
+        GROUP BY publicationId
+        HAVING SUM(visualDurationMs + ttsDurationMs) >= :minDurationMs
+        ORDER BY SUM(visualDurationMs + ttsDurationMs) DESC
+    """)
+    suspend fun getReadingTimeByPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<BookDurationProjection>
+
+    /** Même filtre que [getRecentSessionsWithWords], borné à la période. */
+    @Query("""
+        SELECT * FROM reading_sessions
+        WHERE visualWordsRead > 0 AND visualDurationMs > 0
+            AND startedAt >= :from AND startedAt < :until
+    """)
+    suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSessionEntity>
 
     // ───── Audit fix : publicationIds distincts pour le sélecteur ─────
 

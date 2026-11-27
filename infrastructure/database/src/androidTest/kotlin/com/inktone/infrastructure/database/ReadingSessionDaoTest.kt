@@ -186,21 +186,47 @@ class ReadingSessionDaoTest {
     }
 
     @Test
-    fun getHeatmapStatsSince_groupe_par_jour_et_heure() = runTest {
+    fun getDailyStatsBetween_exclut_la_borne_de_fin() = runTest {
         insertPublication("pub-1")
-        val base = 1700000000000L
+        val from = 1_700_000_000_000L
+        val until = from + 86_400_000L
+        db.readingSessionDao().insert(ReadingSessionEntity("in", "pub-1", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 100))
+        db.readingSessionDao().insert(ReadingSessionEntity("out", "pub-1", until, until + 1, "VISUAL", 0, 0, visualDurationMs = 900))
 
-        // Deux sessions à la même heure → leurs durées s'additionnent
-        // (temps de lecture, plus un nombre de fragments).
-        db.readingSessionDao().insert(
-            ReadingSessionEntity("s1", "pub-1", base, base + 100, "VISUAL", 0, 0, visualDurationMs = 100),
-        )
-        db.readingSessionDao().insert(
-            ReadingSessionEntity("s2", "pub-1", base + 60000, base + 70000, "AUDIO", 0, 0, ttsDurationMs = 10_000),
-        )
+        val stats = db.readingSessionDao().getDailyStatsBetween(from, until)
+        assertEquals(100L, stats.sumOf { it.visualMs })
+    }
 
-        val points = db.readingSessionDao().getHeatmapStatsSince(base)
-        assertEquals(1, points.size)
-        assertEquals(10_100L, points.first().durationMs)
+    @Test
+    fun getReadingTimeByPublicationBetween_groupe_applique_le_seuil_et_ignore_les_livres_retires() = runTest {
+        insertPublication("pub-1")
+        insertPublication("pub-2")
+        val from = 1_700_000_000_000L
+        val until = from + 86_400_000L
+        val dao = db.readingSessionDao()
+        // pub-1 : deux séances, lecture et écoute, qui s'additionnent.
+        dao.insert(ReadingSessionEntity("a", "pub-1", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 600_000))
+        dao.insert(ReadingSessionEntity("b", "pub-1", from + 10, from + 11, "AUDIO", 0, 0, ttsDurationMs = 600_000))
+        // pub-2 : sous le seuil.
+        dao.insert(ReadingSessionEntity("c", "pub-2", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 60_000))
+        // Livre retiré de la bibliothèque : son historique reste, il n'est pas listé.
+        dao.insert(ReadingSessionEntity("d", "pub-retire", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 3_600_000))
+
+        val times = dao.getReadingTimeByPublicationBetween(from, until, minDurationMs = 900_000)
+        assertEquals(listOf("pub-1"), times.map { it.publicationId })
+        assertEquals(1_200_000L, times.single().durationMs)
+    }
+
+    @Test
+    fun getSessionsWithWordsBetween_garde_les_seules_seances_lues_a_l_ecran_de_la_periode() = runTest {
+        insertPublication("pub-1")
+        val from = 1_700_000_000_000L
+        val until = from + 86_400_000L
+        val dao = db.readingSessionDao()
+        dao.insert(ReadingSessionEntity("lue", "pub-1", from, from + 1, "VISUAL", 0, 0, wordsRead = 50, visualDurationMs = 60_000, visualWordsRead = 50))
+        dao.insert(ReadingSessionEntity("ecoutee", "pub-1", from, from + 1, "AUDIO", 0, 0, wordsRead = 50, ttsDurationMs = 60_000))
+        dao.insert(ReadingSessionEntity("avant", "pub-1", from - 1, from, "VISUAL", 0, 0, wordsRead = 50, visualDurationMs = 60_000, visualWordsRead = 50))
+
+        assertEquals(listOf("lue"), dao.getSessionsWithWordsBetween(from, until).map { it.id })
     }
 }

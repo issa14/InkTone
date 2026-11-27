@@ -111,8 +111,6 @@ class StatisticsViewModel @Inject constructor(
         return ActivityChartState(
             dailyStats = windowedStats,
             variationPercent = computeVariation(dailyStats, windowDays),
-            heatmapSlots = heatmapSlots,
-            peakSlotIndex = peakSlotIndex,
             period = period,
             periodTotalFormatted = formatDuration(periodTotalMs),
         )

@@ -1,15 +1,16 @@
 package com.inktone.domain.repository
 
+import com.inktone.domain.model.BookReadingTime
+
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
-import com.inktone.domain.model.HeatmapPoint
 import com.inktone.domain.model.ReadingSession
 
 /**
  * Dépôt des sessions de lecture (Lot Statistiques Palier 1).
  *
  * Les méthodes d'agrégation (`getTotalStats`, `getDailyStatsSince`,
- * `getHeatmapStatsSince`, `getDistinctReadingDays`) utilisent des
+ * `getDistinctReadingDays`, `getReadingTimeByPublicationBetween`) utilisent des
  * projections SQL natives — aucun chargement d'entités complètes
  * suivi d'une somme en mémoire.
  */
@@ -22,7 +23,6 @@ interface ReadingSessionRepository {
     // Lot Statistiques Palier 1 — agrégations SQL-first
     suspend fun getTotalStats(): GlobalReadingStats
     suspend fun getDailyStatsSince(sinceTimestamp: Long): List<DailyReadingStats>
-    suspend fun getHeatmapStatsSince(sinceTimestamp: Long): List<HeatmapPoint>
     suspend fun getDistinctReadingDays(): List<String>
     suspend fun getLastReadPublicationId(): String?
     suspend fun getByPublicationId(bookId: String): List<ReadingSession>
@@ -30,4 +30,18 @@ interface ReadingSessionRepository {
     // ───── Audit fix : requêtes ciblées (pas getAll) ─────
     suspend fun getRecentSessionsWithWords(limit: Int = 30): List<ReadingSession>
     suspend fun getDistinctPublicationIds(): List<String>
+
+    // ───── Statistiques d'une période civile : [from] inclus, [until] exclu, en ms ─────
+
+    /** Minutes lues et écoutées par jour, jour d'une séance = jour de son début, heure locale. */
+    suspend fun getDailyStatsBetween(from: Long, until: Long): List<DailyReadingStats>
+
+    /**
+     * Temps par livre dans la période, en une requête groupée (K8), limité aux livres
+     * encore en bibliothèque qui atteignent [minDurationMs], du plus lu au moins lu.
+     */
+    suspend fun getReadingTimeByPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<BookReadingTime>
+
+    /** Séances qui portent des mots lus à l'écran, même filtre que [getRecentSessionsWithWords]. */
+    suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession>
 }

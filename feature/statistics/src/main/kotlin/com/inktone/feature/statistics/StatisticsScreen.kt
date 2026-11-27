@@ -500,7 +500,7 @@ private fun HistogramChart(dailyStats: List<DailyReadingStats>, isMonthView: Boo
                         }
                     } else {
                         // Vue Semaine : les 7 colonnes tiennent large, un
-                        // label par jour (même convention que la heatmap),
+                        // label par jour,
                         // le jour courant se distinguant par le point.
                         dailyStats.indices.map { i ->
                             val text = if (i == lastIndex) todayLabel else dayShortLabel(LocalDate.parse(dailyStats[i].date))

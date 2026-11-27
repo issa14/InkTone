@@ -42,6 +42,7 @@ import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.ObserveResumePublicationUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
+import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
 import com.inktone.domain.usecase.GetCatalogsUseCase
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
@@ -290,6 +291,13 @@ object UseCaseModule {
         readingSessionRepository, publicationRepository, clock,
         refreshIntervalMs = STATISTICS_REFRESH_MS, preferencesRepository = preferencesRepository,
     )
+
+    @Provides
+    fun provideGetPeriodStatisticsUseCase(
+        readingSessionRepository: ReadingSessionRepository,
+        publicationRepository: PublicationRepository,
+        clock: Clock,
+    ): GetPeriodStatisticsUseCase = GetPeriodStatisticsUseCase(readingSessionRepository, publicationRepository, clock)
 
     @Provides
     fun provideGetCurrentBookUseCase(

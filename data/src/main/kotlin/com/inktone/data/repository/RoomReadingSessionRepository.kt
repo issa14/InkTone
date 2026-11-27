@@ -4,7 +4,7 @@ import com.inktone.data.mapper.toDomain
 import com.inktone.data.mapper.toEntity
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
-import com.inktone.domain.model.HeatmapPoint
+import com.inktone.domain.model.BookReadingTime
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.repository.ReadingSessionRepository
 import com.inktone.infrastructure.database.dao.ReadingSessionDao
@@ -30,11 +30,6 @@ class RoomReadingSessionRepository @Inject constructor(
             DailyReadingStats(it.date, it.visualMs, it.ttsMs)
         }
 
-    override suspend fun getHeatmapStatsSince(sinceTimestamp: Long): List<HeatmapPoint> =
-        dao.getHeatmapStatsSince(sinceTimestamp).map {
-            HeatmapPoint(it.dayOfWeek, it.hourOfDay, it.durationMs)
-        }
-
     override suspend fun getDistinctReadingDays(): List<String> = dao.getDistinctReadingDays()
     override suspend fun getLastReadPublicationId(): String? = dao.getLastReadPublicationId()
     override suspend fun getByPublicationId(bookId: String): List<ReadingSession> =
@@ -45,4 +40,13 @@ class RoomReadingSessionRepository @Inject constructor(
         dao.getRecentSessionsWithWords(limit).map { it.toDomain() }
     override suspend fun getDistinctPublicationIds(): List<String> =
         dao.getDistinctPublicationIds()
+
+    override suspend fun getDailyStatsBetween(from: Long, until: Long): List<DailyReadingStats> =
+        dao.getDailyStatsBetween(from, until).map { DailyReadingStats(it.date, it.visualMs, it.ttsMs) }
+
+    override suspend fun getReadingTimeByPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<BookReadingTime> =
+        dao.getReadingTimeByPublicationBetween(from, until, minDurationMs).map { BookReadingTime(it.publicationId, it.durationMs) }
+
+    override suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession> =
+        dao.getSessionsWithWordsBetween(from, until).map { it.toDomain() }
 }

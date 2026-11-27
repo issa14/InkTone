@@ -2,7 +2,6 @@ package com.inktone.domain.usecase
 
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
-import com.inktone.domain.model.HeatmapPoint
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingMode
@@ -164,104 +163,6 @@ class GetStatisticsUseCaseTest {
         assertEquals(800L, result.totalVisualMs + result.totalTtsMs)
     }
 
-    @Test
-    fun heatmap_slot_regroupe_les_heures_brutes_en_5_creneaux() = runTest {
-        val publicationRepository = FakePublicationRepository()
-        val readingSessionRepository = FakeReadingSessionRepository()
-
-        val useCase = GetStatisticsUseCase(readingSessionRepository, publicationRepository)
-
-        // 4 points sur des heures non ambiguës
-        val raw = listOf(
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 7, durationMs = 2L),  // → 6h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 13, durationMs = 5L), // → 14h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 21, durationMs = 3L), // → 22h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 9, durationMs = 1L),  // → 10h
-        )
-        val slots = useCase.computeHeatmapSlots(raw)
-
-        // 4 créneaux distincts
-        assertEquals(4, slots.size)
-
-        // Le créneau 13h (slotIndex 2) a l'intensité max (1.0)
-        val slot14h = slots.first { it.slotIndex == 2 }
-        assertEquals(1f, slot14h.intensity)
-        assertTrue(slot14h.dayOfWeek == 1)
-
-        // 5h → slot 6h (slotIndex 0)
-        val slot6h = slots.first { it.slotIndex == 0 }
-        assertTrue(slot6h.intensity <= 1f)
-    }
-
-    @Test
-    fun heatmap_une_seule_echelle_pour_toute_la_grille() = runTest {
-        // Avant le correctif, chaque créneau horaire était ramené à son
-        // propre maximum : 5 minutes un lundi matin s'affichaient aussi
-        // « très actif » (1.0) que 3 heures un lundi soir.
-        val useCase = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository())
-        val raw = listOf(
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 7, durationMs = 5 * 60_000L),        // → 6h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 21, durationMs = 3 * 60 * 60_000L),  // → 22h
-        )
-
-        val slots = useCase.computeHeatmapSlots(raw)
-
-        assertEquals(1f, slots.first { it.slotIndex == 4 }.intensity)
-        assertEquals(5f / 180f, slots.first { it.slotIndex == 0 }.intensity, 0.0001f)
-    }
-
-    @Test
-    fun heatmap_midnight_0_a_3_remonte_sur_22h_jour_precedent() = runTest {
-        val useCase = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository())
-
-        // Mardi (dayOfWeek=2) à 2h du matin → lundi (1) soir, slot 22h
-        val raw = listOf(HeatmapPoint(dayOfWeek = 2, hourOfDay = 2, durationMs = 1L))
-        val slots = useCase.computeHeatmapSlots(raw)
-
-        assertEquals(1, slots.size)
-        assertEquals(4, slots.first().slotIndex) // 22h
-        assertEquals(1, slots.first().dayOfWeek) // lundi
-        assertEquals(1f, slots.first().intensity)
-    }
-
-    @Test
-    fun pic_ignore_l_intensite_normalisee_et_compare_les_comptes_bruts() = runTest {
-        val useCase = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository())
-
-        // Meme jeu de donnees que heatmap_slot_regroupe_les_heures_brutes_en_5_creneaux :
-        // le pic se lit sur le temps brut agrege par creneau, toutes journees
-        // confondues. Ici, 14h (5 unites de temps) doit gagner.
-        val raw = listOf(
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 7, durationMs = 2L),  // → 6h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 13, durationMs = 5L), // → 14h (le plus actif)
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 21, durationMs = 3L), // → 22h
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 9, durationMs = 1L),  // → 10h
-        )
-
-        assertEquals(2, useCase.computePeakSlotIndex(raw)) // slotIndex 2 = 14h
-    }
-
-    @Test
-    fun pic_departage_une_egalite_par_le_creneau_le_plus_tot() = runTest {
-        val useCase = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository())
-
-        // 6h (slot 0) et 18h (slot 3) ont exactement le meme total agrege (3) :
-        // le departage doit etre deterministe, pas dependant d'un ordre SQL non garanti.
-        val raw = listOf(
-            HeatmapPoint(dayOfWeek = 1, hourOfDay = 6, durationMs = 3L),  // → 6h
-            HeatmapPoint(dayOfWeek = 2, hourOfDay = 18, durationMs = 3L), // → 18h
-        )
-
-        assertEquals(0, useCase.computePeakSlotIndex(raw)) // 6h retenu, le plus tot
-    }
-
-    @Test
-    fun pic_absent_sans_donnees() = runTest {
-        val useCase = GetStatisticsUseCase(FakeReadingSessionRepository(), FakePublicationRepository())
-        assertEquals(null, useCase.computePeakSlotIndex(emptyList()))
-    }
-
-    /** Audit UX D34 : les statistiques n'évoluaient pas pendant que l'écran était affiché. */
     @Test
     fun avec_un_intervalle_les_statistiques_se_recalculent() = kotlinx.coroutines.runBlocking {
         val readingSessionRepository = FakeReadingSessionRepository()

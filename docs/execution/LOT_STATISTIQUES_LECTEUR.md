@@ -135,6 +135,9 @@ Commit : `Partage le calendrier de lecture entre l'onglet Plus et les Statistiqu
 
 1. `StatsPeriod` devient `Month(yearMonth)` | `Year(year)`, avec début et
    fin en millisecondes locales.
+   *Écart déclaré :* la période est un nouveau type, `ReadingPeriod`
+   (domaine). `StatsPeriod` (Semaine/Mois glissants) reste en place pour
+   l'écran actuel et disparaît avec lui au palier C.
 2. Nouveau cas d'usage (ou `GetStatisticsUseCase` scindé) qui renvoie pour
    une période : temps de lecture, temps d'écoute, vitesse, livres lus avec
    leur temps, minutes par jour et totaux par mois.

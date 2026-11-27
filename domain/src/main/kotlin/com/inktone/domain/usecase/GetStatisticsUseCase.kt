@@ -1,7 +1,6 @@
 package com.inktone.domain.usecase
 
 import com.inktone.domain.model.FilterMode
-import com.inktone.domain.model.HeatmapPoint
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingSessionRepository
@@ -31,17 +30,6 @@ data class StatisticsResult(
     val todayReadingMinutes: Long,
     val totalWordsRead: Long,
     val dailyStats: List<com.inktone.domain.model.DailyReadingStats>,
-    val heatmapSlots: List<HeatmapSlot>,
-    val peakSlotIndex: Int?,
-)
-
-/**
- * Créneau horaire normalisé pour la heatmap (Lot Statistiques Palier 1).
- */
-data class HeatmapSlot(
-    val slotIndex: Int,
-    val dayOfWeek: Int,
-    val intensity: Float,
 )
 
 /**
@@ -49,7 +37,7 @@ data class HeatmapSlot(
  *
  * Audit fix : plus aucun `getAll()` — toutes les métriques passent
  * par des requêtes SQL ciblées (LIMIT 30 pour le WPM, SUM pour
- * aujourd'hui, COUNT pour les livres finis). Les 5 appels DAO
+ * aujourd'hui, COUNT pour les livres finis). Les appels DAO
  * indépendants sont lancés en parallèle via `coroutineScope`.
  */
 class GetStatisticsUseCase(
@@ -79,7 +67,6 @@ class GetStatisticsUseCase(
 
     private suspend fun compute(): StatisticsResult =
         coroutineScope {
-            val thirtyDaysAgo = clock.millis() - TimeUnit.DAYS.toMillis(30)
             // Tache 7.4 — 60 jours pour permettre la comparaison mois courant / mois
             // precedent (30 vs 30) en plus de la comparaison semaine (7 vs 7).
             val sixtyDaysAgo = clock.millis() - TimeUnit.DAYS.toMillis(60)
@@ -87,13 +74,11 @@ class GetStatisticsUseCase(
             val finishedDeferred = async { publicationRepository.countFiltered(FilterMode.READ) }
             val distinctDaysDeferred = async { readingSessionRepository.getDistinctReadingDays() }
             val dailyStatsDeferred = async { readingSessionRepository.getDailyStatsSince(sixtyDaysAgo) }
-            val heatmapDeferred = async { readingSessionRepository.getHeatmapStatsSince(thirtyDaysAgo) }
 
             val totals = totalsDeferred.await()
             val finishedCount = finishedDeferred.await()
             val distinctDays = distinctDaysDeferred.await()
             val dailyStats = dailyStatsDeferred.await()
-            val heatmapRaw = heatmapDeferred.await()
 
             val streakDays = preferencesRepository
                 ?.let { prefs ->
@@ -122,9 +107,6 @@ class GetStatisticsUseCase(
                 .firstOrNull { it.date == todayKey }
                 ?.let { (it.visualMs + it.ttsMs) / 60_000L } ?: 0L
 
-            val heatmapSlots = computeHeatmapSlots(heatmapRaw)
-            val peakSlotIndex = computePeakSlotIndex(heatmapRaw)
-
             StatisticsResult(
                 totalVisualMs = totals.totalVisualMs,
                 totalTtsMs = totals.totalTtsMs,
@@ -135,8 +117,6 @@ class GetStatisticsUseCase(
                 todayReadingMinutes = todayReadingMinutes,
                 totalWordsRead = totals.totalWordsRead,
                 dailyStats = dailyStats,
-                heatmapSlots = heatmapSlots,
-                peakSlotIndex = peakSlotIndex,
             )
         }
 
@@ -167,101 +147,8 @@ class GetStatisticsUseCase(
         return maxStreak
     }
 
-    // ───── Heatmap : heures brutes → 5 créneaux UX ─────
-
-    /**
-     * Regroupe les points de heatmap bruts (0-23h) dans les 5 créneaux
-     * de la cible d'écran (6h, 10h, 14h, 18h, 22h) et normalise
-     * l'intensité sur 0.0–1.0, une seule échelle pour toute la grille
-     * (temps de lecture rapporté au créneau le plus lu).
-     *
-     * Les heures 0–3 sont rattachées au créneau 22h du jour précédent
-     * (la nuit de lundi 2h appartient conceptuellement à la soirée de
-     * dimanche) — sans cela, une session à 1h du matin tomberait dans
-     * le créneau « matin ».
-     */
-    internal fun computeHeatmapSlots(raw: List<HeatmapPoint>): List<HeatmapSlot> {
-        if (raw.isEmpty()) return emptyList()
-
-        data class SlotKey(val dayOfWeek: Int, val slotIndex: Int)
-
-        // Regrouper les heures brutes dans les créneaux les plus proches
-        val slotDurations = mutableMapOf<SlotKey, Long>()
-        for (point in raw) {
-            val (slotIndex, adjustedDay) = slotFor(point.hourOfDay, point.dayOfWeek)
-            val key = SlotKey(adjustedDay, slotIndex)
-            slotDurations[key] = (slotDurations[key] ?: 0L) + point.durationMs
-        }
-
-        // Une seule échelle pour toute la grille, comme l'annonce sa légende
-        // (« Inactif » → « Très actif »). L'ancienne normalisation par
-        // créneau horaire ramenait chaque ligne à son propre maximum : cinq
-        // minutes un matin s'affichaient aussi « très actif » que trois
-        // heures un soir.
-        val max = slotDurations.values.maxOrNull()?.takeIf { it > 0L } ?: return emptyList()
-        return slotDurations.map { (key, duration) ->
-            HeatmapSlot(
-                slotIndex = key.slotIndex,
-                dayOfWeek = key.dayOfWeek,
-                intensity = (duration.toFloat() / max).coerceIn(0f, 1f),
-            )
-        }
-    }
-
-    /**
-     * Détermine le créneau le plus actif (label « Pic : XXh »), sur le
-     * temps de lecture brut agrégé sur tous les jours de la semaine —
-     * jamais sur `HeatmapSlot.intensity`, qui porte sur une case (un jour
-     * × un créneau), pas sur un créneau toutes journées confondues.
-     * Égalité départagée par le créneau le plus tôt dans la journée —
-     * déterministe, indépendant de l'ordre de retour de `GROUP BY` (non
-     * garanti par SQLite en l'absence d'`ORDER BY`).
-     */
-    internal fun computePeakSlotIndex(raw: List<HeatmapPoint>): Int? {
-        if (raw.isEmpty()) return null
-
-        val totalsBySlot = LongArray(HEATMAP_SLOT_COUNT)
-        for (point in raw) {
-            val (slotIndex, _) = slotFor(point.hourOfDay, point.dayOfWeek)
-            totalsBySlot[slotIndex] += point.durationMs
-        }
-
-        val maxTotal = totalsBySlot.max()
-        if (maxTotal == 0L) return null
-        return totalsBySlot.indexOfFirst { it == maxTotal }
-    }
-
     // ───── Helpers ─────
-
-    /**
-     * Détermine le créneau horaire UX auquel appartient une heure brute.
-     *
-     * Heures 0–3  → créneau 22h du jour précédent (nuit).
-     * Heures 4–8  → créneau 6h  (matin).
-     * Heures 9–12 → créneau 10h (fin de matinée).
-     * Heures 13-16 → créneau 14h (après-midi).
-     * Heures 17-20 → créneau 18h (soirée).
-     * Heures 21-23 → créneau 22h (nuit).
-     *
-     * @return Pair(slotIndex, adjustedDayOfWeek). Le jour est décrémenté
-     *         d'une unité (avec wrap, 0→6) pour les heures 0–3.
-     */
-    private fun slotFor(hourOfDay: Int, dayOfWeek: Int): Pair<Int, Int> {
-        return when {
-            hourOfDay in 0..3   -> 4 to ((dayOfWeek + 6) % 7)  // nuit → 22h, jour précédent
-            hourOfDay in 4..8   -> 0 to dayOfWeek                // matin → 6h
-            hourOfDay in 9..12  -> 1 to dayOfWeek                // fin de matinée → 10h
-            hourOfDay in 13..16 -> 2 to dayOfWeek                // après-midi → 14h
-            hourOfDay in 17..20 -> 3 to dayOfWeek                // soirée → 18h
-            else                -> 4 to dayOfWeek                // 21-23h → 22h
-        }
-    }
 
     private fun parseDateToEpochDay(date: String): Long? =
         runCatching { LocalDate.parse(date).toEpochDay() }.getOrNull()
-
-    private companion object {
-        // 5 créneaux UX : 6h, 10h, 14h, 18h, 22h (voir slotFor).
-        const val HEATMAP_SLOT_COUNT = 5
-    }
 }

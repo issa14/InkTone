@@ -2,7 +2,7 @@ package com.inktone.core.testing.fake
 
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
-import com.inktone.domain.model.HeatmapPoint
+import com.inktone.domain.model.BookReadingTime
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.repository.ReadingSessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,9 +58,6 @@ class FakeReadingSessionRepository : ReadingSessionRepository {
             }
             .sortedBy { it.date }
 
-    override suspend fun getHeatmapStatsSince(sinceTimestamp: Long): List<HeatmapPoint> =
-        emptyList() // Stub minimal — non utilisé dans les tests existants
-
     override suspend fun getDistinctReadingDays(): List<String> =
         getAll()
             .map { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(it.startedAt)) }
@@ -83,4 +80,23 @@ class FakeReadingSessionRepository : ReadingSessionRepository {
 
     override suspend fun getDistinctPublicationIds(): List<String> =
         getAll().map { it.publicationId }.distinct()
+
+    override suspend fun getDailyStatsBetween(from: Long, until: Long): List<DailyReadingStats> =
+        getAll().filter { it.startedAt in from until until }
+            .groupBy { dayOf(it.startedAt) }
+            .map { (date, sessions) -> DailyReadingStats(date, sessions.sumOf { it.visualDurationMs }, sessions.sumOf { it.ttsDurationMs }) }
+            .sortedBy { it.date }
+
+    /** Miroir de la requête groupée : sans livre en bibliothèque à vérifier, le faux n'en connaît pas. */
+    override suspend fun getReadingTimeByPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<BookReadingTime> =
+        getAll().filter { it.startedAt in from until until }
+            .groupBy { it.publicationId }
+            .map { (id, sessions) -> BookReadingTime(id, sessions.sumOf { it.durationMs }) }
+            .filter { it.durationMs >= minDurationMs }
+            .sortedByDescending { it.durationMs }
+
+    override suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession> =
+        getAll().filter { it.visualWordsRead > 0 && it.visualDurationMs > 0 && it.startedAt in from until until }
+
+    private fun dayOf(millis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
 }
