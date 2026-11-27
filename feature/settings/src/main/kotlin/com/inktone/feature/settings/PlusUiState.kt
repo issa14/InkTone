@@ -1,5 +1,7 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.ui.ReadingMonth
+
 /**
  * Onglet Plus (Lot Navigation basse, palier C, D7) : un aperçu vivant de
  * chaque entrée — statistiques, synchronisation, catalogues — plutôt qu'une
