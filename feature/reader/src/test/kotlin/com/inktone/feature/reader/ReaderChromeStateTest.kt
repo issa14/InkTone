@@ -109,4 +109,19 @@ class ReaderChromeStateTest {
         assertNull(chrome.tappedAnnotation)
         assertNull(chrome.tappedAnnotationBounds)
     }
+
+    @Test
+    fun le_bandeau_reste_affiche_tant_que_le_menu_plus_est_ouvert() {
+        val chrome = ReaderChromeState()
+        chrome.onHudMenuOpenChange(true)
+        chrome.onHudAutoHide(isPlaying = false)
+        assertTrue(chrome.isHudVisible)
+
+        val tickBefore = chrome.hudActivityTick
+        chrome.onHudMenuOpenChange(false)
+        // Fermé, le menu relance le délai : le bandeau se masquera ensuite normalement.
+        assertTrue(chrome.hudActivityTick > tickBefore)
+        chrome.onHudAutoHide(isPlaying = false)
+        assertFalse(chrome.isHudVisible)
+    }
 }

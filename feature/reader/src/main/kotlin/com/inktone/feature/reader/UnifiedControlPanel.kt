@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,11 +71,23 @@ fun UnifiedControlPanel(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    // Le HUD ne doit pas s'effacer sous un menu ouvert.
+    onMoreMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     // Couleur du texte du thème (lisible par construction) : l'accent atténué
     // tombait sous 3:1 dans les thèmes clairs. L'accent reste aux états actifs.
     val iconTint = contentColor.copy(alpha = 0.87f)
     var isMoreMenuOpen by remember { mutableStateOf(false) }
+    val setMoreMenuOpen: (Boolean) -> Unit = { open ->
+        if (open != isMoreMenuOpen) {
+            isMoreMenuOpen = open
+            onMoreMenuOpenChange(open)
+        }
+    }
+    // HUD retiré menu ouvert : l'écran ne doit pas rester bloqué en « menu ouvert ».
+    DisposableEffect(Unit) {
+        onDispose { if (isMoreMenuOpen) onMoreMenuOpenChange(false) }
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -116,11 +129,11 @@ fun UnifiedControlPanel(
                         contentDescription = if (sleepTimerActive) "Plus d'options, minuteur actif" else "Plus d'options",
                         // Le minuteur armé ne doit pas disparaître dans le menu : le bouton en garde la teinte.
                         tint = if (sleepTimerActive) accentColor else iconTint,
-                        onClick = { isMoreMenuOpen = true },
+                        onClick = { setMoreMenuOpen(true) },
                     )
                     DropdownMenu(
                         expanded = isMoreMenuOpen,
-                        onDismissRequest = { isMoreMenuOpen = false },
+                        onDismissRequest = { setMoreMenuOpen(false) },
                         containerColor = surfaceColor,
                     ) {
                         // Toujours présent, même pour un PDF (décision actée 16) : ce menu
@@ -130,10 +143,10 @@ fun UnifiedControlPanel(
                             label = if (sleepTimerActive) "Minuteur (actif)" else "Minuteur",
                             tint = if (sleepTimerActive) accentColor else iconTint,
                             textColor = contentColor,
-                        ) { isMoreMenuOpen = false; onSleepTimerClick() }
+                        ) { setMoreMenuOpen(false); onSleepTimerClick() }
                         if (showTtsControls) {
                             MoreMenuItem(AppSymbol.Speaking, "Voix et vitesse", iconTint, contentColor) {
-                                isMoreMenuOpen = false
+                                setMoreMenuOpen(false)
                                 onTtsClick()
                             }
                         }
@@ -144,7 +157,7 @@ fun UnifiedControlPanel(
                                 label = if (readingMode == ReadingMode.PAGED) "Passer en mode défilement" else "Passer en mode pages",
                                 tint = iconTint,
                                 textColor = contentColor,
-                            ) { isMoreMenuOpen = false; onReadingModeClick() }
+                            ) { setMoreMenuOpen(false); onReadingModeClick() }
                         }
                     }
                 }

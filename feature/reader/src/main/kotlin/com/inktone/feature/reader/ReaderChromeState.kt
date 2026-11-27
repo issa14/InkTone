@@ -41,6 +41,16 @@ internal class ReaderChromeState {
     var hudActivityTick by mutableIntStateOf(0)
         private set
 
+    // Menu Plus déroulé : il vit dans le HUD et disparaîtrait avec lui.
+    var isHudMenuOpen by mutableStateOf(false)
+        private set
+
+    /** Ouverture ou fermeture du menu Plus ; la fermeture relance le délai d'inactivité. */
+    fun onHudMenuOpenChange(open: Boolean) {
+        isHudMenuOpen = open
+        keepHudVisible()
+    }
+
     // B.2/B.3 — états d'affichage des panneaux de réglages in-reader
     var showSettingsPanel by mutableStateOf(false)
     var showTtsPanel by mutableStateOf(false)
@@ -121,6 +131,7 @@ internal class ReaderChromeState {
      * visibles en permanence via le bouton replié.
      */
     fun onHudAutoHide(isPlaying: Boolean) {
+        if (isHudMenuOpen) return
         if (isPlaying && !showFullPanelOverlay) {
             isPillCollapsed = true
         } else {

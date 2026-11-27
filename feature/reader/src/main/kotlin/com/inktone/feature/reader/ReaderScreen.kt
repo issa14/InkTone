@@ -1516,6 +1516,7 @@ SelectionActionPopup(
                             accentColor = ThemeColors.accent(state.resolvedTheme),
                             contentColor = ThemeColors.barContent(state.resolvedTheme),
                             onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
+                            onMoreMenuOpenChange = chrome::onHudMenuOpenChange,
                         )
                     }
                 }
