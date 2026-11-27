@@ -65,6 +65,8 @@ fun List<AnnotationColor>.withRecentColor(color: AnnotationColor): List<Annotati
 
 private const val MAX_RECENT_ANNOTATION_COLORS = 3
 
+private const val HIGHLIGHT_ALPHA = 0.45f
+
 /**
  * Style de rendu d'une annotation selon son [AnnotationKind] (Lot 22,
  * tâche 10). Trois canaux visuels restent séparés — jamais mélangés :
@@ -73,7 +75,9 @@ private const val MAX_RECENT_ANNOTATION_COLORS = 3
  * - la sélection : `ThemeColors.selectionBackground`.
  */
 fun annotationSpanStyle(kind: AnnotationKind, color: AnnotationColor): SpanStyle = when (kind) {
-    AnnotationKind.HIGHLIGHT -> SpanStyle(background = color.toComposeColor())
+    // Teinte atténuée : un pastel plein écrasait la page claire et rendait illisible
+    // le texte clair des thèmes sombres ; à mi-opacité, il se fond dans la page.
+    AnnotationKind.HIGHLIGHT -> SpanStyle(background = color.toComposeColor().copy(alpha = HIGHLIGHT_ALPHA))
     AnnotationKind.UNDERLINE -> SpanStyle(color = color.toComposeColor(), textDecoration = TextDecoration.Underline)
     AnnotationKind.STRIKETHROUGH -> SpanStyle(color = color.toComposeColor(), textDecoration = TextDecoration.LineThrough)
 }

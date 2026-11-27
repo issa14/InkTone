@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import androidx.compose.ui.text.AnnotatedString
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.valueobject.Locator
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -106,6 +107,6 @@ class PagedChapterContentBuildPageAnnotatedStringTest {
         val span = result.spanStyles.first()
         assertEquals(18, span.start)
         assertEquals(22, span.end)
-        assertEquals(AnnotationColor.YELLOW.toComposeColor(), span.item.background)
+        assertEquals(annotationSpanStyle(AnnotationKind.HIGHLIGHT, AnnotationColor.YELLOW).background, span.item.background)
     }
 }
