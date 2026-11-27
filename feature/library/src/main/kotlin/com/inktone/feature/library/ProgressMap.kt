@@ -19,8 +19,7 @@ import com.inktone.domain.model.progressionPercent
  *
  * Absents de la carte : livres jamais ouverts, et livres dont la progression
  * est inconnue (longueurs de chapitres en attente de rattrapage) — aucun
- * badge plutôt qu'un chiffre faux. Un livre entamé n'affiche jamais 0 % : le
- * badge commence à 1 %.
+ * badge plutôt qu'un chiffre faux.
  */
 internal fun computeProgressMap(publications: List<Publication>, readingStates: List<ReadingState>): Map<String, Int> {
     val stateMap = readingStates.associateBy { it.publicationId }
@@ -28,7 +27,7 @@ internal fun computeProgressMap(publications: List<Publication>, readingStates: 
         for (publication in publications) {
             val state = stateMap[publication.id] ?: continue
             val progression = publication.progressionAt(state.locator) ?: continue
-            put(publication.id, progressionPercent(progression).coerceAtLeast(1))
+            put(publication.id, progressionPercent(progression))
         }
     }
 }

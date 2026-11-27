@@ -11,7 +11,7 @@ class StatusLineBarTest {
         // Audit UX A19 : une décimale ici, l'entier ailleurs — trois arrondis
         // pour une même position.
         assertEquals("35\u202F%", formatProgressionFr(0.347f))
-        assertEquals("0\u202F%", formatProgressionFr(0f))
+        assertEquals("un livre entamé n'affiche jamais 0 %", "1\u202F%", formatProgressionFr(0f))
         assertEquals("un livre terminé affiche 100 %", "100\u202F%", formatProgressionFr(0.985f))
         assertEquals("100\u202F%", formatProgressionFr(1f))
     }

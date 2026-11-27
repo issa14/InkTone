@@ -140,7 +140,9 @@ fun Publication.isFinishedAt(locator: Locator): Boolean = when (format) {
  * Pourcentage affiché d'une progression, le même partout : Lecteur,
  * Bibliothèque, Récents, Statistiques (audit UX A19 — trois arrondis
  * différents affichaient 12,6 %, 13 % et 12 % pour la même position). Arrondi
- * à l'unité ; un livre terminé ([FINISHED_PROGRESSION]) affiche 100.
+ * à l'unité ; un livre terminé ([FINISHED_PROGRESSION]) affiche 100. Toujours la
+ * progression d'un livre ouvert : elle commence à 1, un livre entamé n'affiche
+ * jamais 0 %.
  */
 fun progressionPercent(progression: Float): Int =
-    if (progression >= FINISHED_PROGRESSION) 100 else (progression * 100).roundToInt().coerceIn(0, 100)
+    if (progression >= FINISHED_PROGRESSION) 100 else (progression * 100).roundToInt().coerceIn(1, 100)

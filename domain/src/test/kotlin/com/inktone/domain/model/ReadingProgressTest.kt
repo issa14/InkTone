@@ -84,4 +84,13 @@ class ReadingProgressTest {
     fun `des longueurs qui ne comptent pas tous les chapitres sont refusees`() {
         publication(chapterCount = 3, chapterLengths = ChapterLengths(listOf(10, 20)))
     }
+
+    @Test
+    fun le_pourcentage_affiche_commence_a_un_et_finit_a_cent() {
+        // Le même arrondi partout (audit UX A19) : Lecteur, Bibliothèque, Statistiques.
+        assertEquals("un livre entamé n'affiche jamais 0 %", 1, progressionPercent(0f))
+        assertEquals(1, progressionPercent(0.003f))
+        assertEquals(35, progressionPercent(0.347f))
+        assertEquals("un livre terminé affiche 100 %", 100, progressionPercent(FINISHED_PROGRESSION))
+    }
 }
