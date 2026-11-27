@@ -186,6 +186,10 @@ mois défilante dans une page déjà défilante entrerait en conflit de gestes.
 - Année dans la barre du haut (`◀ 2026 ▶`) ; les mois de l'année défilent
   verticalement, l'écran s'ouvre centré sur le mois actif.
 - Chaque mois en grille du lundi au dimanche, cases d'environ 45 dp de large.
+- Sans barre d'onglets : écran de contenu plein format, qu'on quitte par
+  Retour. *Écart déclaré* à la décision D8 du lot Navigation basse (« tout ce
+  que Plus ouvre garde la barre ») : la barre flottante y cachait la
+  dernière semaine du mois. Décidé avec Issa le 2026-11-27.
 
 **Case d'un jour.** Le numéro du jour et, quand l'objectif est atteint, la
 flamme ; dessous, un rectangle de couverture (format 2:3) subdivisé en

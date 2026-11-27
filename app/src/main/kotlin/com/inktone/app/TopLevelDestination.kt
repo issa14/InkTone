@@ -23,13 +23,14 @@ enum class TopLevelDestination(
     READING("Lecture", AppSymbol.ReadingNow, ReadingRoute, listOf(ReadingRoute::class)),
     LIBRARY("Livres", AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, LibraryDetailRoute::class)),
     NOTES("Notes", AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
-    // D8 : tout ce que Plus ouvre garde la barre, onglet Plus surligné.
+    // D8 : tout ce que Plus ouvre garde la barre, onglet Plus surligné. Exception : le
+    // journal de lecture, écran de contenu plein format, sans barre (lot Statistiques du lecteur).
     MORE(
         "Plus",
         AppSymbol.More,
         PlusRoute,
         listOf(
-            PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class, ReadingJournalRoute::class, SyncRoute::class, OpdsRoute::class,
+            PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class, SyncRoute::class, OpdsRoute::class,
             SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class, ThemeStudioRoute::class,
             AboutRoute::class,
         ),
