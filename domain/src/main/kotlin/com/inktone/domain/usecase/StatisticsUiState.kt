@@ -50,6 +50,7 @@ data class KpiState(
  * @property canGoNext faux sur la période en cours : il n'y a rien à voir au-delà.
  * @property summary « 7 livres lus · 186 h », ou « Aucune lecture en novembre 2026 ».
  * @property detail « dont 40 h d'écoute · 222 mots/min en lecture », `null` s'il n'y a rien à préciser.
+ * @property books livres lus dans la période, du plus lu au moins lu.
  */
 data class PeriodState(
     val period: ReadingPeriod,
@@ -57,6 +58,15 @@ data class PeriodState(
     val canGoNext: Boolean,
     val summary: String,
     val detail: String?,
+    val books: List<ShelfBook>,
+)
+
+/** Livre de l'étagère : sa couverture et le temps passé dessus dans la période (« 23 h 10 »). */
+data class ShelfBook(
+    val id: String,
+    val title: String,
+    val coverUri: String?,
+    val durationFormatted: String,
 )
 
 /**

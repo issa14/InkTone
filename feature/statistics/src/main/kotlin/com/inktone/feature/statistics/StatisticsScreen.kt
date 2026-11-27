@@ -51,6 +51,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
+import com.inktone.domain.usecase.ShelfBook
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -182,7 +191,7 @@ private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState
             }
         }
         item { DailyGoalSection(state.kpi) }
-        item { PeriodSection(state.period, onIntent = viewModel::onIntent) }
+        item { PeriodSection(state.period, onIntent = viewModel::onIntent, onBookClick = onNavigateToBookDetail) }
         if (state.currentBook != null) {
             item { Section3CurrentBook(state.currentBook!!, onNavigateToBookDetail) }
         }
@@ -313,7 +322,7 @@ private fun GoalStreakItem(icon: AppSymbol, label: String, value: String) {
 // ═══════════════════════════════════════════════
 
 @Composable
-private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> Unit) {
+private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> Unit, onBookClick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -348,8 +357,48 @@ private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> U
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (period.books.isNotEmpty()) {
+            Spacer(Modifier.height(InkToneSpacing.xs))
+            BookShelf(period.books, onBookClick)
+        }
     }
 }
+
+/**
+ * Livres lus dans la période, du plus lu au moins lu : la couverture seule, et
+ * dessous le temps passé dans la période, sans libellé. TalkBack lit titre et temps.
+ */
+@Composable
+private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
+        items(books, key = { it.id }) { book ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(ShelfCoverWidth)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { onBookClick(book.id) }
+                    .clearAndSetSemantics {
+                        contentDescription = "${book.title}, ${book.durationFormatted}"
+                        role = Role.Button
+                        onClick(label = "Ouvrir la fiche du livre") { onBookClick(book.id); true }
+                    },
+            ) {
+                BookCoverThumbnail(book.coverUri, width = ShelfCoverWidth, height = ShelfCoverHeight)
+                Text(
+                    book.durationFormatted,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = InkToneSpacing.xs),
+                )
+            }
+        }
+    }
+}
+
+private val ShelfCoverWidth = 64.dp
+private val ShelfCoverHeight = 96.dp
 
 // Sélecteur secondaire : compact, sans coche, il ne doit pas peser plus que le titre à côté.
 private val PeriodButtonHeight = 32.dp
@@ -395,7 +444,7 @@ private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookStat
                 modifier = Modifier.padding(InkToneSpacing.cardPadding).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CurrentBookCoverThumbnail(book.coverUri)
+                BookCoverThumbnail(book.coverUri, width = 40.dp, height = 56.dp)
                 Spacer(Modifier.width(InkToneSpacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(book.title.cleanedForDisplay(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
@@ -427,12 +476,11 @@ private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookStat
     }
 }
 
-// Tache 7.5 — miniature de couverture réelle, repli sur l'icône générique
-// si `coverUri` est absent ou si le décodage échoue (même résolution
-// URI que `BookCover` de `feature/library`, dupliquée ici car les modules
-// de feature ne dépendent pas les uns des autres).
+// Couverture réelle, repli sur une vignette neutre si `coverUri` est absent ou
+// illisible (même résolution d'URI que `BookCover` de `feature/library`, dupliquée :
+// les modules de fonctionnalité ne dépendent pas les uns des autres).
 @Composable
-private fun CurrentBookCoverThumbnail(coverUri: String?) {
+private fun BookCoverThumbnail(coverUri: String?, width: Dp, height: Dp) {
     val context = LocalContext.current
     val coverModel: Any? = remember(coverUri) {
         when {
@@ -441,28 +489,25 @@ private fun CurrentBookCoverThumbnail(coverUri: String?) {
             else -> File(coverUri).takeIf { it.exists() }
         }
     }
-
+    val shape = RoundedCornerShape(6.dp)
+    val placeholder = @Composable {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(width, height).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            AppIcon(AppSymbol.Reading, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     if (coverModel == null) {
-        AppIcon(
-            AppSymbol.Reading, contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(40.dp),
-        )
+        placeholder()
         return
     }
-
     SubcomposeAsyncImage(
         model = ImageRequest.Builder(context).data(coverModel).crossfade(true).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.size(width = 40.dp, height = 56.dp).clip(RoundedCornerShape(6.dp)),
-        error = {
-            AppIcon(
-                AppSymbol.Reading, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(40.dp),
-            )
-        },
+        modifier = Modifier.size(width, height).clip(shape),
+        error = { placeholder() },
     )
 }
 

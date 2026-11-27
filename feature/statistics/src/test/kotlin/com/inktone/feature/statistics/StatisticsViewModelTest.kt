@@ -410,4 +410,21 @@ class StatisticsViewModelTest {
         vm.onIntent(StatisticsIntent.ShowMonths)
         vm.readyFor("Décembre 2025")
     }
+
+    @Test
+    fun l_etagere_range_les_livres_lus_du_plus_lu_au_moins_lu_avec_leur_temps() = runTest {
+        val sessions = FakeReadingSessionRepository()
+        val publications = FakePublicationRepository()
+        publications.insert(publication("court"))
+        publications.insert(publication("long"))
+        publications.insert(publication("survole"))
+        sessions.insert(session("a", "court", fixedNow, visualMs = 20 * 60_000L))
+        sessions.insert(session("b", "long", fixedNow + 1, ttsMs = 90 * 60_000L))
+        sessions.insert(session("c", "survole", fixedNow + 2, visualMs = 5 * 60_000L))
+
+        val books = periodViewModel(sessions, publications).readyFor("Août 2026").period.books
+
+        assertEquals(listOf("long", "court"), books.map { it.id })
+        assertEquals("1 h 30", books.first().durationFormatted.replace('\u202F', ' '))
+    }
 }

@@ -13,6 +13,7 @@ import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
 import com.inktone.domain.usecase.PeriodState
 import com.inktone.domain.usecase.PeriodStatistics
+import com.inktone.domain.usecase.ShelfBook
 import com.inktone.domain.model.ReadingPeriod
 import com.inktone.domain.usecase.KpiState
 import com.inktone.domain.usecase.StatisticsResult
@@ -154,6 +155,7 @@ class StatisticsViewModel @Inject constructor(
             canGoNext = !period.next().start.isAfter(LocalDate.now(clock)),
             summary = summary,
             detail = detail,
+            books = booksRead.map { ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs)) },
         )
     }
 
