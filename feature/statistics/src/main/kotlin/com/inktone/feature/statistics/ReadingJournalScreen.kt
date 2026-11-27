@@ -227,7 +227,7 @@ private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDa
     }
 }
 
-/** Numéro du jour (flamme si l'objectif est atteint) et, dessous, la mosaïque des couvertures. */
+/** Numéro du jour et, dessous, la mosaïque des couvertures. */
 @Composable
 private fun JournalDayCell(day: JournalDay, onDayClick: (java.time.LocalDate) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
@@ -252,22 +252,19 @@ private fun JournalDayCell(day: JournalDay, onDayClick: (java.time.LocalDate) ->
                 }
             },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(DayNumberSize)
-                    .then(if (day.isToday) Modifier.border(1.5.dp, primary, CircleShape) else Modifier),
-            ) {
-                Text(
-                    day.date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (day.isFuture) 0.4f else 1f),
-                )
-            }
-            if (day.goalReached) {
-                AppIcon(AppSymbol.Flame, contentDescription = null, tint = primary, modifier = Modifier.size(10.dp))
-            }
+        // Pas de flamme d'objectif : les couvertures disent déjà qu'on a lu, et l'objectif
+        // a sa place dans les Statistiques et l'onglet Plus.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(DayNumberSize)
+                .then(if (day.isToday) Modifier.border(1.5.dp, primary, CircleShape) else Modifier),
+        ) {
+            Text(
+                day.date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (day.isFuture) 0.4f else 1f),
+            )
         }
         Spacer(Modifier.height(2.dp))
         CoverMosaic(day.books)

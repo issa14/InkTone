@@ -1,7 +1,6 @@
 package com.inktone.feature.statistics
 
 import androidx.lifecycle.SavedStateHandle
-import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
 import com.inktone.domain.model.Publication
@@ -56,7 +55,6 @@ class ReadingJournalViewModelTest {
     private fun viewModel(year: Int, month: Int) = ReadingJournalViewModel(
         savedStateHandle = SavedStateHandle(mapOf("year" to year, "month" to month)),
         getReadingJournal = GetReadingJournalUseCase(sessions, publications, clock),
-        preferencesRepository = FakePreferencesRepository(),
         clock = clock,
     )
 
@@ -96,7 +94,7 @@ class ReadingJournalViewModelTest {
     }
 
     @Test
-    fun chaque_jour_porte_ses_livres_et_l_objectif_atteint() = runTest {
+    fun chaque_jour_porte_ses_livres() = runTest {
         publications.insert(
             Publication(
                 id = "a", title = "Un livre", format = PublicationFormat.EPUB,
@@ -115,7 +113,6 @@ class ReadingJournalViewModelTest {
         val day = august.days.single { it.date == LocalDate.of(2026, 8, 3) }
 
         assertEquals(listOf("Un livre"), day.books.map { it.title })
-        assertTrue("40 min pour un objectif de 30", day.goalReached)
         assertTrue(august.days.single { it.date == LocalDate.of(2026, 8, 10) }.isToday)
         assertTrue(august.days.single { it.date == LocalDate.of(2026, 8, 11) }.isFuture)
     }

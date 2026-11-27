@@ -75,7 +75,6 @@ class GetReadingJournalUseCaseTest {
 
         assertEquals(listOf("cinq"), journal.booksByDate.getValue(LocalDate.of(2026, 11, 3)).map { it.publicationId })
         assertTrue(LocalDate.of(2026, 11, 4) !in journal.booksByDate)
-        assertEquals("le temps du jour compte tous les livres", 9L, journal.minutesByDate.getValue(LocalDate.of(2026, 11, 3)))
     }
 
     @Test
@@ -101,16 +100,12 @@ class GetReadingJournalUseCaseTest {
         val journal = useCase(2026)
 
         assertEquals(setOf(LocalDate.of(2026, 1, 1)), journal.booksByDate.keys)
-        assertEquals(setOf(LocalDate.of(2026, 1, 1)), journal.minutesByDate.keys)
     }
 
     @Test
-    fun un_livre_retire_n_apparait_pas_mais_son_temps_compte() = runTest {
+    fun un_livre_retire_de_la_bibliotheque_n_apparait_pas() = runTest {
         session("retire", at(2026, 11, 3, 20), visualMinutes = 40)
 
-        val journal = useCase(2026)
-
-        assertTrue(journal.booksByDate.isEmpty())
-        assertEquals(40L, journal.minutesByDate.getValue(LocalDate.of(2026, 11, 3)))
+        assertTrue(useCase(2026).booksByDate.isEmpty())
     }
 }

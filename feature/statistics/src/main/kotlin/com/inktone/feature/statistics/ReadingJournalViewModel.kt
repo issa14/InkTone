@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.designsystem.formatDurationMinutes
-import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.usecase.GetReadingJournalUseCase
 import com.inktone.domain.usecase.JournalBook
 import com.inktone.domain.usecase.ReadingJournal
@@ -13,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
 import java.time.LocalDate
@@ -64,7 +64,6 @@ data class JournalDay(
     val date: LocalDate,
     val isToday: Boolean,
     val isFuture: Boolean,
-    val goalReached: Boolean,
     /** Du plus lu au moins lu ce jour-là. */
     val books: List<JournalBook>,
 )
@@ -83,7 +82,6 @@ sealed interface ReadingJournalIntent {
 class ReadingJournalViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getReadingJournal: GetReadingJournalUseCase,
-    preferencesRepository: PreferencesRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
@@ -96,9 +94,7 @@ class ReadingJournalViewModel @Inject constructor(
     private val selectedDate = MutableStateFlow<LocalDate?>(null)
 
     // Le journal ne se recharge qu'au changement d'année ; ouvrir un jour ne fait que le relire.
-    private val journal = combine(selectedYear, preferencesRepository.observe()) { year, prefs ->
-        getReadingJournal(year).toUiState(prefs.dailyGoalMinutes)
-    }
+    private val journal = selectedYear.map { year -> getReadingJournal(year).toUiState() }
 
     val state: StateFlow<ReadingJournalUiState> = combine(journal, selectedDate) { ready, date ->
         ready.copy(selectedDay = date?.let { ready.dayPanel(it) })
@@ -133,9 +129,8 @@ class ReadingJournalViewModel @Inject constructor(
         )
     }
 
-    private fun ReadingJournal.toUiState(dailyGoalMinutes: Int): ReadingJournalUiState.Ready {
+    private fun ReadingJournal.toUiState(): ReadingJournalUiState.Ready {
         val lastMonth = if (year == today.year) today.monthValue else 12
-        val goal = dailyGoalMinutes.coerceAtLeast(1).toLong()
         val months = (1..lastMonth).map { monthNumber ->
             val yearMonth = YearMonth.of(year, monthNumber)
             JournalMonth(
@@ -149,7 +144,6 @@ class ReadingJournalViewModel @Inject constructor(
                         date = date,
                         isToday = date == today,
                         isFuture = date.isAfter(today),
-                        goalReached = (minutesByDate[date] ?: 0L) >= goal,
                         books = booksByDate[date].orEmpty(),
                     )
                 },

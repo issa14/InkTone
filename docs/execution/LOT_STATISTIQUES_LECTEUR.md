@@ -191,8 +191,10 @@ mois défilante dans une page déjà défilante entrerait en conflit de gestes.
   que Plus ouvre garde la barre ») : la barre flottante y cachait la
   dernière semaine du mois. Décidé avec Issa le 2026-11-27.
 
-**Case d'un jour.** Le numéro du jour et, quand l'objectif est atteint, la
-flamme ; dessous, un rectangle de couverture (format 2:3) subdivisé en
+**Case d'un jour.** Le numéro du jour, sans flamme d'objectif (retirée
+après essai sur appareil : présente presque tous les jours, elle ne
+distinguait rien, et l'objectif a sa place dans les Statistiques et
+l'onglet Plus) ; dessous, un rectangle de couverture (format 2:3) subdivisé en
 quatre quarts :
 - 1 livre : sa couverture remplit le rectangle ;
 - 2 livres : la 2ᵉ dans le quart bas-gauche, par-dessus la 1ʳᵉ ;
@@ -219,7 +221,7 @@ et couvertures en une lecture de la bibliothèque. Aucune migration.
    jour, bornes locales, livre retiré).
    Commit : `Calcule les livres lus chaque jour d'une année`.
 2. Écran du journal : route de navigation, année et défilement des mois,
-   case mosaïque, flamme d'objectif ; ligne « Calendrier › » des
+   case mosaïque ; ligne « Calendrier › » des
    Statistiques.
    Commit : `Ajoute le journal de lecture`.
 3. Panneau du jour.
