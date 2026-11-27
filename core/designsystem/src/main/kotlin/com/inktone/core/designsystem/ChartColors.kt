@@ -14,18 +14,19 @@ import androidx.compose.ui.graphics.luminance
 @Immutable
 data class InkToneChartColors(val visual: Color, val tts: Color, val positive: Color)
 
-// Séries de la palette violette : chacune ≥ 3:1 sur les surfaces (élément non
-// textuel) et ≥ 2:1 entre elles, pour rester distinctes une fois empilées.
+// Deux teintes du même violet, foncée et claire : chacune ≥ 3:1 sur les
+// surfaces (élément non textuel) et ≥ 2:1 entre elles. L'écart de luminance,
+// et non la teinte, les distingue : lisible aussi en deutéranopie.
 // `positive` reste vert : c'est un sens (hausse), pas une série.
 internal val LightChartColors = InkToneChartColors(
     visual = Color(0xFF3F2C9E),
-    tts = Color(0xFFB8669A),
+    tts = Color(0xFF8A7BD0),
     positive = Color(0xFF2E7D32),
 )
 
 internal val DarkChartColors = InkToneChartColors(
     visual = Color(0xFF8C7BD9),
-    tts = Color(0xFFF2C6DE),
+    tts = Color(0xFFCFC6F5),
     positive = Color(0xFF81C784),
 )
 

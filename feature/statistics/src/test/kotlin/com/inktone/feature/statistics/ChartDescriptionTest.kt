@@ -26,10 +26,4 @@ class ChartDescriptionTest {
         val days = listOf(DailyReadingStats("2026-11-17", visualMs = 25 * 60_000L, ttsMs = 0))
         assertEquals("Aujourd'hui : 25${nnbsp}min.", histogramDescription(days))
     }
-
-    @Test
-    fun la_heatmap_annonce_son_creneau_le_plus_actif() {
-        assertEquals("Habitudes de lecture : moment le plus actif vers 14h.", heatmapDescription(2))
-        assertEquals("Habitudes de lecture : aucune activité sur la période.", heatmapDescription(null))
-    }
 }
