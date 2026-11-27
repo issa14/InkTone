@@ -5,7 +5,8 @@ package com.inktone.domain.model
  *
  * Les métadonnées d'un EPUB sont saisies à la main par des éditeurs et des
  * convertisseurs très divers : elles arrivent régulièrement préfixées d'un
- * tiret ou noyées d'espaces (« -La première loi - Tome 1 »). Le tiret
+ * tiret ou noyées d'espaces (« -La première loi - Tome 1 »), parfois doublées
+ * en plein titre (« Tome 1 –  Titre »). Le tiret
  * INTERNE, lui, est signifiant — il sépare le titre du tome — et doit être
  * conservé : seules les bornes sont rognées.
  *
@@ -20,7 +21,11 @@ package com.inktone.domain.model
  * Seule exception, pour les auteurs : [authorForDisplay].
  */
 fun String.cleanedForDisplay(): String =
-    trim().trim('-', '–', '—').trim()
+    trim().trim('-', '–', '—').trim().replace(RUN_OF_WHITESPACE, " ")
+
+// Suite d'au moins deux espaces de toute sorte, insécables comprises (« –\u00A0 Zombie »), ou
+// tabulation et retour isolés. Une insécable seule, voulue avant « : ; ? ! », reste telle quelle.
+private val RUN_OF_WHITESPACE = Regex("[ \t\r\n\u00A0\u202F]{2,}|[\t\r\n]")
 
 /** Auteurs nettoyés puis assemblés ; les entrées devenues vides disparaissent. */
 fun List<String>.cleanedAuthorsForDisplay(): String =

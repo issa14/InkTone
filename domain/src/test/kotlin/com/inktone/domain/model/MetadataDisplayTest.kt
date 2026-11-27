@@ -20,6 +20,19 @@ class MetadataDisplayTest {
     }
 
     @Test
+    fun `ramene les espaces repetees ou les retours a la ligne a une seule espace`() {
+        assertEquals("Zombie Story 1 – Zombie Island", "Zombie Story 1 –  Zombie Island".cleanedForDisplay())
+        // Cas réel : insécable suivie d'une espace ordinaire.
+        assertEquals("Zombie Story 1 – Zombie Island", "Zombie Story 1 –\u00A0 Zombie Island".cleanedForDisplay())
+        assertEquals("Titre long sur deux lignes", "Titre long\nsur\tdeux  lignes".cleanedForDisplay())
+    }
+
+    @Test
+    fun `garde les espaces insecables de la typographie francaise`() {
+        assertEquals("Pourquoi\u00A0?", "Pourquoi\u00A0?".cleanedForDisplay())
+    }
+
+    @Test
     fun `traite les tirets demi-cadratin et cadratin`() {
         assertEquals("Titre", "– Titre".cleanedForDisplay())
         assertEquals("Titre", "—Titre".cleanedForDisplay())
