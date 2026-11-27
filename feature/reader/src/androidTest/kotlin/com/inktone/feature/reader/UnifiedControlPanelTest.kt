@@ -2,6 +2,7 @@ package com.inktone.feature.reader
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,11 +13,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Tâche 3b.7, test 4 — les 9 icônes des rangées 2 et 3 (+ Play) émettent
- * chacune leur intent, aucune n'a de callback vide. La Luminosité est rangée
- * dans « Réglages du texte » (audit UI P1-6). Les boutons chapitre
- * précédent/suivant restent absents (la navigation par chapitre passe par le
- * Sommaire ou la pilule de narration).
+ * Tâche 3b.7, test 4 — chaque action du panneau émet son intent, aucune n'a de callback
+ * vide : les cinq icônes de la rangée, puis les entrées du menu « Plus » (minuteur, voix,
+ * mode). La Luminosité est dans le panneau Apparence (audit UI P1-6), la recherche dans
+ * la barre du haut ; la navigation par chapitre passe par le Sommaire ou la pilule de
+ * narration.
  */
 class UnifiedControlPanelTest {
 
@@ -34,29 +35,44 @@ class UnifiedControlPanelTest {
                 readingMode = ReadingMode.PAGED,
                 onPlayPause = { clicked += "PlayPause" },
                 onSleepTimerClick = { clicked += "Minuteur" },
-                onSearchClick = { clicked += "Recherche" },
                 onBookmarksClick = { clicked += "Marque-pages" },
                 onTocClick = { clicked += "Sommaire" },
-                onThemeCycle = { clicked += "Thème" },
-                onAaClick = { clicked += "TT" },
+                onAaClick = { clicked += "Apparence" },
                 onTtsClick = { clicked += "Haut-parleur" },
                 onReadingModeClick = { clicked += "Mode" },
             )
         }
 
-        val expectedActions = listOf(
-            "Sommaire", "Signets", "Écouter", "Thème suivant", "Réglages du texte",
-            "Minuteur de sommeil", "Voix et vitesse", "Passer en mode défilement", "Rechercher dans ce livre",
-        )
-        for (action in expectedActions) {
+        for (action in listOf("Sommaire", "Signets", "Écouter", "Apparence")) {
             composeTestRule.onNodeWithContentDescription(action).performClick()
         }
+        // Chaque entrée du menu le referme : on le rouvre avant chacune.
+        for (entry in listOf("Minuteur", "Voix et vitesse", "Passer en mode défilement")) {
+            composeTestRule.onNodeWithContentDescription("Plus d'options").performClick()
+            composeTestRule.onNodeWithText(entry).performClick()
+        }
 
-        val expectedIntents = setOf(
-            "Sommaire", "Marque-pages", "PlayPause", "Thème", "TT",
-            "Minuteur", "Haut-parleur", "Mode", "Recherche",
+        assertEquals(
+            setOf("Sommaire", "Marque-pages", "PlayPause", "Apparence", "Minuteur", "Haut-parleur", "Mode"),
+            clicked,
         )
-        assertEquals(expectedIntents, clicked)
+    }
+
+    @Test
+    fun un_minuteur_arme_reste_signale_sur_le_bouton_plus() {
+        composeTestRule.setContent {
+            UnifiedControlPanel(
+                isPlaying = false,
+                sleepTimerActive = true,
+                onPlayPause = {},
+                onSleepTimerClick = {},
+                onBookmarksClick = {},
+                onTocClick = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Plus d'options, minuteur actif").performClick()
+        composeTestRule.onNodeWithText("Minuteur (actif)").assertExists()
     }
 
     @Test
@@ -67,10 +83,8 @@ class UnifiedControlPanelTest {
                 sleepTimerActive = false,
                 onPlayPause = {},
                 onSleepTimerClick = {},
-                onSearchClick = {},
                 onBookmarksClick = {},
                 onTocClick = {},
-                onThemeCycle = {},
             )
         }
 
@@ -90,10 +104,8 @@ class UnifiedControlPanelTest {
                 sleepTimerActive = false,
                 onPlayPause = {},
                 onSleepTimerClick = {},
-                onSearchClick = {},
                 onBookmarksClick = {},
                 onTocClick = {},
-                onThemeCycle = {},
             )
         }
 

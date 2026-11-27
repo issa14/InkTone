@@ -803,6 +803,7 @@ fun ReaderScreen(
                     haptics.confirm()
                     viewModel.onIntent(ReaderIntent.ToggleBookmarkOnPage(currentPageSentences()))
                 },
+                onSearch = { chrome.keepHudVisible(); onSearchClick() },
             )
         }
 
@@ -1479,22 +1480,14 @@ SelectionActionPopup(
                                 togglePlayback()
                             },
                             onSleepTimerClick = { chrome.keepHudVisible(); chrome.showSleepTimerPanel = true },
-                            onSearchClick = { chrome.keepHudVisible(); onSearchClick() },
                             onBookmarksClick = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.ToggleBookmarkList) },
                             onTocClick = {
                                 chrome.keepHudVisible()
                                 if (isPdf) showGoToPage = true else viewModel.onIntent(ReaderIntent.ToggleToc)
                             },
-                            onThemeCycle = {
-                                chrome.keepHudVisible()
-                                viewModel.onIntent(ReaderIntent.SetReadingTheme(nextReadingTheme(state.effectiveSettings.theme)))
-                            },
                             onAaClick = { chrome.keepHudVisible(); chrome.showSettingsPanel = true },
                             onTtsClick = { chrome.keepHudVisible(); chrome.showTtsPanel = true },
                             onReadingModeClick = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.ToggleReadingMode) },
-                            // Indicateur du mode courant (lot HUD) : l'icône
-                            // « Mode » doit refléter le mode ACTIF, pas un
-                            // glyphe figé.
                             readingMode = state.readingMode,
                             showTtsControls = state.supportsTts,
                             showReadingModeToggle = !isPdf,
@@ -1639,6 +1632,10 @@ SelectionActionPopup(
                 previewTextColor = ThemeColors.text(state.resolvedTheme),
                 previewBackgroundColor = ThemeColors.background(state.resolvedTheme),
                 onFontSizeChange = { size -> viewModel.onIntent(ReaderIntent.SetFontSize(size)) },
+                // Les trois ambiances de référence, plus le thème actif s'il est personnalisé.
+                themes = (ReadingTheme.CYCLE + state.resolvedTheme).distinctBy { it.id },
+                currentThemeId = state.resolvedTheme.id,
+                onThemeSelected = { id -> viewModel.onIntent(ReaderIntent.SetReadingTheme(id)) },
                 isBookSpecific = state.currentOverrides != null,
                 onBookSpecificChange = { enabled -> viewModel.onIntent(ReaderIntent.SetBookSpecificSettings(enabled)) },
                 onLineHeightChange = { multiplier -> viewModel.onIntent(ReaderIntent.SetLineHeight(multiplier)) },
@@ -1918,26 +1915,6 @@ AnnotationTapPopup(
         }
     }
     }
-}
-
-/**
- * Tâche 3b.6/9.2 — bascule cyclique du thème (icône Thème du panneau) :
- * Papier Clair → Obsidienne → Sépia Vintage → Papier Clair, sans ouvrir
- * de panneau, sans retour visuel autre que le changement lui-même.
- *
- * Lot 9 — tranché : cycle borné sur `ReadingTheme.CYCLE` (3 ambiances de
- * référence), pas sur l'ensemble ouvert des thèmes personnalisés — un
- * cycle sur un catalogue de taille arbitraire serait impraticable au
- * geste rapide (l'utilisateur passerait N fois pour revenir). Reprend
- * exactement le mapping de l'ancien enum LIGHT→DARK→SEPIA→LIGHT, aucune
- * surprise. Un id hors cycle (thème personnalisé actif, ou ancien
- * `SYSTEM` jamais réglé par ce cycle) repart sur la première ambiance du
- * cycle plutôt que de rester coincé hors cycle.
- */
-internal fun nextReadingTheme(currentId: String): String {
-    val cycle = ReadingTheme.CYCLE.map { it.id }
-    val index = cycle.indexOf(currentId)
-    return if (index == -1 || index == cycle.lastIndex) cycle.first() else cycle[index + 1]
 }
 
 internal data class SelectionPopupBounds(val ownerKey: Int, val boundsInWindow: Rect)

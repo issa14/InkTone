@@ -50,6 +50,8 @@ fun ReaderTopBar(
     // Lambda : l'état suit la page affichée, lu ici pour ne recomposer que la barre.
     isPageBookmarked: () -> Boolean = { false },
     onToggleBookmark: (() -> Unit)? = null,
+    // Recherche dans le livre, à côté du signet plutôt que dans le panneau du bas.
+    onSearch: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -97,6 +99,11 @@ fun ReaderTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+            if (onSearch != null) {
+                IconButton(onClick = onSearch) {
+                    AppIcon(AppSymbol.Search, contentDescription = "Rechercher dans ce livre", tint = contentColor)
                 }
             }
             if (onToggleBookmark != null) {

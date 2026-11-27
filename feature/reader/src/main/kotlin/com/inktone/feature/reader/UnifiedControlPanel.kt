@@ -7,18 +7,21 @@ import com.inktone.core.designsystem.HudBottomShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,20 +33,12 @@ import com.inktone.core.designsystem.NarrationPlayButton
 import com.inktone.core.designsystem.AppSymbol
 
 /**
- * Tâche 3b.6 — panneau de contrôle unifié, deux rangées d'icônes. La barre
- * de progression du livre en est retirée : elle répétait le pourcentage de
- * la ligne de statut, juste en dessous (audit UI P2-8).
- * 1. 5 icônes, Play central proéminent : Sommaire · Marque-pages · Play ·
- *    Thème · TT.
- * 2. 4 icônes : Minuteur · Haut-parleur · Mode · Recherche. La
- *    Luminosité est rangée dans « Réglages du texte » (audit UI P1-6).
- *
- * Navigation par chapitre retirée de ce panneau (chevrons précédent/
- * suivant) — la cible les place dans la barre de contrôle TTS (lot 3d) ;
- * en attendant, elle reste accessible via le Sommaire (`onTocClick`,
- * inchangé). `horizontalScroll` retiré avec elles : 7 actions sur une
- * rangée ne tenaient pas sur un téléphone standard, mais 5 puis 4
- * n'en ont plus besoin.
+ * Panneau de contrôle du Lecteur, une rangée de cinq icônes sans libellé (lot HUD), la
+ * lecture au centre : Sommaire · Signets · Lecture · Apparence · Plus. Les réglages plus
+ * rares (minuteur, voix, mode d'affichage) passent dans le menu « Plus » ; la recherche
+ * est dans la barre du haut, le choix du thème dans le panneau Apparence.
+ * La barre de progression du livre n'y figure pas : la ligne de statut, juste en
+ * dessous, donne déjà le pourcentage (audit UI P2-8).
  */
 @Composable
 fun UnifiedControlPanel(
@@ -51,32 +46,20 @@ fun UnifiedControlPanel(
     sleepTimerActive: Boolean,
     onPlayPause: () -> Unit,
     onSleepTimerClick: () -> Unit,
-    onSearchClick: () -> Unit,
     onBookmarksClick: () -> Unit,
     onTocClick: () -> Unit,
-    onThemeCycle: () -> Unit,
     onAaClick: () -> Unit = {},
     onTtsClick: () -> Unit = {},
     onReadingModeClick: () -> Unit = {},
-    // Indicateur du mode d'affichage courant (lot HUD) : l'icône « Mode »
-    // reflète le mode ACTIF (pages vs défilement), contrairement à
-    // l'ancienne version qui affichait toujours « pages ».
+    // Le menu Plus dit ce que fait l'entrée du mode d'après le mode ACTIF (lot HUD).
     readingMode: ReadingMode = ReadingMode.SCROLL,
-    // Emplacements vides plutot que retires de la Row (les slots en
-    // Modifier.weight(1f) evitent le decalage deja corrige au lot 3b,
-    // voir commentaire plus bas), jamais un bouton visible sans effet.
-    //
-    // ADR-017 volet 2 : le TTS n'est plus lie au format. Seul un PDF
-    // entierement scanne (aucune page ne porte de texte) masque encore ces
-    // commandes - voir ReaderUiState.supportsTts.
+    // ADR-017 volet 2 : seul un PDF entièrement scanné (aucune page ne porte de texte)
+    // masque encore la lecture et la voix - voir ReaderUiState.supportsTts.
     showTtsControls: Boolean = true,
-    // Distinct de showTtsControls depuis l'activation du TTS sur PDF : la
-    // bascule SCROLL/PAGED, elle, reste sans objet pour un PDF, nativement
-    // pagine (decision actee 16 du plan, Lot 12 tache 12.10).
+    // La bascule pages/défilement reste sans objet pour un PDF, nativement paginé
+    // (décision actée 16 du plan, Lot 12 tâche 12.10).
     showReadingModeToggle: Boolean = true,
-    // Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md, M6) : PDF et TXT n'ont
-    // aucune table des matières (parsers -> tableOfContents vide) ; avant
-    // le fix, le bouton Sommaire ouvrait une feuille vide sans message.
+    // PDF et TXT n'ont aucune table des matières (audit v1.0.0, M6).
     showToc: Boolean = true,
     // PDF : le même bouton ouvre « Aller à la page », il n'y a pas de sommaire (audit UX B4).
     tocContentDescription: String = "Sommaire",
@@ -91,96 +74,92 @@ fun UnifiedControlPanel(
     // Couleur du texte du thème (lisible par construction) : l'accent atténué
     // tombait sous 3:1 dans les thèmes clairs. L'accent reste aux états actifs.
     val iconTint = contentColor.copy(alpha = 0.87f)
+    var isMoreMenuOpen by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = surfaceColor,
         shape = HudBottomShape,
     ) {
-        Column(
+        // Modifier.weight(1f) sur chaque emplacement : des largeurs égales gardent la
+        // lecture au centre réel de la rangée (bug du lot 3b avec SpaceEvenly), et un
+        // emplacement masqué reste vide plutôt que de décaler les autres.
+        Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = InkToneSpacing.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Bug réel trouvé sur appareil (lot 3b) : Arrangement.SpaceEvenly
-            // répartit l'espace ENTRE les bords des enfants, pas par largeur
-            // égale — "Marque-pages" (libellé plus long que les autres)
-            // élargit sa colonne et décale visuellement tout le reste, Play
-            // compris, hors du centre réel de la rangée. Modifier.weight(1f)
-            // sur chaque slot force des largeurs égales, jamais un décalage
-            // dépendant de la longueur du texte.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (showToc) {
-                        SecondaryAction(symbol = AppSymbol.Toc, contentDescription = tocContentDescription, tint = iconTint, onClick = onTocClick)
-                    }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    SecondaryAction(symbol = AppSymbol.Bookmarks, contentDescription = "Signets", tint = iconTint, onClick = onBookmarksClick)
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (showTtsControls) {
-                        NarrationPlayButton(
-                            isPlaying = isPlaying,
-                            onClick = onPlayPause,
-                            containerColor = accentColor,
-                            contentColor = onAccentColor,
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    SecondaryAction(symbol = AppSymbol.Theme, contentDescription = "Thème suivant", tint = iconTint, onClick = onThemeCycle)
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    SecondaryAction(symbol = AppSymbol.FormatSize, contentDescription = "Réglages du texte", tint = iconTint, onClick = onAaClick)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (showToc) {
+                    SecondaryAction(symbol = AppSymbol.Toc, contentDescription = tocContentDescription, tint = iconTint, onClick = onTocClick)
                 }
             }
-
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            HorizontalDivider(color = accentColor.copy(alpha = 0.08f), thickness = 0.5.dp)
-            Spacer(Modifier.height(InkToneSpacing.sm))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    // Toujours visible, meme pour un PDF (decision actee
-                    // 16) : ce bouton ouvre aussi le repos oculaire,
-                    // independant du TTS - voir SleepTimerPanel.showSleepTimer.
-                    // Icône chronomètre (Timer) : l'ancien glyphe « bedtime »
-                    // (demi-lune) n'évoquait pas un minuteur.
-                    SecondaryAction(
-                        symbol = AppSymbol.Timer,
-                        contentDescription = "Minuteur de sommeil",
-                        tint = if (sleepTimerActive) accentColor else iconTint,
-                        onClick = onSleepTimerClick,
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                SecondaryAction(symbol = AppSymbol.Bookmarks, contentDescription = "Signets", tint = iconTint, onClick = onBookmarksClick)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (showTtsControls) {
+                    NarrationPlayButton(
+                        isPlaying = isPlaying,
+                        onClick = onPlayPause,
+                        containerColor = accentColor,
+                        contentColor = onAccentColor,
                     )
                 }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (showTtsControls) {
-                        SecondaryAction(symbol = AppSymbol.Speaking, contentDescription = "Voix et vitesse", tint = iconTint, onClick = onTtsClick)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                SecondaryAction(symbol = AppSymbol.FormatSize, contentDescription = "Apparence", tint = iconTint, onClick = onAaClick)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box {
+                    SecondaryAction(
+                        symbol = AppSymbol.MoreActions,
+                        contentDescription = if (sleepTimerActive) "Plus d'options, minuteur actif" else "Plus d'options",
+                        // Le minuteur armé ne doit pas disparaître dans le menu : le bouton en garde la teinte.
+                        tint = if (sleepTimerActive) accentColor else iconTint,
+                        onClick = { isMoreMenuOpen = true },
+                    )
+                    DropdownMenu(
+                        expanded = isMoreMenuOpen,
+                        onDismissRequest = { isMoreMenuOpen = false },
+                        containerColor = surfaceColor,
+                    ) {
+                        // Toujours présent, même pour un PDF (décision actée 16) : ce menu
+                        // ouvre aussi le repos oculaire, indépendant du TTS.
+                        MoreMenuItem(
+                            symbol = AppSymbol.Timer,
+                            label = if (sleepTimerActive) "Minuteur (actif)" else "Minuteur",
+                            tint = if (sleepTimerActive) accentColor else iconTint,
+                            textColor = contentColor,
+                        ) { isMoreMenuOpen = false; onSleepTimerClick() }
+                        if (showTtsControls) {
+                            MoreMenuItem(AppSymbol.Speaking, "Voix et vitesse", iconTint, contentColor) {
+                                isMoreMenuOpen = false
+                                onTtsClick()
+                            }
+                        }
+                        if (showReadingModeToggle) {
+                            // Le glyphe montre le mode actif ; le libellé dit ce que fait l'appui.
+                            MoreMenuItem(
+                                symbol = if (readingMode == ReadingMode.PAGED) AppSymbol.ReadingModePaged else AppSymbol.ReadingModeScroll,
+                                label = if (readingMode == ReadingMode.PAGED) "Passer en mode défilement" else "Passer en mode pages",
+                                tint = iconTint,
+                                textColor = contentColor,
+                            ) { isMoreMenuOpen = false; onReadingModeClick() }
+                        }
                     }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (showReadingModeToggle) {
-                        SecondaryAction(
-                            symbol = if (readingMode == ReadingMode.PAGED) AppSymbol.ReadingModePaged else AppSymbol.ReadingModeScroll,
-                            // L'icône montre le mode actif ; le libellé dit ce que fait l'appui.
-                            contentDescription = if (readingMode == ReadingMode.PAGED) "Passer en mode défilement" else "Passer en mode pages",
-                            tint = iconTint,
-                            onClick = onReadingModeClick,
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    SecondaryAction(symbol = AppSymbol.Search, contentDescription = "Rechercher dans ce livre", tint = iconTint, onClick = onSearchClick)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun MoreMenuItem(symbol: AppSymbol, label: String, tint: Color, textColor: Color, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label, color = textColor) },
+        leadingIcon = { AppIcon(symbol, contentDescription = null, tint = tint) },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -191,9 +170,8 @@ private fun SecondaryAction(
     onClick: () -> Unit,
     selected: Boolean = false,
 ) {
-    // Libellés retirés (lot HUD) : l'icône seule porte l'action, le
-    // `contentDescription` reste complet pour TalkBack. Padding vertical
-    // légèrement augmenté pour atteindre la cible tactile de 48 dp (audit UX C3).
+    // Sans libellé (lot HUD) : l'icône seule porte l'action, le `contentDescription`
+    // reste complet pour TalkBack. Cible tactile de 48 dp (audit UX C3).
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

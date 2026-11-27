@@ -4,6 +4,14 @@ import com.inktone.core.designsystem.formatDecimal
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.inktone.domain.model.ReadingTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -109,6 +117,11 @@ fun ReaderSettingsPanel(
     // Luminosité du lecteur, `null` = celle du système (audit UI P1-6).
     brightness: Float? = null,
     onBrightnessChange: (Float?) -> Unit = {},
+    // Ambiances proposées et thème actif : choisies d'un regard ici, au lieu du
+    // bouton qui les faisait défiler à l'aveugle depuis le panneau du bas.
+    themes: List<ReadingTheme> = emptyList(),
+    currentThemeId: String? = null,
+    onThemeSelected: (String) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -130,7 +143,7 @@ fun ReaderSettingsPanel(
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
             Text(
-                "Réglages du texte",
+                "Apparence",
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(Modifier.height(InkToneSpacing.lg))
@@ -153,6 +166,17 @@ fun ReaderSettingsPanel(
             )
 
             Spacer(Modifier.height(InkToneSpacing.lg))
+
+            if (themes.isNotEmpty()) {
+                Text("Thème", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.lg)) {
+                    themes.forEach { theme ->
+                        ThemeSwatch(theme, selected = theme.id == currentThemeId, onClick = { onThemeSelected(theme.id) })
+                    }
+                }
+                Spacer(Modifier.height(InkToneSpacing.lg))
+            }
 
             // En tête : le seul réglage qu'on retouche au fil de la lumière ambiante.
             Text("Luminosité", style = MaterialTheme.typography.labelLarge)
@@ -443,5 +467,39 @@ private fun SettingSwitchRow(
         // sémantique d'accessibilité (toggleable ci-dessus) — un second
         // gestionnaire ici annoncerait deux fois le même contrôle.
         Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** Pastille d'un thème : sa page et son texte en miniature, son nom dessous ; l'actif est cerclé de son accent. */
+@Composable
+private fun ThemeSwatch(theme: ReadingTheme, selected: Boolean, onClick: () -> Unit) {
+    val background = ThemeColors.background(theme)
+    val text = ThemeColors.text(theme)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(InkToneSpacing.xs),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(52.dp)
+                .background(background, CircleShape)
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) ThemeColors.accent(theme) else text.copy(alpha = 0.2f),
+                    shape = CircleShape,
+                ),
+        ) {
+            Text("Aa", color = text, style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            theme.displayName,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = InkToneSpacing.xs),
+        )
     }
 }
