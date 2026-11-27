@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -584,8 +585,8 @@ fun ReaderScreen(
                 // Liste pas encore ancrée sur CE chapitre : sa position
                 // visible n'est pas celle du lecteur, ne rien remonter.
                 if (anchoredChapter != currentAnchorKey) return@derivedStateOf null
-                val firstVisibleBlock = scrollState.layoutInfo.visibleItemsInfo
-                    .firstOrNull()?.index ?: return@derivedStateOf null
+                val firstVisibleBlock = firstReadBlockIndex(scrollState.layoutInfo.visibleItemsInfo)
+                    ?: return@derivedStateOf null
                 // Le paragraphe en tête est déjà celui de la phrase courante
                 // (après un ancrage, une pause du TTS, un signet en milieu de
                 // paragraphe) : la position ne change pas. Remonter la
@@ -2110,6 +2111,15 @@ private data class ChapterAnchorKey(val href: String, val blockCount: Int, val s
         }
     }
 }
+
+/**
+ * Paragraphe en tête de lecture en mode défilement : le premier qui s'étend
+ * sous le début de la zone de texte. Un paragraphe logé dans la marge haute
+ * (`contentPadding`) compte comme visible pour Compose ; le retenir ferait
+ * reculer la reprise d'un paragraphe à chaque ouverture (K3).
+ */
+internal fun firstReadBlockIndex(visibleItems: List<LazyListItemInfo>): Int? =
+    visibleItems.firstOrNull { it.offset + it.size > 0 }?.index
 
 /**
  * Hauteur de la réglette dans la zone de lecture (audit UX A17). En défilement,
