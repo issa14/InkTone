@@ -3,7 +3,6 @@ package com.inktone.feature.library
 import androidx.compose.foundation.layout.PaddingValues
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.domain.model.excerptForDisplay
-import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.annotationMarkerColor
@@ -16,7 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -157,13 +162,25 @@ fun LibraryItemsScreen(
                         // La dernière note remonte au-dessus de la barre d'onglets, qui flotte dessus.
                         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
                     ) {
-                        items(state.items, key = { it.id }) { item ->
-                            LibraryItemRow(
+                        // Regroupées par livre : un en-tête chaque fois que le livre change, dans
+                        // l'ordre de tri choisi (un livre peut donc revenir plus bas).
+                        state.items.forEachIndexed { index, item ->
+                            if (index == 0 || state.items[index - 1].publicationId != item.publicationId) {
+                                item(key = "header:${item.id}", contentType = "header") {
+                                    BookHeader(
+                                        title = item.publicationTitle?.cleanedForDisplay() ?: "Livre supprimé",
+                                        isFirst = index == 0,
+                                    )
+                                }
+                            }
+                            item(key = item.id, contentType = "entry") {
+                                LibraryItemRow(
                                 item = item,
                                 onClick = { viewModel.onIntent(LibraryItemsIntent.OpenItem(item)) },
                                 onTogglePin = { viewModel.onIntent(LibraryItemsIntent.TogglePin(item)) },
                                 onRequestDelete = { viewModel.onIntent(LibraryItemsIntent.RequestDelete(item)) },
-                            )
+                                )
+                            }
                         }
                     }
                 }
@@ -244,18 +261,10 @@ private fun LibraryItemRow(
             false
         },
     )
-    // Même forme que la carte : sans ce .clip(), les coins carrés de
-    // l'arrière-plan de balayage dépassaient derrière les coins arrondis
-    // de la carte au repos (artefact rouge visible même sans swiper).
-    val cardShape = MaterialTheme.shapes.large
-
     SwipeToDismissBox(
         state = dismissState,
-        modifier = Modifier.padding(vertical = InkToneSpacing.xs).clip(cardShape),
         backgroundContent = {
-            // Transparent tant que la carte est au repos : sinon le
-            // rectangle rouge reste visible en permanence sous la carte,
-            // pas seulement pendant le balayage.
+            // Transparent au repos : seul le balayage révèle la suppression.
             val backgroundColor = if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) {
                 Color.Transparent
             } else {
@@ -273,9 +282,12 @@ private fun LibraryItemRow(
         },
     ) {
         val haptics = rememberAppHaptics()
-        InkToneCard(
+        // Sans carte : un trait vertical, dans la couleur du surlignage, marque le passage ;
+        // le livre est porté par l'en-tête du groupe. Fond opaque pour couvrir le balayage.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
                 // Épingler est une action rare : elle passe en appui long
                 // plutôt que d'occuper un bouton de 48 dp sur CHAQUE ligne.
                 // Le retour haptique remplace l'affordance visuelle disparue
@@ -291,63 +303,90 @@ private fun LibraryItemRow(
                         CustomAccessibilityAction(if (item.isPinned) "Détacher" else "Épingler") { onTogglePin(); true },
                         CustomAccessibilityAction("Supprimer") { onRequestDelete(); true },
                     )
-                },
-            interactive = true,
-            shape = cardShape,
+                }
+                .height(IntrinsicSize.Min)
+                .padding(vertical = EntryVerticalPadding),
         ) {
-            Row(Modifier.padding(InkToneSpacing.md), verticalAlignment = Alignment.Top) {
-                AppIcon(
-                    iconFor(item),
-                    contentDescription = null,
-                    tint = colorFor(item) ?: MaterialTheme.colorScheme.primary,
-                )
-                Column(Modifier.weight(1f).padding(start = InkToneSpacing.md)) {
-                    // Ligne 1 — extrait / note : le contenu, prioritaire.
-                    item.excerpt?.let { excerpt ->
-                        Text(excerpt.excerptForDisplay(), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    }
-                    item.note?.let { note ->
-                        Text(
-                            note,
-                            style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    // Ligne 2 — titre de l'ouvrage, seul sur sa ligne : peut
-                    // être tronqué sans jamais pousser le chapitre hors champ.
+            Box(
+                Modifier
+                    .width(QuoteBarWidth)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(colorFor(item) ?: MaterialTheme.colorScheme.outlineVariant),
+            )
+            Column(Modifier.weight(1f).padding(start = InkToneSpacing.md)) {
+                item.excerpt?.let { excerpt ->
                     Text(
-                        item.publicationTitle?.cleanedForDisplay() ?: "Livre supprimé",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        excerpt.excerptForDisplay(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = InkToneSpacing.xs),
                     )
-                    // Ligne 3 — chapitre + date, toujours entièrement visibles
-                    // (jamais concaténés avec le titre, qui peut être long).
+                }
+                item.note?.let { note ->
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                // Type (glyphe monochrome), chapitre et date sur une ligne discrète.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = InkToneSpacing.xs),
+                ) {
+                    AppIcon(
+                        iconFor(item),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
                     Text(
                         "${item.startLocator.positionLabel()} · ${formatItemDate(item.createdAt)}",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
                 }
-                // L'AFFORDANCE disparaît, pas l'ÉTAT : sans ce témoin, rien
-                // ne distinguerait plus une ligne épinglée d'une autre, et
-                // l'appui long deviendrait une bascule à l'aveugle.
-                if (item.isPinned) {
-                    AppIcon(
-                        AppSymbol.Pin,
-                        selected = true,
-                        contentDescription = "Épinglé",
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+            }
+            // L'AFFORDANCE disparaît, pas l'ÉTAT : sans ce témoin, rien
+            // ne distinguerait plus une ligne épinglée d'une autre, et
+            // l'appui long deviendrait une bascule à l'aveugle.
+            if (item.isPinned) {
+                AppIcon(
+                    AppSymbol.Pin,
+                    selected = true,
+                    contentDescription = "Épinglé",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = InkToneSpacing.sm).size(16.dp),
+                )
             }
         }
     }
 }
+
+/** Titre du livre en tête de ses signets et notes, même style que « Récemment ouverts ». */
+@Composable
+private fun BookHeader(title: String, isFirst: Boolean) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = if (isFirst) InkToneSpacing.sm else InkToneSpacing.xl, bottom = InkToneSpacing.xs)
+            .semantics { heading() },
+    )
+}
+
+private val QuoteBarWidth = 3.dp
+private val EntryVerticalPadding = 10.dp
 
 private fun iconFor(item: LibraryItem) = when (item.type) {
     LibraryItemType.BOOKMARK -> AppSymbol.Bookmark
