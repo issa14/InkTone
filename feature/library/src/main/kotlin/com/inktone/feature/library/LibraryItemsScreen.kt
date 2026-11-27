@@ -6,12 +6,10 @@ import com.inktone.domain.model.excerptForDisplay
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
-import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.annotationMarkerColor
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,8 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,8 +33,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -51,8 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,35 +98,16 @@ fun LibraryItemsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (state.isSearchExpanded) {
-                        val searchFocusRequester = remember { FocusRequester() }
-                        LaunchedEffect(Unit) {
-                            if (state.searchQuery.isEmpty()) searchFocusRequester.requestFocus()
-                        }
-                        TextField(
-                            shape = InkToneTextField.searchShape,
-                            colors = InkToneTextField.searchColors(),
-                            value = state.searchQuery,
-                            onValueChange = { viewModel.onIntent(LibraryItemsIntent.SetSearchQuery(it)) },
-                            modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
-                            placeholder = { Text("Rechercher un extrait, une note, un titre") },
-                            singleLine = true,
-                        )
-                    } else {
-                        Text("Signets et notes")
-                    }
+            SearchPillTopBar(
+                query = state.searchQuery,
+                onQueryChange = { viewModel.onIntent(LibraryItemsIntent.SetSearchQuery(it)) },
+                isActive = state.isSearchExpanded,
+                onActiveChange = { active ->
+                    if (active != state.isSearchExpanded) viewModel.onIntent(LibraryItemsIntent.ToggleSearchExpanded)
                 },
+                restPlaceholder = "Rechercher dans les notes",
+                activePlaceholder = "Extrait, note, titre du livre…",
                 actions = {
-                    IconButton(onClick = { viewModel.onIntent(LibraryItemsIntent.ToggleSearchExpanded) }) {
-                        // L'icône dit ce que fait le bouton : fermer quand la
-                        // recherche est ouverte (seul le libellé changeait).
-                        AppIcon(
-                            if (state.isSearchExpanded) AppSymbol.Close else AppSymbol.Search,
-                            contentDescription = if (state.isSearchExpanded) "Fermer la recherche" else "Rechercher",
-                        )
-                    }
                     SortMenuButton(
                         sortOrder = state.sortOrder,
                         onSortOrderSelected = { viewModel.onIntent(LibraryItemsIntent.SetSortOrder(it)) },
@@ -144,9 +117,10 @@ fun LibraryItemsScreen(
         },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
-            FilterChipsRow(
+            SlidingFilterRow(
+                options = ItemFilters,
                 selected = state.filter,
-                onSelected = { viewModel.onIntent(LibraryItemsIntent.SetFilter(it)) },
+                onSelect = { viewModel.onIntent(LibraryItemsIntent.SetFilter(it)) },
             )
 
             when {
@@ -178,7 +152,7 @@ fun LibraryItemsScreen(
                     }
 
                     LazyColumn(
-                        Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.sm),
+                        Modifier.fillMaxSize().padding(horizontal = InkToneSpacing.lg),
                         state = listState,
                         // La dernière note remonte au-dessus de la barre d'onglets, qui flotte dessus.
                         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
@@ -220,32 +194,12 @@ private fun LibraryItemsEmptyState(isFiltered: Boolean) {
     )
 }
 
-@Composable
-private fun FilterChipsRow(selected: LibraryItemFilter, onSelected: (LibraryItemFilter) -> Unit) {
-    // Resserré : à 16 dp de marge, 8 dp d'écart et un libellé `labelLarge`,
-    // les quatre puces dépassaient la largeur de l'écran et « Notes » se
-    // retrouvait coupé — « Surlignages » est à lui seul deux fois plus large
-    // que « Tous ».
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val entries = listOf(
-            LibraryItemFilter.ALL to "Tous",
-            LibraryItemFilter.BOOKMARK to "Signets",
-            LibraryItemFilter.HIGHLIGHT to "Surlignages",
-            LibraryItemFilter.NOTE to "Notes",
-        )
-        entries.forEach { (filter, label) ->
-            FilterChip(
-                selected = selected == filter,
-                onClick = { onSelected(filter) },
-                label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
-                colors = FilterChipDefaults.filterChipColors(),
-            )
-        }
-    }
-}
+private val ItemFilters = listOf(
+    LibraryItemFilter.ALL to "Tous",
+    LibraryItemFilter.BOOKMARK to "Signets",
+    LibraryItemFilter.HIGHLIGHT to "Surlignages",
+    LibraryItemFilter.NOTE to "Notes",
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
