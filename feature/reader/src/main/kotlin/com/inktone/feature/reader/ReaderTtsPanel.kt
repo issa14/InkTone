@@ -1,52 +1,43 @@
 package com.inktone.feature.reader
 
-import com.inktone.core.designsystem.InkToneSpacing
-
-import com.inktone.core.designsystem.formatMultiplier
-import com.inktone.core.designsystem.AppSymbol
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import com.inktone.core.designsystem.InkToneSlider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import com.inktone.core.designsystem.AppIcon
+import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSlider
+import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.formatMultiplier
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.model.voiceLabel
 
 /**
- * 3d.1 — Panneau Voix et vitesse du Lecteur : voix active, vitesse (branchée
- * sur le profil vocal actif), lien vers l'ajout d'une règle de prononciation.
- * Lecture/Pause et phrase précédente/suivante n'y figurent pas : la pilule et
- * le panneau unifié les portent déjà (audit UI P1-6).
- *
- * Les puces de minuteur de sommeil, présentes ici avant ce lot, sont
- * retirées : elles vivent désormais dans le panneau Minuteur dédié
- * (`SleepTimerPanel`, tâche 3d.4).
+ * Panneau Voix et vitesse du Lecteur : la voix active (choisie dans les
+ * Réglages, décision D74), la vitesse, et l'accès aux règles de prononciation.
+ * Lecture/Pause et navigation par phrase n'y figurent pas : le bandeau les
+ * porte déjà (audit UI P1-6). Le minuteur a son propre panneau.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderTtsPanel(
     activeVoiceProfile: VoiceProfile?,
@@ -65,78 +56,96 @@ fun ReaderTtsPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // Grande police sur petit écran : le lien des règles sortait de la feuille.
+                // Grande police sur petit écran : le bas de la feuille sortait de l'écran.
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
-            Text(
-                "Narration",
-                style = MaterialTheme.typography.titleLarge,
+            Text("Voix et vitesse", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(InkToneSpacing.sm))
+
+            NavigationRow(
+                title = activeVoiceProfile?.let { voiceName(it.voice) } ?: "Voix par défaut",
+                supporting = activeVoiceProfile?.let(::voiceDetails),
+                clickLabel = "Changer de voix dans les Réglages",
+                onClick = onOpenVoiceSettings,
             )
-            Spacer(Modifier.height(InkToneSpacing.lg))
 
-            // ── Voix — choisie dans les Réglages (décision D74) : ce bouton
-            // listait des enregistrements de profil, pas les voix des moteurs.
-            Text("Voix", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(InkToneSpacing.xs))
-            Text(activeVoiceProfile?.let(::voiceDisplayName) ?: "Voix par défaut", style = MaterialTheme.typography.bodyLarge)
-            TextButton(onClick = onOpenVoiceSettings) {
-                Text("Changer de voix dans les Réglages")
-            }
+            Spacer(Modifier.height(InkToneSpacing.md))
 
-            Spacer(Modifier.height(20.dp))
-
-            // ── Vitesse — 3d.1 : branchée sur VoiceProfile.speed, déjà
-            // consommée par les deux moteurs TTS (SherpaOnnxTtsEngine,
-            // AndroidNativeTtsEngine) ; ce curseur ne fait plus que
-            // refléter/écrire cette valeur, il n'y avait pas de chantier
-            // domaine à faire ici.
             InkToneSlider(
                 label = "Vitesse",
                 value = speedDraft.coerceIn(VoiceProfile.SPEED_RANGE),
                 range = VoiceProfile.SPEED_RANGE,
                 onValueChange = { speedDraft = it },
                 onValueChangeFinished = { onSpeedChange(speedDraft) },
-                minIcon = AppSymbol.SlowMotionVideo,
-                maxIcon = AppSymbol.FastForward,
                 steps = 5, // crans de 0,25
                 displayFormatter = ::formatMultiplier,
             )
 
-            Spacer(Modifier.height(InkToneSpacing.md))
+            Spacer(Modifier.height(InkToneSpacing.sm))
 
-            TextButton(onClick = onOpenPronunciationRules, modifier = Modifier.fillMaxWidth()) {
-                Text("Ajouter une règle de prononciation")
-            }
+            NavigationRow(
+                title = "Prononciation",
+                supporting = "Corriger la lecture d'un mot",
+                clickLabel = "Ouvrir les règles de prononciation",
+                onClick = onOpenPronunciationRules,
+            )
 
-            Spacer(Modifier.height(InkToneSpacing.xl))
+            Spacer(Modifier.height(InkToneSpacing.lg))
         }
     }
-
 }
 
+/** Ligne qui mène ailleurs : titre, précision, chevron ; toute la ligne est la cible. */
+@Composable
+private fun NavigationRow(title: String, supporting: String?, clickLabel: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+            .padding(vertical = InkToneSpacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
-/**
- * 3d.1 — format cible `voix · moteur · langue` (UX_FLOW_DESIGN.md
- * §Haut-parleur), jamais un nom inventé : la voix passe par le libellé
- * lisible du catalogue domaine (`voiceLabel`), le moteur est un mapping
- * statique.
- */
-internal fun voiceDisplayName(profile: VoiceProfile): String =
-    "${voiceLabel(profile.voice)} · ${engineDisplayName(profile.engine)} · ${languageDisplayName(profile.language)}"
+/** Prénom seul : la langue, précisée dessous, rendait le suffixe « (FR) » redondant. */
+internal fun voiceName(voice: String): String = voiceLabel(voice).replace(REGION_SUFFIX, "")
+
+/** Moteur et langue de la voix : « Voix en ligne · Français de Suisse ». */
+internal fun voiceDetails(profile: VoiceProfile): String =
+    "${engineDisplayName(profile.engine)} · ${languageDisplayName(profile.language)}"
+
+private val REGION_SUFFIX = Regex("""\s*\([A-Z]{2}\)$""")
 
 private fun engineDisplayName(engine: TtsEngineId): String = when (engine) {
-    // Lot 20 — Sherpa = modèle upmc-medium (remplace Kokoro).
     TtsEngineId.SHERPA_ONNX -> "Voix naturelle"
     TtsEngineId.ANDROID_NATIVE -> "Voix du téléphone"
     TtsEngineId.PIPER -> "Piper"
     TtsEngineId.EDGE_TTS -> "Voix en ligne"
 }
 
-private fun languageDisplayName(languageCode: String): String = when {
-    languageCode.startsWith("fr", ignoreCase = true) -> "Français"
-    languageCode.startsWith("en", ignoreCase = true) -> "English"
-    languageCode.startsWith("es", ignoreCase = true) -> "Español"
-    languageCode.startsWith("de", ignoreCase = true) -> "Deutsch"
-    else -> languageCode
+private fun languageDisplayName(languageCode: String): String {
+    val code = languageCode.replace('_', '-')
+    return when {
+        code.equals("fr-CH", ignoreCase = true) -> "Français de Suisse"
+        code.equals("fr-BE", ignoreCase = true) -> "Français de Belgique"
+        code.equals("fr-CA", ignoreCase = true) -> "Français du Canada"
+        code.startsWith("fr", ignoreCase = true) -> "Français"
+        code.startsWith("en", ignoreCase = true) -> "English"
+        code.startsWith("es", ignoreCase = true) -> "Español"
+        code.startsWith("de", ignoreCase = true) -> "Deutsch"
+        else -> languageCode
+    }
 }

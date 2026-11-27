@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -106,12 +107,12 @@ fun InkToneSlider(
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = range,
                 steps = steps,
-                colors = SliderDefaults.colors(inactiveTrackColor = inactiveTrackColor()),
+                colors = sliderColors(),
                 track = { sliderState ->
                     SliderDefaults.Track(
                         sliderState = sliderState,
                         modifier = Modifier.height(TRACK_HEIGHT),
-                        colors = SliderDefaults.colors(inactiveTrackColor = inactiveTrackColor()),
+                        colors = sliderColors(),
                         // Material3 1.3 découpe la piste autour du pouce
                         // (`thumbTrackGapSize`, 6 dp par défaut). Sur un pouce
                         // de 20 dp, cet évidement se lit comme un contour clair
@@ -167,6 +168,17 @@ fun InkToneSlider(
  */
 @Composable
 internal fun inactiveTrackColor() = MaterialTheme.colorScheme.outlineVariant
+
+/**
+ * Les crans ne sont pas dessinés : la valeur affichée à droite du libellé
+ * suffit, et une rangée de points alourdissait la piste fine.
+ */
+@Composable
+private fun sliderColors() = SliderDefaults.colors(
+    inactiveTrackColor = inactiveTrackColor(),
+    activeTickColor = Color.Transparent,
+    inactiveTickColor = Color.Transparent,
+)
 
 /** Piste volontairement plus fine que les 16 dp de Material3 1.3. */
 private val TRACK_HEIGHT = 4.dp

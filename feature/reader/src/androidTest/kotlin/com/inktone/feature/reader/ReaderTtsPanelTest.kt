@@ -71,8 +71,9 @@ class ReaderTtsPanelTest {
             )
         }
 
-        // Format cible UX_FLOW_DESIGN.md §Haut-parleur : "Jessica (FR) · Voix naturelle · Français"
-        composeTestRule.onNodeWithText("Jessica (FR) · Voix naturelle · Français").assertIsDisplayed()
+        // Prénom seul, moteur et langue dessous : le suffixe « (FR) » doublait la langue.
+        composeTestRule.onNodeWithText("Jessica").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Voix naturelle · Français").assertIsDisplayed()
     }
 
     @Test
@@ -90,7 +91,7 @@ class ReaderTtsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Changer de voix dans les Réglages").performClick()
+        composeTestRule.onNodeWithText("Jessica").performClick()
         org.junit.Assert.assertTrue(opened)
     }
 
