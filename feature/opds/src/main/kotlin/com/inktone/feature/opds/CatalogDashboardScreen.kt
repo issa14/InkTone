@@ -254,7 +254,8 @@ private fun CatalogDashboardContent(
             // contentPadding et non padding : les cartes défilent jusqu'au bord
             // au lieu d'être coupées 12 dp avant.
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(InkToneSpacing.md).withBottomBarInset(),
+            // 16 dp sur les côtés, comme le contenu des autres écrans ; 12 dp sous la barre.
+            contentPadding = PaddingValues(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md).withBottomBarInset(),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             items(state.catalogs, key = { it.id }) { catalog ->
