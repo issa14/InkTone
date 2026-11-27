@@ -12,7 +12,7 @@ montraient surtout du bruit.
 
 Trois questions, par ordre d'importance :
 
-1. **Est-ce que je lis régulièrement ?** → le calendrier.
+1. **Est-ce que je lis régulièrement ?** → le journal de lecture (calendrier).
 2. **Qu'est-ce que j'ai lu ?** → le résumé de la période et l'étagère.
 3. **Est-ce que je lis plus ou moins qu'avant ?** → la tendance mensuelle, en vue Année.
 
@@ -49,16 +49,15 @@ De haut en bas :
      période** (palier E).
    - Un toucher ouvre la fiche du livre.
    - Étagère masquée si aucun livre n'est lu dans la période.
-5. **Calendrier.**
-   - *Mois* : grille du lundi au dimanche. Chaque jour est teinté selon le
-     temps lu (lecture + écoute), rapporté à l'objectif quotidien : rien,
-     moins de la moitié, moins que l'objectif, objectif atteint. La flamme
-     marque l'objectif atteint, comme dans l'onglet Plus aujourd'hui.
-     Aujourd'hui est entouré, les jours futurs sont vides.
-   - *Année* : douze mini-grilles (3 × 4), mêmes teintes. Un toucher sur un
-     mois ouvre la vue Mois de ce mois.
-6. **Tendance, en vue Année seulement** : douze barres mensuelles du temps
-   total. Le mois en cours est mis en évidence, les mois futurs sont vides.
+5. **Accès au journal de lecture** : une ligne « Calendrier › » sous
+   Activité ouvre le journal (palier D) sur le mois affiché. Le détail jour
+   par jour vit là, pas dans les Statistiques.
+6. **Douze mois, en vue Année** : pour chaque mois, une barre fine du temps
+   total, l'initiale du mois et ses jours lus. Le mois en cours en accent,
+   les mois à venir estompés ; un toucher ouvre la vue Mois de ce mois.
+   Ils remplacent des mini-calendriers jugés trop bruts sur appareil
+   (revue d'Issa, 2026-11-27) : à l'échelle d'une année, 500 cases de jours
+   montraient surtout du vide et ne se lisaient pas.
 7. **Livre en cours.** Inchangé.
 
 **Disparaissent :** la vue Semaine, l'histogramme par jour, la variation
@@ -83,9 +82,9 @@ lecture (déjà retirée de l'écran par `cffbfd48`, mais encore calculée).
    « mots/min en lecture ».
 5. **Jour d'une séance** : celui de son début, heure locale, comme
    aujourd'hui (`getDailyStatsSince`).
-6. **Calendrier partagé** : l'onglet Plus et les Statistiques affichent le
-   même calendrier. Il quitte `feature:settings`, puisqu'un module de
-   fonctionnalité ne dépend pas d'un autre.
+6. **Calendrier partagé** : le modèle du calendrier quitte `feature:settings`
+   pour `core:ui`, puisqu'un module de fonctionnalité ne dépend pas d'un
+   autre ; l'onglet Plus et le journal de lecture s'en servent.
 
 ## Contrat applicable
 
@@ -163,22 +162,70 @@ Commit : `Calcule les statistiques d'un mois ou d'une année civile`.
 2. **Étagère des livres lus** : couvertures, temps dans la période,
    toucher vers la fiche du livre.
    Commit : `Montre les livres lus dans la période`.
-3. **Calendrier** : vue Mois (grille partagée) et vue Année (douze
-   mini-grilles, toucher vers le mois).
-   Commit : `Ajoute le calendrier de lecture aux Statistiques`.
-4. **Tendance annuelle** : douze barres mensuelles en vue Année ; retrait de
-   l'histogramme par jour et de son test de description.
-   Commit : `Remplace l'histogramme quotidien par la tendance de l'année`.
+3. **Douze mois de l'année** : rangée des douze mois en vue Année,
+   toucher vers le mois. *Écart déclaré :* les points 3 et 4 du plan
+   initial fusionnent, et le calendrier de la vue Mois, un temps construit
+   (grille teintée selon l'objectif), est retiré avant commit : il ferait
+   doublon avec le journal de lecture (palier D), décidé avec Issa le
+   2026-11-27.
+   Commit : `Résume l'année en douze mois dans les Statistiques`.
 
 Chaque sous-palier est validé sur appareil, capture à l'appui, avant son
 commit.
 
-### Palier D — Onglet Plus
+### Palier D — Journal de lecture (décidé avec Issa le 2026-11-27)
 
-1. Le calendrier de l'onglet Plus reste le mois en cours, en aperçu ; un
-   toucher ouvre les Statistiques sur ce mois.
+Un calendrier où chaque jour montre **les couvertures des livres lus ce
+jour-là**. C'est l'étagère des Statistiques, mais datée.
 
-Commit : `Ouvre les Statistiques du mois depuis le calendrier de l'onglet Plus`.
+**Écran.** Écran dédié « Calendrier de lecture », pas une section des
+Statistiques : un mois aéré occupe à peu près un écran, et une liste de
+mois défilante dans une page déjà défilante entrerait en conflit de gestes.
+- Ouvert depuis la ligne « Calendrier › » des Statistiques (sur le mois
+  affiché) et depuis le calendrier de l'onglet Plus (sur le mois en cours).
+- Année dans la barre du haut (`◀ 2026 ▶`) ; les mois de l'année défilent
+  verticalement, l'écran s'ouvre centré sur le mois actif.
+- Chaque mois en grille du lundi au dimanche, cases d'environ 45 dp de large.
+
+**Case d'un jour.** Le numéro du jour et, quand l'objectif est atteint, la
+flamme ; dessous, un rectangle de couverture (format 2:3) subdivisé en
+quatre quarts :
+- 1 livre : sa couverture remplit le rectangle ;
+- 2 livres : la 2ᵉ dans le quart bas-gauche, par-dessus la 1ʳᵉ ;
+- 3 livres : la 3ᵉ dans le quart bas-droit ;
+- 4 livres : la 4ᵉ dans le quart haut-droit ;
+- au-delà : un badge « +N » dans un coin.
+
+L'ordre suit le temps passé ce jour-là, du plus lu au moins lu. Un livre
+apparaît dans un jour s'il y cumule **au moins 5 minutes** (seuil plus bas
+que celui de la période : on raisonne sur une journée).
+
+**Panneau du jour.** Un toucher sur **n'importe quel** jour lu ouvre un
+panneau inférieur : les couvertures de ce jour, en rangée horizontale
+défilable, avec le temps passé sous chacune, comme l'étagère. Un toucher
+sur une couverture ouvre la fiche du livre.
+
+**Données.** Une requête groupée (K8) : temps par jour et par livre sur
+l'année affichée, seuil appliqué par la base, livres retirés exclus. Titres
+et couvertures en une lecture de la bibliothèque. Aucune migration.
+
+**Tâches.**
+1. Domaine et données : requête « temps par jour et par livre » bornée,
+   cas d'usage de l'année du journal, tests (seuil de 5 min, ordre par
+   jour, bornes locales, livre retiré).
+   Commit : `Calcule les livres lus chaque jour d'une année`.
+2. Écran du journal : route de navigation, année et défilement des mois,
+   case mosaïque, flamme d'objectif ; ligne « Calendrier › » des
+   Statistiques.
+   Commit : `Ajoute le journal de lecture`.
+3. Panneau du jour.
+   Commit : `Montre les livres d'un jour du journal de lecture`.
+4. Onglet Plus : son calendrier ouvre le journal sur le mois en cours.
+   Commit : `Ouvre le journal de lecture depuis l'onglet Plus`.
+
+Chaque tâche visible est validée sur appareil, capture à l'appui. Les
+couvertures sont chargées en vignettes réduites (jusqu'à environ 120 par
+mois) ; le défilement est vérifié sur l'appareil d'Issa.
 
 ### Palier E — Date de fin des livres
 
@@ -199,15 +246,12 @@ Commit : `Date la fin de lecture d'un livre`.
 
 1. `./gradlew build` complet vert sur `HEAD` (worktree propre).
 2. Sur appareil : mois en cours, mois passé, année en cours, année passée
-   vide ; une capture par vue.
+   vide ; journal de lecture sur un mois chargé ; une capture par vue.
 3. Mise à jour de la table des modules (Blueprint §5.2) si le palier A
    déplace du code vers un module qui n'en portait pas de ce type.
 
 ## Hors périmètre (à décider plus tard)
 
-- **Toucher un jour du calendrier** pour voir son détail (temps lu, écouté,
-  livres ouverts). Utile, mais demande un panneau de plus ; à reprendre
-  après usage du calendrier.
 - **Objectif annuel de livres** (« 12 livres en 2026 »). Naturel une fois
   les dates de fin connues ; non demandé.
 - **Statistiques par livre** (`BookStatisticsScreen`) : non revues dans ce

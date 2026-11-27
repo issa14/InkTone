@@ -51,6 +51,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
+import java.util.Locale
+import java.time.format.TextStyle
+import com.inktone.core.designsystem.NARROW_NBSP
+import com.inktone.domain.usecase.MonthOverview
 import com.inktone.domain.usecase.ShelfBook
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
@@ -191,7 +195,13 @@ private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState
             }
         }
         item { DailyGoalSection(state.kpi) }
-        item { PeriodSection(state.period, onIntent = viewModel::onIntent, onBookClick = onNavigateToBookDetail) }
+        item {
+            PeriodSection(
+                state.period,
+                onIntent = viewModel::onIntent,
+                onBookClick = onNavigateToBookDetail,
+            )
+        }
         if (state.currentBook != null) {
             item { Section3CurrentBook(state.currentBook!!, onNavigateToBookDetail) }
         }
@@ -322,7 +332,11 @@ private fun GoalStreakItem(icon: AppSymbol, label: String, value: String) {
 // ═══════════════════════════════════════════════
 
 @Composable
-private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> Unit, onBookClick: (String) -> Unit) {
+private fun PeriodSection(
+    period: PeriodState,
+    onIntent: (StatisticsIntent) -> Unit,
+    onBookClick: (String) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -361,6 +375,12 @@ private fun PeriodSection(period: PeriodState, onIntent: (StatisticsIntent) -> U
             Spacer(Modifier.height(InkToneSpacing.xs))
             BookShelf(period.books, onBookClick)
         }
+        // Le détail jour par jour vivra dans le calendrier de lecture (palier dédié) ;
+        // à l'échelle d'une année, les douze mois suffisent.
+        if (period.period is ReadingPeriod.Year) {
+            Spacer(Modifier.height(InkToneSpacing.sm))
+            YearOverview(period.months, onMonthClick = { onIntent(StatisticsIntent.OpenMonth(it)) })
+        }
     }
 }
 
@@ -396,6 +416,76 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
         }
     }
 }
+
+/**
+ * Les douze mois d'une année : une barre fine pour le temps passé, l'initiale du mois
+ * et ses jours lus. Volume et régularité d'un seul regard, sans le détail jour par
+ * jour, qui n'a de sens qu'à l'échelle d'un mois. Un toucher ouvre le mois.
+ */
+@Composable
+private fun YearOverview(months: List<MonthOverview>, onMonthClick: (Int) -> Unit) {
+    val maxMs = months.maxOfOrNull { it.totalMs }?.coerceAtLeast(1L) ?: 1L
+    val accent = MaterialTheme.colorScheme.primary
+    Row(Modifier.fillMaxWidth()) {
+        months.forEach { month ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = !month.isFuture) { onMonthClick(month.month) }
+                    .clearAndSetSemantics {
+                        contentDescription = month.description
+                        if (!month.isFuture) {
+                            role = Role.Button
+                            onClick(label = "Voir ce mois") { onMonthClick(month.month); true }
+                        }
+                    }
+                    .padding(vertical = InkToneSpacing.xs),
+            ) {
+                Box(Modifier.fillMaxWidth().height(YearBarAreaHeight), contentAlignment = Alignment.BottomCenter) {
+                    when {
+                        month.isFuture -> Unit
+                        // Un mois sans lecture garde un socle : l'axe reste continu.
+                        month.totalMs == 0L -> Box(
+                            Modifier.size(width = YearBarWidth, height = 2.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(1.dp)),
+                        )
+                        else -> Box(
+                            Modifier
+                                .width(YearBarWidth)
+                                .height((YearBarAreaHeight * (month.totalMs.toFloat() / maxMs)).coerceAtLeast(4.dp))
+                                .background(
+                                    if (month.isCurrent) accent else accent.copy(alpha = 0.45f),
+                                    RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
+                                ),
+                        )
+                    }
+                }
+                Text(
+                    java.time.Month.of(month.month).getDisplayName(TextStyle.NARROW_STANDALONE, Locale.FRENCH).uppercase(Locale.FRENCH),
+                    style = if (month.isCurrent) MaterialTheme.typography.labelMedium.emphasized() else MaterialTheme.typography.labelMedium,
+                    color = when {
+                        month.isCurrent -> accent
+                        month.isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(top = InkToneSpacing.xs),
+                )
+                // Hauteur réservée même vide : les initiales restent alignées.
+                Text(
+                    if (month.readDays > 0) "${month.readDays}${NARROW_NBSP}j" else " ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private val YearBarAreaHeight = 96.dp
+private val YearBarWidth = 10.dp
 
 private val ShelfCoverWidth = 64.dp
 private val ShelfCoverHeight = 96.dp
