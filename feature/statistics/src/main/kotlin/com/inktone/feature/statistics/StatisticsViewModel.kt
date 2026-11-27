@@ -15,6 +15,7 @@ import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
 import com.inktone.domain.usecase.PeriodState
 import com.inktone.domain.usecase.PeriodStatistics
 import com.inktone.domain.usecase.ShelfBook
+import com.inktone.domain.usecase.PeriodChoice
 import com.inktone.domain.model.ReadingPeriod
 import com.inktone.domain.usecase.KpiState
 import com.inktone.domain.usecase.StatisticsResult
@@ -95,8 +96,8 @@ class StatisticsViewModel @Inject constructor(
                 is ReadingPeriod.Month -> ReadingPeriod.Year(current.yearMonth.year)
                 is ReadingPeriod.Year -> current
             }
-            StatisticsIntent.PreviousPeriod -> current.previous()
-            StatisticsIntent.NextPeriod -> current.next().takeIf { !it.start.isAfter(today) } ?: current
+            // Jamais au-delà de la période en cours : il n'y a rien à y voir.
+            is StatisticsIntent.SelectPeriod -> intent.period.takeIf { !it.start.isAfter(today) } ?: current
         }
     }
 
@@ -142,7 +143,7 @@ class StatisticsViewModel @Inject constructor(
                 is ReadingPeriod.Month -> monthName(p.yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) } + " " + p.yearMonth.year
                 is ReadingPeriod.Year -> p.year.toString()
             },
-            canGoNext = !period.next().start.isAfter(today),
+            choices = periodChoices(period, firstReadingDate, today),
             emptyMessage = if (totalMs == 0L) "Aucune lecture $inPeriod" else null,
             booksReadCount = booksRead.size,
             finishedCount = booksRead.count { it.finishedInPeriod },
@@ -160,6 +161,30 @@ class StatisticsViewModel @Inject constructor(
             },
         )
     }
+
+    /** Du premier mois (ou de la première année) lu à la période en cours ; la période choisie en toutes lettres. */
+    private fun periodChoices(selected: ReadingPeriod, firstReadingDate: LocalDate?, today: LocalDate): List<PeriodChoice> {
+        val first = firstReadingDate?.takeIf { it.isBefore(today) } ?: today
+        return when (selected) {
+            is ReadingPeriod.Month -> generateSequence(YearMonth.from(first)) { it.plusMonths(1) }
+                .takeWhile { !it.isAfter(YearMonth.from(today)) }
+                .map { yearMonth ->
+                    val isSelected = yearMonth == selected.yearMonth
+                    val label = when {
+                        isSelected -> monthName(yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) } + " " + yearMonth.year
+                        yearMonth.year == selected.yearMonth.year -> shortMonthName(yearMonth)
+                        else -> shortMonthName(yearMonth) + " " + yearMonth.year
+                    }
+                    PeriodChoice(ReadingPeriod.Month(yearMonth), label, isSelected)
+                }.toList()
+            is ReadingPeriod.Year -> (first.year..today.year).map {
+                PeriodChoice(ReadingPeriod.Year(it), it.toString(), it == selected.year)
+            }
+        }
+    }
+
+    private fun shortMonthName(yearMonth: YearMonth): String =
+        yearMonth.month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.FRENCH).replaceFirstChar { it.titlecase(Locale.FRENCH) }
 
     /** L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois. */
     private fun monthOpenedFromYear(year: Int, today: LocalDate): YearMonth =
@@ -198,9 +223,8 @@ class StatisticsViewModel @Inject constructor(
 sealed interface StatisticsIntent {
     data object ShowMonths : StatisticsIntent
     data object ShowYears : StatisticsIntent
-    data object PreviousPeriod : StatisticsIntent
-    /** Sans effet sur la période en cours. */
-    data object NextPeriod : StatisticsIntent
+    /** Choix d'une période de la frise ; sans effet au-delà de la période en cours. */
+    data class SelectPeriod(val period: ReadingPeriod) : StatisticsIntent
 }
 
 sealed interface ExportEvent {

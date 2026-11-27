@@ -28,6 +28,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Clock
+import java.time.YearMonth
+import com.inktone.domain.model.ReadingPeriod
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
@@ -360,11 +362,27 @@ class StatisticsViewModelTest {
         state.first { (it as? StatisticsUiState.Ready)?.period?.title == title } as StatisticsUiState.Ready
 
     @Test
-    fun l_ecran_s_ouvre_sur_le_mois_en_cours_sans_mois_suivant() = runTest {
+    fun l_ecran_s_ouvre_sur_le_mois_en_cours() = runTest {
         val ready = periodViewModel(FakeReadingSessionRepository()).readyFor("Août 2026")
 
-        assertEquals(false, ready.period.canGoNext)
         assertEquals("Aucune lecture en août 2026", ready.period.emptyMessage)
+        // Sans lecture, la frise ne propose que le mois en cours.
+        assertEquals(listOf("Août 2026"), ready.period.choices.map { it.label })
+    }
+
+    @Test
+    fun la_frise_va_du_premier_mois_lu_au_mois_en_cours_et_nomme_en_entier_le_mois_choisi() = runTest {
+        val sessions = FakeReadingSessionRepository()
+        val start = LocalDate.of(2025, 11, 20).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
+        sessions.insert(session("a", "pub-1", start, visualMs = 60_000L))
+
+        val choices = periodViewModel(sessions).readyFor("Août 2026").period.choices
+
+        assertEquals(10, choices.size)
+        assertEquals("Nov. 2025", choices.first().label)
+        assertEquals("Juil.", choices[8].label)
+        assertEquals("Août 2026", choices.last().label)
+        assertTrue(choices.last().isSelected)
     }
 
     @Test
@@ -385,15 +403,14 @@ class StatisticsViewModelTest {
     }
 
     @Test
-    fun la_navigation_passe_d_un_mois_a_l_autre_et_ne_depasse_pas_aujourd_hui() = runTest {
+    fun choisir_une_periode_l_affiche_et_jamais_au_dela_d_aujourd_hui() = runTest {
         val vm = periodViewModel(FakeReadingSessionRepository())
         vm.readyFor("Août 2026")
 
-        vm.onIntent(StatisticsIntent.NextPeriod)
-        vm.onIntent(StatisticsIntent.PreviousPeriod)
-        val july = vm.readyFor("Juillet 2026")
+        vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Month(YearMonth.of(2026, 9))))
+        vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Month(YearMonth.of(2026, 7))))
 
-        assertEquals(true, july.period.canGoNext)
+        vm.readyFor("Juillet 2026")
     }
 
     @Test
@@ -407,7 +424,7 @@ class StatisticsViewModelTest {
         vm.readyFor("Août 2026")
 
         vm.onIntent(StatisticsIntent.ShowYears)
-        vm.onIntent(StatisticsIntent.PreviousPeriod)
+        vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Year(2025)))
         vm.readyFor("2025")
         vm.onIntent(StatisticsIntent.ShowMonths)
         vm.readyFor("Décembre 2025")

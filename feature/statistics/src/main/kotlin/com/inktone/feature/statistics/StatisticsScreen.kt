@@ -51,6 +51,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.inktone.domain.usecase.PeriodChoice
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
@@ -316,25 +320,7 @@ private fun PeriodSection(
             SectionTitle("Activité")
             PeriodKindSelector(isYear = period.period is ReadingPeriod.Year, onIntent = onIntent)
         }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onIntent(StatisticsIntent.PreviousPeriod) }) {
-                AppIcon(AppSymbol.ChevronLeft, contentDescription = "Période précédente")
-            }
-            Text(
-                period.title,
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            // Masquée plutôt que grisée sur la période en cours : il n'y a rien au-delà.
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                if (period.canGoNext) {
-                    IconButton(onClick = { onIntent(StatisticsIntent.NextPeriod) }) {
-                        AppIcon(AppSymbol.ChevronRight, contentDescription = "Période suivante")
-                    }
-                }
-            }
-        }
+        PeriodStrip(period.choices, onSelect = { onIntent(StatisticsIntent.SelectPeriod(it)) })
         Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
             if (period.emptyMessage != null) {
                 Text(period.emptyMessage!!, style = MaterialTheme.typography.titleMedium)
@@ -435,6 +421,59 @@ private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, 
             Spacer(Modifier.height(InkToneSpacing.xs))
             details.forEach {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/**
+ * Frise des périodes, de la plus ancienne lue à la période en cours : on remonte de
+ * plusieurs mois d'un geste et on voit où l'on est. La période choisie, en toutes
+ * lettres et en accent, reste centrée.
+ */
+@Composable
+private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -> Unit) {
+    val listState = rememberLazyListState()
+    val selectedIndex = choices.indexOfFirst { it.isSelected }
+    LaunchedEffect(selectedIndex, choices.size) {
+        if (selectedIndex < 0) return@LaunchedEffect
+        listState.scrollToItem(selectedIndex)
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedIndex } ?: return@LaunchedEffect
+        val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
+        listState.animateScrollBy((item.offset + item.size / 2 - center).toFloat())
+    }
+    LazyRow(
+        state = listState,
+        modifier = Modifier.fillMaxWidth(),
+        // Centrée tant qu'elle tient dans l'écran : un seul mois se lit comme un titre.
+        horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(choices, key = { it.period.start.toString() + it.period::class.simpleName }) { choice ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Choisir cette période") { onSelect(choice.period) }
+                    .padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
+            ) {
+                Text(
+                    choice.label,
+                    style = if (choice.isSelected) MaterialTheme.typography.titleSmall.emphasized() else MaterialTheme.typography.bodyMedium,
+                    color = if (choice.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                // Trait sous la période choisie, réservé sous les autres : la frise ne saute pas.
+                Box(
+                    Modifier
+                        .padding(top = 4.dp)
+                        .size(width = 16.dp, height = 2.dp)
+                        .background(
+                            if (choice.isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            RoundedCornerShape(1.dp),
+                        ),
+                )
             }
         }
     }

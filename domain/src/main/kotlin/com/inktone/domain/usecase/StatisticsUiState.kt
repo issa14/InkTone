@@ -48,7 +48,7 @@ data class KpiState(
  * Période choisie et son résumé, déjà formatés par le ViewModel.
  *
  * @property title « Novembre 2026 » ou « 2026 ».
- * @property canGoNext faux sur la période en cours : il n'y a rien à voir au-delà.
+ * @property choices périodes proposées au choix, de la plus ancienne lue à la période en cours.
  * @property emptyMessage « Aucune lecture en novembre 2026 » pour une période vide, `null` sinon :
  *   le résumé en colonnes n'est alors pas affiché.
  * @property booksReadCount livres lus, terminés compris.
@@ -62,7 +62,7 @@ data class KpiState(
 data class PeriodState(
     val period: ReadingPeriod,
     val title: String,
-    val canGoNext: Boolean,
+    val choices: List<PeriodChoice>,
     val emptyMessage: String?,
     val booksReadCount: Int,
     val finishedCount: Int,
@@ -71,6 +71,16 @@ data class PeriodState(
     val speed: String?,
     val books: List<ShelfBook>,
     val journalMonth: YearMonth,
+)
+
+/**
+ * Période de la frise : [label] court (« Oct. », « Déc. 2025 », « 2025 »), le nom
+ * complet pour la période choisie, qui se lit sans le reste de l'écran.
+ */
+data class PeriodChoice(
+    val period: ReadingPeriod,
+    val label: String,
+    val isSelected: Boolean,
 )
 
 /** Livre de l'étagère : sa couverture, le temps passé dessus dans la période (« 23 h 10 ») et s'il y a été terminé. */
