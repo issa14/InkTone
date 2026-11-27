@@ -45,10 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
@@ -58,9 +56,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
-import java.util.Locale
-import java.time.format.TextStyle
-import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.domain.usecase.ShelfBook
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
@@ -206,7 +201,6 @@ private fun DashboardContent(
                 )
             }
         }
-        item { DailyGoalSection(state.kpi) }
         item {
             PeriodSection(
                 state.period,
@@ -220,79 +214,6 @@ private fun DashboardContent(
         }
     }
 }
-
-// ═══════════════════════════════════════════════
-// Objectif du jour
-// ═══════════════════════════════════════════════
-
-/** Quotidien, indépendant de la période choisie plus bas. */
-@Composable
-private fun DailyGoalSection(kpi: com.inktone.domain.usecase.KpiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-        SectionTitle("Objectif du jour")
-        DailyGoalGauge(kpi)
-    }
-}
-
-/**
- * Objectif du jour sur une rangée : un petit anneau (coche une fois atteint), puis
- * l'état, le temps du jour et la série. Trois informations ne justifiaient pas un
- * tiers d'écran.
- */
-@Composable
-private fun DailyGoalGauge(kpi: com.inktone.domain.usecase.KpiState) {
-    val progress = (kpi.todayReadingMinutes.toFloat() / kpi.dailyGoalMinutes.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val goalReached = kpi.dailyGoalMinutes > 0 && kpi.todayReadingMinutes >= kpi.dailyGoalMinutes
-    val today = formatDurationMinutes(kpi.todayReadingMinutes)
-    val goal = formatDurationMinutes(kpi.dailyGoalMinutes.toLong())
-    // La série et le record côte à côte ; égaux, un seul chiffre qui le dit.
-    val streakLine = when {
-        kpi.currentStreakDays <= 0 -> kpi.regularityLabel
-        kpi.currentStreakDays >= kpi.maxStreakDays -> "Série de ${kpi.currentStreakDays}${NARROW_NBSP}j · votre record"
-        else -> "Série de ${kpi.currentStreakDays}${NARROW_NBSP}j · record ${kpi.maxStreakDays}${NARROW_NBSP}j"
-    }
-
-    InkToneCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(InkToneSpacing.cardPadding).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(GoalRingSize)) {
-                CircularProgressIndicator(
-                    progress = { 1f },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeCap = StrokeCap.Round,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeWidth = GAUGE_STROKE,
-                )
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeCap = StrokeCap.Round,
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = GAUGE_STROKE,
-                )
-                if (goalReached) {
-                    AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                }
-            }
-            Spacer(Modifier.width(InkToneSpacing.lg))
-            Column(Modifier.weight(1f)) {
-                Text(if (goalReached) "Atteint" else "$today sur $goal", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (goalReached) "$today aujourd'hui · objectif $goal" else "Objectif de $goal par jour",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(streakLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-/** Anneau de l'objectif : petit et fin, il accompagne le texte au lieu de le dominer. */
-private val GoalRingSize = 56.dp
-private val GAUGE_STROKE = 4.dp
 
 /** Titre de section, toujours hors de la carte qu'il annonce. */
 @Composable
