@@ -3,6 +3,7 @@ package com.inktone.feature.settings
 import androidx.compose.foundation.layout.PaddingValues
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSectionHeader
 
 import com.inktone.core.designsystem.InkToneSpacing
@@ -87,6 +88,7 @@ fun ThemeGalleryScreen(
                         AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

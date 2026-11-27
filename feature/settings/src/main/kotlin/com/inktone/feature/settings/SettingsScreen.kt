@@ -2,6 +2,7 @@ package com.inktone.feature.settings
 
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDecimal
 import com.inktone.core.designsystem.formatFileSize
@@ -121,6 +122,7 @@ fun SettingsScreen(
                         AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

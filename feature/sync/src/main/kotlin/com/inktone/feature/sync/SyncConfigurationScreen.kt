@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneSectionHeader
@@ -127,6 +128,7 @@ fun SyncConfigurationScreen(
                         TextButton(onClick = { manualShowConfig = false }) { Text("Terminé") }
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

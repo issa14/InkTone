@@ -3,6 +3,7 @@ package com.inktone.feature.opds
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.activity.compose.BackHandler
@@ -135,6 +136,7 @@ fun CatalogDashboardScreen(
                         }
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
         floatingActionButton = {

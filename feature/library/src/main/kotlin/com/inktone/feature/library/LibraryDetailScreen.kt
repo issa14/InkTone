@@ -2,7 +2,7 @@ package com.inktone.feature.library
 
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.InkToneEmptyState
-
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.layout.Box
@@ -132,6 +132,7 @@ fun LibraryDetailScreen(
                             AppIcon(AppSymbol.Filter,  contentDescription = "Filtrer")
                         }
                     },
+                    colors = inkToneTopAppBarColors(),
                 )
             }
         },

@@ -2,6 +2,7 @@ package com.inktone.feature.library
 
 import androidx.compose.foundation.layout.PaddingValues
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.domain.model.excerptForDisplay
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -118,6 +119,7 @@ fun LibraryItemsScreen(
                         onSortOrderSelected = { viewModel.onIntent(LibraryItemsIntent.SetSortOrder(it)) },
                     )
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

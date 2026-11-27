@@ -2,6 +2,7 @@ package com.inktone.feature.library
 
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.RepeatMode
@@ -309,6 +310,7 @@ internal fun LibraryTopBar(
             }
         },
         scrollBehavior = scrollBehavior,
+        colors = inkToneTopAppBarColors(),
     )
 
     // ──── Popup de filtrage (lot 2a.2) ────

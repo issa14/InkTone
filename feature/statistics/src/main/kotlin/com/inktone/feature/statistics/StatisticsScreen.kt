@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.chartColors
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 
 import com.inktone.core.designsystem.emphasized
 import android.content.Intent
@@ -146,6 +147,7 @@ fun StatisticsScreen(
                         AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

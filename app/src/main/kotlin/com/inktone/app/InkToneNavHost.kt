@@ -1,5 +1,6 @@
 package com.inktone.app
 
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
@@ -632,6 +633,7 @@ private fun BackScaffold(title: String, onBack: () -> Unit, content: @Composable
                         AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

@@ -3,6 +3,7 @@ package com.inktone.feature.statistics
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.emphasized
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.core.designsystem.AppIcon
@@ -81,6 +82,7 @@ fun BookStatisticsScreen(
                         AppIcon(AppSymbol.Back, contentDescription = "Retour")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->

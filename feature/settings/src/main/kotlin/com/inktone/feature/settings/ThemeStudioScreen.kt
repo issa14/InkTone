@@ -2,6 +2,7 @@ package com.inktone.feature.settings
 
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.formatDecimal
+import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
@@ -98,6 +99,7 @@ fun ThemeStudioScreen(
                         Text("Enregistrer")
                     }
                 },
+                colors = inkToneTopAppBarColors(),
             )
         },
     ) { innerPadding ->
