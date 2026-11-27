@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.inktone.core.ui.ReadingCalendar
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +57,7 @@ import com.inktone.core.designsystem.formatDurationMinutes
 @Composable
 fun PlusScreen(
     onOpenStatistics: () -> Unit,
+    onOpenJournal: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenCatalogs: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -76,7 +79,7 @@ fun PlusScreen(
                 .padding(bottom = LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
-            StatisticsCard(state.stats, onClick = onOpenStatistics)
+            StatisticsCard(state.stats, onClick = onOpenStatistics, onOpenJournal = onOpenJournal)
             // Une seule forme pour les entrées : des rangées sous un même cadre, plutôt que
             // tuiles et carte pleine largeur mêlées.
             InkToneCard(interactive = true, modifier = Modifier.fillMaxWidth()) {
@@ -92,7 +95,7 @@ fun PlusScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatisticsCard(stats: PlusStats?, onClick: () -> Unit) {
+private fun StatisticsCard(stats: PlusStats?, onClick: () -> Unit, onOpenJournal: () -> Unit) {
     InkToneCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(InkToneSpacing.xl - 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +151,13 @@ private fun StatisticsCard(stats: PlusStats?, onClick: () -> Unit) {
                     modifier = Modifier.padding(vertical = InkToneSpacing.lg),
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
-                ReadingCalendar(month)
+                // Le calendrier ouvre le journal de lecture ; le reste de la carte, les Statistiques.
+                ReadingCalendar(
+                    month,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClickLabel = "Ouvrir le calendrier de lecture", onClick = onOpenJournal),
+                )
             }
             if (stats != null) {
                 HorizontalDivider(

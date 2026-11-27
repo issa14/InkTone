@@ -493,6 +493,10 @@ fun InkToneNavHost(
         composable<PlusRoute> {
             PlusScreen(
                 onOpenStatistics = { navController.navigate(StatisticsRoute) },
+                onOpenJournal = {
+                    val today = java.time.LocalDate.now()
+                    navController.navigate(ReadingJournalRoute(today.year, today.monthValue))
+                },
                 onOpenSync = { navController.navigate(SyncRoute) },
                 onOpenCatalogs = { navController.navigate(OpdsRoute) },
                 onOpenSettings = openSettings,
