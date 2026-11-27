@@ -500,6 +500,7 @@ fun InkToneNavHost(
                 onOpenSync = { navController.navigate(SyncRoute) },
                 onOpenCatalogs = { navController.navigate(OpdsRoute) },
                 onOpenSettings = openSettings,
+                onOpenAbout = { navController.navigate(AboutRoute) },
             )
         }
         composable<StatisticsRoute> {

@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.InkToneSectionHeader
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.designsystem.InkToneCard
@@ -43,6 +45,7 @@ fun PlusScreen(
     onOpenSync: () -> Unit,
     onOpenCatalogs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit = {},
     viewModel: PlusViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,19 +64,23 @@ fun PlusScreen(
                 .padding(bottom = LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
-            // Une seule forme pour les entrées : des rangées sous un même cadre, chacune avec son
-            // chevron. Les statistiques comme le reste : une carte pleine de chiffres ne disait
+            // Une seule forme pour les entrées : des rangées à chevron, rangées en trois groupes
+            // titrés. Les statistiques comme le reste : une carte pleine de chiffres ne disait
             // pas qu'elle menait ailleurs.
-            InkToneCard(interactive = true, modifier = Modifier.fillMaxWidth()) {
+            EntryGroup("Lecture") {
                 EntryRow(AppSymbol.Stats, "Statistiques", state.stats?.let { "${it.monthTotalFormatted} en ${it.monthName}" } ?: "…", onOpenStatistics)
                 EntryDivider()
                 EntryRow(AppSymbol.Calendar, "Calendrier de lecture", state.stats?.let { readDaysLabel(it) } ?: "…", onOpenJournal)
-                EntryDivider()
-                EntryRow(AppSymbol.Sync, "Synchronisation", state.sync.label(), onOpenSync)
-                EntryDivider()
+            }
+            EntryGroup("Bibliothèque") {
                 EntryRow(AppSymbol.Article, "Catalogues en ligne", catalogLabel(state.catalogCount), onOpenCatalogs)
                 EntryDivider()
+                EntryRow(AppSymbol.Sync, "Synchronisation", state.sync.label(), onOpenSync)
+            }
+            EntryGroup("Application") {
                 EntryRow(AppSymbol.Settings, "Réglages", "Narration, apparence…", onOpenSettings)
+                EntryDivider()
+                EntryRow(AppSymbol.Info, "À propos", "Version, licences", onOpenAbout)
             }
         }
     }
@@ -86,6 +93,17 @@ private fun readDaysLabel(stats: PlusStats): String = when (stats.monthReadDays)
     else -> "${stats.monthReadDays} jours lus en ${stats.monthName}"
 }
 
+/** Groupe d'entrées : un titre de section, puis ses rangées sous un même cadre. */
+@Composable
+private fun EntryGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        InkToneSectionHeader(title, startPadding = InkToneSpacing.xs)
+        InkToneCard(interactive = true, modifier = Modifier.fillMaxWidth()) {
+            Column(content = content)
+        }
+    }
+}
+
 /** Rangée d'entrée : glyphe monochrome nu, titre, état, chevron. */
 @Composable
 private fun EntryRow(symbol: AppSymbol, title: String, status: String, onClick: () -> Unit) {
@@ -93,7 +111,7 @@ private fun EntryRow(symbol: AppSymbol, title: String, status: String, onClick: 
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = EntryPadding, vertical = 14.dp),
+            .padding(horizontal = EntryPadding, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
