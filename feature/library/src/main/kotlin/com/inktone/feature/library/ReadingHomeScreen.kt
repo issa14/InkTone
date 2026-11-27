@@ -306,18 +306,17 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
             )
             val today = formatDurationMinutes(goal.todayMinutes)
             Text(
-                text = listOfNotNull(
-                    if (goal.isReached) {
-                        "$today aujourd'hui"
-                    } else {
-                        "$today sur ${formatDurationMinutes(goal.goalMinutes.toLong())}"
-                    },
-                    // Abrégé comme aux Statistiques (« 7 j ») : la ligne tient en grande police.
-                    goal.streakDays.takeIf { it > 0 }?.let { "série de $it${NARROW_NBSP}j" },
-                ).joinToString(" · "),
+                text = if (goal.isReached) {
+                    "$today aujourd'hui"
+                } else {
+                    "$today sur ${formatDurationMinutes(goal.goalMinutes.toLong())}"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            streakLine(goal)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -436,4 +435,15 @@ private fun CoverFillingLayout(
             body.placeRelative(0, top + coverHeight)
         }
     }
+}
+
+/**
+ * Série et record côte à côte (« série de 4 j · record 7 j ») ; égaux, un seul chiffre qui
+ * le dit. Abrégé en « j » : la ligne tient en grande police. `null` sans série ni record.
+ */
+internal fun streakLine(goal: DailyGoalState): String? = when {
+    goal.streakDays <= 0 && goal.recordDays <= 0 -> null
+    goal.streakDays <= 0 -> "record ${goal.recordDays}${NARROW_NBSP}j"
+    goal.streakDays >= goal.recordDays -> "série de ${goal.streakDays}${NARROW_NBSP}j · votre record"
+    else -> "série de ${goal.streakDays}${NARROW_NBSP}j · record ${goal.recordDays}${NARROW_NBSP}j"
 }

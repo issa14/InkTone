@@ -27,6 +27,8 @@ data class DailyGoalState(
     val todayMinutes: Long,
     val goalMinutes: Int,
     val streakDays: Int,
+    /** Plus longue série atteinte ; l'objectif du jour ne s'affiche plus qu'ici, record compris. */
+    val recordDays: Int = 0,
 ) {
     val isReached: Boolean get() = todayMinutes >= goalMinutes
 }

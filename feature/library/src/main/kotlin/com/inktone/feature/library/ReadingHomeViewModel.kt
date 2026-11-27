@@ -118,6 +118,7 @@ class ReadingHomeViewModel @Inject constructor(
                 todayMinutes = stats.todayReadingMinutes,
                 goalMinutes = dailyGoalMinutes,
                 streakDays = stats.currentStreakDays,
+                recordDays = stats.maxStreakDays,
             ),
             recentBooks = publications
                 .filter { it.id in startedIds && it.id != currentBook?.id }
