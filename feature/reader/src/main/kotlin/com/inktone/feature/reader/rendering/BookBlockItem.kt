@@ -102,6 +102,9 @@ fun BookBlockItem(
     highlightedRange: State<IntRange?> = rememberUpdatedState(null),
     /** Couleur du mot prononcé, dérivée du thème : `ThemeColors.wordHighlight`. */
     wordHighlightColor: Color,
+    /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
+    narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
+    sentenceHighlightColor: Color = Color.Transparent,
     freeSelectedRange: State<IntRange?> = rememberUpdatedState(null),
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit = { _, _ -> },
     onFreeSelectionCleared: () -> Unit = {},
@@ -131,6 +134,8 @@ fun BookBlockItem(
                 chapterIndex = chapterIndex,
                 highlightedRange = highlightedRange,
                 wordHighlightColor = wordHighlightColor,
+                narratedSentenceRange = narratedSentenceRange,
+                sentenceHighlightColor = sentenceHighlightColor,
                 freeSelectedRange = freeSelectedRange,
                 onFreeSelectionChanged = onFreeSelectionChanged,
                 onFreeSelectionCleared = onFreeSelectionCleared,
@@ -280,6 +285,8 @@ private fun ParagraphBlockText(
     chapterIndex: Int,
     highlightedRange: State<IntRange?>,
     wordHighlightColor: Color,
+    narratedSentenceRange: State<IntRange?>,
+    sentenceHighlightColor: Color,
     freeSelectedRange: State<IntRange?>,
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
     onFreeSelectionCleared: () -> Unit,
@@ -397,7 +404,13 @@ private fun ParagraphBlockText(
                 val wordPath = layout?.let { l ->
                     highlightedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
                 }
+                val sentencePath = layout?.let { l ->
+                    narratedSentenceRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
+                }
                 onDrawBehind {
+                    // La phrase d'abord, le mot par-dessus : la phrase reste visible quand le
+                    // mot tarde ou manque, le mot garde son relief.
+                    sentencePath?.let { drawPath(it, sentenceHighlightColor) }
                     selectionPath?.let { drawPath(it, selectionColor) }
                     wordPath?.let { drawPath(it, wordHighlightColor) }
                 }

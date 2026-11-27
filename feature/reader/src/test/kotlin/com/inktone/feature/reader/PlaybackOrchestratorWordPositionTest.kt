@@ -99,9 +99,11 @@ class PlaybackOrchestratorWordPositionTest {
         player.emitPosition(position(playedMs = 550))
         awaitUntil { orchestrator.currentWordRange.value == 13 until 15 }
 
-        // Après le dernier mot (silence ponctué) : plus de mot actif.
+        // Après le dernier mot (silence ponctué) : il reste affiché, sans clignoter, jusqu'à
+        // la phrase suivante ; seul un mot suivant le remplace.
         player.emitPosition(position(playedMs = 650))
-        awaitUntil { orchestrator.currentWordRange.value == null }
+        delay(100)
+        assertEquals(13 until 15, orchestrator.currentWordRange.value)
 
         orchestrator.stop()
     }

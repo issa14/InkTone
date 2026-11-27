@@ -1153,7 +1153,10 @@ class PlaybackOrchestrator @Inject constructor(
                 } else {
                     null
                 }
-                if (_currentWordRange.value != range) {
+                // Un mot ne cède la place qu'au mot suivant : dans le silence qui sépare deux
+                // mots, ou quand la position est un instant invalide, il reste affiché au lieu
+                // de clignoter. Le début de la phrase suivante l'efface (plus haut).
+                if (range != null && _currentWordRange.value != range) {
                     _currentWordRange.value = range
                 }
                 if (position.valid && position.playedMs >= lastEndMs) return@launch

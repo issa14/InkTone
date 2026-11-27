@@ -726,6 +726,20 @@ fun ReaderScreen(
         val readerMargin = readerMarginFor(state.readerMarginStep)
         val paginationPaddingPx = with(density) { readerMargin.roundToPx() }
         val wordHighlightColor = remember(state.resolvedTheme) { ThemeColors.wordHighlight(state.resolvedTheme) }
+        val sentenceHighlightColor = remember(wordHighlightColor) {
+            wordHighlightColor.copy(alpha = wordHighlightColor.alpha * SENTENCE_HIGHLIGHT_SHARE)
+        }
+        // Phrase narrée, en offsets absolus du chapitre, lue en phase de dessin : toujours
+        // visible pendant la lecture, même quand le mot tarde ou disparaît entre deux mots.
+        val narratedSentenceRange = remember(uiState) {
+            derivedStateOf {
+                val live = uiState.value
+                if (!live.isPlaying) return@derivedStateOf null
+                live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)
+                    ?.takeIf { it.endOffset > it.startOffset }
+                    ?.let { it.startOffset until it.endOffset }
+            }
+        }
         // 3d.2 — interligne en sp, combiné à fontSize (multiplicateur
         // global, voir UserPreferences.lineHeightMultiplier) : seul point de
         // calcul, consommé par la mesure de pagination (mode paginé) ET par le
@@ -1214,6 +1228,8 @@ fun ReaderScreen(
                                         annotations = state.annotations,
                                         highlightedRange = scrollHighlightedRangeState,
                                         wordHighlightColor = wordHighlightColor,
+                                        narratedSentenceRange = narratedSentenceRange,
+                                        sentenceHighlightColor = sentenceHighlightColor,
                                         freeSelectedRange = scrollFreeSelectedRangeState,
                                         onFreeSelectionChanged = { anchor, focus ->
                                             viewModel.onIntent(ReaderIntent.SetFreeSelection(anchor, focus))
@@ -1276,6 +1292,8 @@ fun ReaderScreen(
                             chapterCount = state.chapters.size,
                             textColor = ThemeColors.text(state.resolvedTheme),
                             wordHighlightColor = wordHighlightColor,
+                            narratedSentenceRange = narratedSentenceRange,
+                            sentenceHighlightColor = sentenceHighlightColor,
                             isReadingRulerEnabled = state.isReadingRulerEnabled,
                             contentPadding = readerMargin,
                             publicationId = state.publicationId.takeIf { state.epubResourceResolver != null },
@@ -1916,6 +1934,9 @@ AnnotationTapPopup(
     }
     }
 }
+
+/** Part de l'opacité du mot prononcé prêtée à la phrase qui le porte : une teinte, pas un bloc. */
+private const val SENTENCE_HIGHLIGHT_SHARE = 0.3f
 
 internal data class SelectionPopupBounds(val ownerKey: Int, val boundsInWindow: Rect)
 

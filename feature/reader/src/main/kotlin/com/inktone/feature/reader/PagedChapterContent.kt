@@ -132,6 +132,9 @@ fun PagedChapterContent(
     /** Couleur du mot prononcé, dérivée du thème : [ThemeColors.wordHighlight]. */
     wordHighlightColor: Color,
     isReadingRulerEnabled: Boolean,
+    /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
+    narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
+    sentenceHighlightColor: Color = Color.Transparent,
     /**
      * P4 — marge de page. Doit être la MÊME valeur que le `paddingPx` remis à
      * `rememberChapterPaginationState` : mesurer une page plus large que celle
@@ -521,6 +524,8 @@ fun PagedChapterContent(
                         textStyle = renderTextStyle,
                         highlightedRange = highlightedRangeState,
                         wordHighlightColor = wordHighlightColor,
+                        narratedSentenceRange = narratedSentenceRange,
+                        sentenceHighlightColor = sentenceHighlightColor,
                         // `settledPage` : la page affichée change une fois la
                         // page posée, pas à mi-geste (trois pages recomposées
                         // pendant l'animation sinon).
@@ -617,6 +622,8 @@ private fun PageBlock(
     textStyle: TextStyle,
     highlightedRange: State<IntRange?>,
     wordHighlightColor: Color,
+    narratedSentenceRange: State<IntRange?>,
+    sentenceHighlightColor: Color,
     isDisplayedPage: Boolean,
     isReadingRulerEnabled: Boolean,
     onCurrentLineY: (Dp) -> Unit,
@@ -910,7 +917,12 @@ private fun PageBlock(
                     val wordPath = layout?.let { l ->
                         highlightedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
                     }
+                    val sentencePath = layout?.let { l ->
+                        narratedSentenceRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
+                    }
                     onDrawBehind {
+                        // La phrase d'abord, le mot par-dessus (voir BookBlockItem).
+                        sentencePath?.let { drawPath(it, sentenceHighlightColor) }
                         selectionPath?.let { drawPath(it, selectionColors.backgroundColor) }
                         wordPath?.let { drawPath(it, wordHighlightColor) }
                     }
