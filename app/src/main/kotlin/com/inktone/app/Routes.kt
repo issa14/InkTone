@@ -70,6 +70,10 @@ object PlusRoute
 @Serializable
 data class BookStatisticsRoute(val bookId: String)
 
+/** Journal de lecture, ouvert sur [month] (1 à 12) de [year]. */
+@Serializable
+data class ReadingJournalRoute(val year: Int, val month: Int)
+
 @Serializable
 object BookmarksRoute
 

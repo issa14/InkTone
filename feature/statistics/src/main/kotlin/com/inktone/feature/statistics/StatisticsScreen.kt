@@ -95,6 +95,7 @@ import java.io.File
 @Composable
 fun StatisticsScreen(
     onNavigateToBookDetail: (String) -> Unit = {},
+    onOpenJournal: (year: Int, month: Int) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
@@ -154,7 +155,7 @@ fun StatisticsScreen(
         Box(Modifier.padding(innerPadding)) {
             when (val s = state) {
                 is com.inktone.domain.usecase.StatisticsUiState.Loading -> LoadingContent()
-                is com.inktone.domain.usecase.StatisticsUiState.Ready -> DashboardContent(s, onNavigateToBookDetail, viewModel)
+                is com.inktone.domain.usecase.StatisticsUiState.Ready -> DashboardContent(s, onNavigateToBookDetail, onOpenJournal, viewModel)
             }
         }
     }
@@ -175,7 +176,12 @@ private fun LoadingContent() {
 // ───── Dashboard ─────
 
 @Composable
-private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState.Ready, onNavigateToBookDetail: (String) -> Unit, viewModel: StatisticsViewModel) {
+private fun DashboardContent(
+    state: com.inktone.domain.usecase.StatisticsUiState.Ready,
+    onNavigateToBookDetail: (String) -> Unit,
+    onOpenJournal: (year: Int, month: Int) -> Unit,
+    viewModel: StatisticsViewModel,
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -200,6 +206,7 @@ private fun DashboardContent(state: com.inktone.domain.usecase.StatisticsUiState
                 state.period,
                 onIntent = viewModel::onIntent,
                 onBookClick = onNavigateToBookDetail,
+                onOpenJournal = { onOpenJournal(state.period.journalMonth.year, state.period.journalMonth.monthValue) },
             )
         }
         if (state.currentBook != null) {
@@ -336,6 +343,7 @@ private fun PeriodSection(
     period: PeriodState,
     onIntent: (StatisticsIntent) -> Unit,
     onBookClick: (String) -> Unit,
+    onOpenJournal: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
         Row(
@@ -375,11 +383,22 @@ private fun PeriodSection(
             Spacer(Modifier.height(InkToneSpacing.xs))
             BookShelf(period.books, onBookClick)
         }
-        // Le détail jour par jour vivra dans le calendrier de lecture (palier dédié) ;
-        // à l'échelle d'une année, les douze mois suffisent.
+        // À l'échelle d'une année, les douze mois suffisent ; le jour par jour est dans le journal.
         if (period.period is ReadingPeriod.Year) {
             Spacer(Modifier.height(InkToneSpacing.sm))
             YearOverview(period.months, onMonthClick = { onIntent(StatisticsIntent.OpenMonth(it)) })
+        }
+        // Le détail jour par jour, couvertures comprises, vit dans le journal de lecture.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onOpenJournal)
+                .padding(vertical = InkToneSpacing.md, horizontal = InkToneSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Calendrier de lecture", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

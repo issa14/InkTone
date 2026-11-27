@@ -29,7 +29,7 @@ enum class TopLevelDestination(
         AppSymbol.More,
         PlusRoute,
         listOf(
-            PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class, SyncRoute::class, OpdsRoute::class,
+            PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class, ReadingJournalRoute::class, SyncRoute::class, OpdsRoute::class,
             SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class, ThemeStudioRoute::class,
             AboutRoute::class,
         ),

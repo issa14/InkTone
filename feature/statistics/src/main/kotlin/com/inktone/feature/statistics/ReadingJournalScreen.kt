@@ -1,0 +1,267 @@
+package com.inktone.feature.statistics
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.inktone.core.designsystem.AppIcon
+import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.inkToneTopAppBarColors
+import com.inktone.domain.usecase.JournalBook
+import java.io.File
+
+/**
+ * Journal de lecture : chaque jour d'une année montre les couvertures des livres lus ce
+ * jour-là. Les mois défilent verticalement ; l'écran s'ouvre sur le mois demandé.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReadingJournalScreen(
+    onBack: () -> Unit,
+    viewModel: ReadingJournalViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Calendrier de lecture") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { AppIcon(AppSymbol.Back, contentDescription = "Retour") }
+                },
+                colors = inkToneTopAppBarColors(),
+            )
+        },
+    ) { innerPadding ->
+        Box(Modifier.padding(innerPadding).fillMaxSize()) {
+            when (val s = state) {
+                ReadingJournalUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                is ReadingJournalUiState.Ready -> JournalContent(s, viewModel::onIntent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (ReadingJournalIntent) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { onIntent(ReadingJournalIntent.PreviousYear) }) {
+                AppIcon(AppSymbol.ChevronLeft, contentDescription = "Année précédente")
+            }
+            Text(
+                state.year.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                if (state.canGoNextYear) {
+                    IconButton(onClick = { onIntent(ReadingJournalIntent.NextYear) }) {
+                        AppIcon(AppSymbol.ChevronRight, contentDescription = "Année suivante")
+                    }
+                }
+            }
+        }
+        // Une liste par année : changer d'année repart du mois de focus de la nouvelle.
+        key(state.year) {
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.focusMonth - 1)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = InkToneSpacing.screenHorizontal,
+                    end = InkToneSpacing.screenHorizontal,
+                    bottom = LocalBottomBarInset.current + InkToneSpacing.lg,
+                ),
+                verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xl),
+            ) {
+                items(state.months, key = { it.month }) { month -> JournalMonthGrid(month) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalMonthGrid(month: JournalMonth) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(month.title, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(top = InkToneSpacing.sm, bottom = InkToneSpacing.xs)) {
+            WeekdayInitials.forEach {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        val cells = List(month.leadingBlanks) { null } + month.days
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                (0 until 7).forEach { i ->
+                    Box(Modifier.weight(1f).padding(horizontal = 2.dp)) {
+                        week.getOrNull(i)?.let { JournalDayCell(it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Numéro du jour (flamme si l'objectif est atteint) et, dessous, la mosaïque des couvertures. */
+@Composable
+private fun JournalDayCell(day: JournalDay) {
+    val primary = MaterialTheme.colorScheme.primary
+    val description = when {
+        day.isFuture -> "${day.date.dayOfMonth} : à venir"
+        day.books.isEmpty() -> "${day.date.dayOfMonth} : aucun livre"
+        else -> "${day.date.dayOfMonth} : " + day.books.joinToString(", ") { it.title }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(DayNumberSize)
+                    .then(if (day.isToday) Modifier.border(1.5.dp, primary, CircleShape) else Modifier),
+            ) {
+                Text(
+                    day.date.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (day.isFuture) 0.4f else 1f),
+                )
+            }
+            if (day.goalReached) {
+                AppIcon(AppSymbol.Flame, contentDescription = null, tint = primary, modifier = Modifier.size(10.dp))
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        CoverMosaic(day.books)
+    }
+}
+
+/**
+ * Rectangle de couverture (2:3) d'un jour, subdivisé en quatre quarts : le 1er livre le
+ * remplit, les suivants se posent en bas à gauche, en bas à droite puis en haut à droite ;
+ * au-delà de quatre, un badge « +N ».
+ */
+@Composable
+private fun CoverMosaic(books: List<JournalBook>) {
+    val shape = RoundedCornerShape(3.dp)
+    // Un jour sans livre garde sa place, sans aplat : des rangées de cases grises
+    // feraient lire d'abord ce qui manque.
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(2f / 3f)
+            .clip(shape),
+    ) {
+        if (books.isEmpty()) return@BoxWithConstraints
+        val quarterWidth = maxWidth / 2
+        val quarterHeight = maxHeight / 2
+        JournalCover(books[0].coverUri, Modifier.fillMaxSize())
+        QuarterAlignments.zip(books.drop(1).take(3)).forEach { (alignment, book) ->
+            JournalCover(
+                book.coverUri,
+                Modifier
+                    .align(alignment)
+                    .size(quarterWidth, quarterHeight)
+                    // Liseré de la couleur du fond : une couverture posée sur une autre s'en détache.
+                    .border(1.dp, MaterialTheme.colorScheme.surface),
+            )
+        }
+        if (books.size > 4) {
+            Text(
+                "+${books.size - 4}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(2.dp)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 3.dp),
+            )
+        }
+    }
+}
+
+private val QuarterAlignments = listOf(Alignment.BottomStart, Alignment.BottomEnd, Alignment.TopEnd)
+
+/** Couverture réduite ; sans image lisible, un aplat neutre plutôt qu'une icône à cette taille. */
+@Composable
+private fun JournalCover(coverUri: String?, modifier: Modifier) {
+    val context = LocalContext.current
+    val model: Any? = remember(coverUri) {
+        when {
+            coverUri == null -> null
+            coverUri.startsWith("content://") -> Uri.parse(coverUri)
+            else -> File(coverUri).takeIf { it.exists() }
+        }
+    }
+    val placeholder = MaterialTheme.colorScheme.surfaceVariant
+    if (model == null) {
+        Box(modifier.background(placeholder))
+        return
+    }
+    AsyncImage(
+        model = remember(model) { ImageRequest.Builder(context).data(model).crossfade(true).build() },
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.background(placeholder),
+    )
+}
+
+private val WeekdayInitials = listOf("L", "M", "M", "J", "V", "S", "D")
+private val DayNumberSize: Dp = 20.dp

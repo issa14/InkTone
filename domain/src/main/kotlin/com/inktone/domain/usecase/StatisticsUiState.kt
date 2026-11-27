@@ -1,6 +1,7 @@
 package com.inktone.domain.usecase
 
 import com.inktone.domain.model.ReadingPeriod
+import java.time.YearMonth
 
 /**
  * État du tableau de bord statistiques (Lot Statistiques Palier 2).
@@ -52,6 +53,7 @@ data class KpiState(
  * @property detail « dont 40 h d'écoute · 222 mots/min en lecture », `null` s'il n'y a rien à préciser.
  * @property books livres lus dans la période, du plus lu au moins lu.
  * @property months pour une année, ses douze mois de janvier à décembre ; vide pour un mois.
+ * @property journalMonth mois sur lequel s'ouvre le journal de lecture depuis cette période.
  */
 data class PeriodState(
     val period: ReadingPeriod,
@@ -61,6 +63,7 @@ data class PeriodState(
     val detail: String?,
     val books: List<ShelfBook>,
     val months: List<MonthOverview>,
+    val journalMonth: YearMonth,
 )
 
 /**

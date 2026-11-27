@@ -81,6 +81,7 @@ import com.inktone.feature.settings.ThemeGalleryScreen
 import com.inktone.feature.settings.ThemeStudioScreen
 import com.inktone.feature.statistics.BookStatisticsScreen
 import com.inktone.feature.statistics.StatisticsScreen
+import com.inktone.feature.statistics.ReadingJournalScreen
 import com.inktone.feature.sync.SyncConfigurationScreen
 import com.inktone.feature.sync.SyncConflictBottomSheet
 
@@ -502,8 +503,12 @@ fun InkToneNavHost(
                 onNavigateToBookDetail = { bookId ->
                     navController.navigate(BookStatisticsRoute(bookId))
                 },
+                onOpenJournal = { year, month -> navController.navigate(ReadingJournalRoute(year, month)) },
                 onBack = navController::popBackStack,
             )
+        }
+        composable<ReadingJournalRoute> {
+            ReadingJournalScreen(onBack = navController::popBackStack)
         }
         composable<BookStatisticsRoute> { entry ->
             val route = entry.toRoute<BookStatisticsRoute>()

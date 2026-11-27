@@ -89,8 +89,7 @@ class StatisticsViewModel @Inject constructor(
             StatisticsIntent.ShowMonths -> when (current) {
                 is ReadingPeriod.Month -> current
                 // L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois.
-                is ReadingPeriod.Year ->
-                    if (current.year == today.year) ReadingPeriod.Month(YearMonth.from(today)) else ReadingPeriod.Month(YearMonth.of(current.year, 12))
+                is ReadingPeriod.Year -> ReadingPeriod.Month(monthOpenedFromYear(current.year, today))
             }
             StatisticsIntent.ShowYears -> when (current) {
                 is ReadingPeriod.Month -> ReadingPeriod.Year(current.yearMonth.year)
@@ -164,6 +163,10 @@ class StatisticsViewModel @Inject constructor(
             detail = detail,
             books = booksRead.map { ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs)) },
             months = (period as? ReadingPeriod.Year)?.let { monthOverviews(it.year, minutesByDate, today) }.orEmpty(),
+            journalMonth = when (val p = period) {
+                is ReadingPeriod.Month -> p.yearMonth
+                is ReadingPeriod.Year -> monthOpenedFromYear(p.year, today)
+            },
         )
     }
 
@@ -185,6 +188,10 @@ class StatisticsViewModel @Inject constructor(
                 },
             )
         }
+
+    /** L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois. */
+    private fun monthOpenedFromYear(year: Int, today: LocalDate): YearMonth =
+        if (year == today.year) YearMonth.from(today) else YearMonth.of(year, 12)
 
     private fun monthName(yearMonth: YearMonth): String =
         yearMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
