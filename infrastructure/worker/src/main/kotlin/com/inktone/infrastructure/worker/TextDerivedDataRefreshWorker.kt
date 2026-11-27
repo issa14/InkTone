@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.service.PreAnalysisStore
@@ -35,6 +36,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
     private val copyLibraryToPrivateStorage: CopyLibraryToPrivateStorageUseCase,
     private val refreshTextDerivedData: RefreshTextDerivedDataUseCase,
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
+    private val backfillChapterHeadings: BackfillChapterHeadingsUseCase,
     private val preAnalysisStore: PreAnalysisStore,
     private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
@@ -57,6 +59,8 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         outcome.failures.forEach { Log.w(TAG, "Rafraîchissement en échec, plus retenté avant la prochaine version : ${it.title} — ${it.cause}") }
         // Longueurs des TXT importés avant qu'elles n'existent.
         val lengths = backfillChapterLengths()
+        // Sommaire des livres importés avant qu'il ne soit enregistré ; les livres réanalysés l'ont déjà.
+        val headings = backfillChapterHeadings()
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
@@ -64,6 +68,8 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
                 KEY_FAILED to outcome.failed,
                 KEY_LENGTHS_FILLED to lengths.filled,
                 KEY_LENGTHS_FAILED to lengths.failed,
+                KEY_HEADINGS_FILLED to headings.filled,
+                KEY_HEADINGS_FAILED to headings.failed,
                 KEY_REANCHORED to outcome.reanchored,
                 KEY_NOT_REANCHORED to outcome.notReanchored,
                 KEY_COPIED to copies.copied,
@@ -80,6 +86,8 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         const val KEY_FAILED = "failed"
         const val KEY_LENGTHS_FILLED = "lengths_filled"
         const val KEY_LENGTHS_FAILED = "lengths_failed"
+        const val KEY_HEADINGS_FILLED = "headings_filled"
+        const val KEY_HEADINGS_FAILED = "headings_failed"
         const val KEY_REANCHORED = "reanchored"
         const val KEY_NOT_REANCHORED = "not_reanchored"
         const val KEY_COPIED = "copied"

@@ -11,11 +11,14 @@ import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.ChapterHeading
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingState
+import com.inktone.domain.model.TableOfContentsEntry
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PreAnalysisBuilder
 import com.inktone.domain.service.PublicationParser
@@ -129,6 +132,29 @@ class RefreshTextDerivedDataUseCaseTest {
 
         assertEquals(1, useCase()().refreshed)
         assertNotNull(stored().chapterLengths)
+    }
+
+    @Test
+    fun `un livre reanalyse recoit son sommaire range par position`() = runTest {
+        repository.insert(publication("pub-1", chapterLengths = null))
+        val parser = FakePublicationParser(
+            result = ParseResult.Success(
+                documentModel = DocumentModel(
+                    chapters = listOf(shell("cover.xhtml"), shell("chap1.xhtml")),
+                    tableOfContents = listOf(TableOfContentsEntry("Premier", 1), TableOfContentsEntry("Second", 1, fragment = "s")),
+                    resources = emptyList(),
+                ),
+                isDrmProtected = false,
+            ),
+        )
+        val builder = FakePreAnalysisBuilder(anchorsByHref = mapOf("chap1.xhtml" to mapOf("s" to 40)))
+
+        useCase(parser = parser, builder = builder)()
+
+        assertEquals(
+            ChapterHeadings(listOf(ChapterHeading(1, 0, "Premier"), ChapterHeading(1, 40, "Second"))),
+            stored().chapterHeadings,
+        )
     }
 
     @Test

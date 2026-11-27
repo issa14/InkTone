@@ -1,5 +1,6 @@
 package com.inktone.domain.usecase
 
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
@@ -102,6 +103,11 @@ class RefreshTextDerivedDataUseCase(
                 // audit UX D1, D4) : le nombre de chapitres suit la même analyse.
                 if (analyzed.size == shells.size) {
                     publicationRepository.setChapterStructure(publication.id, shells.size, ChapterLengths.of(analyzed))
+                    // Le sommaire suit la même structure : ses index et ses ancres sont ceux de cette analyse.
+                    publicationRepository.setChapterHeadings(
+                        publication.id,
+                        ChapterHeadings.of((parsed as ParseResult.Success).documentModel.tableOfContents, analyzed),
+                    )
                 } else if (analyzed.size == publication.chapterCount) {
                     publicationRepository.setChapterLengths(publication.id, ChapterLengths.of(analyzed))
                 }

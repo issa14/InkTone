@@ -40,7 +40,7 @@ class ChapterHeadingsTest {
                 TableOfContentsEntry("Chapitre 47", 5, fragment = "c47"),
                 TableOfContentsEntry("Chapitre 48", 5, fragment = "c48"),
             ),
-            listOf(chapter(5, anchors = mapOf("c47" to 0, "c48" to 12_000))),
+            (0..4).map { chapter(it) } + chapter(5, anchors = mapOf("c47" to 0, "c48" to 12_000)),
         )
 
         assertEquals("Chapitre 47", headings.titleAt(at(5, 11_999)))

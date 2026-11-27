@@ -39,18 +39,19 @@ data class ChapterHeadings(val entries: List<ChapterHeading>) {
 
     companion object {
         /**
-         * Construit les repères depuis le sommaire et les chapitres analysés, dont les
-         * ancres ([Chapter.anchors]) situent les entrées qui visent un fragment. Une
+         * Construit les repères depuis le sommaire et les chapitres dans l'ordre de lecture
+         * (le rang dans [chapters] est l'index visé par le sommaire), dont les ancres
+         * ([Chapter.anchors]) situent les entrées qui visent un fragment. Une
          * ancre introuvable ramène l'entrée au début de son chapitre. À position égale,
          * l'entrée la plus profonde l'emporte (« Chapitre 1 » plutôt que « Première partie »).
          */
         fun of(tableOfContents: List<TableOfContentsEntry>, chapters: List<Chapter>): ChapterHeadings {
-            val anchorsByIndex = chapters.associate { it.index to it.anchors }
+            val anchorsByIndex = chapters.map { it.anchors }
             val flat = mutableListOf<ChapterHeading>()
             fun visit(entry: TableOfContentsEntry) {
                 val title = entry.title.cleanedForDisplay()
                 if (title.isNotBlank() && entry.chapterIndex >= 0) {
-                    val offset = entry.fragment?.let { anchorsByIndex[entry.chapterIndex]?.get(it) } ?: 0
+                    val offset = entry.fragment?.let { anchorsByIndex.getOrNull(entry.chapterIndex)?.get(it) } ?: 0
                     flat += ChapterHeading(entry.chapterIndex, offset, title)
                 }
                 entry.children.forEach(::visit)

@@ -53,6 +53,7 @@ import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ObserveSyncUiStateUseCase
 import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
+import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.usecase.RegenerateCoversUseCase
@@ -185,6 +186,14 @@ object UseCaseModule {
         publicationParser: PublicationParser,
     ): BackfillChapterLengthsUseCase =
         BackfillChapterLengthsUseCase(publicationRepository, publicationParser)
+
+    @Provides
+    fun provideBackfillChapterHeadingsUseCase(
+        publicationRepository: PublicationRepository,
+        publicationParser: PublicationParser,
+        preAnalysisBuilder: PreAnalysisBuilder,
+    ): BackfillChapterHeadingsUseCase =
+        BackfillChapterHeadingsUseCase(publicationRepository, publicationParser, preAnalysisBuilder)
 
     @Provides
     fun provideExportLibraryUseCase(

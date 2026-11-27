@@ -15,6 +15,8 @@ class FakePreAnalysisBuilder(
     private val failingFileUris: Set<String> = emptySet(),
     /** Texte d'un paragraphe par href, pour les tests qui ancrent des positions dessus. */
     private val textByHref: Map<String, String> = emptyMap(),
+    /** Ancres d'un chapitre par href, pour les tests du sommaire. */
+    private val anchorsByHref: Map<String, Map<String, Int>> = emptyMap(),
 ) : PreAnalysisBuilder {
 
     val analyzedFileUris = mutableListOf<String>()
@@ -26,7 +28,7 @@ class FakePreAnalysisBuilder(
         return chapterHrefs.mapIndexed { index, href ->
             val text = textByHref[href]
             val blocks = if (text == null) emptyList() else listOf(BookBlock.ParagraphBlock(StyledText.plain(text), 0 until text.length))
-            Chapter(index = index, href = href, title = null, content = ChapterContent.Rich(blocks = blocks))
+            Chapter(index = index, href = href, title = null, content = ChapterContent.Rich(blocks = blocks), anchors = anchorsByHref[href].orEmpty())
         }
     }
 
