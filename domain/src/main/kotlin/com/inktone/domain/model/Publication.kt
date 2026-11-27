@@ -58,6 +58,11 @@ data class Publication(
      * n'est plus retenté avant qu'elles changent. `null` = aucun échec en cours.
      */
     val refreshFailedFor: String? = null,
+    /**
+     * Date (ms) à laquelle le livre a été terminé pour la première fois ([isFinishedAt]) ;
+     * `null` s'il ne l'est pas. Jamais effacée par une relecture.
+     */
+    val finishedAt: Long? = null,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }
@@ -68,5 +73,6 @@ data class Publication(
         }
         require(fileSize >= 0) { "fileSize doit être positif ou nul" }
         require(fileHash.isNotBlank()) { "fileHash ne peut pas être vide (détection de doublons K-issue)" }
+        require(finishedAt == null || finishedAt >= 0) { "finishedAt doit être positif si renseigné" }
     }
 }

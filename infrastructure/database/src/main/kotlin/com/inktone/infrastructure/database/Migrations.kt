@@ -714,3 +714,14 @@ val MIGRATION_44_45 = object : Migration(44, 45) {
         db.execSQL("ALTER TABLE publications ADD COLUMN chapterHeadings TEXT")
     }
 }
+
+/**
+ * Date de fin de lecture de chaque livre, pour compter les livres terminés d'une période. NULL à la
+ * migration : « terminé » dépend de la progression, que SQL ne calcule pas ; le rattrapage de fond
+ * ([com.inktone.domain.usecase.BackfillFinishedDatesUseCase]) date les livres déjà terminés.
+ */
+val MIGRATION_45_46 = object : Migration(45, 46) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN finishedAt INTEGER")
+    }
+}

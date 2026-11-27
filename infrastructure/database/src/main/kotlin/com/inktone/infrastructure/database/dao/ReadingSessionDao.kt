@@ -7,6 +7,7 @@ import com.inktone.infrastructure.database.entity.ReadingSessionEntity
 import com.inktone.infrastructure.database.projection.DailyStatsProjection
 import com.inktone.infrastructure.database.projection.BookDurationProjection
 import com.inktone.infrastructure.database.projection.DailyBookDurationProjection
+import com.inktone.infrastructure.database.projection.LastSessionEndProjection
 import com.inktone.infrastructure.database.projection.TotalStatsProjection
 
 /**
@@ -142,6 +143,14 @@ interface ReadingSessionDao {
         ORDER BY date ASC, SUM(visualDurationMs + ttsDurationMs) DESC
     """)
     suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookDurationProjection>
+
+    /** Fin de la dernière séance de chaque livre ; une séance non close compte par son début. */
+    @Query("""
+        SELECT publicationId, MAX(COALESCE(endedAt, startedAt)) as lastEndedAt
+        FROM reading_sessions
+        GROUP BY publicationId
+    """)
+    suspend fun getLastSessionEndByPublication(): List<LastSessionEndProjection>
 
     // ───── Audit fix : publicationIds distincts pour le sélecteur ─────
 

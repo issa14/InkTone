@@ -47,4 +47,6 @@ data class PublicationEntity(
     val refreshFailedFor: String? = null,
     // Sommaire rangé par position, en JSON (MIGRATION_44_45) ; null = pas encore calculé.
     val chapterHeadings: String? = null,
+    // Date de fin de lecture (MIGRATION_45_46) ; null = pas terminé, ou pas encore rattrapé.
+    val finishedAt: Long? = null,
 )

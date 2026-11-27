@@ -107,5 +107,8 @@ class FakeReadingSessionRepository : ReadingSessionRepository {
             .filter { it.durationMs >= minDurationMs }
             .sortedWith(compareBy<DailyBookReadingTime> { it.date }.thenByDescending { it.durationMs })
 
+    override suspend fun getLastSessionEndByPublication(): Map<String, Long> =
+        getAll().groupBy { it.publicationId }.mapValues { (_, sessions) -> sessions.maxOf { it.endedAt ?: it.startedAt } }
+
     private fun dayOf(millis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
 }

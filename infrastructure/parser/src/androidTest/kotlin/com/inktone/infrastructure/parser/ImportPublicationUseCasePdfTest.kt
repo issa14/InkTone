@@ -52,6 +52,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
     // d'un PDF, aucun de ces champs n'y est lu.
     override suspend fun setLastOpened(id: String, lastOpened: Long) = Unit
     override suspend fun setCoverUri(id: String, coverUri: String?) = Unit
+    override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = Unit
     override suspend fun resetAllCoversToDefault() = Unit
     override suspend fun setChapterLengths(id: String, chapterLengths: com.inktone.domain.model.ChapterLengths) {
         state.value = state.value.map { if (it.id == id) it.copy(chapterLengths = chapterLengths) else it }

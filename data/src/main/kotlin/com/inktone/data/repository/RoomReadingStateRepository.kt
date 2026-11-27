@@ -3,7 +3,10 @@ package com.inktone.data.repository
 import com.inktone.data.mapper.toDomain
 import com.inktone.data.mapper.toEntity
 import com.inktone.domain.model.ReadingState
+import com.inktone.domain.model.isFinishedAt
+import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingStateRepository
+import java.time.Clock
 import com.inktone.infrastructure.database.dao.ReadingStateDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -11,8 +14,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
+/**
+ * Tout chemin qui enregistre une position (Lecteur, narration, synchronisation, conflit) passe
+ * ici : c'est donc ici que la fin d'un livre est datée, la première fois que la position l'atteint.
+ */
 class RoomReadingStateRepository @Inject constructor(
     private val dao: ReadingStateDao,
+    private val publicationRepository: PublicationRepository,
+    private val clock: Clock,
 ) : ReadingStateRepository {
     override suspend fun get(publicationId: String): ReadingState? = dao.get(publicationId)?.toDomain()
     override fun observe(publicationId: String): Flow<ReadingState?> =
@@ -20,11 +29,26 @@ class RoomReadingStateRepository @Inject constructor(
     override fun observeAll(): Flow<List<ReadingState>> =
         dao.observeAll().map { states -> states.map { it.toDomain() } }
     override suspend fun getAll(): List<ReadingState> = dao.getAll().map { it.toDomain() }
-    override suspend fun save(state: ReadingState) = dao.save(state.toEntity())
+    override suspend fun save(state: ReadingState) {
+        dao.save(state.toEntity())
+        dateFinishIfReached(state)
+    }
 
     private val updateMutex = Mutex()
 
     override suspend fun update(publicationId: String, transform: (ReadingState?) -> ReadingState) =
-        updateMutex.withLock { dao.save(transform(dao.get(publicationId)?.toDomain()).toEntity()) }
+        updateMutex.withLock {
+            val state = transform(dao.get(publicationId)?.toDomain())
+            dao.save(state.toEntity())
+            dateFinishIfReached(state)
+        }
     override suspend fun delete(publicationId: String) = dao.delete(publicationId)
+
+    /** Date la fin du livre si [state] la fait atteindre ; une date déjà posée n'est jamais réécrite. */
+    private suspend fun dateFinishIfReached(state: ReadingState) {
+        val publication = publicationRepository.getById(state.publicationId) ?: return
+        if (publication.finishedAt == null && publication.isFinishedAt(state.locator)) {
+            publicationRepository.setFinishedAtIfAbsent(publication.id, clock.millis())
+        }
+    }
 }

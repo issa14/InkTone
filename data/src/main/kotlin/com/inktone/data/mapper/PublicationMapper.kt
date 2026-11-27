@@ -20,7 +20,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
-    chapterHeadings = chapterHeadings?.toColumn(),
+    chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -33,7 +33,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
-    chapterHeadings = chapterHeadingsFromColumn(chapterHeadings),
+    chapterHeadings = chapterHeadingsFromColumn(chapterHeadings), finishedAt = finishedAt,
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */

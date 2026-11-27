@@ -84,6 +84,10 @@ interface PublicationDao {
     @Query("UPDATE publications SET coverUri = :coverUri WHERE id = :id")
     suspend fun setCoverUri(id: String, coverUri: String?)
 
+    /** Pose la date de fin si elle manque ; une date déjà posée n'est jamais réécrite. */
+    @Query("UPDATE publications SET finishedAt = :finishedAt WHERE id = :id AND finishedAt IS NULL")
+    suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long)
+
     @Query("UPDATE publications SET locatorAnchorVersion = :version WHERE id = :id")
     suspend fun setLocatorAnchorVersion(id: String, version: Int)
 

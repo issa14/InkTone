@@ -51,6 +51,9 @@ class RoomReadingSessionRepository @Inject constructor(
     override suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession> =
         dao.getSessionsWithWordsBetween(from, until).map { it.toDomain() }
 
+    override suspend fun getLastSessionEndByPublication(): Map<String, Long> =
+        dao.getLastSessionEndByPublication().associate { it.publicationId to it.lastEndedAt }
+
     override suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookReadingTime> =
         dao.getReadingTimeByDayAndPublicationBetween(from, until, minDurationMs).map { DailyBookReadingTime(it.date, it.publicationId, it.durationMs) }
 }

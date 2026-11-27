@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
+import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.service.PreAnalysisStore
@@ -37,6 +38,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
     private val refreshTextDerivedData: RefreshTextDerivedDataUseCase,
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
     private val backfillChapterHeadings: BackfillChapterHeadingsUseCase,
+    private val backfillFinishedDates: BackfillFinishedDatesUseCase,
     private val preAnalysisStore: PreAnalysisStore,
     private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
@@ -61,6 +63,8 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         val lengths = backfillChapterLengths()
         // Sommaire des livres importés avant qu'il ne soit enregistré ; les livres réanalysés l'ont déjà.
         val headings = backfillChapterHeadings()
+        // Date de fin des livres terminés avant qu'elle ne soit enregistrée (MIGRATION_45_46).
+        val finishedDated = backfillFinishedDates()
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
@@ -70,6 +74,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
                 KEY_LENGTHS_FAILED to lengths.failed,
                 KEY_HEADINGS_FILLED to headings.filled,
                 KEY_HEADINGS_FAILED to headings.failed,
+                KEY_FINISHED_DATED to finishedDated,
                 KEY_REANCHORED to outcome.reanchored,
                 KEY_NOT_REANCHORED to outcome.notReanchored,
                 KEY_COPIED to copies.copied,
@@ -88,6 +93,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         const val KEY_LENGTHS_FAILED = "lengths_failed"
         const val KEY_HEADINGS_FILLED = "headings_filled"
         const val KEY_HEADINGS_FAILED = "headings_failed"
+        const val KEY_FINISHED_DATED = "finished_dated"
         const val KEY_REANCHORED = "reanchored"
         const val KEY_NOT_REANCHORED = "not_reanchored"
         const val KEY_COPIED = "copied"

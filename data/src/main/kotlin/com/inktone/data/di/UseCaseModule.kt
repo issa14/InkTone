@@ -56,6 +56,7 @@ import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ObserveSyncUiStateUseCase
 import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
+import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.usecase.RegenerateCoversUseCase
@@ -299,6 +300,13 @@ object UseCaseModule {
         publicationRepository: PublicationRepository,
         clock: Clock,
     ): GetPeriodStatisticsUseCase = GetPeriodStatisticsUseCase(readingSessionRepository, publicationRepository, clock)
+
+    @Provides
+    fun provideBackfillFinishedDatesUseCase(
+        publicationRepository: PublicationRepository,
+        readingStateRepository: ReadingStateRepository,
+        readingSessionRepository: ReadingSessionRepository,
+    ): BackfillFinishedDatesUseCase = BackfillFinishedDatesUseCase(publicationRepository, readingStateRepository, readingSessionRepository)
 
     @Provides
     fun provideGetReadingJournalUseCase(

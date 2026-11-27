@@ -235,18 +235,32 @@ mois) ; le défilement est vérifié sur l'appareil d'Issa.
 
 ### Palier E — Date de fin des livres
 
+*Écart déclaré :* « terminé » n'est pas « dernier chapitre atteint » comme
+l'écrivait ce plan. Le code fait foi : `Publication.isFinishedAt`, soit
+98 % de progression pour un livre reflowable (`FINISHED_PROGRESSION`) et la
+dernière page pour un PDF. C'est aussi la règle de `FilterMode.READ`.
+
 1. Champ `finishedAt` (nullable) au modèle, colonne en base,
    `MIGRATION_45_46` avec test `MigrationTestHelper` dans le même commit.
-2. Posé la première fois que la position de lecture atteint le dernier
-   chapitre (même définition que `FilterMode.READ`), jamais effacé par une
-   relecture.
-3. Reconstitution pour les livres déjà terminés : date de leur dernière
-   séance. Écart assumé, documenté ici : un livre terminé puis rouvert
-   prendra la date de sa réouverture.
-4. Le résumé affiche « dont X terminés » et l'étagère la coche.
+   La migration n'ajoute que la colonne : « terminé » dépend de la
+   progression, que SQL ne calcule pas.
+2. Posé par le dépôt de l'état de lecture (`RoomReadingStateRepository`),
+   la première fois qu'une position enregistrée rend le livre terminé, et
+   jamais réécrit. Tous les chemins qui écrivent une position y passent
+   (Lecteur, narration, synchronisation, conflit) ; le poser dans
+   `UpdateReadingStateUseCase` aurait laissé la synchronisation de côté.
+3. Reconstitution pour les livres déjà terminés : `BackfillFinishedDatesUseCase`,
+   lancé au démarrage par le worker de rafraîchissement, date chaque livre
+   terminé non daté à la fin de sa dernière séance, à défaut à sa dernière
+   position. Idempotent. Écart assumé : un livre terminé puis rouvert prend
+   la date de sa réouverture.
+4. Le résumé affiche « dont X terminés » et l'étagère la coche. Un livre
+   terminé dans la période compte toujours parmi les livres lus, même sous
+   le seuil de 15 minutes : finir un livre, c'est l'avoir lu.
 5. Tests : migration, pose unique, reconstitution, comptage par période.
 
-Commit : `Date la fin de lecture d'un livre`.
+Commits : `Date la fin de lecture d'un livre`, puis
+`Compte les livres terminés dans la période`.
 
 ### Palier F — Vérification du lot
 

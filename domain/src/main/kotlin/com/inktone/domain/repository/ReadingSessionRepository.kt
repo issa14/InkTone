@@ -51,4 +51,7 @@ interface ReadingSessionRepository {
      * en bibliothèque qui atteignent [minDurationMs] ce jour-là ; par jour, du plus lu au moins lu.
      */
     suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookReadingTime>
+
+    /** Fin (ou, à défaut, début) de la dernière séance de chaque livre, en une requête groupée. */
+    suspend fun getLastSessionEndByPublication(): Map<String, Long>
 }

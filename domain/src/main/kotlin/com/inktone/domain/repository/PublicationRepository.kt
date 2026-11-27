@@ -30,6 +30,9 @@ interface PublicationRepository {
      */
     suspend fun setCoverUri(id: String, coverUri: String?)
 
+    /** Pose la date de fin de lecture si elle manque ; une date déjà posée n'est jamais réécrite. */
+    suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long)
+
     /** Enregistre la version du parseur pour laquelle les positions du livre sont ancrées (ADR-027). */
     suspend fun setLocatorAnchorVersion(id: String, version: Int)
 
