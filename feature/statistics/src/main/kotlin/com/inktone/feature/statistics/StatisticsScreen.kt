@@ -51,6 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import java.util.Locale
 import java.time.format.TextStyle
 import com.inktone.core.designsystem.NARROW_NBSP
@@ -374,9 +377,23 @@ private fun PeriodSection(
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
-            Text(period.summary, style = MaterialTheme.typography.titleMedium.emphasized())
-            period.detail?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (period.emptyMessage != null) {
+                Text(period.emptyMessage!!, style = MaterialTheme.typography.titleMedium)
+            } else {
+                // Trois chiffres qui se lisent d'un regard ; « terminé » reste à 0 pour que
+                // la rangée garde ses trois colonnes d'une période à l'autre.
+                // L'écoute et la vitesse précisent la durée : elles se rangent sous elle, dans
+                // une colonne plus large que celles des comptes, aux chiffres courts.
+                Row(Modifier.fillMaxWidth()) {
+                    SummaryColumn(period.booksReadCount.toString(), if (period.booksReadCount == 1) "livre lu" else "livres lus", weight = 0.7f)
+                    SummaryColumn(period.finishedCount.toString(), if (period.finishedCount > 1) "terminés" else "terminé", weight = 0.7f)
+                    SummaryColumn(
+                        period.totalFormatted,
+                        "de lecture",
+                        weight = 1.6f,
+                        details = listOfNotNull(period.listening, period.speed),
+                    )
+                }
             }
         }
         if (period.books.isNotEmpty()) {
@@ -418,12 +435,28 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
                     .clip(RoundedCornerShape(6.dp))
                     .clickable { onBookClick(book.id) }
                     .clearAndSetSemantics {
-                        contentDescription = "${book.title}, ${book.durationFormatted}"
+                        contentDescription = "${book.title}, ${book.durationFormatted}" + if (book.isFinished) ", terminé" else ""
                         role = Role.Button
                         onClick(label = "Ouvrir la fiche du livre") { onBookClick(book.id); true }
                     },
             ) {
-                BookCoverThumbnail(book.coverUri, width = ShelfCoverWidth, height = ShelfCoverHeight)
+                Box {
+                    BookCoverThumbnail(book.coverUri, width = ShelfCoverWidth, height = ShelfCoverHeight)
+                    if (book.isFinished) {
+                        // Coche discrète, posée sur le coin : le livre a été terminé dans la période.
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(InkToneSpacing.xs)
+                                .size(20.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                        ) {
+                            AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
                 Text(
                     book.durationFormatted,
                     style = MaterialTheme.typography.labelSmall,
@@ -508,6 +541,20 @@ private val YearBarWidth = 10.dp
 
 private val ShelfCoverWidth = 64.dp
 private val ShelfCoverHeight = 96.dp
+
+@Composable
+private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, details: List<String> = emptyList()) {
+    Column(Modifier.weight(weight)) {
+        Text(value, style = MaterialTheme.typography.headlineSmall.emphasized(), maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (details.isNotEmpty()) {
+            Spacer(Modifier.height(InkToneSpacing.xs))
+            details.forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
 
 // Sélecteur secondaire : compact, sans coche, il ne doit pas peser plus que le titre à côté.
 private val PeriodButtonHeight = 32.dp

@@ -364,8 +364,7 @@ class StatisticsViewModelTest {
         val ready = periodViewModel(FakeReadingSessionRepository()).readyFor("Août 2026")
 
         assertEquals(false, ready.period.canGoNext)
-        assertEquals("Aucune lecture en août 2026", ready.period.summary)
-        assertEquals(null, ready.period.detail)
+        assertEquals("Aucune lecture en août 2026", ready.period.emptyMessage)
     }
 
     @Test
@@ -378,8 +377,11 @@ class StatisticsViewModelTest {
 
         val ready = periodViewModel(sessions, publications).readyFor("Août 2026")
 
-        assertEquals("1 livre lu · 2 h 00", ready.period.summary.replace('\u202F', ' '))
-        assertEquals("dont 1 h 40 d'écoute · 200 mots/min en lecture", ready.period.detail?.replace('\u202F', ' '))
+        assertEquals(null, ready.period.emptyMessage)
+        assertEquals(1, ready.period.booksReadCount)
+        assertEquals("2 h 00", ready.period.totalFormatted.replace('\u202F', ' '))
+        assertEquals("1 h 40 d'écoute", ready.period.listening?.replace('\u202F', ' '))
+        assertEquals("200 mots/min en lecture", ready.period.speed?.replace('\u202F', ' '))
     }
 
     @Test
@@ -458,5 +460,21 @@ class StatisticsViewModelTest {
         assertTrue(august.isCurrent)
         assertTrue(months[8].isFuture)
         assertEquals("Juillet : aucune lecture", months[6].description)
+    }
+
+    @Test
+    fun le_resume_dit_combien_de_livres_ont_ete_termines_et_l_etagere_les_coche() = runTest {
+        val sessions = FakeReadingSessionRepository()
+        val publications = FakePublicationRepository()
+        publications.insert(publication("fini").copy(finishedAt = fixedNow))
+        publications.insert(publication("en-cours"))
+        sessions.insert(session("a", "fini", fixedNow - 1, visualMs = 20 * 60_000L))
+        sessions.insert(session("b", "en-cours", fixedNow, visualMs = 40 * 60_000L))
+
+        val period = periodViewModel(sessions, publications).readyFor("Août 2026").period
+
+        assertEquals(2, period.booksReadCount)
+        assertEquals(1, period.finishedCount)
+        assertEquals(listOf(false, true), period.books.map { it.isFinished })
     }
 }

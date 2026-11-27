@@ -49,8 +49,13 @@ data class KpiState(
  *
  * @property title « Novembre 2026 » ou « 2026 ».
  * @property canGoNext faux sur la période en cours : il n'y a rien à voir au-delà.
- * @property summary « 7 livres lus · 186 h », ou « Aucune lecture en novembre 2026 ».
- * @property detail « dont 40 h d'écoute · 222 mots/min en lecture », `null` s'il n'y a rien à préciser.
+ * @property emptyMessage « Aucune lecture en novembre 2026 » pour une période vide, `null` sinon :
+ *   le résumé en colonnes n'est alors pas affiché.
+ * @property booksReadCount livres lus, terminés compris.
+ * @property finishedCount livres terminés dans la période.
+ * @property totalFormatted temps de lecture et d'écoute de la période (« 51 h 05 »).
+ * @property listening « 45 h 21 d'écoute », `null` sans écoute.
+ * @property speed « 235 mots/min en lecture », `null` sans lecture à l'écran mesurée.
  * @property books livres lus dans la période, du plus lu au moins lu.
  * @property months pour une année, ses douze mois de janvier à décembre ; vide pour un mois.
  * @property journalMonth mois sur lequel s'ouvre le journal de lecture depuis cette période.
@@ -59,8 +64,12 @@ data class PeriodState(
     val period: ReadingPeriod,
     val title: String,
     val canGoNext: Boolean,
-    val summary: String,
-    val detail: String?,
+    val emptyMessage: String?,
+    val booksReadCount: Int,
+    val finishedCount: Int,
+    val totalFormatted: String,
+    val listening: String?,
+    val speed: String?,
     val books: List<ShelfBook>,
     val months: List<MonthOverview>,
     val journalMonth: YearMonth,
@@ -85,12 +94,13 @@ data class MonthOverview(
     }
 }
 
-/** Livre de l'étagère : sa couverture et le temps passé dessus dans la période (« 23 h 10 »). */
+/** Livre de l'étagère : sa couverture, le temps passé dessus dans la période (« 23 h 10 ») et s'il y a été terminé. */
 data class ShelfBook(
     val id: String,
     val title: String,
     val coverUri: String?,
     val durationFormatted: String,
+    val isFinished: Boolean = false,
 )
 
 /**

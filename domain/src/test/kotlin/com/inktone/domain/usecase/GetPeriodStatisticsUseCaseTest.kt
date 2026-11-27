@@ -48,10 +48,11 @@ class GetPeriodStatisticsUseCaseTest {
     private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int = 0) =
         LocalDateTime.of(year, month, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
 
-    private suspend fun book(id: String, title: String = id) = publications.insert(
+    private suspend fun book(id: String, title: String = id, finishedAt: Long? = null) = publications.insert(
         Publication(
             id = id, title = title, format = PublicationFormat.EPUB,
             fileUri = "content://$id", fileHash = id, fileSize = 10, chapterCount = 3, importDate = 0L,
+            finishedAt = finishedAt,
         ),
     )
 
@@ -155,5 +156,20 @@ class GetPeriodStatisticsUseCaseTest {
         assertEquals(30 * 60_000L, totals[0])
         assertEquals(90 * 60_000L, totals[10])
         assertEquals(120 * 60_000L, totals.sum())
+    }
+
+    @Test
+    fun un_livre_termine_dans_la_periode_compte_meme_sous_le_seuil() = runTest {
+        book("fini-court", finishedAt = at(2026, 11, 4, 22))
+        book("fini-avant", finishedAt = at(2026, 10, 30, 22))
+        book("long")
+        session("fini-court", at(2026, 11, 4, 21), visualMinutes = 5)
+        session("fini-avant", at(2026, 11, 5, 21), visualMinutes = 40)
+        session("long", at(2026, 11, 6, 21), visualMinutes = 60)
+
+        val books = useCase(november).booksRead
+
+        assertEquals(listOf("long", "fini-avant", "fini-court"), books.map { it.publicationId })
+        assertEquals(listOf("fini-court"), books.filter { it.finishedInPeriod }.map { it.publicationId })
     }
 }

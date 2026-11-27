@@ -25,12 +25,13 @@ import java.util.concurrent.TimeUnit
  */
 val BOOK_READ_MIN_DURATION_MS: Long = TimeUnit.MINUTES.toMillis(15)
 
-/** Livre lu dans une période, avec le temps qui y a été passé. */
+/** Livre lu dans une période, avec le temps qui y a été passé ; [finishedInPeriod] s'il y a été terminé. */
 data class BookReadInPeriod(
     val publicationId: String,
     val title: String,
     val coverUri: String?,
     val durationMs: Long,
+    val finishedInPeriod: Boolean = false,
 )
 
 /**
@@ -38,7 +39,8 @@ data class BookReadInPeriod(
  *
  * @property averageWpm vitesse des séances de lecture visuelle de la période,
  *   `null` sans aucune séance mesurable — jamais un zéro qui se lirait comme une mesure.
- * @property booksRead livres lus, du plus lu au moins lu.
+ * @property booksRead livres lus, du plus lu au moins lu : ceux qui atteignent le seuil, et tout
+ *   livre terminé dans la période, qu'il l'atteigne ou non (finir un livre, c'est l'avoir lu).
  * @property dailyStats une entrée par jour portant une séance, jours sans lecture absents.
  * @property monthlyTotalsMs pour une année, douze totaux de janvier à décembre ; vide pour un mois.
  */
@@ -67,9 +69,8 @@ class GetPeriodStatisticsUseCase(
             val from = period.startMillis(clock.zone)
             val until = period.endMillis(clock.zone)
             val dailyDeferred = async { readingSessionRepository.getDailyStatsBetween(from, until) }
-            val timesDeferred = async {
-                readingSessionRepository.getReadingTimeByPublicationBetween(from, until, BOOK_READ_MIN_DURATION_MS)
-            }
+            // Sans seuil en base : un livre terminé dans la période compte même en dessous.
+            val timesDeferred = async { readingSessionRepository.getReadingTimeByPublicationBetween(from, until, 0L) }
             val sessionsDeferred = async { readingSessionRepository.getSessionsWithWordsBetween(from, until) }
 
             val daily = dailyDeferred.await()
@@ -77,20 +78,20 @@ class GetPeriodStatisticsUseCase(
             val sessions = sessionsDeferred.await()
 
             // Une seule lecture de la bibliothèque pour tous les livres lus, jamais une par livre (K8).
-            val publications = if (times.isEmpty()) {
-                emptyMap()
-            } else {
-                publicationRepository.observeAll().first().associateBy { it.id }
-            }
-            val booksRead = times.mapNotNull { time ->
-                publications[time.publicationId]?.let { publication ->
-                    BookReadInPeriod(
-                        publicationId = publication.id,
-                        title = publication.title.cleanedForDisplay(),
-                        coverUri = publication.coverUri,
-                        durationMs = time.durationMs,
-                    )
-                }
+            val publications = publicationRepository.observeAll().first()
+            val durations = times.associate { it.publicationId to it.durationMs }
+            val finishedIds = publications.filter { (it.finishedAt ?: -1L) in from until until }.map { it.id }.toSet()
+            val booksRead = publications.mapNotNull { publication ->
+                val durationMs = durations[publication.id] ?: 0L
+                val finished = publication.id in finishedIds
+                if (durationMs < BOOK_READ_MIN_DURATION_MS && !finished) return@mapNotNull null
+                BookReadInPeriod(
+                    publicationId = publication.id,
+                    title = publication.title.cleanedForDisplay(),
+                    coverUri = publication.coverUri,
+                    durationMs = durationMs,
+                    finishedInPeriod = finished,
+                )
             }.sortedByDescending { it.durationMs }
 
             val visualMinutes = sessions.sumOf { it.visualDurationMs } / 60_000.0

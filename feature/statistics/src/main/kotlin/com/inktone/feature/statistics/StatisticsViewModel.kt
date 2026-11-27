@@ -2,6 +2,7 @@ package com.inktone.feature.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.domain.model.estimatedRemainingReadingMs
 import com.inktone.domain.repository.PreferencesRepository
@@ -141,17 +142,6 @@ class StatisticsViewModel @Inject constructor(
             is ReadingPeriod.Month -> "en ${monthName(p.yearMonth)} ${p.yearMonth.year}"
             is ReadingPeriod.Year -> "en ${p.year}"
         }
-        val summary = when {
-            totalMs == 0L -> "Aucune lecture $inPeriod"
-            booksRead.isEmpty() -> "${formatDuration(totalMs)} de lecture"
-            else -> "${booksRead.size} ${if (booksRead.size == 1) "livre lu" else "livres lus"} · ${formatDuration(totalMs)}"
-        }
-        // La vitesse est rattachée à la lecture à l'écran, seule à la mesurer :
-        // sous un total surtout écouté, un chiffre nu laisserait croire l'inverse.
-        val detail = listOfNotNull(
-            ttsMs.takeIf { it > 0 }?.let { "dont ${formatDuration(it)} d'écoute" },
-            averageWpm?.let { "$it mots/min en lecture" },
-        ).joinToString(" · ").ifEmpty { null }
         return PeriodState(
             period = period,
             title = when (val p = period) {
@@ -159,9 +149,17 @@ class StatisticsViewModel @Inject constructor(
                 is ReadingPeriod.Year -> p.year.toString()
             },
             canGoNext = !period.next().start.isAfter(today),
-            summary = summary,
-            detail = detail,
-            books = booksRead.map { ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs)) },
+            emptyMessage = if (totalMs == 0L) "Aucune lecture $inPeriod" else null,
+            booksReadCount = booksRead.size,
+            finishedCount = booksRead.count { it.finishedInPeriod },
+            totalFormatted = formatDuration(totalMs),
+            listening = ttsMs.takeIf { it > 0 }?.let { "${formatDuration(it)} d'écoute" },
+            // Rattachée à la lecture à l'écran, seule à la mesurer : sous un total surtout
+            // écouté, un chiffre nu laisserait croire l'inverse.
+            speed = averageWpm?.let { "$it${NARROW_NBSP}mots/min en lecture" },
+            books = booksRead.map {
+                ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs), isFinished = it.finishedInPeriod)
+            },
             months = (period as? ReadingPeriod.Year)?.let { monthOverviews(it.year, minutesByDate, today) }.orEmpty(),
             journalMonth = when (val p = period) {
                 is ReadingPeriod.Month -> p.yearMonth
