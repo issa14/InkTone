@@ -82,7 +82,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -690,31 +692,37 @@ private fun BookGridCell(
                 .clickable(onClick = onClick)
                 .padding(top = InkToneSpacing.sm),
         ) {
-            // Nettoyage des artefacts EPUB (tiret, espaces en tête) des
-            // métadonnées.
+            // Titre et auteur se distinguent par le poids et la couleur plutôt que par la
+            // taille. Pas de seconde ligne réservée : l'auteur suit son titre, et la grille
+            // donne déjà à chaque rangée la hauteur de sa cellule la plus haute.
             Text(
                 text = publication.title.cleanedForDisplay(),
-                style = MaterialTheme.typography.titleSmall,
-                minLines = 2,
+                style = CellTitleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            // Toujours composé, même vide : sinon une cellule sans auteur
-            // serait plus basse que ses voisines.
-            Text(
-                text = if (publication.authors.isNotEmpty()) publication.authors.cleanedAuthorsForDisplay() else "",
-                style = MaterialTheme.typography.labelSmall,
-                minLines = 1,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (publication.authors.isNotEmpty()) {
+                Text(
+                    text = publication.authors.cleanedAuthorsForDisplay(),
+                    style = CellAuthorStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
     }
 }
 
 private val CoverProgressGap = 6.dp
+
+private val CellTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp)
+
+private val CellAuthorStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp)
 
 /**
  * Rangée compacte pour le mode Liste — couverture miniature à gauche,
