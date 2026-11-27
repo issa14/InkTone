@@ -13,8 +13,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
-import java.time.LocalDate
-import java.time.YearMonth
 import java.util.concurrent.TimeUnit
 
 /**
@@ -42,7 +40,6 @@ data class BookReadInPeriod(
  * @property booksRead livres lus, du plus lu au moins lu : ceux qui atteignent le seuil, et tout
  *   livre terminé dans la période, qu'il l'atteigne ou non (finir un livre, c'est l'avoir lu).
  * @property dailyStats une entrée par jour portant une séance, jours sans lecture absents.
- * @property monthlyTotalsMs pour une année, douze totaux de janvier à décembre ; vide pour un mois.
  */
 data class PeriodStatistics(
     val period: ReadingPeriod,
@@ -51,7 +48,6 @@ data class PeriodStatistics(
     val averageWpm: Int?,
     val booksRead: List<BookReadInPeriod>,
     val dailyStats: List<DailyReadingStats>,
-    val monthlyTotalsMs: List<Long>,
 )
 
 /**
@@ -104,15 +100,7 @@ class GetPeriodStatisticsUseCase(
                 averageWpm = averageWpm,
                 booksRead = booksRead,
                 dailyStats = daily,
-                monthlyTotalsMs = if (period is ReadingPeriod.Year) monthlyTotals(period.year, daily) else emptyList(),
             )
-        }
-    }
-
-    private fun monthlyTotals(year: Int, daily: List<DailyReadingStats>): List<Long> {
-        val byMonth = daily.groupBy { YearMonth.from(LocalDate.parse(it.date)) }
-        return (1..12).map { month ->
-            byMonth[YearMonth.of(year, month)].orEmpty().sumOf { it.visualMs + it.ttsMs }
         }
     }
 }

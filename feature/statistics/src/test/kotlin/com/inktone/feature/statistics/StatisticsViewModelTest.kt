@@ -431,38 +431,6 @@ class StatisticsViewModelTest {
     }
 
     @Test
-    fun la_vue_annee_ouvre_le_mois_touche() = runTest {
-        val vm = periodViewModel(FakeReadingSessionRepository())
-        vm.readyFor("Août 2026")
-
-        vm.onIntent(StatisticsIntent.ShowYears)
-        vm.readyFor("2026")
-        vm.onIntent(StatisticsIntent.OpenMonth(3))
-        vm.readyFor("Mars 2026")
-    }
-
-    @Test
-    fun la_vue_annee_resume_chaque_mois_par_son_temps_et_ses_jours_lus() = runTest {
-        val sessions = FakeReadingSessionRepository()
-        val oneDay = TimeUnit.DAYS.toMillis(1)
-        sessions.insert(session("a", "pub-1", fixedNow, visualMs = 30 * 60_000L))
-        sessions.insert(session("b", "pub-1", fixedNow - oneDay, ttsMs = 45 * 60_000L))
-        val vm = periodViewModel(sessions)
-        vm.readyFor("Août 2026")
-        vm.onIntent(StatisticsIntent.ShowYears)
-
-        val months = vm.readyFor("2026").period.months
-
-        assertEquals(12, months.size)
-        val august = months[7]
-        assertEquals(75 * 60_000L, august.totalMs)
-        assertEquals(2, august.readDays)
-        assertTrue(august.isCurrent)
-        assertTrue(months[8].isFuture)
-        assertEquals("Juillet : aucune lecture", months[6].description)
-    }
-
-    @Test
     fun le_resume_dit_combien_de_livres_ont_ete_termines_et_l_etagere_les_coche() = runTest {
         val sessions = FakeReadingSessionRepository()
         val publications = FakePublicationRepository()

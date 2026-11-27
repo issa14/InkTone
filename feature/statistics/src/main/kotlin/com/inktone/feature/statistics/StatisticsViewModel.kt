@@ -15,7 +15,6 @@ import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
 import com.inktone.domain.usecase.PeriodState
 import com.inktone.domain.usecase.PeriodStatistics
 import com.inktone.domain.usecase.ShelfBook
-import com.inktone.domain.usecase.MonthOverview
 import com.inktone.domain.model.ReadingPeriod
 import com.inktone.domain.usecase.KpiState
 import com.inktone.domain.usecase.StatisticsResult
@@ -96,10 +95,6 @@ class StatisticsViewModel @Inject constructor(
                 is ReadingPeriod.Month -> ReadingPeriod.Year(current.yearMonth.year)
                 is ReadingPeriod.Year -> current
             }
-            is StatisticsIntent.OpenMonth -> when (current) {
-                is ReadingPeriod.Year -> ReadingPeriod.Month(YearMonth.of(current.year, intent.month))
-                is ReadingPeriod.Month -> current
-            }
             StatisticsIntent.PreviousPeriod -> current.previous()
             StatisticsIntent.NextPeriod -> current.next().takeIf { !it.start.isAfter(today) } ?: current
         }
@@ -137,7 +132,6 @@ class StatisticsViewModel @Inject constructor(
     private fun PeriodStatistics.toPeriodState(): PeriodState {
         val totalMs = visualMs + ttsMs
         val today = LocalDate.now(clock)
-        val minutesByDate = dailyStats.associate { LocalDate.parse(it.date) to (it.visualMs + it.ttsMs) / 60_000L }
         val inPeriod = when (val p = period) {
             is ReadingPeriod.Month -> "en ${monthName(p.yearMonth)} ${p.yearMonth.year}"
             is ReadingPeriod.Year -> "en ${p.year}"
@@ -160,32 +154,12 @@ class StatisticsViewModel @Inject constructor(
             books = booksRead.map {
                 ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs), isFinished = it.finishedInPeriod)
             },
-            months = (period as? ReadingPeriod.Year)?.let { monthOverviews(it.year, minutesByDate, today) }.orEmpty(),
             journalMonth = when (val p = period) {
                 is ReadingPeriod.Month -> p.yearMonth
                 is ReadingPeriod.Year -> monthOpenedFromYear(p.year, today)
             },
         )
     }
-
-    private fun PeriodStatistics.monthOverviews(year: Int, minutesByDate: Map<LocalDate, Long>, today: LocalDate): List<MonthOverview> =
-        monthlyTotalsMs.mapIndexed { index, totalMs ->
-            val yearMonth = YearMonth.of(year, index + 1)
-            val readDays = minutesByDate.count { (date, minutes) -> YearMonth.from(date) == yearMonth && minutes > 0 }
-            val name = monthName(yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) }
-            MonthOverview(
-                month = index + 1,
-                totalMs = totalMs,
-                readDays = readDays,
-                isCurrent = yearMonth == YearMonth.from(today),
-                isFuture = yearMonth.isAfter(YearMonth.from(today)),
-                description = when {
-                    yearMonth.isAfter(YearMonth.from(today)) -> "$name : à venir"
-                    totalMs == 0L -> "$name : aucune lecture"
-                    else -> "$name : ${formatDuration(totalMs)}, $readDays ${if (readDays == 1) "jour" else "jours"} de lecture"
-                },
-            )
-        }
 
     /** L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois. */
     private fun monthOpenedFromYear(year: Int, today: LocalDate): YearMonth =
@@ -224,12 +198,6 @@ class StatisticsViewModel @Inject constructor(
 sealed interface StatisticsIntent {
     data object ShowMonths : StatisticsIntent
     data object ShowYears : StatisticsIntent
-    /** Depuis la vue Année : ouvre le mois [month] (1 à 12) de cette année. */
-    data class OpenMonth(val month: Int) : StatisticsIntent {
-        init {
-            require(month in 1..12) { "month doit être compris entre 1 et 12" }
-        }
-    }
     data object PreviousPeriod : StatisticsIntent
     /** Sans effet sur la période en cours. */
     data object NextPeriod : StatisticsIntent

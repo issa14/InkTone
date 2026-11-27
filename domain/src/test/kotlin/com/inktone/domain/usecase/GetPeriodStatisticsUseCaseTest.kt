@@ -140,22 +140,6 @@ class GetPeriodStatisticsUseCaseTest {
         assertEquals(0L, stats.visualMs + stats.ttsMs)
         assertTrue(stats.booksRead.isEmpty())
         assertNull(stats.averageWpm)
-        assertTrue("un mois n'a pas de totaux mensuels", stats.monthlyTotalsMs.isEmpty())
-    }
-
-    @Test
-    fun une_annee_donne_douze_totaux_mensuels() = runTest {
-        book("a")
-        session("a", at(2026, 1, 1, 0, 30), visualMinutes = 30)
-        session("a", at(2026, 11, 3, 20), ttsMinutes = 90)
-        session("a", at(2025, 12, 31, 23, 0), visualMinutes = 500)
-
-        val totals = useCase(ReadingPeriod.Year(2026)).monthlyTotalsMs
-
-        assertEquals(12, totals.size)
-        assertEquals(30 * 60_000L, totals[0])
-        assertEquals(90 * 60_000L, totals[10])
-        assertEquals(120 * 60_000L, totals.sum())
     }
 
     @Test

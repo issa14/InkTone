@@ -14,7 +14,8 @@ Trois questions, par ordre d'importance :
 
 1. **Est-ce que je lis régulièrement ?** → le journal de lecture (calendrier).
 2. **Qu'est-ce que j'ai lu ?** → le résumé de la période et l'étagère.
-3. **Est-ce que je lis plus ou moins qu'avant ?** → la tendance mensuelle, en vue Année.
+3. **Est-ce que je lis plus ou moins qu'avant ?** → le résumé d'un mois ou d'une
+   année à l'autre ; la rangée des douze mois, essayée, est retirée.
 
 La part lecture / écoute et la vitesse de lecture sont secondaires : une
 ligne grise, pas un graphique.
@@ -52,12 +53,9 @@ De haut en bas :
 5. **Accès au journal de lecture** : une ligne « Calendrier › » sous
    Activité ouvre le journal (palier D) sur le mois affiché. Le détail jour
    par jour vit là, pas dans les Statistiques.
-6. **Douze mois, en vue Année** : pour chaque mois, une barre fine du temps
-   total, l'initiale du mois et ses jours lus. Le mois en cours en accent,
-   les mois à venir estompés ; un toucher ouvre la vue Mois de ce mois.
-   Ils remplacent des mini-calendriers jugés trop bruts sur appareil
-   (revue d'Issa, 2026-11-27) : à l'échelle d'une année, 500 cases de jours
-   montraient surtout du vide et ne se lisaient pas.
+6. *Retiré :* la rangée des douze mois de la vue Année. Elle a conduit au
+   journal de lecture, qui porte désormais le détail par jour ; Issa l'a
+   retirée le 2026-11-27.
 7. **Livre en cours.** Inchangé.
 
 **Disparaissent :** la vue Semaine, l'histogramme par jour, la variation

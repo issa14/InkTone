@@ -57,7 +57,6 @@ data class KpiState(
  * @property listening « 45 h 21 d'écoute », `null` sans écoute.
  * @property speed « 235 mots/min en lecture », `null` sans lecture à l'écran mesurée.
  * @property books livres lus dans la période, du plus lu au moins lu.
- * @property months pour une année, ses douze mois de janvier à décembre ; vide pour un mois.
  * @property journalMonth mois sur lequel s'ouvre le journal de lecture depuis cette période.
  */
 data class PeriodState(
@@ -71,28 +70,8 @@ data class PeriodState(
     val listening: String?,
     val speed: String?,
     val books: List<ShelfBook>,
-    val months: List<MonthOverview>,
     val journalMonth: YearMonth,
 )
-
-/**
- * Un mois dans la vue Année : son temps (hauteur de la barre) et ses jours lus.
- *
- * @property totalMs temps lu et écouté dans le mois.
- * @property description annonce TalkBack, « Novembre : 51 h 04, 12 jours de lecture ».
- */
-data class MonthOverview(
-    val month: Int,
-    val totalMs: Long,
-    val readDays: Int,
-    val isCurrent: Boolean,
-    val isFuture: Boolean,
-    val description: String,
-) {
-    init {
-        require(month in 1..12) { "month doit être compris entre 1 et 12" }
-    }
-}
 
 /** Livre de l'étagère : sa couverture, le temps passé dessus dans la période (« 23 h 10 ») et s'il y a été terminé. */
 data class ShelfBook(
