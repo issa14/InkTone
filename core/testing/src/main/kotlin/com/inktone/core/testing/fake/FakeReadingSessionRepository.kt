@@ -3,6 +3,7 @@ package com.inktone.core.testing.fake
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
 import com.inktone.domain.model.BookReadingTime
+import com.inktone.domain.model.DailyBookReadingTime
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.repository.ReadingSessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,6 +98,14 @@ class FakeReadingSessionRepository : ReadingSessionRepository {
 
     override suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession> =
         getAll().filter { it.visualWordsRead > 0 && it.visualDurationMs > 0 && it.startedAt in from until until }
+
+    /** Miroir de la requête groupée par jour et par livre. */
+    override suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookReadingTime> =
+        getAll().filter { it.startedAt in from until until }
+            .groupBy { dayOf(it.startedAt) to it.publicationId }
+            .map { (key, sessions) -> DailyBookReadingTime(key.first, key.second, sessions.sumOf { it.durationMs }) }
+            .filter { it.durationMs >= minDurationMs }
+            .sortedWith(compareBy<DailyBookReadingTime> { it.date }.thenByDescending { it.durationMs })
 
     private fun dayOf(millis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
 }

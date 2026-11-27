@@ -6,6 +6,7 @@ import androidx.room.Query
 import com.inktone.infrastructure.database.entity.ReadingSessionEntity
 import com.inktone.infrastructure.database.projection.DailyStatsProjection
 import com.inktone.infrastructure.database.projection.BookDurationProjection
+import com.inktone.infrastructure.database.projection.DailyBookDurationProjection
 import com.inktone.infrastructure.database.projection.TotalStatsProjection
 
 /**
@@ -126,6 +127,21 @@ interface ReadingSessionDao {
             AND startedAt >= :from AND startedAt < :until
     """)
     suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSessionEntity>
+
+    /** Journal de lecture : une requête pour tous les jours et livres (K8), seuil par jour appliqué par la base. */
+    @Query("""
+        SELECT
+            date(startedAt / 1000, 'unixepoch', 'localtime') as date,
+            publicationId,
+            SUM(visualDurationMs + ttsDurationMs) as durationMs
+        FROM reading_sessions
+        WHERE startedAt >= :from AND startedAt < :until
+            AND publicationId IN (SELECT id FROM publications)
+        GROUP BY date, publicationId
+        HAVING SUM(visualDurationMs + ttsDurationMs) >= :minDurationMs
+        ORDER BY date ASC, SUM(visualDurationMs + ttsDurationMs) DESC
+    """)
+    suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookDurationProjection>
 
     // ───── Audit fix : publicationIds distincts pour le sélecteur ─────
 

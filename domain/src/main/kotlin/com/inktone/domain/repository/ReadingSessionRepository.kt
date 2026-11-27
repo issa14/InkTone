@@ -1,6 +1,7 @@
 package com.inktone.domain.repository
 
 import com.inktone.domain.model.BookReadingTime
+import com.inktone.domain.model.DailyBookReadingTime
 
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
@@ -44,4 +45,10 @@ interface ReadingSessionRepository {
 
     /** Séances qui portent des mots lus à l'écran, même filtre que [getRecentSessionsWithWords]. */
     suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession>
+
+    /**
+     * Temps par jour et par livre, en une requête groupée (K8), limité aux livres encore
+     * en bibliothèque qui atteignent [minDurationMs] ce jour-là ; par jour, du plus lu au moins lu.
+     */
+    suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookReadingTime>
 }

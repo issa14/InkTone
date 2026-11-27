@@ -5,6 +5,7 @@ import com.inktone.data.mapper.toEntity
 import com.inktone.domain.model.DailyReadingStats
 import com.inktone.domain.model.GlobalReadingStats
 import com.inktone.domain.model.BookReadingTime
+import com.inktone.domain.model.DailyBookReadingTime
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.repository.ReadingSessionRepository
 import com.inktone.infrastructure.database.dao.ReadingSessionDao
@@ -49,4 +50,7 @@ class RoomReadingSessionRepository @Inject constructor(
 
     override suspend fun getSessionsWithWordsBetween(from: Long, until: Long): List<ReadingSession> =
         dao.getSessionsWithWordsBetween(from, until).map { it.toDomain() }
+
+    override suspend fun getReadingTimeByDayAndPublicationBetween(from: Long, until: Long, minDurationMs: Long): List<DailyBookReadingTime> =
+        dao.getReadingTimeByDayAndPublicationBetween(from, until, minDurationMs).map { DailyBookReadingTime(it.date, it.publicationId, it.durationMs) }
 }

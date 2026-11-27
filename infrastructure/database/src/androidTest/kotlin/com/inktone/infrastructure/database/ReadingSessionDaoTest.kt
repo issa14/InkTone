@@ -229,4 +229,23 @@ class ReadingSessionDaoTest {
 
         assertEquals(listOf("lue"), dao.getSessionsWithWordsBetween(from, until).map { it.id })
     }
+
+    @Test
+    fun getReadingTimeByDayAndPublicationBetween_groupe_par_jour_et_par_livre_avec_seuil() = runTest {
+        insertPublication("pub-1")
+        insertPublication("pub-2")
+        val from = 1_700_000_000_000L
+        val until = from + 3 * 86_400_000L
+        val dao = db.readingSessionDao()
+        // Deux séances de pub-1 le même jour s'additionnent ; pub-2 reste sous le seuil.
+        dao.insert(ReadingSessionEntity("a", "pub-1", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 200_000))
+        dao.insert(ReadingSessionEntity("b", "pub-1", from + 60_000, from + 60_001, "AUDIO", 0, 0, ttsDurationMs = 200_000))
+        dao.insert(ReadingSessionEntity("c", "pub-2", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 60_000))
+        dao.insert(ReadingSessionEntity("d", "pub-retire", from, from + 1, "VISUAL", 0, 0, visualDurationMs = 900_000))
+
+        val rows = dao.getReadingTimeByDayAndPublicationBetween(from, until, minDurationMs = 300_000)
+
+        assertEquals(listOf("pub-1"), rows.map { it.publicationId })
+        assertEquals(400_000L, rows.single().durationMs)
+    }
 }
