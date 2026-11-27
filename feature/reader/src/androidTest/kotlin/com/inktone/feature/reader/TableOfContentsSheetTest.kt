@@ -32,7 +32,7 @@ class TableOfContentsSheetTest {
     )
 
     @Test
-    fun titre_cible_confirme_table_des_matieres() {
+    fun le_titre_reprend_le_bouton_sommaire() {
         composeTestRule.setContent {
             TableOfContentsSheet(
                 entries = nestedFixture(),
@@ -42,7 +42,7 @@ class TableOfContentsSheetTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Table des matières").assertExists()
+        composeTestRule.onNodeWithText("Sommaire").assertExists()
     }
 
     @Test

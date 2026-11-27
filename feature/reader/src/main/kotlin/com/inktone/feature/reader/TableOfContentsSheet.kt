@@ -2,7 +2,6 @@ package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
 
-import androidx.compose.material3.LocalTextStyle
 import com.inktone.core.designsystem.emphasized
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -22,11 +19,16 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.inktone.core.designsystem.AppIcon
-import com.inktone.core.designsystem.AppSymbol
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.inktone.domain.model.TableOfContentsEntry
 
 /**
@@ -41,6 +43,9 @@ import com.inktone.domain.model.TableOfContentsEntry
  * ci-dessous s'exerce sur de vraies donnees hierarchiques, pas seulement
  * sur la forme du modele.
  */
+/** Entrées laissées visibles au-dessus de l'entrée en cours à l'ouverture. */
+private const val CONTEXT_ENTRIES_ABOVE = 2
+
 private data class FlatTocEntry(val entry: TableOfContentsEntry, val depth: Int)
 
 private fun flattenWithDepth(entries: List<TableOfContentsEntry>, depth: Int = 0): List<FlatTocEntry> =
@@ -51,10 +56,8 @@ private fun flattenWithDepth(entries: List<TableOfContentsEntry>, depth: Int = 0
  * feuille s'ouvre à mi-écran et un sommaire hiérarchique long y est
  * tronqué à l'ouverture) : ne démonte plus le lecteur (avant ce lot,
  * `ReaderScreen` faisait `return@Column`, HUD compris, avant même
- * d'atteindre ce composable). Titre cible confirmé
- * (`UX_FLOW_DESIGN.md` § Sommaire) : « Table des matières », y compris
- * pour un livre à hiérarchie (Tome/Livre/Chapitre) — pas de variante
- * selon la structure du livre.
+ * d'atteindre ce composable). Titre « Sommaire », comme le bouton qui
+ * l'ouvre, y compris pour un livre à hiérarchie (Tome/Livre/Chapitre).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +78,6 @@ fun TableOfContentsSheet(
             currentOffset = currentOffset,
             anchors = anchors,
             onEntryClick = onEntryClick,
-            onClose = onClose,
         )
     }
 }
@@ -87,7 +89,6 @@ private fun TableOfContentsSheetContent(
     currentOffset: Int,
     anchors: Map<String, Int>,
     onEntryClick: (TableOfContentsEntry) -> Unit,
-    onClose: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val flatEntries = remember(entries) { flattenWithDepth(entries) }
@@ -95,21 +96,18 @@ private fun TableOfContentsSheetContent(
         currentTocEntryIndex(flatEntries.map { it.entry }, currentChapterIndex, currentOffset, anchors)
     }
 
-    // Scroll vers le chapitre courant a l'ouverture — pas juste afficher
-    // la liste depuis le debut a chaque fois (Blueprint §7.6).
+    // Ouvre sur le chapitre courant (Blueprint §7.6), précédé de deux
+    // entrées : on voit d'où l'on vient, pas seulement où l'on est.
     LaunchedEffect(currentFlatIndex, flatEntries) {
-        currentFlatIndex?.let { listState.scrollToItem(it) }
+        currentFlatIndex?.let { listState.scrollToItem((it - CONTEXT_ENTRIES_ABOVE).coerceAtLeast(0)) }
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onClose) {
-            AppIcon(AppSymbol.Back,  contentDescription = "Fermer le sommaire")
-        }
-        Text("Table des matières", style = MaterialTheme.typography.titleLarge)
-    }
+    // Pas de flèche de retour : la feuille se ferme par sa poignée ou hors d'elle, comme les autres panneaux.
+    Text(
+        "Sommaire",
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
+    )
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         // Bug reel trouve en Tache 4.11 (crash IllegalArgumentException
@@ -121,16 +119,40 @@ private fun TableOfContentsSheetContent(
         // ici, meme si plusieurs entrees ciblent le meme chapitre.
         itemsIndexed(flatEntries, key = { index, _ -> index }) { position, flat ->
             val isCurrent = position == currentFlatIndex
-            Text(
-                text = flat.entry.title,
-                style = if (isCurrent) LocalTextStyle.current.emphasized() else LocalTextStyle.current,
-                color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            // Chapitres déjà lus en retrait, l'actuel en accent : la liste se lit comme une progression.
+            val isRead = currentFlatIndex != null && position < currentFlatIndex
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                    .clickable { onEntryClick(flat.entry) }
-                    .padding(start = (16 + flat.depth * 16).dp, top = 16.dp, bottom = 16.dp, end = 16.dp),
-            )
+                    .height(IntrinsicSize.Min)
+                    .clickable(onClickLabel = "Aller à ce chapitre") { onEntryClick(flat.entry) },
+            ) {
+                // Repère de l'entrée en cours, dans la marge : même forme que la barre des surlignages.
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .fillMaxHeight()
+                        .background(if (isCurrent) MaterialTheme.colorScheme.primary else Color.Transparent),
+                )
+                Text(
+                    text = flat.entry.title,
+                    style = if (isCurrent) MaterialTheme.typography.bodyLarge.emphasized() else MaterialTheme.typography.bodyLarge,
+                    color = when {
+                        isCurrent -> MaterialTheme.colorScheme.primary
+                        isRead -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { if (isCurrent) stateDescription = "Chapitre en cours" }
+                        .padding(
+                            start = InkToneSpacing.xl - 3.dp + (flat.depth * 16).dp,
+                            top = InkToneSpacing.md + 2.dp,
+                            bottom = InkToneSpacing.md + 2.dp,
+                            end = InkToneSpacing.xl,
+                        ),
+                )
+            }
         }
     }
 }
