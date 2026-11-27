@@ -2,7 +2,13 @@ package com.inktone.feature.settings
 
 import com.inktone.core.designsystem.LocalBottomBarInset
 import android.text.format.DateUtils
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -135,6 +142,13 @@ private fun StatisticsCard(stats: PlusStats?, onClick: () -> Unit) {
                     }
                 }
             }
+            stats?.month?.let { month ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = InkToneSpacing.lg),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+                ReadingCalendar(month)
+            }
             if (stats != null) {
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = InkToneSpacing.lg),
@@ -164,6 +178,76 @@ private fun Metric(value: String, label: String) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/**
+ * Calendrier du mois en cours : sous le numéro de chaque jour lu, une flamme, pleine si
+ * l'objectif est atteint, atténuée sinon. Aujourd'hui est cerclé.
+ * Une seule annonce pour TalkBack plutôt que trente cases.
+ */
+@Composable
+private fun ReadingCalendar(month: ReadingMonth) {
+    val summary = "${month.title} : ${month.readDays} jours de lecture, objectif atteint ${month.goalDays} jours"
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = summary }) {
+        Text(month.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().padding(top = InkToneSpacing.sm)) {
+            WeekdayInitials.forEach { initial ->
+                Text(
+                    initial,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        val cells = List(month.leadingBlanks) { null } + month.days
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                (0 until 7).forEach { i ->
+                    Box(Modifier.weight(1f).height(CalendarCellHeight), contentAlignment = Alignment.Center) {
+                        week.getOrNull(i)?.let { CalendarDay(it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDay(day: ReadingDay) {
+    val primary = MaterialTheme.colorScheme.primary
+    // Le numéro reste lisible : la flamme se pose dessous, comme le point d'un agenda.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(CalendarNumberSize)
+                .then(if (day.isToday) Modifier.border(1.5.dp, primary, CircleShape) else Modifier),
+        ) {
+            Text(
+                day.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    .copy(alpha = if (day.state == ReadingDayState.FUTURE) 0.4f else 1f),
+            )
+        }
+        Box(Modifier.size(CalendarFlameSize), contentAlignment = Alignment.Center) {
+            if (day.state == ReadingDayState.GOAL_REACHED || day.state == ReadingDayState.READ) {
+                AppIcon(
+                    AppSymbol.Flame,
+                    contentDescription = null,
+                    tint = if (day.state == ReadingDayState.GOAL_REACHED) primary else primary.copy(alpha = 0.35f),
+                    modifier = Modifier.size(CalendarFlameSize),
+                )
+            }
+        }
+    }
+}
+
+private val WeekdayInitials = listOf("L", "M", "M", "J", "V", "S", "D")
+private val CalendarCellHeight = 40.dp
+private val CalendarNumberSize = 24.dp
+private val CalendarFlameSize = 14.dp
 
 /** Rangée d'entrée : glyphe monochrome nu, titre, état, chevron. */
 @Composable

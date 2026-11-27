@@ -66,6 +66,8 @@ enum class AppSymbol(
     Success(R.drawable.ic_symbol_success),
     // Coche seule, sans cercle : à poser dans un anneau qui en tient déjà lieu.
     Check(R.drawable.ic_symbol_check),
+    // Jour de lecture du calendrier des statistiques (local_fire_department, plein).
+    Flame(R.drawable.ic_symbol_flame),
 
     // --- Mono — contour au repos ---
     Info(R.drawable.ic_symbol_info),

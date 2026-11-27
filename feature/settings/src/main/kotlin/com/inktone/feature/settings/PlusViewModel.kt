@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -71,6 +72,7 @@ class PlusViewModel @Inject constructor(
                 totalReadingFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it.totalVisualMs)),
                 totalListeningFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it.totalTtsMs)),
                 averageWpm = it.averageWpm,
+                month = buildReadingMonth(LocalDate.now(), it.dailyStats, dailyGoalMinutes),
             )
         },
         sync = when {

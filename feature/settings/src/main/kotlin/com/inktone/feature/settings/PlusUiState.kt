@@ -21,6 +21,8 @@ data class PlusStats(
     val totalListeningFormatted: String,
     /** `0` tant qu'aucune lecture visuelle n'est mesurée : l'écran affiche un tiret. */
     val averageWpm: Int,
+    /** Jours lus du mois en cours, pour le calendrier de la carte. */
+    val month: ReadingMonth? = null,
 ) {
     val isGoalReached: Boolean get() = todayMinutes >= dailyGoalMinutes
 }
