@@ -39,6 +39,8 @@ data class Publication(
     val chapterCount: Int,
     val pageCount: Int? = null,
     val chapterLengths: ChapterLengths? = null,
+    /** Sommaire rangé par position, pour nommer une position sans rouvrir le livre ; `null` tant qu'il n'est pas calculé. */
+    val chapterHeadings: ChapterHeadings? = null,
     val seriesName: String? = null,
     val seriesIndex: Float? = null,
     val isFavorite: Boolean = false,

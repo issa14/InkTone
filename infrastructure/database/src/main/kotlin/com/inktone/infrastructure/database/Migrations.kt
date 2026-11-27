@@ -703,3 +703,14 @@ val MIGRATION_43_44 = object : Migration(43, 44) {
         SearchIndexRebuilder.scheduleRebuild(db)
     }
 }
+
+/**
+ * Sommaire de chaque livre persisté, rangé par position : l'onglet Notes nomme un passage par le
+ * titre de son chapitre au lieu du rang de son fichier. NULL à la migration : le rattrapage de
+ * fond ([com.inktone.domain.usecase.BackfillChapterHeadingsUseCase]) le calcule livre par livre.
+ */
+val MIGRATION_44_45 = object : Migration(44, 45) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN chapterHeadings TEXT")
+    }
+}

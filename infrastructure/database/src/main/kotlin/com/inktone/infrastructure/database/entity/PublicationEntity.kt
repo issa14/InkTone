@@ -45,4 +45,6 @@ data class PublicationEntity(
     // Versions (parseur, index) pour lesquelles le rafraîchissement de fond a échoué
     // (MIGRATION_42_43) ; null = aucun échec en cours.
     val refreshFailedFor: String? = null,
+    // Sommaire rangé par position, en JSON (MIGRATION_44_45) ; null = pas encore calculé.
+    val chapterHeadings: String? = null,
 )

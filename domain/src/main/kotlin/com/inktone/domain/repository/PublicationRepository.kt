@@ -56,6 +56,9 @@ interface PublicationRepository {
      */
     suspend fun setChapterStructure(id: String, chapterCount: Int, chapterLengths: ChapterLengths)
 
+    /** Pose le sommaire rangé par position d'une publication ([com.inktone.domain.model.ChapterHeadings]). */
+    suspend fun setChapterHeadings(id: String, chapterHeadings: com.inktone.domain.model.ChapterHeadings)
+
     /** Remet TOUTES les couvertures à la valeur par défaut (`null`). */
     suspend fun resetAllCoversToDefault()
 

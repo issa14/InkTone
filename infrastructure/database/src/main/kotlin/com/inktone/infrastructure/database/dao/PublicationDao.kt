@@ -93,6 +93,10 @@ interface PublicationDao {
     @Query("UPDATE publications SET refreshFailedFor = :versions WHERE id = :id")
     suspend fun setRefreshFailedFor(id: String, versions: String?)
 
+    /** Sommaire rangé par position, en JSON (voir `PublicationEntity.chapterHeadings`). */
+    @Query("UPDATE publications SET chapterHeadings = :chapterHeadings WHERE id = :id")
+    suspend fun setChapterHeadings(id: String, chapterHeadings: String)
+
     @Query("UPDATE publications SET fileUri = :fileUri WHERE id = :id")
     suspend fun setFileUri(id: String, fileUri: String)
 

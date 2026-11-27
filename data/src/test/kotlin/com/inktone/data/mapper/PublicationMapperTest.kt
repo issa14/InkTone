@@ -1,5 +1,7 @@
 package com.inktone.data.mapper
 
+import com.inktone.domain.model.ChapterHeading
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
@@ -47,5 +49,19 @@ class PublicationMapperTest {
     @Test
     fun `un livre sans chapitre a une liste vide, pas une valeur absente`() {
         assertEquals(ChapterLengths(emptyList()), chapterLengthsFromColumn("", chapterCount = 0))
+    }
+
+    @Test
+    fun `aller-retour domaine - entite conserve le sommaire`() {
+        val headings = ChapterHeadings(listOf(ChapterHeading(1, 0, "Le départ"), ChapterHeading(1, 4200, "« Le phare »")))
+        val original = publication(null).copy(chapterHeadings = headings)
+
+        assertEquals(original, original.toEntity().toDomain())
+    }
+
+    @Test
+    fun `un sommaire illisible est traite comme absent`() {
+        assertNull(chapterHeadingsFromColumn("{pas du json"))
+        assertNull(chapterHeadingsFromColumn("""[{"c":-1,"o":0,"t":"x"}]"""))
     }
 }

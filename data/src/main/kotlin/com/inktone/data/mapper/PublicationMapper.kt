@@ -1,9 +1,14 @@
 package com.inktone.data.mapper
 
+import com.inktone.domain.model.ChapterHeading
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.infrastructure.database.entity.PublicationEntity
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     id = id, title = title, subtitle = subtitle, authors = authors,
@@ -15,6 +20,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
+    chapterHeadings = chapterHeadings?.toColumn(),
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -27,6 +33,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
+    chapterHeadings = chapterHeadingsFromColumn(chapterHeadings),
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */
@@ -44,4 +51,24 @@ internal fun chapterLengthsFromColumn(column: String?, chapterCount: Int): Chapt
     val values = if (column.isEmpty()) emptyList() else column.split(",").map { it.toIntOrNull() ?: return null }
     if (values.size != chapterCount || values.any { it < 0 }) return null
     return ChapterLengths(values)
+}
+
+/** Une entrée du sommaire en colonne : clés courtes, la colonne compte des centaines d'entrées. */
+@Serializable
+private data class ChapterHeadingColumn(val c: Int, val o: Int, val t: String)
+
+private val headingsJson = Json { ignoreUnknownKeys = true }
+
+fun ChapterHeadings.toColumn(): String =
+    headingsJson.encodeToString(entries.map { ChapterHeadingColumn(it.chapterIndex, it.charOffset, it.title) })
+
+/**
+ * Relit la colonne. Une valeur illisible est traitée comme ABSENTE : le rattrapage la recalcule,
+ * et l'affichage retombe sur le rang du chapitre — jamais un crash à la lecture de la bibliothèque.
+ */
+internal fun chapterHeadingsFromColumn(column: String?): ChapterHeadings? {
+    if (column == null) return null
+    return runCatching {
+        ChapterHeadings(headingsJson.decodeFromString<List<ChapterHeadingColumn>>(column).map { ChapterHeading(it.c, it.o, it.t) })
+    }.getOrNull()
 }

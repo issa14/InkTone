@@ -92,6 +92,10 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(refreshFailedFor = versions) else it }
     }
 
+    override suspend fun setChapterHeadings(id: String, chapterHeadings: com.inktone.domain.model.ChapterHeadings) {
+        state.value = state.value.map { if (it.id == id) it.copy(chapterHeadings = chapterHeadings) else it }
+    }
+
     override suspend fun setChapterLengths(id: String, chapterLengths: ChapterLengths) {
         state.value = state.value.map { if (it.id == id) it.copy(chapterLengths = chapterLengths) else it }
     }
