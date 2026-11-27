@@ -256,13 +256,19 @@ private fun LibraryItemRow(
     onRequestDelete: () -> Unit,
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
+        // Course franche plutôt que les 56 dp par défaut : un pouce qui fait défiler la
+        // liste un peu en diagonale ne doit pas ouvrir la confirmation.
+        positionalThreshold = { totalDistance -> totalDistance * DeleteSwipeThreshold },
         confirmValueChange = { value ->
-            if (value != SwipeToDismissBoxValue.Settled) onRequestDelete()
+            if (value == SwipeToDismissBoxValue.EndToStart) onRequestDelete()
             false
         },
     )
     SwipeToDismissBox(
         state = dismissState,
+        // Vers la gauche seulement, comme la corbeille placée à droite : un glissement
+        // vers la droite, souvent fortuit en faisant défiler, ne propose plus de supprimer.
+        enableDismissFromStartToEnd = false,
         backgroundContent = {
             // Transparent au repos : seul le balayage révèle la suppression.
             val backgroundColor = if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) {
@@ -396,6 +402,7 @@ private fun BookHeader(title: String, isFirst: Boolean) {
 }
 
 private val QuoteBarWidth = 3.dp
+private const val DeleteSwipeThreshold = 0.4f
 private val EntryVerticalPadding = 10.dp
 
 private fun iconFor(item: LibraryItem) = when (item.type) {
