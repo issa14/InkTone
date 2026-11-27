@@ -230,19 +230,30 @@ private fun DailyGoalSection(kpi: com.inktone.domain.usecase.KpiState) {
     }
 }
 
+/**
+ * Objectif du jour sur une rangée : un petit anneau (coche une fois atteint), puis
+ * l'état, le temps du jour et la série. Trois informations ne justifiaient pas un
+ * tiers d'écran.
+ */
 @Composable
 private fun DailyGoalGauge(kpi: com.inktone.domain.usecase.KpiState) {
-    val progress = (kpi.todayReadingMinutes.toFloat() / kpi.dailyGoalMinutes).coerceIn(0f, 1f)
+    val progress = (kpi.todayReadingMinutes.toFloat() / kpi.dailyGoalMinutes.coerceAtLeast(1)).coerceIn(0f, 1f)
     val goalReached = kpi.dailyGoalMinutes > 0 && kpi.todayReadingMinutes >= kpi.dailyGoalMinutes
-    val progressColor = if (progress >= 1f) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.tertiary
+    val today = formatDurationMinutes(kpi.todayReadingMinutes)
+    val goal = formatDurationMinutes(kpi.dailyGoalMinutes.toLong())
+    // La série et le record côte à côte ; égaux, un seul chiffre qui le dit.
+    val streakLine = when {
+        kpi.currentStreakDays <= 0 -> kpi.regularityLabel
+        kpi.currentStreakDays >= kpi.maxStreakDays -> "Série de ${kpi.currentStreakDays}${NARROW_NBSP}j · votre record"
+        else -> "Série de ${kpi.currentStreakDays}${NARROW_NBSP}j · record ${kpi.maxStreakDays}${NARROW_NBSP}j"
+    }
 
     InkToneCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
+        Row(
             modifier = Modifier.padding(InkToneSpacing.cardPadding).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(120.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(GoalRingSize)) {
                 CircularProgressIndicator(
                     progress = { 1f },
                     modifier = Modifier.fillMaxSize(),
@@ -254,86 +265,35 @@ private fun DailyGoalGauge(kpi: com.inktone.domain.usecase.KpiState) {
                     progress = { progress },
                     modifier = Modifier.fillMaxSize(),
                     strokeCap = StrokeCap.Round,
-                    color = progressColor,
+                    color = MaterialTheme.colorScheme.primary,
                     strokeWidth = GAUGE_STROKE,
                 )
-                // « 98 / 30 min » tenait sur UNE ligne en `headlineSmall` au
-                // centre d'un cercle de 120 dp : le texte était plus large que
-                // la jauge et mordait sur son anneau. Empilé, il tient — et se
-                // lit mieux : le temps atteint devient le chiffre principal,
-                // l'objectif passe en second rang, ce qu'il est.
-                // Objectif atteint : « 117 / 10 min » ne disait rien de plus
-                // qu'une jauge pleine ; le temps réel passe sous la jauge.
                 if (goalReached) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AppIcon(AppSymbol.Success, contentDescription = null, tint = progressColor, modifier = Modifier.size(32.dp))
-                        Text("Atteint", style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                    }
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "${kpi.todayReadingMinutes}",
-                            style = MaterialTheme.typography.headlineMedium.emphasized(),
-                            maxLines = 1,
-                        )
-                        Text(
-                            "/ ${kpi.dailyGoalMinutes} min",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
+                    AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                 }
             }
-            if (goalReached) {
-                Spacer(Modifier.height(InkToneSpacing.sm))
+            Spacer(Modifier.width(InkToneSpacing.lg))
+            Column(Modifier.weight(1f)) {
+                Text(if (goalReached) "Atteint" else "$today sur $goal", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${formatDurationMinutes(kpi.todayReadingMinutes)} aujourd'hui · objectif ${formatDurationMinutes(kpi.dailyGoalMinutes.toLong())}",
+                    if (goalReached) "$today aujourd'hui · objectif $goal" else "Objectif de $goal par jour",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            Spacer(Modifier.height(InkToneSpacing.lg))
-            // Série égale au record : un seul chiffre, qui le dit, plutôt que
-            // deux fois le même et une phrase qui le répète.
-            val streakIsRecord = kpi.currentStreakDays > 0 && kpi.currentStreakDays >= kpi.maxStreakDays
-            if (streakIsRecord) {
-                GoalStreakItem(icon = AppSymbol.Streak, label = "Série · votre record", value = "${kpi.currentStreakDays} j")
-            } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GoalStreakItem(icon = AppSymbol.Streak, label = "Série", value = "${kpi.currentStreakDays} j")
-                    GoalStreakItem(icon = AppSymbol.TrendingUp, label = "Record", value = "${kpi.maxStreakDays} j")
-                }
-                Spacer(Modifier.height(InkToneSpacing.sm))
-                Text(
-                    kpi.regularityLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(streakLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
-/** Anneau de l'objectif : fin, pour que la jauge ne pèse pas plus que ce qu'elle mesure. */
-private val GAUGE_STROKE = 5.dp
+/** Anneau de l'objectif : petit et fin, il accompagne le texte au lieu de le dominer. */
+private val GoalRingSize = 56.dp
+private val GAUGE_STROKE = 4.dp
 
 /** Titre de section, toujours hors de la carte qu'il annonce. */
 @Composable
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium)
-}
-
-@Composable
-private fun GoalStreakItem(icon: AppSymbol, label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Column {
-            Text(value, style = MaterialTheme.typography.titleSmall.emphasized())
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
 }
 
 // ═══════════════════════════════════════════════
