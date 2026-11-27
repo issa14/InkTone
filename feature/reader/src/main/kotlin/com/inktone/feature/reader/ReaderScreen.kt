@@ -1833,7 +1833,7 @@ AnnotationTapPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (chrome.editingAnnotation != null) {
             EditNoteDialog(
-                title = "Modifier la note",
+                title = if (chrome.editingAnnotation?.content.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
                 initialNote = chrome.editingAnnotation?.content.orEmpty(),
                 onSave = { note ->
                     viewModel.onIntent(ReaderIntent.UpdateAnnotationNote(chrome.editingAnnotation!!.id, note.trim().ifBlank { null }))
@@ -1847,7 +1847,7 @@ AnnotationTapPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (chrome.editingBookmark != null) {
             EditNoteDialog(
-                title = "Modifier la note",
+                title = if (chrome.editingBookmark?.note.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
                 initialNote = chrome.editingBookmark?.note.orEmpty(),
                 onSave = { note ->
                     viewModel.onIntent(ReaderIntent.EditBookmarkNote(chrome.editingBookmark!!.id, note))

@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +30,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,6 +49,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.AppSymbol
@@ -66,20 +72,18 @@ import com.inktone.domain.valueobject.positionLabel
  * latéral), reste de l'écran visible en scrim assombri — le lecteur
  * n'est jamais démonté (contrairement à l'ancien `return@Column`).
  *
- * Trois onglets : Notes / Surlignages / Marque-pages — tous dérivés de
+ * Trois onglets : Signets / Surlignages / Notes — tous dérivés de
  * l'état déjà présent (`bookmarks`, `annotations`), aucune nouvelle
  * source de données. Le signet de la page se pose depuis la barre du haut
  * du Lecteur ; le bouton qui le doublait ici est retiré (retour Issa,
  * vérification P2-9).
  */
 private enum class BookmarkPanelTab(val label: String) {
-    NOTES("Notes"),
-    HIGHLIGHTS("Surlignages"),
-    // Lot 24, décision 5 — renommé de "Marque-pages" : tronqué par le
-    // correctif de largeur d'onglet ci-dessous (Tâche 3c.3), "Signets" est
-    // plus court et tient sans coupure. Seul ce libellé change (pas le
-    // titre d'écran ni la destination de drawer, hors périmètre).
+    // Dans l'ordre du bouton qui ouvre le panneau (« Signets ») ; les notes
+    // sont des surlignages annotés, elles viennent après eux.
     BOOKMARKS("Signets"),
+    HIGHLIGHTS("Surlignages"),
+    NOTES("Notes"),
 }
 
 @Composable
@@ -102,10 +106,16 @@ fun BookmarkPanel(
     // un tap sur un onglet fait défiler le pager (`animateScrollToPage`),
     // un swipe avance le pager directement — jamais deux états à
     // resynchroniser manuellement (pas de LaunchedEffect en boucle).
-    val pagerState = rememberPagerState(initialPage = BookmarkPanelTab.NOTES.ordinal) { BookmarkPanelTab.entries.size }
-    val coroutineScope = rememberCoroutineScope()
     val notes = remember(annotations) { annotations.filter { !it.content.isNullOrBlank() } }
     val highlights = remember(annotations) { annotations.sortedByDescending { it.createdAt } }
+    // S'ouvre sur le premier onglet qui a quelque chose à montrer.
+    val initialTab = when {
+        bookmarks.isNotEmpty() -> BookmarkPanelTab.BOOKMARKS
+        highlights.isNotEmpty() -> BookmarkPanelTab.HIGHLIGHTS
+        else -> BookmarkPanelTab.BOOKMARKS
+    }
+    val pagerState = rememberPagerState(initialPage = initialTab.ordinal) { BookmarkPanelTab.entries.size }
+    val coroutineScope = rememberCoroutineScope()
 
     // Suppression confirmée, comme dans la vue globale « Marque-pages et
     // notes » : la corbeille est voisine du crayon, et une note rédigée
@@ -183,6 +193,9 @@ fun BookmarkPanel(
                             Tab(
                                 selected = pagerState.currentPage == tab.ordinal,
                                 onClick = { coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                                // Par défaut, un onglet inactif garde la couleur de l'actif.
+                                selectedContentColor = MaterialTheme.colorScheme.primary,
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 text = {
                                     // « Surlignages »/« Signets » ne
                                     // tenaient pas sur une ligne : force une
@@ -205,7 +218,7 @@ fun BookmarkPanel(
                     HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
                         when (BookmarkPanelTab.entries[page]) {
                             BookmarkPanelTab.NOTES -> NotesTab(notes, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote)
-                            BookmarkPanelTab.HIGHLIGHTS -> HighlightsTab(highlights, onAnnotationClick, requestAnnotationDeletion)
+                            BookmarkPanelTab.HIGHLIGHTS -> HighlightsTab(highlights, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote)
                             BookmarkPanelTab.BOOKMARKS -> BookmarksTab(bookmarks, onBookmarkClick, requestBookmarkDeletion, onEditBookmarkNote)
                         }
                     }
@@ -224,7 +237,7 @@ private fun NotesTab(
     onEdit: (Annotation) -> Unit,
 ) {
     if (notes.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Note, "Aucune note pour ce livre")
+        EmptyTabMessage(AppSymbol.Note, "Aucune note pour ce livre", "Sélectionnez un passage, puis touchez « Note ».")
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -258,21 +271,27 @@ private fun NotesTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { onEdit(annotation) }) {
-                    AppIcon(AppSymbol.Edit, contentDescription = "Modifier la note")
-                }
-                IconButton(onClick = { onDelete(annotation) }) {
-                    AppIcon(AppSymbol.Delete, contentDescription = "Supprimer la note")
-                }
+                RowActionsMenu(
+                    contentDescription = "Actions sur la note",
+                    editLabel = "Modifier la note",
+                    onEdit = { onEdit(annotation) },
+                    copyText = annotation.excerpt,
+                    onDelete = { onDelete(annotation) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun HighlightsTab(highlights: List<Annotation>, onClick: (Annotation) -> Unit, onDelete: (Annotation) -> Unit) {
+private fun HighlightsTab(
+    highlights: List<Annotation>,
+    onClick: (Annotation) -> Unit,
+    onDelete: (Annotation) -> Unit,
+    onEdit: (Annotation) -> Unit,
+) {
     if (highlights.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Highlight, "Aucun surlignage pour ce livre")
+        EmptyTabMessage(AppSymbol.Highlight, "Aucun surlignage pour ce livre", "Sélectionnez un passage, puis touchez « Surligner ».")
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -280,6 +299,8 @@ private fun HighlightsTab(highlights: List<Annotation>, onClick: (Annotation) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Sans hauteur intrinsèque, la barre de couleur (fillMaxHeight) mesurait 0.
+                    .height(IntrinsicSize.Min)
                     .clickable { onClick(annotation) }
                     .padding(start = InkToneSpacing.lg, top = InkToneSpacing.md, bottom = InkToneSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
@@ -310,9 +331,14 @@ private fun HighlightsTab(highlights: List<Annotation>, onClick: (Annotation) ->
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { onDelete(annotation) }) {
-                    AppIcon(AppSymbol.Delete, contentDescription = "Supprimer le surlignage")
-                }
+                RowActionsMenu(
+                    contentDescription = "Actions sur le surlignage",
+                    // Un surlignage sans note en reçoit une : il rejoint alors l'onglet Notes.
+                    editLabel = if (annotation.content.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                    onEdit = { onEdit(annotation) },
+                    copyText = annotation.excerpt,
+                    onDelete = { onDelete(annotation) },
+                )
             }
         }
     }
@@ -326,7 +352,7 @@ private fun BookmarksTab(
     onEdit: (Bookmark) -> Unit,
 ) {
     if (bookmarks.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Bookmark, "Aucun signet pour ce livre")
+        EmptyTabMessage(AppSymbol.Bookmark, "Aucun signet pour ce livre", "Touchez l'icône signet en haut de la page.")
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -347,13 +373,9 @@ private fun BookmarksTab(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    // Correctif Lot 21 — `title` est désormais toujours
-                    // rempli (excerpt EPUB, "Page N" PDF), donc le repli
-                    // `?: "Chapitre N"` ci-dessus ne s'affiche plus jamais :
-                    // la référence de position disparaissait du panneau.
-                    // Ligne dédiée, toujours affichée.
+                    // Position toujours affichée : le titre est un extrait, pas un repère.
                     Text(
-                        bookmark.locator.positionLabel(),
+                        "${bookmark.locator.positionLabel()} · ${formatAnnotationDate(bookmark.createdAt)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -369,19 +391,14 @@ private fun BookmarksTab(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Spacer(Modifier.height(InkToneSpacing.xs))
-                    Text(
-                        formatAnnotationDate(bookmark.createdAt),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
-                IconButton(onClick = { onEdit(bookmark) }) {
-                    AppIcon(AppSymbol.Edit, contentDescription = "Modifier la note")
-                }
-                IconButton(onClick = { onDelete(bookmark) }) {
-                    AppIcon(AppSymbol.Delete, contentDescription = "Supprimer le signet")
-                }
+                RowActionsMenu(
+                    contentDescription = "Actions sur le signet",
+                    editLabel = if (bookmark.note.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                    onEdit = { onEdit(bookmark) },
+                    copyText = bookmark.title,
+                    onDelete = { onDelete(bookmark) },
+                )
             }
         }
     }
@@ -418,8 +435,56 @@ internal fun DeleteItemDialog(label: String, onConfirm: () -> Unit, onDismiss: (
 }
 
 @Composable
-private fun EmptyTabMessage(icon: AppSymbol, title: String) {
-    InkToneEmptyState(icon = icon, title = title)
+private fun EmptyTabMessage(icon: AppSymbol, title: String, hint: String) {
+    InkToneEmptyState(icon = icon, title = title, message = hint)
+}
+
+/**
+ * Actions d'une ligne derrière un seul bouton : un crayon et une corbeille
+ * permanents sur chaque ligne chargeaient la liste. « Copier le passage »
+ * n'apparaît que si la ligne porte un extrait.
+ */
+@Composable
+private fun RowActionsMenu(
+    contentDescription: String,
+    editLabel: String,
+    onEdit: () -> Unit,
+    copyText: String?,
+    onDelete: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            AppIcon(AppSymbol.MoreActions, contentDescription = contentDescription, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(editLabel) },
+                leadingIcon = { AppIcon(AppSymbol.Edit, contentDescription = null) },
+                onClick = { expanded = false; onEdit() },
+            )
+            val passage = copyText?.takeIf { it.isNotBlank() }?.excerptForDisplay()
+            if (passage != null) {
+                DropdownMenuItem(
+                    text = { Text("Copier le passage") },
+                    leadingIcon = { AppIcon(AppSymbol.Copy, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        clipboardManager.setText(AnnotatedString(passage))
+                        // Même retour que « Copier » dans la sélection du texte.
+                        Toast.makeText(context, "Passage copié", Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Supprimer") },
+                leadingIcon = { AppIcon(AppSymbol.Delete, contentDescription = null) },
+                onClick = { expanded = false; onDelete() },
+            )
+        }
+    }
 }
 
 /** Format cible confirmé (`UX_FLOW_DESIGN.md` § Surlignages) : `25 déc. 2025`. */
