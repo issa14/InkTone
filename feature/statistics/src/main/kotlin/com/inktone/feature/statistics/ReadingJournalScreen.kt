@@ -43,6 +43,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.clickable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -63,6 +69,7 @@ import java.io.File
 @Composable
 fun ReadingJournalScreen(
     onBack: () -> Unit,
+    onBookClick: (String) -> Unit = {},
     viewModel: ReadingJournalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,11 +87,72 @@ fun ReadingJournalScreen(
         Box(Modifier.padding(innerPadding).fillMaxSize()) {
             when (val s = state) {
                 ReadingJournalUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                is ReadingJournalUiState.Ready -> JournalContent(s, viewModel::onIntent)
+                is ReadingJournalUiState.Ready -> {
+                    JournalContent(s, viewModel::onIntent)
+                    s.selectedDay?.let { day ->
+                        DayPanel(
+                            day = day,
+                            onBookClick = { id ->
+                                viewModel.onIntent(ReadingJournalIntent.DismissDay)
+                                onBookClick(id)
+                            },
+                            onDismiss = { viewModel.onIntent(ReadingJournalIntent.DismissDay) },
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+/** Panneau d'un jour : sa date, puis les couvertures de ses livres et le temps passé ce jour-là. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPanel(day: SelectedJournalDay, onBookClick: (String) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            day.title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
+        )
+        Spacer(Modifier.height(InkToneSpacing.lg))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = InkToneSpacing.xl),
+            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+        ) {
+            items(day.books, key = { it.publicationId }) { book ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .width(PanelCoverWidth)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onBookClick(book.publicationId) }
+                        .clearAndSetSemantics {
+                            contentDescription = "${book.title}, ${book.durationFormatted}"
+                            role = Role.Button
+                            onClick(label = "Ouvrir la fiche du livre") { onBookClick(book.publicationId); true }
+                        },
+                ) {
+                    JournalCover(
+                        book.coverUri,
+                        Modifier.size(PanelCoverWidth, PanelCoverHeight).clip(RoundedCornerShape(6.dp)),
+                    )
+                    Text(
+                        book.durationFormatted,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(InkToneSpacing.xxl))
+    }
+}
+
+private val PanelCoverWidth = 80.dp
+private val PanelCoverHeight = 120.dp
 
 @Composable
 private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (ReadingJournalIntent) -> Unit) {
@@ -123,14 +191,16 @@ private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (Readin
                 ),
                 verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xl),
             ) {
-                items(state.months, key = { it.month }) { month -> JournalMonthGrid(month) }
+                items(state.months, key = { it.month }) { month ->
+                    JournalMonthGrid(month, onDayClick = { onIntent(ReadingJournalIntent.SelectDay(it)) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun JournalMonthGrid(month: JournalMonth) {
+private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDate) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(month.title, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().padding(top = InkToneSpacing.sm, bottom = InkToneSpacing.xs)) {
@@ -149,7 +219,7 @@ private fun JournalMonthGrid(month: JournalMonth) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                 (0 until 7).forEach { i ->
                     Box(Modifier.weight(1f).padding(horizontal = 2.dp)) {
-                        week.getOrNull(i)?.let { JournalDayCell(it) }
+                        week.getOrNull(i)?.let { JournalDayCell(it, onDayClick) }
                     }
                 }
             }
@@ -159,16 +229,28 @@ private fun JournalMonthGrid(month: JournalMonth) {
 
 /** Numéro du jour (flamme si l'objectif est atteint) et, dessous, la mosaïque des couvertures. */
 @Composable
-private fun JournalDayCell(day: JournalDay) {
+private fun JournalDayCell(day: JournalDay, onDayClick: (java.time.LocalDate) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val description = when {
         day.isFuture -> "${day.date.dayOfMonth} : à venir"
         day.books.isEmpty() -> "${day.date.dayOfMonth} : aucun livre"
         else -> "${day.date.dayOfMonth} : " + day.books.joinToString(", ") { it.title }
     }
+    val hasBooks = day.books.isNotEmpty()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            // Tout jour lu s'ouvre, quel que soit le nombre de livres : un seul geste à apprendre.
+            .clickable(enabled = hasBooks) { onDayClick(day.date) }
+            .clearAndSetSemantics {
+                contentDescription = description
+                if (hasBooks) {
+                    role = Role.Button
+                    onClick(label = "Voir les livres du jour") { onDayClick(day.date); true }
+                }
+            },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

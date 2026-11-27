@@ -119,4 +119,35 @@ class ReadingJournalViewModelTest {
         assertTrue(august.days.single { it.date == LocalDate.of(2026, 8, 10) }.isToday)
         assertTrue(august.days.single { it.date == LocalDate.of(2026, 8, 11) }.isFuture)
     }
+
+    @Test
+    fun toucher_un_jour_lu_ouvre_son_panneau_et_un_jour_vide_ne_fait_rien() = runTest {
+        publications.insert(
+            Publication(
+                id = "a", title = "Un livre", format = PublicationFormat.EPUB,
+                fileUri = "content://a", fileHash = "a", fileSize = 10, chapterCount = 3, importDate = 0L,
+            ),
+        )
+        val start = LocalDateTime.of(2026, 8, 5, 20, 0).atZone(zone).toInstant().toEpochMilli()
+        sessions.insert(
+            ReadingSession(
+                id = "s", publicationId = "a", startedAt = start, endedAt = start + 1,
+                mode = ReadingMode.AUDIO, ttsDurationMs = 70 * 60_000L,
+            ),
+        )
+        val vm = viewModel(2026, 8)
+        vm.readyFor(2026)
+
+        vm.onIntent(ReadingJournalIntent.SelectDay(LocalDate.of(2026, 8, 5)))
+        val panel = vm.state.first { (it as? ReadingJournalUiState.Ready)?.selectedDay != null } as ReadingJournalUiState.Ready
+        assertEquals("Mercredi 5 août", panel.selectedDay?.title)
+        assertEquals("1 h 10", panel.selectedDay?.books?.single()?.durationFormatted?.replace('\u202F', ' '))
+
+        vm.onIntent(ReadingJournalIntent.DismissDay)
+        vm.state.first { (it as? ReadingJournalUiState.Ready)?.selectedDay == null }
+
+        vm.onIntent(ReadingJournalIntent.SelectDay(LocalDate.of(2026, 8, 6)))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, (vm.state.value as ReadingJournalUiState.Ready).selectedDay)
+    }
 }

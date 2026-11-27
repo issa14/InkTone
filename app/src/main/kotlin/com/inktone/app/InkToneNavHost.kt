@@ -508,7 +508,10 @@ fun InkToneNavHost(
             )
         }
         composable<ReadingJournalRoute> {
-            ReadingJournalScreen(onBack = navController::popBackStack)
+            ReadingJournalScreen(
+                onBack = navController::popBackStack,
+                onBookClick = { bookId -> navController.navigate(BookStatisticsRoute(bookId)) },
+            )
         }
         composable<BookStatisticsRoute> { entry ->
             val route = entry.toRoute<BookStatisticsRoute>()
