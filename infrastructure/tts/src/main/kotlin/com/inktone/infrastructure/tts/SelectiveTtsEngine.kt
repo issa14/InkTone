@@ -19,10 +19,12 @@ import javax.inject.Singleton
  * Façade de routage TTS (Lot 14, ADR-024) — additive, SANS refonte du tronc
  * offline. Route selon `VoiceProfile.engine` :
  *
- * - `EDGE_TTS` → adaptateur Edge (cloud) ; sur erreur **réseau** transitoire,
- *   repli immédiat vers la chaîne offline pour la phrase en cours et les
- *   suivantes de la même instance (flag sticky, même sémantique que
- *   `FallbackTtsEngine`).
+ * - `EDGE_TTS` → adaptateur Edge (cloud). Les accrocs passagers sont absorbés
+ *   par les nouvelles tentatives d'[EdgeTtsClient]. Si Edge échoue encore
+ *   (réseau), la phrase et toutes les suivantes passent à la chaîne offline
+ *   jusqu'à la prochaine [onNarrationBoundary] : la voix ne change jamais
+ *   d'une phrase à l'autre, seulement à une frontière (lancement, saut,
+ *   chapitre suivant).
  * - tout autre moteur (`SHERPA_ONNX`, `ANDROID_NATIVE`) → chaîne offline
  *   (`FallbackTtsEngine`, inchangée).
  *
@@ -70,7 +72,7 @@ class SelectiveTtsEngine @Inject constructor(
             segment
         } catch (e: Exception) {
             if (EdgeTtsClient.isNetworkError(e)) {
-                Log.w(TAG, "Edge TTS indisponible (réseau) — repli offline pour la session")
+                Log.w(TAG, "Edge TTS indisponible (réseau) — voix hors ligne jusqu'à la prochaine frontière de narration")
                 edgeFailed = true
                 val segment = offlineEngine.synthesize(sentence, voiceProfile)
                 edgeActive = false
@@ -87,6 +89,12 @@ class SelectiveTtsEngine @Inject constructor(
     /** Lot 20 — préchauffe la chaîne offline (Sherpa-ONNX charge ses modèles). */
     override fun warmUp() {
         offlineEngine.warmUp()
+    }
+
+    /** Redonne sa chance à Edge : seul point où la voix peut revenir au cloud. */
+    override fun onNarrationBoundary() {
+        edgeFailed = false
+        offlineEngine.onNarrationBoundary()
     }
 
     /** Garde le marquage d'un repli déjà posé par la chaîne offline, sinon marque [engine]. */

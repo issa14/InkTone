@@ -40,6 +40,13 @@ interface TtsEngine {
      * l'init froide au premier tap (budget §11.2).
      */
     fun warmUp() {}
+
+    /**
+     * Frontière de narration (lancement, saut, début de chapitre) : un moteur
+     * qui s'est replié peut y retenter son moteur demandé. Entre deux
+     * frontières, la voix ne change pas d'une phrase à l'autre. No-op par défaut.
+     */
+    fun onNarrationBoundary() {}
 }
 
 /**

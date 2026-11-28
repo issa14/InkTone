@@ -58,8 +58,12 @@ class EdgeTtsResult(
  * `Path:audio.metadata` (pas `Path:wordboundary` — supposition du legacy,
  * infirmée), fin sur `Path:turn.end`.
  *
- * Retry : 3 tentatives, backoff exponentiel (500 ms → 1000 ms), sur erreurs
- * **transitoires** uniquement (réseau + timeout). Les erreurs permanentes
+ * Retry : jusqu'à 3 tentatives de 15 s au plus, dans un budget total de 20 s,
+ * sur erreurs **transitoires** uniquement (réseau + timeout). Une coupure
+ * instantanée est retentée ; une requête lente garde ses 15 s (à 9 s, des
+ * synthèses saines étaient coupées sur appareil). Le budget laisse au repli
+ * hors ligne le temps de parler sous `EDGE_SYNTHESIS_TIMEOUT_MS` de
+ * l'orchestrateur ; au-delà, la phrase serait sautée au lieu d'être repliée. Les erreurs permanentes
  * (handshake rejeté, 403) remontent immédiatement, sans retry (ADR-024,
  * décision 5), sauf un 403 dû à l'horloge du téléphone : voir [retryAfterClockCorrection].
  * Le décodage MP3 est la responsabilité de [Mp3Decoder], pas de ce client
@@ -100,9 +104,12 @@ class EdgeTtsClient internal constructor(
             "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1" +
                 "?TrustedClientToken=$TRUSTED_CLIENT_TOKEN"
 
-        private const val SYNTHESIS_TIMEOUT_MS = 15_000L
-        private const val MAX_RETRIES = 3
-        private const val RETRY_BASE_DELAY_MS = 500L
+        private const val ATTEMPT_TIMEOUT_MS = 15_000L
+        private const val TOTAL_BUDGET_MS = 20_000L
+        /** Sous ce reste de budget, une tentative n'aurait pas le temps d'aboutir. */
+        private const val MIN_ATTEMPT_MS = 3_000L
+        private const val MAX_ATTEMPTS = 3
+        private const val RETRY_DELAY_MS = 500L
 
         /**
          * Voix acceptées (sinon repli sur [DEFAULT_VOICE]). Doit rester alignée
@@ -215,39 +222,41 @@ class EdgeTtsClient internal constructor(
         val voice = resolveVoice(voiceName)
         val ssml = buildSsml(text, voice, speed.coerceIn(0.5f, 2.0f), pitch.coerceIn(0.5f, 1.5f))
 
+        val deadlineNanos = System.nanoTime() + TOTAL_BUDGET_MS * 1_000_000L
+        var lastException: Exception? = null
         var attempt = 0
         var clockRetried = false
-        while (true) {
+        while (attempt < MAX_ATTEMPTS) {
+            val remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L
+            if (attempt > 0 && remainingMs < MIN_ATTEMPT_MS) break
             try {
-                if (attempt > 0) {
-                    val delayMs = RETRY_BASE_DELAY_MS * (1L shl (attempt - 1))
-                    Log.w(TAG, "Retry ${attempt + 1}/$MAX_RETRIES après ${delayMs}ms")
-                    delay(delayMs)
-                }
-                return@withContext withTimeout(SYNTHESIS_TIMEOUT_MS) {
+                return@withContext withTimeout(minOf(ATTEMPT_TIMEOUT_MS, remainingMs)) {
                     synthesizeViaWebSocket(baseUrl, ssml)
                 }
             } catch (e: TimeoutCancellationException) {
-                // Timeout = transitoire → retry (sauf dernière tentative).
-                // Dernière tentative : un serveur muet est une panne réseau, pas une annulation ;
-                // remontée comme telle, elle déclenche le repli hors ligne au lieu d'un saut de phrase.
-                if (attempt == MAX_RETRIES - 1) throw SocketTimeoutException("Edge TTS : délai dépassé").initCause(e)
-                Log.w(TAG, "Timeout synthèse (tentative ${attempt + 1}/$MAX_RETRIES)")
-                attempt++
+                // Un serveur muet est une panne réseau, pas une annulation : remontée
+                // comme telle, elle déclenche le repli hors ligne au lieu d'un saut de phrase.
+                lastException = SocketTimeoutException("Edge TTS : délai dépassé").apply { initCause(e) }
+                Log.w(TAG, "Timeout synthèse (tentative ${attempt + 1}/$MAX_ATTEMPTS)")
             } catch (e: CancellationException) {
                 throw e // annulation réelle : jamais retryée ni avalée
             } catch (e: Exception) {
-                // Hors du compteur des erreurs transitoires : ce n'est pas une panne réseau.
+                // Hors du compteur des tentatives : une horloge décalée n'est pas une panne réseau.
                 if (!clockRetried && retryAfterClockCorrection(e)) {
                     clockRetried = true
                     continue
                 }
-                if (!isNetworkError(e) || attempt == MAX_RETRIES - 1) throw e
-                Log.w(TAG, "Tentative ${attempt + 1}/$MAX_RETRIES échouée (transitoire): ${e.message}")
-                attempt++
+                if (!isNetworkError(e)) throw e
+                lastException = e
+                Log.w(TAG, "Tentative ${attempt + 1}/$MAX_ATTEMPTS échouée (transitoire): ${e.message}")
+            }
+            attempt++
+            if (attempt < MAX_ATTEMPTS) {
+                delay(RETRY_DELAY_MS)
+                Log.w(TAG, "Retry ${attempt + 1}/$MAX_ATTEMPTS (budget restant ${(deadlineNanos - System.nanoTime()) / 1_000_000L} ms)")
             }
         }
-        error("Boucle de synthèse Edge sortie sans résultat")
+        throw lastException ?: IllegalStateException("Échec Edge TTS inattendu")
     }
 
     /** Jeton `Sec-MS-GEC` v2 (`<16 hex>-<64 hex>`) à l'heure corrigée, voir [EdgeTtsGecToken]. */

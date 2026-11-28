@@ -11,7 +11,7 @@ import javax.inject.Singleton
 /**
  * Fournit l'`OkHttpClient` dédié à Edge TTS (Lot 14). Séparé de
  * `SyncNetworkModule` (Lot 11) et `OpdsNetworkModule` (Lot 13) : timeouts
- * propres à la synthèse (connexion 10 s, lecture 15 s — une synthèse
+ * propres à la synthèse (connexion 5 s, lecture 15 s, sous le délai par tentative d'`EdgeTtsClient` — une synthèse
  * phrase par phrase est courte), et qualifié par `@EdgeTts` pour éviter
  * un conflit de binding Hilt sur `OkHttpClient` non qualifié.
  */
@@ -23,7 +23,7 @@ abstract class TtsNetworkModule {
         @Singleton
         @EdgeTts
         fun provideEdgeTtsOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
     }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.UnknownHostException
@@ -20,7 +21,7 @@ import java.net.UnknownHostException
 private class RecordingEngine(
     override val id: TtsEngineId,
     override val capabilities: TtsCapabilities,
-    private val failWith: Exception? = null,
+    var failWith: Exception? = null,
 ) : TtsEngine {
     var calls = 0
         private set
@@ -143,7 +144,6 @@ class SelectiveTtsEngineTest {
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
-        // Edge reste écartée pour la session : les phrases suivantes aussi.
         assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
     }
 
@@ -153,8 +153,54 @@ class SelectiveTtsEngineTest {
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
-        assertEquals(null, engine.synthesize(sentence, edgeProfile).substitutedBy)
-        assertEquals(null, engine.synthesize(sentence, sherpaProfile).substitutedBy)
+        assertNull(engine.synthesize(sentence, edgeProfile).substitutedBy)
+        assertNull(engine.synthesize(sentence, sherpaProfile).substitutedBy)
+    }
+
+    @Test
+    fun apres_un_repli_edge_reste_ecartee_jusqu_a_la_prochaine_frontiere() = runTest {
+        val edge = RecordingEngine(
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+        )
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
+
+        engine.synthesize(sentence, edgeProfile)
+        // Réseau revenu en cours de chapitre : la voix ne doit pas rebasculer.
+        edge.failWith = null
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
+        assertEquals("Edge n'est pas resollicitée avant la frontière", 1, edge.calls)
+    }
+
+    @Test
+    fun une_frontiere_de_narration_redonne_sa_chance_a_edge() = runTest {
+        val edge = RecordingEngine(
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+        )
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
+
+        engine.synthesize(sentence, edgeProfile)
+        edge.failWith = null
+        engine.onNarrationBoundary()
+
+        assertNull(engine.synthesize(sentence, edgeProfile).substitutedBy)
+        assertEquals(TtsEngineId.EDGE_TTS, engine.id)
+    }
+
+    @Test
+    fun le_prechauffage_ne_rearme_pas_edge() = runTest {
+        val edge = RecordingEngine(
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+        )
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
+
+        engine.synthesize(sentence, edgeProfile)
+        edge.failWith = null
+        engine.warmUp()
+
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
     }
 
     @Test

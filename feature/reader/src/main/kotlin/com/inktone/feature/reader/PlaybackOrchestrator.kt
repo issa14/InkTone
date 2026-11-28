@@ -413,6 +413,7 @@ class PlaybackOrchestrator @Inject constructor(
         session = SessionContext(sentences, voiceProfile, publicationId, chapterIndex, resourceHref)
         stop()
         consecutiveSynthesisFailures.set(0)
+        ttsEngine.onNarrationBoundary()
         val generation = playGeneration.incrementAndGet()
         publishPosition(chapterIndex = chapterIndex, sentenceIndex = startFrom)
         _state.value = PlaybackStatus.Buffering
@@ -820,23 +821,34 @@ class PlaybackOrchestrator @Inject constructor(
         val prefill = if (isEdge) EDGE_PREFILL else 1
         try {
             coroutineScope {
-                val inFlight = ArrayDeque<Deferred<AudioSegment>>()
+                val inFlight = ArrayDeque<Pair<Sentence, Deferred<Synthesized>>>()
                 val held = ArrayList<AudioSegment>()
                 var released = false
                 var next = startFrom
+                // Une fois un segment de repli livré, plus aucun segment Edge ne
+                // suit dans ce passage : les requêtes parallèles déjà réussies (ou
+                // le cache) feraient sinon alterner les deux voix.
+                var fellBack = false
                 try {
                     while (isCurrent(generation)) {
                         while (inFlight.size < parallelism && next < sentences.size) {
                             val sentence = sentences[next]
                             inFlight.addLast(
-                                async {
+                                sentence to async {
                                     segmentFor(sentence, voiceProfile, publicationId, chapterIndex, rulesHash)
                                 },
                             )
                             next++
                         }
                         if (inFlight.isEmpty()) break
-                        val segment = inFlight.removeFirst().await()
+                        val (sentence, pending) = inFlight.removeFirst()
+                        var produced = pending.await()
+                        if (isEdge && produced.segment.substitutedBy != null) {
+                            fellBack = true
+                        } else if (fellBack && produced.voicedByRequestedEngine) {
+                            produced = segmentFor(sentence, voiceProfile, publicationId, chapterIndex, rulesHash, useCache = false)
+                        }
+                        val segment = produced.segment
                         if (!isCurrent(generation)) break
                         if (released) {
                             channel.send(segment)
@@ -853,13 +865,19 @@ class PlaybackOrchestrator @Inject constructor(
                 } finally {
                     // Sans ceci, coroutineScope attendrait la fin des
                     // synthèses réseau encore en vol après un stop/skip.
-                    inFlight.forEach { it.cancel() }
+                    inFlight.forEach { it.second.cancel() }
                 }
             }
         } finally {
             channel.close()
         }
     }
+
+    /**
+     * Segment produit, et s'il a la voix demandée (cache ou synthèse sans repli)
+     * — un silence de secours ne l'a pas : il ne doit pas être resynthétisé.
+     */
+    private class Synthesized(val segment: AudioSegment, val voicedByRequestedEngine: Boolean)
 
     /** Un segment : cache d'abord, sinon synthèse ; silence de secours sur échec (jamais caché). */
     private suspend fun segmentFor(
@@ -868,7 +886,8 @@ class PlaybackOrchestrator @Inject constructor(
         publicationId: String,
         chapterIndex: Int,
         rulesHash: String,
-    ): AudioSegment {
+        useCache: Boolean = true,
+    ): Synthesized {
         val key = ttsCacheKey(
             publicationId = publicationId,
             chapterIndex = chapterIndex,
@@ -879,10 +898,11 @@ class PlaybackOrchestrator @Inject constructor(
             engineVersion = ttsEngine.synthesisVersion,
         )
         // Lot 22, Palier B — consultation AVANT synthèse, écriture après.
-        ttsSegmentCache.get(publicationId, key)?.let { return it }
+        if (useCache) ttsSegmentCache.get(publicationId, key)?.let { return Synthesized(it, voicedByRequestedEngine = true) }
         var synthesized = false
         val fresh = try {
-            val s = withTimeout(SYNTHESIS_TIMEOUT_MS) { ttsEngine.synthesize(sentence, voiceProfile) }
+            val timeoutMs = if (voiceProfile.engine == TtsEngineId.EDGE_TTS) EDGE_SYNTHESIS_TIMEOUT_MS else SYNTHESIS_TIMEOUT_MS
+            val s = withTimeout(timeoutMs) { ttsEngine.synthesize(sentence, voiceProfile) }
             synthesized = true
             s
         } catch (e: TimeoutCancellationException) {
@@ -902,7 +922,7 @@ class PlaybackOrchestrator @Inject constructor(
         // secours (le rejouer serait du faux texte), ni un segment de repli :
         // il serait rejoué plus tard sous la voix demandée (audit UX D76).
         if (synthesized && fresh.substitutedBy == null) ttsSegmentCache.put(publicationId, key, fresh)
-        return fresh
+        return Synthesized(fresh, voicedByRequestedEngine = synthesized && fresh.substitutedBy == null)
     }
 
     /**
@@ -1335,8 +1355,14 @@ class PlaybackOrchestrator @Inject constructor(
         const val EDGE_PARALLELISM = 3
         /** Segments Edge retenus avant le premier `play()` pour éviter l'underrun initial. */
         const val EDGE_PREFILL = 2
-        /** Timeout de synthèse unique (Edge cloud et Sherpa-ONNX confondus). */
+        /** Timeout de synthèse des moteurs locaux (init froide de Sherpa-ONNX comprise). */
         const val SYNTHESIS_TIMEOUT_MS = 20_000L
+        /**
+         * Timeout Edge : couvre le budget d'`EdgeTtsClient` (20 s au plus)
+         * PUIS la synthèse de repli hors ligne ; plus court, la phrase serait
+         * sautée au lieu d'être repliée.
+         */
+        const val EDGE_SYNTHESIS_TIMEOUT_MS = 30_000L
         /** Silence injecté après une synthèse en échec. */
         const val TIMEOUT_SILENCE_MS = 50L
         const val MAX_CONSECUTIVE_SYNTHESIS_FAILURES = 3
