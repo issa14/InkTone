@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -2052,6 +2053,9 @@ AnnotationTapPopup(
         // visible ou non : c'est la seule sortie explicite du détour.
         var detourChipHeightPx by remember { mutableIntStateOf(0) }
         val inDetour = state.navigationMode is NavigationMode.Detour
+        // Tâche 7 du lot Détour : en détour, le Retour système ramène d'abord à la lecture ;
+        // le suivant quitte le Lecteur (défaut de la navigation). La flèche du haut quitte toujours.
+        BackHandler(enabled = inDetour) { viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor) }
         if (inDetour) {
             DetourReturnChip(
                 label = state.detourReturnLabel,

@@ -72,7 +72,7 @@ synchro l'exporte ensuite (`BackupManager.kt:92`).
 
 ### Proposition à valider : bouton Retour système
 
-**PROPOSITION (non validée)** : en détour, un premier Retour système ramène à
+**Validée par Issa le 2026-11-28** : en détour, un premier Retour système ramène à
 l'ancre (comme la puce) ; le second quitte le Lecteur. La flèche de la barre du
 haut quitte toujours directement. Tâche 7, à n'exécuter qu'après accord d'Issa.
 
@@ -324,9 +324,9 @@ modifié pendant un détour ferait croire à la synchro que le local a bougé
 **Après :** test : `lastReadAt` inchangé après `SetOverrides` sur un état existant ;
 `:feature:reader:testDebugUnitTest` et `:data:testDebugUnitTest` verts.
 
-### Tâche 7 — PROPOSITION : le Retour système ramène d'abord à l'ancre
+### Tâche 7 — Le Retour système ramène d'abord à l'ancre
 
-**À n'exécuter qu'après accord explicite d'Issa sur la proposition.**
+Proposition validée par Issa le 2026-11-28.
 
 **Fichiers :** `Screen`.
 **Changement :** `BackHandler(enabled = state.navigationMode is NavigationMode.Detour) { viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor) }`.
@@ -378,7 +378,7 @@ carte « Reprendre » et le pourcentage de la Bibliothèque.
    se rouvre sur la position engagée (X %), sans puce. *(Funtouch OS supprime en
    général la tâche au balayage des apps récentes : seul `am kill` simule la mort
    avec restauration de la pile — à confirmer à ce scénario.)*
-10. *(Si la tâche 7 est validée)* En détour, Retour système : retour à l'ancre ;
+10. En détour, Retour système : retour à l'ancre ;
     second Retour : sortie du Lecteur.
 11. Suivre un renvoi interne (lien vers une note de fin) : puce, retour exact à l'origine.
 12. Synchro entre deux appareils (V2206 et une seconde installation sur le même
