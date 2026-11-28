@@ -62,6 +62,11 @@ import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
 import com.inktone.domain.valueobject.Locator
 import com.inktone.feature.reader.di.ApplicationScope
+import com.inktone.feature.reader.navigation.ExplicitNavigationKind
+import com.inktone.feature.reader.navigation.NavigationEvent
+import com.inktone.feature.reader.navigation.NavigationMode
+import com.inktone.feature.reader.navigation.ReadingNavigationReducer
+import com.inktone.feature.reader.navigation.ViewportPosition
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -371,9 +376,11 @@ class ReaderViewModel @Inject constructor(
                 }
                 openPublication(intent.publicationId, targetLocator, intent.flashOnArrival, intent.autoStartTts)
             }
-            is ReaderIntent.NextChapter -> navigateToChapter(_state.value.currentChapterIndex + 1)
-            is ReaderIntent.PreviousChapter -> navigateToChapter(_state.value.currentChapterIndex - 1)
-            is ReaderIntent.JumpToChapter -> navigateToChapter(intent.chapterIndex)
+            is ReaderIntent.NextChapter ->
+                navigateToChapter(_state.value.currentChapterIndex + 1, ExplicitNavigationKind.NEXT_CHAPTER)
+            is ReaderIntent.PreviousChapter ->
+                navigateToChapter(_state.value.currentChapterIndex - 1, ExplicitNavigationKind.PREVIOUS_CHAPTER)
+            is ReaderIntent.JumpToChapter -> navigateToChapter(intent.chapterIndex, ExplicitNavigationKind.TOC)
             is ReaderIntent.OpenTocEntry -> openTocEntry(intent.chapterIndex, intent.fragment)
             is ReaderIntent.OpenLink -> {
                 val origin = currentLocatorOrNull()
@@ -383,7 +390,7 @@ class ReaderViewModel @Inject constructor(
             }
             ReaderIntent.ReturnFromLink -> _state.value.linkReturn?.let { origin ->
                 _state.value = _state.value.copy(linkReturn = null)
-                navigateToLocator(origin)
+                navigateToLocator(origin, event = explicit(ExplicitNavigationKind.TOC))
             }
             ReaderIntent.DismissLinkReturn -> _state.value = _state.value.copy(linkReturn = null)
             is ReaderIntent.OpenFootnote -> openFootnote(intent.path, intent.fragment)
@@ -447,10 +454,12 @@ class ReaderViewModel @Inject constructor(
             }
             is ReaderIntent.DeleteAnnotation -> viewModelScope.launch { deleteAnnotation(intent.id) }
             is ReaderIntent.UpdateAnnotationNote -> updateAnnotationNote(intent.id, intent.content)
-            is ReaderIntent.NavigateToLocator -> navigateToLocator(intent.locator)
+            is ReaderIntent.NavigateToLocator ->
+                navigateToLocator(intent.locator, event = explicit(ExplicitNavigationKind.TOC))
             is ReaderIntent.GoToSearchResult -> navigateToLocator(
                 Locator(resourceHref = intent.resourceHref, chapterIndex = intent.chapterIndex, charOffset = intent.charOffset),
                 flashOnArrival = true,
+                event = explicit(ExplicitNavigationKind.SEARCH),
             )
             is ReaderIntent.ChapterLayoutCompleted -> onChapterLayoutCompleted(intent.chapterIndex)
             is ReaderIntent.SetOverrides -> setOverrides(intent.overrides)
@@ -508,7 +517,12 @@ class ReaderViewModel @Inject constructor(
      */
     private fun selectPdfWord(pageIndex: Int, offset: Int) {
         if (_state.value.publicationFormat != PublicationFormat.PDF) return
-        if (pageIndex != _state.value.currentChapterIndex) navigateToChapter(pageIndex)
+        // La page touchée est à l'écran : un déplacement de la vue, pas une navigation explicite.
+        if (pageIndex != _state.value.currentChapterIndex) {
+            navigateToChapter(pageIndex) { position ->
+                NavigationEvent.ViewportMoved(position, pageIndex = null, detourTargetPageIndex = null, isFixedPage = true)
+            }
+        }
         val loadJob = loadChapterContentIfNeeded(pageIndex)
         viewModelScope.launch {
             loadJob?.join()
@@ -594,11 +608,51 @@ class ReaderViewModel @Inject constructor(
         if (_state.value.isPlaying) return
         if (sentenceIndex == _state.value.currentSentenceIndex) return
         val chapterIndex = _state.value.currentChapterIndex
-        creditVisuallyReadSentences(chapterIndex, sentenceIndex)
+        // Avant la mise à jour de l'état : le crédit lit la phrase d'où l'on part.
+        dispatchNavigation(
+            NavigationEvent.ViewportMoved(
+                position = ViewportPosition(chapterIndex, sentenceIndex),
+                pageIndex = null,
+                detourTargetPageIndex = null,
+                isFixedPage = false,
+            ),
+        )
         _state.value = _state.value.copy(currentSentenceIndex = sentenceIndex)
-        scrollPersistJob?.cancel()
-        scrollPersistJob = schedulePositionPersist(chapterIndex = chapterIndex, sentenceIndex = sentenceIndex)
     }
+
+    /**
+     * Seul point d'écriture de la position du Lecteur : le réducteur décide du mode et de ce
+     * qui s'écrit ; aucune navigation n'appelle [persistPosition] elle-même (lot Détour).
+     */
+    private fun dispatchNavigation(event: NavigationEvent) {
+        val wasDetour = _state.value.navigationMode is NavigationMode.Detour
+        val transition = ReadingNavigationReducer.reduce(_state.value.navigationMode, event)
+        _state.value = _state.value.copy(navigationMode = transition.mode)
+        val position = transition.persist
+        if (position != null) {
+            if (transition.persistImmediately) {
+                scrollPersistJob?.cancel()
+                pageOffsetPersistJob?.cancel()
+                pendingPosition = null
+                persistPosition(chapterIndex = position.chapterIndex, sentenceIndex = position.sentenceIndex)
+            } else if ((event as? NavigationEvent.ViewportMoved)?.isFixedPage == true) {
+                pageOffsetPersistJob?.cancel()
+                pageOffsetPersistJob = schedulePositionPersist(position.chapterIndex, position.sentenceIndex)
+            } else {
+                scrollPersistJob?.cancel()
+                scrollPersistJob = schedulePositionPersist(position.chapterIndex, position.sentenceIndex)
+            }
+        }
+        if (transition.creditVisualProgress && event is NavigationEvent.ViewportMoved) {
+            creditVisuallyReadSentences(event.position.chapterIndex, event.position.sentenceIndex)
+        } else if (wasDetour && transition.mode == NavigationMode.Normal && position != null) {
+            // Adoption : ce qui a été parcouru en détour n'est pas crédité (décision 4 du lot).
+            resetVisualProgress(position.chapterIndex, position.sentenceIndex)
+        }
+    }
+
+    private fun explicit(kind: ExplicitNavigationKind): (ViewportPosition) -> NavigationEvent =
+        { position -> NavigationEvent.ExplicitNavigation(position, kind) }
 
     /**
      * Chantier statistiques V1 — comptabilise les phrases franchies au
@@ -666,8 +720,14 @@ class ReaderViewModel @Inject constructor(
         if (offsetY == _state.value.pageOffsetY) return
         val chapterIndex = _state.value.currentChapterIndex
         _state.value = _state.value.copy(pageOffsetY = offsetY)
-        pageOffsetPersistJob?.cancel()
-        pageOffsetPersistJob = schedulePositionPersist(chapterIndex = chapterIndex, sentenceIndex = 0)
+        dispatchNavigation(
+            NavigationEvent.ViewportMoved(
+                position = ViewportPosition(chapterIndex, 0),
+                pageIndex = null,
+                detourTargetPageIndex = null,
+                isFixedPage = true,
+            ),
+        )
     }
 
     /**
@@ -1007,7 +1067,13 @@ class ReaderViewModel @Inject constructor(
                             // une navigation qui arrête la narration.
                             joinOngoingNarration()
                         } else if (effectiveLocator != null) {
-                            navigateToLocator(effectiveLocator, flashOnArrival)
+                            navigateToLocator(
+                                effectiveLocator,
+                                flashOnArrival,
+                                event = explicit(
+                                    if (targetLocator == null) ExplicitNavigationKind.RESTORE else ExplicitNavigationKind.SEARCH,
+                                ),
+                            )
                         }
                         if (autoStartTts) {
                             playCurrentSentence()
@@ -1286,7 +1352,11 @@ class ReaderViewModel @Inject constructor(
      * `charOffset`, contrairement à `navigateToChapter` seul qui repositionne
      * toujours à l'index 0.
      */
-    private fun navigateToLocator(locator: Locator, flashOnArrival: Boolean = false) {
+    private fun navigateToLocator(
+        locator: Locator,
+        flashOnArrival: Boolean = false,
+        event: (ViewportPosition) -> NavigationEvent,
+    ) {
         val targetIndex = resolveChapterIndex(locator) ?: return
         // Audit UX A14 : un chapitre pas encore lu n'est qu'une coquille sans
         // phrases ni blocs (un chapitre évincé garde ses phrases, plus ses
@@ -1294,11 +1364,11 @@ class ReaderViewModel @Inject constructor(
         // affiche une page vide au début du chapitre.
         val loadJob = loadChapterContentIfNeeded(targetIndex)
         if (loadJob == null) {
-            applyNavigation(locator, targetIndex, flashOnArrival)
+            applyNavigation(locator, targetIndex, flashOnArrival, event)
         } else {
             viewModelScope.launch {
                 loadJob.join()
-                applyNavigation(locator, targetIndex, flashOnArrival)
+                applyNavigation(locator, targetIndex, flashOnArrival, event)
             }
         }
     }
@@ -1316,7 +1386,12 @@ class ReaderViewModel @Inject constructor(
         return if (byHref >= 0) byHref else locator.chapterIndex.takeIf { it in chapters.indices }
     }
 
-    private fun applyNavigation(locator: Locator, targetIndex: Int, flashOnArrival: Boolean) {
+    private fun applyNavigation(
+        locator: Locator,
+        targetIndex: Int,
+        flashOnArrival: Boolean,
+        event: (ViewportPosition) -> NavigationEvent,
+    ) {
         val sentences = _state.value.chapters.getOrNull(targetIndex)?.sentences ?: return
         val sentenceIndex = sentences.indexOfFirst { locator.charOffset in it.startOffset..it.endOffset }.coerceAtLeast(0)
 
@@ -1339,7 +1414,7 @@ class ReaderViewModel @Inject constructor(
             pageOffsetY = locator.pageOffsetY ?: 0f,
         )
         resetVisualProgress(targetIndex, sentenceIndex)
-        persistPosition(chapterIndex = targetIndex, sentenceIndex = sentenceIndex)
+        dispatchNavigation(event(ViewportPosition(targetIndex, sentenceIndex)))
         preloadAdjacentChapters(targetIndex)
         if (wasPlaying) playCurrentSentence()
         if (flashOnArrival) armPendingHighlight(PendingHighlightTarget(targetIndex, sentenceIndex))
@@ -1399,7 +1474,7 @@ class ReaderViewModel @Inject constructor(
         onArrived: () -> Unit = {},
     ) {
         if (fragment == null) {
-            navigateToChapter(chapterIndex)
+            navigateToChapter(chapterIndex, ExplicitNavigationKind.TOC)
             onArrived()
             return
         }
@@ -1411,11 +1486,14 @@ class ReaderViewModel @Inject constructor(
             if (offset == null) {
                 // Un renvoi cassé vers le chapitre où l'on est ne doit pas remettre sa lecture à zéro.
                 if (!(stayIfAnchorMissingInCurrentChapter && chapterIndex == _state.value.currentChapterIndex)) {
-                    navigateToChapter(chapterIndex)
+                    navigateToChapter(chapterIndex, ExplicitNavigationKind.TOC)
                     onArrived()
                 }
             } else {
-                navigateToLocator(Locator(resourceHref = href, chapterIndex = chapterIndex, charOffset = offset))
+                navigateToLocator(
+                    Locator(resourceHref = href, chapterIndex = chapterIndex, charOffset = offset),
+                    event = explicit(ExplicitNavigationKind.TOC),
+                )
                 onArrived()
             }
         }
@@ -1432,7 +1510,7 @@ class ReaderViewModel @Inject constructor(
         )
     }
 
-    private fun navigateToChapter(targetIndex: Int) {
+    private fun navigateToChapter(targetIndex: Int, kind: ExplicitNavigationKind) {
         val chapters = _state.value.chapters
         if (targetIndex !in chapters.indices) return // pas de navigation hors bornes silencieuse
 
@@ -1455,7 +1533,7 @@ class ReaderViewModel @Inject constructor(
             currentChapterIndex = targetIndex, currentSentenceIndex = 0,
             isTocVisible = false, pageOffsetY = 0f,
         )
-        persistPosition(chapterIndex = targetIndex, sentenceIndex = 0)
+        dispatchNavigation(NavigationEvent.ExplicitNavigation(ViewportPosition(targetIndex, 0), kind))
         // Plan v3, Palier 3.6 — charger le contenu Rich si chapitre vide
         loadChapterContentIfNeeded(targetIndex)
         preloadAdjacentChapters(targetIndex)
@@ -1917,7 +1995,9 @@ class ReaderViewModel @Inject constructor(
         pausePlayback()
         val newIndex = (_state.value.currentSentenceIndex + delta).coerceIn(0, sentences.lastIndex)
         _state.value = _state.value.copy(currentSentenceIndex = newIndex)
-        persistPosition(chapterIndex = chapter.index, sentenceIndex = newIndex)
+        dispatchNavigation(
+            NavigationEvent.ExplicitNavigation(ViewportPosition(chapter.index, newIndex), ExplicitNavigationKind.SKIP_SENTENCE),
+        )
         if (wasPlaying) playCurrentSentence()
     }
 

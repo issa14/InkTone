@@ -19,6 +19,7 @@ import com.inktone.domain.model.fixedPageProgression
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.valueobject.Locator
+import com.inktone.feature.reader.navigation.NavigationMode
 
 /** B.1 — Mode de lecture : défilement vertical ou paginé horizontal. */
 enum class ReadingMode { SCROLL, PAGED }
@@ -109,6 +110,8 @@ data class ReaderUiState(
     val footnote: String? = null,
     /** Position quittée en suivant un renvoi interne, proposée par « Retour » (audit UX D15), ou null. */
     val linkReturn: Locator? = null,
+    /** Normal, ou Détour : la position affichée n'est pas écrite (lot Détour, `ReadingNavigationReducer`). */
+    val navigationMode: NavigationMode = NavigationMode.Normal,
     // B.1 — Mode de lecture actif (scroll vertical ou paginé horizontal).
     val readingMode: ReadingMode = ReadingMode.SCROLL,
     // 3d.1 — profil vocal actif résolu (même repli que playCurrentSentence,
