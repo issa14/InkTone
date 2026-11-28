@@ -111,4 +111,13 @@ class ReaderViewModelNavigationModeTest {
         assertEquals(locator(0, 8), repository.committed())
         assertEquals(NavigationMode.Normal, viewModel.state.value.navigationMode)
     }
+
+    @Test
+    fun le_defilement_avec_index_de_page_ecrit_comme_avant_en_mode_normal() = runTest(dispatcher) {
+        val (viewModel, repository) = openAt(0, 3)
+        viewModel.onIntent(ReaderIntent.UpdateScrollPosition(8, pageIndex = 4, detourTargetPageIndex = 1))
+        settle(viewModel)
+        assertEquals(locator(0, 8), repository.committed())
+        assertEquals(NavigationMode.Normal, viewModel.state.value.navigationMode)
+    }
 }

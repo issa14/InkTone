@@ -470,7 +470,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetSleepTimer -> setSleepTimer(intent.minutes)
             is ReaderIntent.SkipToPreviousSentence -> skipSentence(-1)
             is ReaderIntent.SkipToNextSentence -> skipSentence(1)
-            is ReaderIntent.UpdateScrollPosition -> updateScrollPosition(intent.sentenceIndex)
+            is ReaderIntent.UpdateScrollPosition ->
+                updateScrollPosition(intent.sentenceIndex, intent.pageIndex, intent.detourTargetPageIndex)
             is ReaderIntent.SetTtsSpeed -> setTtsSpeed(intent.speed)
             is ReaderIntent.SetLineHeight -> setLineHeight(intent.multiplier)
             is ReaderIntent.SetReaderMarginStep -> setReaderMarginStep(intent.step)
@@ -604,7 +605,7 @@ class ReaderViewModel @Inject constructor(
      * sa propre position, un second écrivain concurrent créerait la
      * divergence que K3 interdit.
      */
-    private fun updateScrollPosition(sentenceIndex: Int) {
+    private fun updateScrollPosition(sentenceIndex: Int, pageIndex: Int?, detourTargetPageIndex: Int?) {
         if (_state.value.isPlaying) return
         if (sentenceIndex == _state.value.currentSentenceIndex) return
         val chapterIndex = _state.value.currentChapterIndex
@@ -612,8 +613,8 @@ class ReaderViewModel @Inject constructor(
         dispatchNavigation(
             NavigationEvent.ViewportMoved(
                 position = ViewportPosition(chapterIndex, sentenceIndex),
-                pageIndex = null,
-                detourTargetPageIndex = null,
+                pageIndex = pageIndex,
+                detourTargetPageIndex = detourTargetPageIndex,
                 isFixedPage = false,
             ),
         )

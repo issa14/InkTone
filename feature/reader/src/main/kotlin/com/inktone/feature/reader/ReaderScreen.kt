@@ -134,6 +134,7 @@ import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingTheme
 import com.inktone.domain.model.Sentence
 import com.inktone.feature.reader.pagination.rememberChapterPaginationState
+import com.inktone.feature.reader.navigation.NavigationMode
 import coil.ImageLoader
 import coil.compose.LocalImageLoader
 import coil.memory.MemoryCache
@@ -610,28 +611,6 @@ fun ReaderScreen(
             }
         }
 
-        // 3c.1 — antipattern legacy corrigé : en mode SCROLL, seuls le TTS
-        // ou une navigation explicite faisaient avancer currentSentenceIndex
-        // ; un défilement manuel silencieux n'était jamais reflété, ni
-        // persisté. Ignoré si `null` (aucune phrase encore mesurée) ou hors
-        // mode SCROLL (le pager pilote sa propre remontée en mode PAGED).
-        //
-        // Collecté, jamais lu en clé : le premier paragraphe visible change à
-        // chaque paragraphe franchi, et sa lecture en clé d'effet recomposait
-        // tout l'écran à ce rythme (cause mesurée, en plus de l'état).
-        LaunchedEffect(topmostVisibleSentenceIndex) {
-            snapshotFlow { topmostVisibleSentenceIndex.value to uiState.value.readingMode }
-                .collect { (index, readingMode) ->
-                    // Rien à remonter si la position ne change pas — et surtout
-                    // ne pas armer la garde anti-écho pour un écho qui ne
-                    // viendra jamais (elle avalerait la navigation suivante).
-                    if (index != null && readingMode == ReadingMode.SCROLL && index != uiState.value.currentSentenceIndex) {
-                        lastManuallyEmittedSentenceIndex = index
-                        viewModel.onIntent(ReaderIntent.UpdateScrollPosition(index))
-                    }
-                }
-        }
-
         // 3b.4bis — bug réel trouvé sur appareil : le compteur de la
         // ligne de statut restait figé à la page 1 pendant un scroll ou
         // un swipe manuels (sans TTS), car currentSentenceIndex n'est
@@ -792,6 +771,47 @@ fun ReaderScreen(
             // seulement du rendu.
             justified = state.isTextJustified,
         )
+
+        // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
+        // règle d'adoption à 3 pages. `null` tant que le chapitre n'est pas entièrement mesuré.
+        val scrollPositionIntent: (Int) -> ReaderIntent = { sentenceIndex ->
+            val live = uiState.value
+            val chapter = live.currentChapter
+            val measured = chapter != null && pagination.isMeasurementComplete(chapter)
+            val detourTarget = (live.navigationMode as? NavigationMode.Detour)?.target
+                ?.takeIf { it.chapterIndex == live.currentChapterIndex }
+            ReaderIntent.UpdateScrollPosition(
+                sentenceIndex = sentenceIndex,
+                pageIndex = if (measured) pagination.pageIndexAt(live.currentChapterIndex, sentenceIndex) else null,
+                detourTargetPageIndex = if (measured && detourTarget != null) {
+                    pagination.pageIndexAt(live.currentChapterIndex, detourTarget.sentenceIndex)
+                } else {
+                    null
+                },
+            )
+        }
+
+        // 3c.1 — antipattern legacy corrigé : en mode SCROLL, seuls le TTS
+        // ou une navigation explicite faisaient avancer currentSentenceIndex
+        // ; un défilement manuel silencieux n'était jamais reflété, ni
+        // persisté. Ignoré si `null` (aucune phrase encore mesurée) ou hors
+        // mode SCROLL (le pager pilote sa propre remontée en mode PAGED).
+        //
+        // Collecté, jamais lu en clé : le premier paragraphe visible change à
+        // chaque paragraphe franchi, et sa lecture en clé d'effet recomposait
+        // tout l'écran à ce rythme (cause mesurée, en plus de l'état).
+        LaunchedEffect(topmostVisibleSentenceIndex) {
+            snapshotFlow { topmostVisibleSentenceIndex.value to uiState.value.readingMode }
+                .collect { (index, readingMode) ->
+                    // Rien à remonter si la position ne change pas — et surtout
+                    // ne pas armer la garde anti-écho pour un écho qui ne
+                    // viendra jamais (elle avalerait la navigation suivante).
+                    if (index != null && readingMode == ReadingMode.SCROLL && index != uiState.value.currentSentenceIndex) {
+                        lastManuallyEmittedSentenceIndex = index
+                        viewModel.onIntent(scrollPositionIntent(index))
+                    }
+                }
+        }
 
         // Phrases de la page affichée, pour reconnaître un signet posé n'importe
         // où sur elle (audit UX D51). Mesure partielle : null, la phrase seule.
@@ -1436,7 +1456,7 @@ fun ReaderScreen(
                             onCurrentLineY = { y -> currentLineYDp = y },
                             onPageChanged = { pageIndex -> pagedLivePageIndex = pageIndex },
                             onManualPageChange = { sentenceIndex ->
-                                viewModel.onIntent(ReaderIntent.UpdateScrollPosition(sentenceIndex))
+                                viewModel.onIntent(scrollPositionIntent(sentenceIndex))
                             },
                             freeSelectedRange = freeSelectedRange,
                             onFreeSelectionChanged = { anchor, focus ->

@@ -554,7 +554,12 @@ sealed interface ReaderIntent {
      * pour un geste d'origine utilisateur (jamais l'auto-scroll/auto-page
      * TTS, voir gardes `isProgrammaticScroll`/`isProgrammaticPageChange`).
      */
-    data class UpdateScrollPosition(val sentenceIndex: Int) : ReaderIntent
+    data class UpdateScrollPosition(
+        val sentenceIndex: Int,
+        /** Page de [sentenceIndex] et de la cible du détour, mesurées (`pageIndexAt`) ; `null` si non mesurées. */
+        val pageIndex: Int? = null,
+        val detourTargetPageIndex: Int? = null,
+    ) : ReaderIntent
 
     /**
      * Lot 12, tache 12.9 — miroir de [UpdateScrollPosition] pour le
