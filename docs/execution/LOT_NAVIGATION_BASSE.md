@@ -452,6 +452,12 @@ surligné, retour D5, état conservé).
   Synchronisation, Catalogues, Réglages et leurs sous-écrans gardent la barre,
   onglet Plus surligné (écrans de détail, comme sous Livres). Remplace D4 pour
   Réglages. Restent sans barre : Lecteur, onboarding, recherche.
+  *Révisé le 2026-11-28 :* seuls Statistiques et statistiques d'un livre,
+  écrans que l'on consulte, gardent la barre. Réglages, Règles de
+  prononciation, Thèmes, Studio de thème, Synchronisation, Catalogues et
+  À propos sont des écrans de tâche, quittés par la flèche de retour : la
+  pilule y recouvrait le contenu, invitait à partir en pleine modification
+  et s'empilait avec le mini-lecteur au-dessus des formulaires.
 - **D9 — Module.** L'écran Plus vit dans `feature/settings` : ses données
   viennent toutes du domaine (`GetStatisticsUseCase`, `PreferencesRepository`,
   `SyncAccountRepository`, `OpdsCatalogRepository`) ; aucun nouveau module,

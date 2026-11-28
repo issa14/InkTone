@@ -28,12 +28,18 @@ class TopLevelDestinationTest {
     }
 
     @Test
-    fun ce_que_plus_ouvre_garde_l_onglet_plus() {
+    fun les_statistiques_gardent_l_onglet_plus() {
+        listOf(StatisticsRoute::class, BookStatisticsRoute::class)
+            .forEach { assertTrue(it.simpleName, it in TopLevelDestination.MORE.routes) }
+    }
+
+    @Test
+    fun les_ecrans_de_tache_ouverts_depuis_plus_n_ont_pas_de_barre() {
         listOf(
-            StatisticsRoute::class, BookStatisticsRoute::class, SyncRoute::class, OpdsRoute::class,
             SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class,
-            ThemeStudioRoute::class, AboutRoute::class,
-        ).forEach { assertTrue(it.simpleName, it in TopLevelDestination.MORE.routes) }
+            ThemeStudioRoute::class, SyncRoute::class, OpdsRoute::class, AboutRoute::class,
+            ReadingJournalRoute::class,
+        ).forEach { assertFalse(it.simpleName, it in allRoutes) }
     }
 
     @Test
