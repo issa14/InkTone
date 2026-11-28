@@ -1966,8 +1966,8 @@ SelectionActionPopup(
                 BookmarkPanel(
                     bookmarks = state.bookmarks,
                     annotations = state.annotations,
-                    onBookmarkClick = { bookmark -> viewModel.onIntent(ReaderIntent.NavigateToLocator(bookmark.locator)) },
-                    onAnnotationClick = { annotation -> viewModel.onIntent(ReaderIntent.NavigateToLocator(annotation.startLocator)) },
+                    onBookmarkClick = { bookmark -> viewModel.onIntent(ReaderIntent.OpenInDetour(bookmark.locator)) },
+                    onAnnotationClick = { annotation -> viewModel.onIntent(ReaderIntent.OpenInDetour(annotation.startLocator)) },
                     onClose = { viewModel.onIntent(ReaderIntent.ToggleBookmarkList) },
                     onDeleteAnnotation = { annotation -> viewModel.onIntent(ReaderIntent.DeleteAnnotation(annotation.id)) },
                     onEditAnnotationNote = { annotation -> chrome.editingAnnotation = annotation },
@@ -2048,13 +2048,35 @@ AnnotationTapPopup(
         }
         }
 
+        // Lot Détour — retour à la position engagée, affiché tant que dure le détour, HUD
+        // visible ou non : c'est la seule sortie explicite du détour.
+        var detourChipHeightPx by remember { mutableIntStateOf(0) }
+        val inDetour = state.navigationMode is NavigationMode.Detour
+        if (inDetour) {
+            DetourReturnChip(
+                label = state.detourReturnLabel,
+                containerColor = ThemeColors.barSurface(state.resolvedTheme),
+                contentColor = ThemeColors.barContent(state.resolvedTheme),
+                onClick = { viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = with(density) { hudBottomHeightPx.toDp() } + InkToneSpacing.sm)
+                    .padding(horizontal = InkToneSpacing.screenHorizontal)
+                    .onSizeChanged { detourChipHeightPx = it.height },
+            )
+        }
+
         // Couleurs inversées des barres du thème de lecture, pas celles de
         // l'interface : un snackbar violet sur une page sépia (audit UI P2-7).
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = with(density) { hudBottomHeightPx.toDp() }),
+                .padding(
+                    bottom = with(density) {
+                        (hudBottomHeightPx + if (inDetour) detourChipHeightPx else 0).toDp()
+                    } + if (inDetour) InkToneSpacing.sm else 0.dp,
+                ),
         ) { data ->
             Snackbar(
                 snackbarData = data,

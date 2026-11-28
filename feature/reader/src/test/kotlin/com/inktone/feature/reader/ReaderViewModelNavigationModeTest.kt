@@ -37,6 +37,10 @@ class ReaderViewModelNavigationModeTest {
         repository.save(ReadingState(PUBLICATION_ID, locator(chapterIndex, sentenceIndex), lastReadAt = 1L))
         val viewModel = ReaderNavigationTestBook.buildViewModel(repository)
         viewModel.onIntent(ReaderIntent.OpenPublication(PUBLICATION_ID))
+        // Le minuteur de session se relance sans fin : laissé actif, un échec d'assertion
+        // ferait boucler la vidange finale de runTest au lieu de remonter.
+        dispatcher.scheduler.runCurrent()
+        viewModel.cancelCheckpointTimerForTest()
         dispatcher.scheduler.advanceTimeBy(100)
         dispatcher.scheduler.runCurrent()
         return viewModel to repository

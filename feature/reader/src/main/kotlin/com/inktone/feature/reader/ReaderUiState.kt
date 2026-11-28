@@ -276,6 +276,22 @@ data class ReaderUiState(
         return firstTextPage in 0 until pageIndex
     }
 
+    /**
+     * Repère de la puce de retour d'un détour : titre du chapitre de l'ancre, sinon sa
+     * progression (même calcul que [bookProgression]) ; `null` hors détour ou si inconnu.
+     */
+    val detourReturnLabel: String?
+        get() {
+            val anchor = (navigationMode as? NavigationMode.Detour)?.returnAnchor ?: return null
+            chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+            val progression = if (publicationFormat == PublicationFormat.PDF) {
+                fixedPageProgression(anchor.chapterIndex, anchor.pageOffsetY ?: 0f, chapters.size)
+            } else {
+                chapterLengths?.progressionAt(anchor)
+            }
+            return progression?.let(::formatProgressionFr)
+        }
+
     /** Plage de caractères (bornes inclusives, offsets absolus au chapitre) de la sélection libre en cours, ou `null`. */
     val freeSelectionRange: IntRange?
         get() {
@@ -467,6 +483,15 @@ sealed interface ReaderIntent {
 
     /** Navigue vers un `Locator` arbitraire — signet (Tâche 7.2) ou résultat de recherche (Tâche 7.5). */
     data class NavigateToLocator(val locator: Locator) : ReaderIntent
+
+    /**
+     * Ouvre une note, un surlignage ou un signet sans déplacer la lecture : détour, la
+     * position engagée reste celle d'avant jusqu'au retour ou à une adoption (lot Détour).
+     */
+    data class OpenInDetour(val locator: Locator) : ReaderIntent
+
+    /** Puce « Revenir à votre lecture » : retour à la position engagée, sans écriture. */
+    data object ReturnToDetourAnchor : ReaderIntent
 
     /**
      * Résultat choisi dans une recherche lancée depuis ce Lecteur : la

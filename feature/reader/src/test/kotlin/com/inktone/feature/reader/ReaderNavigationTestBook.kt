@@ -26,6 +26,7 @@ import com.inktone.domain.model.StyledText
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.service.ParseResult
+import com.inktone.domain.service.TtsEngine
 import com.inktone.domain.usecase.AddAnnotationUseCase
 import com.inktone.domain.usecase.CreateBookmarkUseCase
 import com.inktone.domain.usecase.DeleteBookmarkUseCase
@@ -90,9 +91,43 @@ object ReaderNavigationTestBook {
         importDate = 0L, chapterLengths = ChapterLengths.of(chapters),
     )
 
+    /** Moteur dont la synthèse ne rend jamais la main : la narration reste « en cours » (cf. `ReaderViewModelNarrationOwnershipTest`). */
+    class HangingTtsEngine : TtsEngine {
+        @Volatile var requests = 0
+        override val id = com.inktone.domain.model.TtsEngineId.ANDROID_NATIVE
+        override val capabilities = com.inktone.domain.service.TtsCapabilities(
+            offline = true, wordTimestamps = false, sentenceTimestamps = false, languages = listOf("fr"),
+            streamingSynthesis = false, speedControl = true, pitchControl = false, modelSizeMb = 0, license = "test",
+        )
+
+        override suspend fun synthesize(
+            sentence: Sentence,
+            voiceProfile: com.inktone.domain.model.VoiceProfile,
+        ): com.inktone.domain.service.AudioSegment {
+            requests++
+            kotlinx.coroutines.awaitCancellation()
+        }
+
+        override fun observePlaybackEvents(): kotlinx.coroutines.flow.Flow<com.inktone.domain.service.PlaybackEvent> =
+            kotlinx.coroutines.flow.emptyFlow()
+    }
+
+    /** Rend les chapitres de ce livre : le Lecteur recharge un chapitre évincé, il doit retrouver ses phrases. */
+    class BookChapterParser : com.inktone.domain.service.ChapterParser {
+        override fun registerPublication(publicationId: String, fileUri: String) = Unit
+        override suspend fun parseChapter(publicationId: String, chapterHref: String, fragment: String?): Chapter =
+            chapters.first { it.href == chapterHref }
+        override fun preload(
+            publicationId: String,
+            chapterHref: String,
+            scope: kotlinx.coroutines.CoroutineScope,
+        ): kotlinx.coroutines.Job = kotlinx.coroutines.Job().apply { complete() }
+        override fun invalidate(publicationId: String) = Unit
+    }
+
     suspend fun buildViewModel(
         readingStateRepository: ReadingStateRepository,
-        playbackOrchestrator: PlaybackOrchestrator? = null,
+        narrationEngine: TtsEngine = FakeTtsEngine(),
     ): ReaderViewModel {
         val publicationRepository = FakePublicationRepository().apply { insert(publication()) }
         val parser = FakePublicationParser(
@@ -107,8 +142,8 @@ object ReaderNavigationTestBook {
         }
         val bookmarkRepository = FakeBookmarkRepository()
         val annotationRepository = FakeAnnotationRepository()
-        val orchestrator = playbackOrchestrator ?: PlaybackOrchestrator(
-            FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(readingStateRepository),
+        val orchestrator = PlaybackOrchestrator(
+            narrationEngine, FakeAudioPlayer(), UpdateReadingStateUseCase(readingStateRepository),
             GetReadingStateUseCase(readingStateRepository), FakeChapterParser(), publicationRepository, parser,
             preferencesRepository, FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository(),
         )
@@ -129,7 +164,7 @@ object ReaderNavigationTestBook {
             readingSessionRepository = FakeReadingSessionRepository(),
             themeRepository = com.inktone.core.testing.fake.FakeThemeRepository(),
             fixedPageRenderer = com.inktone.core.testing.fake.FakeFixedPageRenderer(),
-            chapterParser = FakeChapterParser(),
+            chapterParser = BookChapterParser(),
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(orchestrator, FakeReadingSessionRepository()),
         )

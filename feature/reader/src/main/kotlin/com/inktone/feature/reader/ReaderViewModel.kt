@@ -456,6 +456,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.UpdateAnnotationNote -> updateAnnotationNote(intent.id, intent.content)
             is ReaderIntent.NavigateToLocator ->
                 navigateToLocator(intent.locator, event = explicit(ExplicitNavigationKind.TOC))
+            is ReaderIntent.OpenInDetour -> openInDetour(intent.locator)
+            ReaderIntent.ReturnToDetourAnchor -> dispatchNavigation(NavigationEvent.ReturnToAnchor)
             is ReaderIntent.GoToSearchResult -> navigateToLocator(
                 Locator(resourceHref = intent.resourceHref, chapterIndex = intent.chapterIndex, charOffset = intent.charOffset),
                 flashOnArrival = true,
@@ -644,11 +646,33 @@ class ReaderViewModel @Inject constructor(
                 scrollPersistJob = schedulePositionPersist(position.chapterIndex, position.sentenceIndex)
             }
         }
+        transition.navigateTo?.let { anchor ->
+            navigateToLocator(anchor, event = explicit(ExplicitNavigationKind.RETURN_TO_ANCHOR))
+        }
         if (transition.creditVisualProgress && event is NavigationEvent.ViewportMoved) {
             creditVisuallyReadSentences(event.position.chapterIndex, event.position.sentenceIndex)
         } else if (wasDetour && transition.mode == NavigationMode.Normal && position != null) {
             // Adoption : ce qui a été parcouru en détour n'est pas crédité (décision 4 du lot).
             resetVisualProgress(position.chapterIndex, position.sentenceIndex)
+        }
+    }
+
+    /**
+     * Note, surlignage ou signet : la position affichée sert d'ancre. Elle est déjà en base, sauf
+     * un défilement encore en débounce, engagé d'abord ([pendingPosition]) — jamais réécrite
+     * sinon, ce qui toucherait `lastReadAt` sans déplacement. La narration en cours est arrêtée
+     * et pas relancée : son démarrage vaudrait adoption de la note (lot Détour, décision 7).
+     */
+    private fun openInDetour(locator: Locator) {
+        val current = pendingPosition?.let { ViewportPosition(it.chapterIndex, it.sentenceIndex) }
+        val anchor = (_state.value.navigationMode as? NavigationMode.Detour)?.returnAnchor ?: currentLocatorOrNull()
+        if (anchor == null) {
+            // Chapitre affiché sans phrase (image seule) : aucune position à protéger.
+            navigateToLocator(locator, flashOnArrival = true, event = explicit(ExplicitNavigationKind.TOC))
+            return
+        }
+        navigateToLocator(locator, flashOnArrival = true, resumePlayback = false) { target ->
+            NavigationEvent.OpenDetour(target = target, current = current, committed = anchor)
         }
     }
 
@@ -1356,6 +1380,7 @@ class ReaderViewModel @Inject constructor(
     private fun navigateToLocator(
         locator: Locator,
         flashOnArrival: Boolean = false,
+        resumePlayback: Boolean = true,
         event: (ViewportPosition) -> NavigationEvent,
     ) {
         val targetIndex = resolveChapterIndex(locator) ?: return
@@ -1365,11 +1390,11 @@ class ReaderViewModel @Inject constructor(
         // affiche une page vide au début du chapitre.
         val loadJob = loadChapterContentIfNeeded(targetIndex)
         if (loadJob == null) {
-            applyNavigation(locator, targetIndex, flashOnArrival, event)
+            applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)
         } else {
             viewModelScope.launch {
                 loadJob.join()
-                applyNavigation(locator, targetIndex, flashOnArrival, event)
+                applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)
             }
         }
     }
@@ -1391,6 +1416,7 @@ class ReaderViewModel @Inject constructor(
         locator: Locator,
         targetIndex: Int,
         flashOnArrival: Boolean,
+        resumePlayback: Boolean,
         event: (ViewportPosition) -> NavigationEvent,
     ) {
         val sentences = _state.value.chapters.getOrNull(targetIndex)?.sentences ?: return
@@ -1417,7 +1443,7 @@ class ReaderViewModel @Inject constructor(
         resetVisualProgress(targetIndex, sentenceIndex)
         dispatchNavigation(event(ViewportPosition(targetIndex, sentenceIndex)))
         preloadAdjacentChapters(targetIndex)
-        if (wasPlaying) playCurrentSentence()
+        if (wasPlaying && resumePlayback) playCurrentSentence()
         if (flashOnArrival) armPendingHighlight(PendingHighlightTarget(targetIndex, sentenceIndex))
     }
 
@@ -1783,6 +1809,12 @@ class ReaderViewModel @Inject constructor(
     }
 
     private fun playCurrentSentence() {
+        // Lancer la narration en détour vaut reprise de lecture à la position affichée.
+        if (_state.value.navigationMode is NavigationMode.Detour) {
+            dispatchNavigation(
+                NavigationEvent.TtsStarted(ViewportPosition(_state.value.currentChapterIndex, _state.value.currentSentenceIndex)),
+            )
+        }
         // ADR-017 volet 2 — sur un PDF, la page courante peut ne porter aucun
         // texte (planche scannee, illustration pleine page). Depuis le
         // passage au parsing paresseux, `sentences` vide ne suffit PLUS a le
