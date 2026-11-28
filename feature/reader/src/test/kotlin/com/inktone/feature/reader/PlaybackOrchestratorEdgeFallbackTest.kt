@@ -32,7 +32,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class PlaybackOrchestratorEdgeFallbackTest {
 
-    /** Imite `SelectiveTtsEngine` : la phrase 1 échoue lentement, la phrase 2 réussit vite sur Edge. */
+    /**
+     * Imite `SelectiveTtsEngine` : la phrase 1 n'échoue qu'une fois les phrases 0 et 2 réussies sur Edge
+     * (les synthèses parallèles tournent sur plusieurs threads, sans ordre garanti).
+     */
     private class RacingEdgeEngine : TtsEngine {
         override val id = TtsEngineId.EDGE_TTS
         override val capabilities = TtsCapabilities(
@@ -43,12 +46,15 @@ class PlaybackOrchestratorEdgeFallbackTest {
         @Volatile
         var edgeFailed = false
         val boundaries = CopyOnWriteArrayList<Unit>()
+        private val sentence0Done = CompletableDeferred<Unit>()
         private val sentence2Done = CompletableDeferred<Unit>()
 
         override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment {
             if (edgeFailed) return offline()
             return when (sentence.index) {
+                0 -> edge().also { sentence0Done.complete(Unit) }
                 1 -> {
+                    sentence0Done.await()
                     sentence2Done.await()
                     edgeFailed = true
                     offline()
