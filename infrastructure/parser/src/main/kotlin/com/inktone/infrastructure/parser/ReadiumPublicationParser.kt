@@ -182,7 +182,17 @@ class ReadiumPublicationParser @Inject constructor(
         fileUri: String,
         extractCover: Boolean,
     ): ParseResult {
-        val metadata = publication.metadata.toDomain()
+        val metadata = publication.metadata.toDomain().let { readium ->
+            // Plusieurs auteurs selon Readium : un traducteur ou un préfacier peut s'y trouver.
+            if (readium.authors.size < 2) {
+                readium
+            } else {
+                EpubCreatorRoles.readAuthors(context, fileUri)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { readium.copy(authors = it) }
+                    ?: readium
+            }
+        }
         val coverUri = if (extractCover) extractAndSaveCover(publication, fileUri) else null
 
         // Coquilles de chapitres : index, href, title, contenu vide
