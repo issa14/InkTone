@@ -22,6 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +53,18 @@ import com.inktone.domain.model.TableOfContentsEntry
  */
 /** Entrées laissées visibles au-dessus de l'entrée en cours à l'ouverture. */
 private const val CONTEXT_ENTRIES_ABOVE = 2
+
+/**
+ * Retient, en haut de liste, le reste d'un glissé vers le bas : sans cela, Material3 le transmet à la
+ * feuille, qui se ferme dès 56 dp. La feuille se ferme par sa poignée, son titre, Retour ou hors d'elle.
+ */
+private val KeepSheetOpenAtListTop = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        if (available.y > 0f) Offset(0f, available.y) else Offset.Zero
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (available.y > 0f) Velocity(0f, available.y) else Velocity.Zero
+}
 
 private data class FlatTocEntry(val entry: TableOfContentsEntry, val depth: Int)
 
@@ -127,7 +144,12 @@ private fun TableOfContentsSheetContent(
         onGoToPage?.let { TextButton(onClick = it) { Text("Aller à une page") } }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .nestedScroll(KeepSheetOpenAtListTop),
+    ) {
         // Bug reel trouve en Tache 4.11 (crash IllegalArgumentException
         // "Key already used") : chapterIndex n'est PAS unique par entree
         // de TOC des qu'un livre reel a plusieurs ancres #fragment dans
