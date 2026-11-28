@@ -381,6 +381,8 @@ sealed interface ReaderIntent {
         val flashOnArrival: Boolean = false,
         /** Bouton Play de la carte Reprendre : démarre le TTS automatiquement à l'arrivée. */
         val autoStartTts: Boolean = false,
+        /** Onglet Notes : la cible ouvre un détour, la position engagée ne bouge pas (lot Détour). */
+        val asDetour: Boolean = false,
     ) : ReaderIntent
 
     data object NextChapter : ReaderIntent

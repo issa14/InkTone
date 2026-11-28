@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import com.inktone.feature.reader.selection.expandToWordBoundaries
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.Annotation
@@ -140,6 +141,9 @@ class ReaderViewModel @Inject constructor(
     private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     // État du service Edge publié à distance (ADR-024) ; disponible par défaut dans les tests.
     private val edgeServiceStatus: EdgeServiceStatusSource = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE },
+    // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
+    // route est déjà appliquée (lot Détour, décision 9).
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -363,8 +367,11 @@ class ReaderViewModel @Inject constructor(
         when (intent) {
             is ReaderIntent.OpenPublication -> {
                 val resourceHref = intent.targetResourceHref
+                // Après une mort du processus, la pile restaurée renvoie la même route : sa cible
+                // (une note) ne doit pas être réappliquée, la reprise se fait sur la position engagée.
+                val targetAlreadyApplied = savedStateHandle.get<Boolean>(KEY_ROUTE_TARGET_APPLIED) == true
                 val targetLocator = if (
-                    !resourceHref.isNullOrBlank() && intent.targetChapterIndex != null && intent.targetCharOffset != null
+                    !targetAlreadyApplied && !resourceHref.isNullOrBlank() && intent.targetChapterIndex != null && intent.targetCharOffset != null
                 ) {
                     Locator(
                         resourceHref = resourceHref,
@@ -374,7 +381,9 @@ class ReaderViewModel @Inject constructor(
                 } else {
                     null
                 }
-                openPublication(intent.publicationId, targetLocator, intent.flashOnArrival, intent.autoStartTts)
+                openPublication(
+                    intent.publicationId, targetLocator, intent.flashOnArrival, intent.autoStartTts, intent.asDetour,
+                )
             }
             is ReaderIntent.NextChapter ->
                 navigateToChapter(_state.value.currentChapterIndex + 1, ExplicitNavigationKind.NEXT_CHAPTER)
@@ -887,7 +896,13 @@ class ReaderViewModel @Inject constructor(
      * Les cas d'erreur de parsing (Corrompu, DRM, format non supporté)
      * ne sont pas encore reflétés dans `ReaderUiState` — Tâche 4.8.
      */
-    private fun openPublication(publicationId: String, targetLocator: Locator? = null, flashOnArrival: Boolean = false, autoStartTts: Boolean = false) {
+    private fun openPublication(
+        publicationId: String,
+        targetLocator: Locator? = null,
+        flashOnArrival: Boolean = false,
+        autoStartTts: Boolean = false,
+        asDetour: Boolean = false,
+    ) {
         // Audit UX A4 : la route relance cette ouverture à chaque retour d'un
         // sous-écran (Réglages, Recherche). Rouvrir relisait le fichier,
         // ramenait à la cible de la route (signet, résultat) même après avoir
@@ -1091,7 +1106,15 @@ class ReaderViewModel @Inject constructor(
                             // Rejoindre la position enregistrée passait par
                             // une navigation qui arrête la narration.
                             joinOngoingNarration()
+                        } else if (targetLocator != null && asDetour && restored != null) {
+                            // Onglet Notes : détour ancré sur la position engagée. Une narration
+                            // de ce livre est arrêtée sans être relancée (décision 7).
+                            savedStateHandle[KEY_ROUTE_TARGET_APPLIED] = true
+                            navigateToLocator(targetLocator, flashOnArrival, resumePlayback = false) { target ->
+                                NavigationEvent.OpenDetour(target = target, current = null, committed = restored.locator)
+                            }
                         } else if (effectiveLocator != null) {
+                            if (targetLocator != null) savedStateHandle[KEY_ROUTE_TARGET_APPLIED] = true
                             navigateToLocator(
                                 effectiveLocator,
                                 flashOnArrival,
@@ -2490,6 +2513,9 @@ class ReaderViewModel @Inject constructor(
     )
 
     companion object {
+        /** Clé du [SavedStateHandle] : cible de la route déjà appliquée (lot Détour). */
+        internal const val KEY_ROUTE_TARGET_APPLIED = "reader.routeTargetApplied"
+
         /** Intervalle de checkpoint : 5 minutes. */
         private const val CHECKPOINT_INTERVAL_MS = 5 * 60 * 1000L
 

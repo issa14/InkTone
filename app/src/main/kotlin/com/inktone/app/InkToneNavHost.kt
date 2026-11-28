@@ -329,6 +329,7 @@ fun InkToneNavHost(
                         targetCharOffset = route.targetCharOffset,
                         flashOnArrival = route.flashOnArrival,
                         autoStartTts = route.autoStartTts,
+                        asDetour = route.asDetour,
                     ),
                 )
             }
@@ -571,6 +572,7 @@ fun InkToneNavHost(
                             targetCharOffset = charOffset,
                             // Lot 4, tâche 4.7 — flash différé du passage visé.
                             flashOnArrival = true,
+                            asDetour = true,
                         ),
                     )
                 },

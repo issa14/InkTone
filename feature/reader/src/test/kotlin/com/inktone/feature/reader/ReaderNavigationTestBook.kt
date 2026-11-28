@@ -128,6 +128,7 @@ object ReaderNavigationTestBook {
     suspend fun buildViewModel(
         readingStateRepository: ReadingStateRepository,
         narrationEngine: TtsEngine = FakeTtsEngine(),
+        savedStateHandle: androidx.lifecycle.SavedStateHandle = androidx.lifecycle.SavedStateHandle(),
     ): ReaderViewModel {
         val publicationRepository = FakePublicationRepository().apply { insert(publication()) }
         val parser = FakePublicationParser(
@@ -167,6 +168,7 @@ object ReaderNavigationTestBook {
             chapterParser = BookChapterParser(),
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(orchestrator, FakeReadingSessionRepository()),
+            savedStateHandle = savedStateHandle,
         )
     }
 }
