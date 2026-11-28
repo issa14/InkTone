@@ -124,4 +124,17 @@ class ReaderViewModelNavigationModeTest {
         assertEquals(locator(0, 8), repository.committed())
         assertEquals(NavigationMode.Normal, viewModel.state.value.navigationMode)
     }
+
+    /** Lot Détour, tâche 6 — un réglage du livre n'est pas une lecture : `lastReadAt` ne bouge pas. */
+    @Test
+    fun un_reglage_du_livre_ne_touche_pas_lastReadAt() = runTest(dispatcher) {
+        val (viewModel, repository) = openAt(1, 4)
+        viewModel.onIntent(ReaderIntent.SetOverrides(com.inktone.domain.model.ReadingOverrides(fontSize = 22)))
+        settle(viewModel)
+
+        val saved = repository.get(PUBLICATION_ID)!!
+        assertEquals(22, saved.overrides?.fontSize)
+        assertEquals(1L, saved.lastReadAt)
+        assertEquals(locator(1, 4), saved.locator)
+    }
 }

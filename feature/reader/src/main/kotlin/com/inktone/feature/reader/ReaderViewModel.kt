@@ -804,7 +804,9 @@ class ReaderViewModel @Inject constructor(
                     locator = Locator(resourceHref = "unknown", chapterIndex = 0, charOffset = 0),
                     lastReadAt = System.currentTimeMillis(),
                 )
-                baseState.copy(overrides = overrides, lastReadAt = System.currentTimeMillis())
+                // Un réglage n'est pas une lecture : toucher lastReadAt ferait croire à la synchro
+                // que la position locale a bougé (SyncNowManager), d'où un faux conflit.
+                baseState.copy(overrides = overrides)
             }
             val effectiveSettings = EffectiveReadingSettings.resolve(overrides, preferencesRepository.get())
             _state.value = _state.value.copy(
