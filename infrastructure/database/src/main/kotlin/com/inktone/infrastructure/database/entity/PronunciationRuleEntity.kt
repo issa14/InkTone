@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,4 +11,6 @@ data class PronunciationRuleEntity(
     val replacementText: String,
     val isRegex: Boolean,
     val isEnabled: Boolean,
+    @ColumnInfo(defaultValue = "0") val wholeWord: Boolean,
+    val label: String?,
 )

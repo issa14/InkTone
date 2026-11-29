@@ -1,11 +1,18 @@
 package com.inktone.domain.model
 
+/**
+ * @property wholeWord règle littérale seulement : ne remplace pas l'intérieur d'un mot
+ *   (« Gu » ne touche pas « Guerre »). Ignoré pour un motif, qui gère ses limites.
+ * @property label nom affiché à la place d'un motif illisible ; `null` = afficher le texte.
+ */
 data class PronunciationRule(
     val id: String,
     val originalText: String,
     val replacementText: String,
     val isRegex: Boolean = false,
     val isEnabled: Boolean = true,
+    val wholeWord: Boolean = false,
+    val label: String? = null,
 ) {
     companion object {
         /**

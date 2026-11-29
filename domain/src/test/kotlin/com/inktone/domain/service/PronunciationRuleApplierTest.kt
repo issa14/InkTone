@@ -68,4 +68,45 @@ class PronunciationRuleApplierTest {
 
         assertEquals("Texte inchange", appliedText.substitutedText)
     }
+
+    private suspend fun applyOne(rule: PronunciationRule, text: String): String =
+        PronunciationRuleApplier(FakeRuleRepository(listOf(rule))).apply(text).substitutedText
+
+    @Test
+    fun mot_entier_ne_remplace_pas_l_interieur_d_un_mot() = runTest {
+        val rule = PronunciationRule(id = "r1", originalText = "Gu", replacementText = "Gou", wholeWord = true)
+
+        assertEquals("Gou Yue entra. Guerre, Guè.", applyOne(rule, "Gu Yue entra. Guerre, Guè."))
+    }
+
+    @Test
+    fun mot_entier_traite_les_lettres_accentuees_comme_des_lettres() = runTest {
+        val rule = PronunciationRule(id = "r1", originalText = "Yue", replacementText = "yué", wholeWord = true)
+
+        assertEquals("Yueé et yué.", applyOne(rule, "Yueé et Yue."))
+    }
+
+    @Test
+    fun sans_mot_entier_le_comportement_litteral_est_inchange() = runTest {
+        val rule = PronunciationRule(id = "r1", originalText = "Gu", replacementText = "Gou")
+
+        assertEquals("Gou Gouerre", applyOne(rule, "Gu Guerre"))
+    }
+
+    @Test
+    fun mot_entier_ne_controle_pas_un_bord_de_ponctuation() = runTest {
+        val rule = PronunciationRule(id = "r1", originalText = "M.", replacementText = "Monsieur", wholeWord = true)
+
+        assertEquals("Monsieur Dupont", applyOne(rule, "M. Dupont"))
+        assertEquals("AM.", applyOne(rule, "AM."))
+    }
+
+    @Test
+    fun mot_entier_est_ignore_pour_une_regle_avancee() = runTest {
+        val rule = PronunciationRule(
+            id = "r1", originalText = "Gu", replacementText = "Gou", isRegex = true, wholeWord = true,
+        )
+
+        assertEquals("Gouerre", applyOne(rule, "Guerre"))
+    }
 }

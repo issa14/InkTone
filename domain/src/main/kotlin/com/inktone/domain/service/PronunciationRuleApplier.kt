@@ -25,7 +25,7 @@ class PronunciationRuleApplier(
                 runCatching { acc.applyRegexRule(rule.originalText, rule.replacementText) }
                     .getOrElse { acc } // regex invalide utilisateur -> ignoree, jamais un crash
             } else {
-                acc.applyLiteralRule(rule.originalText, rule.replacementText)
+                acc.applyLiteralRule(rule.originalText, rule.replacementText, rule.wholeWord)
             }
         }
     }
@@ -57,13 +57,13 @@ class AppliedText private constructor(
         return originOffsets[substitutedEndOffsetExclusive]
     }
 
-    internal fun applyLiteralRule(from: String, to: String): AppliedText {
+    internal fun applyLiteralRule(from: String, to: String, wholeWord: Boolean = false): AppliedText {
         if (from.isEmpty()) return this
         val newSubstituted = StringBuilder()
         val newOffsets = mutableListOf<Int>()
         var i = 0
         while (i < substitutedText.length) {
-            if (substitutedText.startsWith(from, i)) {
+            if (substitutedText.startsWith(from, i) && (!wholeWord || isWholeWordAt(i, from))) {
                 val originStart = originOffsets[i]
                 repeat(to.length) { newOffsets.add(originStart) }
                 newSubstituted.append(to)
@@ -75,6 +75,22 @@ class AppliedText private constructor(
             }
         }
         return AppliedText(originalText, newSubstituted.toString(), newOffsets.toIntArray())
+    }
+
+    /**
+     * Vrai si [from], trouvé en [start], n'est pas collé à une lettre ou un chiffre.
+     * Seuls les bords de [from] qui sont eux-mêmes des lettres ou chiffres sont
+     * contrôlés : « M. » reste remplaçable devant « Dupont ».
+     */
+    private fun isWholeWordAt(start: Int, from: String): Boolean {
+        val end = start + from.length
+        val startsWithWordChar = from.first().isLetterOrDigit()
+        val endsWithWordChar = from.last().isLetterOrDigit()
+        val before = substitutedText.getOrNull(start - 1)
+        val after = substitutedText.getOrNull(end)
+        if (startsWithWordChar && before != null && before.isLetterOrDigit()) return false
+        if (endsWithWordChar && after != null && after.isLetterOrDigit()) return false
+        return true
     }
 
     internal fun applyRegexRule(pattern: String, replacement: String): AppliedText {

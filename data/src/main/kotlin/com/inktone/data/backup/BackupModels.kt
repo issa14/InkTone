@@ -97,6 +97,8 @@ data class PronunciationRuleBackup(
     val replacementText: String,
     val isRegex: Boolean = false,
     val isEnabled: Boolean = true,
+    val wholeWord: Boolean = false,
+    val label: String? = null,
 )
 
 @Serializable
@@ -170,9 +172,9 @@ fun TombstoneBackup.toDomain(): SyncTombstone? =
     runCatching { TombstoneKind.valueOf(kind) }.getOrNull()?.let { SyncTombstone(id, it, deletedAt) }
 
 fun PronunciationRule.toBackup(): PronunciationRuleBackup =
-    PronunciationRuleBackup(id, originalText, replacementText, isRegex, isEnabled)
+    PronunciationRuleBackup(id, originalText, replacementText, isRegex, isEnabled, wholeWord, label)
 fun PronunciationRuleBackup.toDomain(): PronunciationRule =
-    PronunciationRule(id, originalText, replacementText, isRegex, isEnabled)
+    PronunciationRule(id, originalText, replacementText, isRegex, isEnabled, wholeWord, label)
 
 fun ReadingState.toBackup(): ReadingStateBackup = ReadingStateBackup(
     publicationId, locator.toBackup(), lastReadAt, voiceProfileId,

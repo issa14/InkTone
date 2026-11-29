@@ -725,3 +725,29 @@ val MIGRATION_45_46 = object : Migration(45, 46) {
         db.execSQL("ALTER TABLE publications ADD COLUMN finishedAt INTEGER")
     }
 }
+
+/**
+ * Règles de prononciation : option « mot entier » et nom affiché. Un motif `\bX\b` dont X est
+ * un simple texte devient la règle littérale X en mot entier : même effet, lisible à l'écran.
+ */
+val MIGRATION_46_47 = object : Migration(46, 47) {
+    private val wordBoundedLiteral = Regex("""^\\b([^\\^$.|?*+()\[\]{}]+)\\b$""")
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE pronunciation_rules ADD COLUMN wholeWord INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE pronunciation_rules ADD COLUMN label TEXT")
+        val conversions = mutableListOf<Pair<String, String>>()
+        db.query("SELECT id, originalText FROM pronunciation_rules WHERE isRegex = 1").use { cursor ->
+            while (cursor.moveToNext()) {
+                val literal = wordBoundedLiteral.matchEntire(cursor.getString(1))?.groupValues?.get(1)
+                if (literal != null) conversions += cursor.getString(0) to literal
+            }
+        }
+        conversions.forEach { (id, literal) ->
+            db.execSQL(
+                "UPDATE pronunciation_rules SET originalText = ?, isRegex = 0, wholeWord = 1 WHERE id = ?",
+                arrayOf(literal, id),
+            )
+        }
+    }
+}

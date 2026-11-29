@@ -353,6 +353,8 @@ class SettingsViewModel @Inject constructor(
                 replacementText = intent.replacementText,
                 isRegex = intent.isRegex,
                 isEnabled = existing?.isEnabled ?: true,
+                wholeWord = existing?.wholeWord ?: false,
+                label = existing?.label,
             ),
         )
     }

@@ -1826,6 +1826,47 @@ class DatabaseMigrationTest {
         v46.close()
     }
 
+    // Règles de prononciation (MIGRATION_46_47) : un motif \bX\b de texte simple devient la
+    // règle littérale X en mot entier ; un vrai motif et une règle littérale restent tels quels.
+    @Test
+    fun migration_46_vers_47_reconvertit_les_motifs_de_mot_entier_en_regles_simples() {
+        val v46 = helper.createDatabase(TEST_DB_NAME, 46)
+        v46.execSQL(
+            """
+            INSERT INTO pronunciation_rules (id, originalText, replacementText, isRegex, isEnabled) VALUES
+            ('mot', '\bGu\b', 'Gou', 1, 1),
+            ('expression', '\bpetit frère\b', 'cadet', 1, 0),
+            ('motif', '\b[Hh]a(?: [Hh]a)+\b', 'Ah, ah, ah', 1, 1),
+            ('litteral', 'Dr.', 'Docteur', 0, 1)
+            """.trimIndent(),
+        )
+        v46.close()
+
+        val v47 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 47, true,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47,
+        )
+
+        val rows = mutableMapOf<String, List<Any?>>()
+        v47.query("SELECT id, originalText, replacementText, isRegex, isEnabled, wholeWord, label FROM pronunciation_rules").use { c ->
+            while (c.moveToNext()) {
+                rows[c.getString(0)] = listOf(c.getString(1), c.getString(2), c.getInt(3), c.getInt(4), c.getInt(5), c.getString(6))
+            }
+        }
+        assertEquals(listOf("Gu", "Gou", 0, 1, 1, null), rows["mot"])
+        assertEquals(listOf("petit frère", "cadet", 0, 0, 1, null), rows["expression"])
+        assertEquals(listOf("\\b[Hh]a(?: [Hh]a)+\\b", "Ah, ah, ah", 1, 1, 0, null), rows["motif"])
+        assertEquals(listOf("Dr.", "Docteur", 0, 1, 0, null), rows["litteral"])
+        v47.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }
