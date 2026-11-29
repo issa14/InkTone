@@ -353,8 +353,9 @@ class SettingsViewModel @Inject constructor(
                 replacementText = intent.replacementText,
                 isRegex = intent.isRegex,
                 isEnabled = existing?.isEnabled ?: true,
-                wholeWord = existing?.wholeWord ?: false,
-                label = existing?.label,
+                // Un motif gère lui-même ses limites ; seul un motif porte un nom.
+                wholeWord = intent.wholeWord && !intent.isRegex,
+                label = intent.label?.trim()?.takeIf { it.isNotEmpty() && intent.isRegex },
             ),
         )
     }

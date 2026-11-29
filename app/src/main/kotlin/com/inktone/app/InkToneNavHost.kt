@@ -486,7 +486,7 @@ fun InkToneNavHost(
             }
         }
         composable<PronunciationRulesRoute> {
-            BackScaffold(title = "Règles de prononciation", onBack = navController::popBackStack) {
+            BackScaffold(title = "Prononciation", onBack = navController::popBackStack) {
                 PronunciationRulesScreen()
             }
         }

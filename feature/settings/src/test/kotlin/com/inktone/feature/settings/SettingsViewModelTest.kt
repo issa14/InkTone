@@ -369,6 +369,33 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `mot entier et nom ne sont gardes que la ou ils ont un sens`() = runTest {
+        val ruleRepository = FakePronunciationRuleRepository()
+        val vm = viewModel(pronunciationRuleRepository = ruleRepository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(
+            SettingsIntent.SavePronunciationRule(
+                id = "simple", originalText = "Gu", replacementText = "Gou", isRegex = false,
+                wholeWord = true, label = "ignoré",
+            ),
+        )
+        vm.onIntent(
+            SettingsIntent.SavePronunciationRule(
+                id = "avance", originalText = "\\bHa\\b", replacementText = "Ah", isRegex = true,
+                wholeWord = true, label = "  Rires  ",
+            ),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val rules = vm.state.value.pronunciationRules.associateBy { it.id }
+        assertTrue(rules.getValue("simple").wholeWord)
+        assertEquals(null, rules.getValue("simple").label)
+        assertEquals(false, rules.getValue("avance").wholeWord)
+        assertEquals("Rires", rules.getValue("avance").label)
+    }
+
+    @Test
     fun `ajouter une regle de prononciation l ajoute a l etat`() = runTest {
         val ruleRepository = FakePronunciationRuleRepository()
         val vm = viewModel(pronunciationRuleRepository = ruleRepository)

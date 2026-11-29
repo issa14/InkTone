@@ -10,13 +10,11 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneSectionHeader
 import android.os.Build
-import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.formatMultiplier
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSlider
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,11 +36,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -52,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -763,143 +757,6 @@ private fun ToggleSetting(label: String, checked: Boolean, onCheckedChange: (Boo
 }
 
 /**
- * Lot 6, Palier B — en-tête de la carte Prononciation avec compteur et
- * bouton `+` carré, distincte de [SectionGroup] (qui n'a qu'un titre simple).
- */
-@Composable
-private fun PronunciationCard(
-    rules: List<PronunciationRule>,
-    onAddClick: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
-        // Même titre de section que partout, son bouton d'ajout à sa droite.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            InkToneSectionHeader("Règles de prononciation (${rules.size})", modifier = Modifier.weight(1f))
-            IconButton(onClick = onAddClick) {
-                AppIcon(AppSymbol.Add, contentDescription = "Ajouter une règle de prononciation")
-            }
-        }
-        InkToneCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(vertical = InkToneSpacing.sm), content = content)
-        }
-    }
-}
-
-/** Lot 6, Palier B — une règle : `original → remplacement`, badge `regex`, toggle, suppression. */
-@Composable
-private fun PronunciationRuleRow(
-    rule: PronunciationRule,
-    onClick: () -> Unit,
-    onToggle: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = InkToneSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(rule.originalText, style = MaterialTheme.typography.bodyLarge)
-            AppIcon(
-                AppSymbol.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(rule.replacementText, style = MaterialTheme.typography.bodyLarge)
-            if (rule.isRegex) {
-                Text(
-                    "regex",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
-        }
-        Switch(checked = rule.isEnabled, onCheckedChange = { onToggle() })
-        IconButton(onClick = onDelete) {
-            AppIcon(AppSymbol.Delete, contentDescription = "Supprimer la règle ${rule.originalText}")
-        }
-    }
-}
-
-/**
- * Lot 6, Palier B — dialogue modal ajout/édition, titre seul change entre
- * les deux cas ([editing] null = ajout).
- */
-@Composable
-private fun PronunciationRuleDialog(
-    editing: PronunciationRule?,
-    onSave: (originalText: String, replacementText: String, isRegex: Boolean) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var originalText by remember { mutableStateOf(editing?.originalText ?: "") }
-    var replacementText by remember { mutableStateOf(editing?.replacementText ?: "") }
-    var isRegex by remember { mutableStateOf(editing?.isRegex ?: false) }
-    val problem = PronunciationRule.problemOf(originalText, replacementText, isRegex)
-    val problemMessage = problem?.message()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (editing == null) "Ajouter une règle" else "Modifier la règle") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-                OutlinedTextField(
-                    shape = InkToneTextField.shape,
-                    value = originalText,
-                    onValueChange = { originalText = it },
-                    label = { Text("Mot ou expression") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    shape = InkToneTextField.shape,
-                    value = replacementText,
-                    onValueChange = { replacementText = it },
-                    label = { Text("Prononcer comme") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = isRegex, onValueChange = { isRegex = it }, role = Role.Checkbox),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = isRegex, onCheckedChange = null)
-                    Spacer(Modifier.width(InkToneSpacing.sm))
-                    Text("Expression régulière")
-                }
-                if (problemMessage != null) {
-                    Text(problemMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(originalText, replacementText, isRegex) },
-                enabled = problem == null,
-            ) { Text("Enregistrer") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
-    )
-}
-
-/**
  * Lot 6, Palier B — dialogue de confirmation générique pour les actions
  * destructives (import, vidage du cache, réinitialisation). `destructive`
  * colore le bouton de confirmation en `colorScheme.error`.
@@ -1016,73 +873,4 @@ private fun GoalPickerDialog(
         confirmButton = { TextButton(onClick = { onConfirm(value.toInt()) }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
-}
-
-/**
- * Carte des règles de prononciation — liste, ajout, modification,
- * suppression confirmée. Partagée par les Réglages et l'écran ouvert depuis
- * le panneau Voix du Lecteur (audit UX B8 : ce dernier était une ébauche,
- * titre en double, sans modification, suppression directe).
- */
-@Composable
-internal fun PronunciationRulesSection(rules: List<PronunciationRule>, onIntent: (SettingsIntent) -> Unit) {
-    var showRuleDialog by remember { mutableStateOf(false) }
-    var editingRule by remember { mutableStateOf<PronunciationRule?>(null) }
-    // Audit UX C7 : la corbeille, voisine de l'interrupteur, supprimait
-    // la règle en un tap ; elle demande désormais confirmation.
-    var ruleToDelete by remember { mutableStateOf<PronunciationRule?>(null) }
-    ruleToDelete?.let { rule ->
-        AlertDialog(
-            onDismissRequest = { ruleToDelete = null },
-            title = { Text("Supprimer cette règle ?") },
-            text = { Text("« ${rule.originalText} » → « ${rule.replacementText} »") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        ruleToDelete = null
-                        onIntent(SettingsIntent.DeletePronunciationRule(rule.id))
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Supprimer") }
-            },
-            dismissButton = { TextButton(onClick = { ruleToDelete = null }) { Text("Annuler") } },
-        )
-    }
-
-    PronunciationCard(
-        rules = rules,
-        onAddClick = { editingRule = null; showRuleDialog = true },
-    ) {
-        if (rules.isEmpty()) {
-            Text(
-                "Aucune règle. Exemple : « M. » prononcé « Monsieur ».",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = InkToneSpacing.md),
-            )
-        } else {
-            rules.forEachIndexed { index, rule ->
-                PronunciationRuleRow(
-                    rule = rule,
-                    onClick = { editingRule = rule; showRuleDialog = true },
-                    onToggle = { onIntent(SettingsIntent.TogglePronunciationRule(rule)) },
-                    onDelete = { ruleToDelete = rule },
-                )
-                if (index != rules.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = InkToneSpacing.lg))
-                }
-            }
-        }
-    }
-
-    if (showRuleDialog) {
-        PronunciationRuleDialog(
-            editing = editingRule,
-            onSave = { original, replacement, isRegex ->
-                onIntent(SettingsIntent.SavePronunciationRule(editingRule?.id, original, replacement, isRegex))
-                showRuleDialog = false
-            },
-            onDismiss = { showRuleDialog = false },
-        )
-    }
 }

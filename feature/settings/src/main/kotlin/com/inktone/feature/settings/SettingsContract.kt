@@ -110,6 +110,9 @@ sealed interface SettingsIntent {
         val originalText: String,
         val replacementText: String,
         val isRegex: Boolean,
+        val wholeWord: Boolean = false,
+        /** Nom d'une règle avancée ; vide ou `null` = afficher le motif. */
+        val label: String? = null,
     ) : SettingsIntent
     data class TogglePronunciationRule(val rule: PronunciationRule) : SettingsIntent
     data class DeletePronunciationRule(val id: String) : SettingsIntent

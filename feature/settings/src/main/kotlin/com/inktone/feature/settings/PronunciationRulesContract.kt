@@ -9,7 +9,7 @@ import com.inktone.domain.model.PronunciationRuleProblem
  */
 internal fun PronunciationRuleProblem.message(): String? = when (this) {
     PronunciationRuleProblem.BLANK_ORIGINAL -> null
-    PronunciationRuleProblem.INVALID_PATTERN -> "Expression régulière invalide"
+    PronunciationRuleProblem.INVALID_PATTERN -> "Motif invalide"
     PronunciationRuleProblem.MATCHES_EMPTY_TEXT -> "Ce motif correspond à un texte vide : il s'appliquerait entre chaque lettre"
     PronunciationRuleProblem.INVALID_GROUP_REFERENCE -> "Le remplacement cite un groupe absent du motif ($ ou \\ à vérifier)"
 }
