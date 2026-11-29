@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -64,11 +65,21 @@ import com.inktone.domain.model.PronunciationRule
 @Composable
 fun PronunciationRulesScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    PronunciationRulesContent(rules = state.pronunciationRules, onIntent = viewModel::onIntent)
+    PronunciationRulesContent(
+        rules = state.pronunciationRules,
+        isPreviewing = state.isPreviewing,
+        previewError = state.previewError,
+        onIntent = viewModel::onIntent,
+    )
 }
 
 @Composable
-internal fun PronunciationRulesContent(rules: List<PronunciationRule>, onIntent: (SettingsIntent) -> Unit) {
+internal fun PronunciationRulesContent(
+    rules: List<PronunciationRule>,
+    isPreviewing: Boolean,
+    previewError: String?,
+    onIntent: (SettingsIntent) -> Unit,
+) {
     var showRuleDialog by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<PronunciationRule?>(null) }
     // Audit UX C7 : une suppression demande confirmation.
@@ -128,7 +139,11 @@ internal fun PronunciationRulesContent(rules: List<PronunciationRule>, onIntent:
     if (showRuleDialog) {
         PronunciationRuleDialog(
             editing = editingRule,
+            isPreviewing = isPreviewing,
+            previewError = previewError,
+            onListen = { text -> onIntent(SettingsIntent.PlayPronunciation(text)) },
             onSave = { draft ->
+                onIntent(SettingsIntent.StopPreview)
                 onIntent(
                     SettingsIntent.SavePronunciationRule(
                         id = editingRule?.id,
@@ -142,7 +157,11 @@ internal fun PronunciationRulesContent(rules: List<PronunciationRule>, onIntent:
                 showRuleDialog = false
             },
             onDelete = { rule -> ruleToDelete = rule },
-            onDismiss = { showRuleDialog = false },
+            onDismiss = {
+                // Fermer la fiche coupe une écoute en cours.
+                onIntent(SettingsIntent.StopPreview)
+                showRuleDialog = false
+            },
         )
     }
 
@@ -253,6 +272,9 @@ internal data class RuleDraft(
 @Composable
 private fun PronunciationRuleDialog(
     editing: PronunciationRule?,
+    isPreviewing: Boolean,
+    previewError: String?,
+    onListen: (String) -> Unit,
     onSave: (RuleDraft) -> Unit,
     onDelete: (PronunciationRule) -> Unit,
     onDismiss: () -> Unit,
@@ -318,6 +340,21 @@ private fun PronunciationRuleDialog(
                     label = { Text("Se prononce") },
                     placeholder = { Text("Vide : n'est pas lu") },
                     singleLine = true,
+                    trailingIcon = {
+                        FilledTonalIconButton(
+                            onClick = { onListen(replacementText) },
+                            enabled = isPreviewing || replacementText.isNotBlank(),
+                            modifier = Modifier.padding(end = InkToneSpacing.xs).size(36.dp),
+                        ) {
+                            AppIcon(
+                                if (isPreviewing) AppSymbol.Pause else AppSymbol.Play,
+                                contentDescription = if (isPreviewing) "Arrêter l'écoute" else "Écouter la prononciation",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    supportingText = previewError?.let { message -> { Text(message) } },
+                    isError = previewError != null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (!advanced) {

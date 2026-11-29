@@ -180,7 +180,9 @@ class SettingsViewModel @Inject constructor(
                     preferencesRepository.update { it.copy(dailyGoalMinutes = intent.minutes) }
                 // Audit v1.0.0 (B1) — « Écouter un extrait » ré-implémenté :
                 // bascule lecture/arrêt d'une phrase d'exemple.
-                is SettingsIntent.PlayPreview -> togglePreview()
+                is SettingsIntent.PlayPreview -> togglePreview(PREVIEW_TEXT)
+                is SettingsIntent.PlayPronunciation -> togglePreview(intent.text)
+                is SettingsIntent.StopPreview -> stopPreview()
                 // Lot 6 — vitesse et intonation : même cible VoiceProfile que setTtsSpeed() dans ReaderViewModel
                 is SettingsIntent.SetVoiceSpeed -> updateActiveVoiceProfile { it.copy(speed = intent.speed) }
                 is SettingsIntent.SetVoicePitch -> updateActiveVoiceProfile { it.copy(pitch = intent.pitch) }
@@ -238,12 +240,17 @@ class SettingsViewModel @Inject constructor(
      * (FallbackTtsEngine) couvre Sherpa, un échec résiduel remonte dans
      * `previewError` affiché sous le bouton.
      */
-    private fun togglePreview() {
+    private fun stopPreview() {
+        if (!_state.value.isPreviewing) return
+        previewJob?.cancel()
+        previewJob = null
+        audioPlayer.stop()
+        _state.value = _state.value.copy(isPreviewing = false, previewError = null)
+    }
+
+    private fun togglePreview(text: String) {
         if (_state.value.isPreviewing) {
-            previewJob?.cancel()
-            previewJob = null
-            audioPlayer.stop()
-            _state.value = _state.value.copy(isPreviewing = false, previewError = null)
+            stopPreview()
             return
         }
         previewJob?.cancel()
@@ -254,9 +261,9 @@ class SettingsViewModel @Inject constructor(
                 val profile = resolveActiveVoiceProfile(prefs)
                 val sample = Sentence(
                     index = 0,
-                    text = PREVIEW_TEXT,
+                    text = text,
                     startOffset = 0,
-                    endOffset = PREVIEW_TEXT.length,
+                    endOffset = text.length,
                 )
                 // La synthèse peut être longue (moteur local) : jamais sur Main.
                 val segment = withContext(ioDispatcher) { ttsEngine.synthesize(sample, profile) }

@@ -84,6 +84,10 @@ sealed interface SettingsIntent {
     // était un no-op ; il est désormais câblé sur une vraie synthèse +
     // lecture d'une phrase d'exemple (SettingsViewModel.togglePreview).
     object PlayPreview : SettingsIntent
+    /** Fait entendre [text] avec la voix active, ou arrête la lecture en cours (fiche d'une règle). */
+    data class PlayPronunciation(val text: String) : SettingsIntent
+    /** Arrête l'écoute en cours, s'il y en a une. */
+    object StopPreview : SettingsIntent
     // Lot 10 — téléchargement de la voix neuronale par défaut, point de
     // besoin réel après le retrait de l'étape d'onboarding (Tâche 10.3).
     object StartVoiceDownload : SettingsIntent

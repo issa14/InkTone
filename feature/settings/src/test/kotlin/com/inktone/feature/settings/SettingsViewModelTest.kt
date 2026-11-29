@@ -614,6 +614,46 @@ class SettingsViewModelTest {
         assertEquals("L'extrait n'a pas pu être lu.", vm.state.value.previewError)
     }
 
+    @Test
+    fun `PlayPronunciation fait entendre le texte de la regle puis StopPreview l arrete`() = runTest {
+        val spoken = mutableListOf<String>()
+        val recordingEngine = object : TtsEngine {
+            override val id = TtsEngineId.ANDROID_NATIVE
+            override val capabilities = com.inktone.domain.service.TtsCapabilities(
+                offline = true, wordTimestamps = false, sentenceTimestamps = false,
+                languages = listOf("fr"), streamingSynthesis = false,
+                speedControl = true, pitchControl = true, modelSizeMb = 0, license = "test",
+            )
+            override suspend fun synthesize(
+                sentence: com.inktone.domain.model.Sentence,
+                voiceProfile: VoiceProfile,
+            ): AudioSegment {
+                spoken += sentence.text
+                return AudioSegment(audioData = ByteArray(0), durationMs = 60_000L, wordTimestamps = emptyList(), sampleRate = 16000)
+            }
+            override fun observePlaybackEvents(): kotlinx.coroutines.flow.Flow<com.inktone.domain.service.PlaybackEvent> =
+                kotlinx.coroutines.flow.emptyFlow()
+        }
+        val audioPlayer = FakeAudioPlayer()
+        val vm = viewModel(ttsEngine = recordingEngine, audioPlayer = audioPlayer)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(SettingsIntent.PlayPronunciation("Gou"))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("Gou"), spoken)
+        assertEquals(true, vm.state.value.isPreviewing)
+
+        vm.onIntent(SettingsIntent.StopPreview)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(false, vm.state.value.isPreviewing)
+        assertEquals(1, audioPlayer.stopCount)
+
+        // Sans écoute en cours, StopPreview ne fait rien.
+        vm.onIntent(SettingsIntent.StopPreview)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, audioPlayer.stopCount)
+    }
+
     /** Faux lecteur gapless — enregistre les appels, aucun matériel audio. */
     private class FakeAudioPlayer : AudioPlayer {
         val enqueued = mutableListOf<AudioSegment>()
