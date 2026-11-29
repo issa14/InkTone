@@ -19,6 +19,7 @@ fun availableVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.ANDROID_NATIVE -> listOf("fr-fr-default")
     TtsEngineId.EDGE_TTS -> listOf(
         "fr-FR-VivienneMultilingualNeural",
+        "fr-FR-DeniseNeural",
         "fr-FR-HenriNeural",
         "fr-FR-RemyMultilingualNeural",
         "fr-CH-ArianeNeural",
@@ -30,6 +31,7 @@ fun availableVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
 /** Libellé lisible d'une voix technique (jamais le nom brut — K12). */
 fun voiceLabel(voice: String): String = when (voice) {
     "fr-FR-VivienneMultilingualNeural", "fr-FR-VivienneNeural" -> "Vivienne (FR)"
+    "fr-FR-DeniseNeural" -> "Denise (FR)"
     "fr-FR-HenriNeural" -> "Henri (FR)"
     "fr-FR-RemyMultilingualNeural" -> "Rémy (FR)"
     "fr-CH-ArianeNeural" -> "Ariane (CH)"

@@ -92,6 +92,7 @@ class EdgeTtsClient @Inject constructor(
          */
         val VOICES = listOf(
             "fr-FR-VivienneMultilingualNeural",
+            "fr-FR-DeniseNeural",
             "fr-FR-HenriNeural",
             "fr-FR-RemyMultilingualNeural",
             "fr-CH-ArianeNeural",
