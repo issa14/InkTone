@@ -386,22 +386,23 @@ class ReaderViewModel @Inject constructor(
                 )
             }
             is ReaderIntent.NextChapter ->
-                navigateToChapter(_state.value.currentChapterIndex + 1, ExplicitNavigationKind.NEXT_CHAPTER)
+                navigateToChapter(_state.value.currentChapterIndex + 1, event = explicit(ExplicitNavigationKind.NEXT_CHAPTER))
             is ReaderIntent.PreviousChapter ->
-                navigateToChapter(_state.value.currentChapterIndex - 1, ExplicitNavigationKind.PREVIOUS_CHAPTER)
-            is ReaderIntent.JumpToChapter -> navigateToChapter(intent.chapterIndex, ExplicitNavigationKind.TOC)
+                navigateToChapter(_state.value.currentChapterIndex - 1, event = explicit(ExplicitNavigationKind.PREVIOUS_CHAPTER))
+            is ReaderIntent.JumpToChapter ->
+                navigateToChapter(intent.chapterIndex, event = explicit(ExplicitNavigationKind.TOC))
             is ReaderIntent.OpenTocEntry -> openTocEntry(intent.chapterIndex, intent.fragment)
             is ReaderIntent.OpenLink -> {
-                val origin = currentLocatorOrNull()
-                openTocEntry(intent.chapterIndex, intent.fragment, stayIfAnchorMissingInCurrentChapter = true) {
-                    _state.value = _state.value.copy(linkReturn = origin)
-                }
+                // Un renvoi interne est un détour : la puce ramène à l'endroit quitté (audit UX D15).
+                val detour = detourEvent()
+                openTocEntry(
+                    intent.chapterIndex,
+                    intent.fragment,
+                    stayIfAnchorMissingInCurrentChapter = true,
+                    resumePlayback = detour == null,
+                    event = detour ?: explicit(ExplicitNavigationKind.TOC),
+                )
             }
-            ReaderIntent.ReturnFromLink -> _state.value.linkReturn?.let { origin ->
-                _state.value = _state.value.copy(linkReturn = null)
-                navigateToLocator(origin, event = explicit(ExplicitNavigationKind.TOC))
-            }
-            ReaderIntent.DismissLinkReturn -> _state.value = _state.value.copy(linkReturn = null)
             is ReaderIntent.OpenFootnote -> openFootnote(intent.path, intent.fragment)
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
             is ReaderIntent.ToggleToc -> _state.value = _state.value.copy(isTocVisible = !_state.value.isTocVisible)
@@ -673,16 +674,25 @@ class ReaderViewModel @Inject constructor(
      * et pas relancée : son démarrage vaudrait adoption de la note (lot Détour, décision 7).
      */
     private fun openInDetour(locator: Locator) {
-        val current = pendingPosition?.let { ViewportPosition(it.chapterIndex, it.sentenceIndex) }
-        val anchor = (_state.value.navigationMode as? NavigationMode.Detour)?.returnAnchor ?: currentLocatorOrNull()
-        if (anchor == null) {
-            // Chapitre affiché sans phrase (image seule) : aucune position à protéger.
+        val detour = detourEvent()
+        if (detour == null) {
             navigateToLocator(locator, flashOnArrival = true, event = explicit(ExplicitNavigationKind.TOC))
             return
         }
-        navigateToLocator(locator, flashOnArrival = true, resumePlayback = false) { target ->
-            NavigationEvent.OpenDetour(target = target, current = current, committed = anchor)
-        }
+        navigateToLocator(locator, flashOnArrival = true, resumePlayback = false, event = detour)
+    }
+
+    /**
+     * Entrée en détour vers la cible qu'on lui passera, ancrée sur l'ancre en cours ou sur la
+     * position affichée ; `null` si le chapitre affiché n'a pas de phrase (image seule) : il n'y
+     * a alors aucune position à protéger.
+     */
+    private fun detourEvent(): ((ViewportPosition) -> NavigationEvent)? {
+        val current = pendingPosition?.let { ViewportPosition(it.chapterIndex, it.sentenceIndex) }
+        val anchor = (_state.value.navigationMode as? NavigationMode.Detour)?.returnAnchor
+            ?: currentLocatorOrNull()
+            ?: return null
+        return { target -> NavigationEvent.OpenDetour(target = target, current = current, committed = anchor) }
     }
 
     private fun explicit(kind: ExplicitNavigationKind): (ViewportPosition) -> NavigationEvent =
@@ -1523,11 +1533,11 @@ class ReaderViewModel @Inject constructor(
         chapterIndex: Int,
         fragment: String?,
         stayIfAnchorMissingInCurrentChapter: Boolean = false,
-        onArrived: () -> Unit = {},
+        resumePlayback: Boolean = true,
+        event: (ViewportPosition) -> NavigationEvent = explicit(ExplicitNavigationKind.TOC),
     ) {
         if (fragment == null) {
-            navigateToChapter(chapterIndex, ExplicitNavigationKind.TOC)
-            onArrived()
+            navigateToChapter(chapterIndex, resumePlayback, event)
             return
         }
         val href = _state.value.chapters.getOrNull(chapterIndex)?.href ?: return
@@ -1538,15 +1548,14 @@ class ReaderViewModel @Inject constructor(
             if (offset == null) {
                 // Un renvoi cassé vers le chapitre où l'on est ne doit pas remettre sa lecture à zéro.
                 if (!(stayIfAnchorMissingInCurrentChapter && chapterIndex == _state.value.currentChapterIndex)) {
-                    navigateToChapter(chapterIndex, ExplicitNavigationKind.TOC)
-                    onArrived()
+                    navigateToChapter(chapterIndex, resumePlayback, event)
                 }
             } else {
                 navigateToLocator(
                     Locator(resourceHref = href, chapterIndex = chapterIndex, charOffset = offset),
-                    event = explicit(ExplicitNavigationKind.TOC),
+                    resumePlayback = resumePlayback,
+                    event = event,
                 )
-                onArrived()
             }
         }
     }
@@ -1562,7 +1571,11 @@ class ReaderViewModel @Inject constructor(
         )
     }
 
-    private fun navigateToChapter(targetIndex: Int, kind: ExplicitNavigationKind) {
+    private fun navigateToChapter(
+        targetIndex: Int,
+        resumePlayback: Boolean = true,
+        event: (ViewportPosition) -> NavigationEvent,
+    ) {
         val chapters = _state.value.chapters
         if (targetIndex !in chapters.indices) return // pas de navigation hors bornes silencieuse
 
@@ -1585,11 +1598,11 @@ class ReaderViewModel @Inject constructor(
             currentChapterIndex = targetIndex, currentSentenceIndex = 0,
             isTocVisible = false, pageOffsetY = 0f,
         )
-        dispatchNavigation(NavigationEvent.ExplicitNavigation(ViewportPosition(targetIndex, 0), kind))
+        dispatchNavigation(event(ViewportPosition(targetIndex, 0)))
         // Plan v3, Palier 3.6 — charger le contenu Rich si chapitre vide
         loadChapterContentIfNeeded(targetIndex)
         preloadAdjacentChapters(targetIndex)
-        if (wasPlaying) playCurrentSentence()
+        if (wasPlaying && resumePlayback) playCurrentSentence()
     }
 
     /**

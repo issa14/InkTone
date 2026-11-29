@@ -108,8 +108,6 @@ data class ReaderUiState(
     val narrationError: String? = null,
     /** Texte de la note de bas de page affichée en fenêtre (audit UX D15), ou null. */
     val footnote: String? = null,
-    /** Position quittée en suivant un renvoi interne, proposée par « Retour » (audit UX D15), ou null. */
-    val linkReturn: Locator? = null,
     /** Normal, ou Détour : la position affichée n'est pas écrite (lot Détour, `ReadingNavigationReducer`). */
     val navigationMode: NavigationMode = NavigationMode.Normal,
     // B.1 — Mode de lecture actif (scroll vertical ou paginé horizontal).
@@ -392,12 +390,11 @@ sealed interface ReaderIntent {
     /** Entrée du sommaire : le chapitre, puis son ancre [fragment] si elle est connue (audit UX B5). */
     data class OpenTocEntry(val chapterIndex: Int, val fragment: String?) : ReaderIntent
 
-    /** Renvoi d'un lien du texte : comme [OpenTocEntry], mais une ancre introuvable dans le chapitre courant ne bouge rien. */
+    /**
+     * Renvoi d'un lien du texte : ouvre un détour (la puce ramène à l'endroit quitté). Une
+     * ancre introuvable dans le chapitre courant ne bouge rien.
+     */
     data class OpenLink(val chapterIndex: Int, val fragment: String?) : ReaderIntent
-
-    /** Revient à la position d'où un renvoi interne a été suivi. */
-    data object ReturnFromLink : ReaderIntent
-    data object DismissLinkReturn : ReaderIntent
     data class OpenFootnote(val path: String, val fragment: String) : ReaderIntent
     data object DismissFootnote : ReaderIntent
     data object ToggleToc : ReaderIntent

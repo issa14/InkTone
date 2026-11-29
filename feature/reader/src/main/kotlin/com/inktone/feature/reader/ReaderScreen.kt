@@ -59,7 +59,6 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHostState
@@ -293,23 +292,6 @@ fun ReaderScreen(
             // Ignoré ou expiré : le signet reste sans note, comme avant.
             viewModel.onIntent(ReaderIntent.DismissBookmarkNotePrompt)
         }
-    }
-
-    // Audit UX D15 — après un renvoi interne, « Retour » ramène à l'endroit quitté.
-    // Message neutre : le lien mène aussi bien à une note qu'à un chapitre.
-    // Reste affiché jusqu'à « Retour », la croix ou un toucher de la page,
-    // plutôt qu'une durée imposée (retour Issa, vérification P2).
-    LaunchedEffect(state.linkReturn) {
-        if (state.linkReturn == null) return@LaunchedEffect
-        val result = snackbarHostState.showSnackbar(
-            message = "Lien suivi",
-            actionLabel = "Retour",
-            withDismissAction = true,
-            duration = SnackbarDuration.Indefinite,
-        )
-        viewModel.onIntent(
-            if (result == SnackbarResult.ActionPerformed) ReaderIntent.ReturnFromLink else ReaderIntent.DismissLinkReturn,
-        )
     }
 
     // Audit UX D40 — échec de la narration : message passager, la page reste.

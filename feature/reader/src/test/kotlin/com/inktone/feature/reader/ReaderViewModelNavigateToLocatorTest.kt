@@ -38,9 +38,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import com.inktone.feature.reader.navigation.NavigationMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -225,24 +224,29 @@ class ReaderViewModelNavigateToLocatorTest {
         }
     }
 
+    /** Lot Détour, tâche 8 — un renvoi interne est un détour : rien n'est écrit, la puce ramène à l'origine. */
     @Test
     fun le_retour_d_un_renvoi_ramene_a_la_position_quittee() = runTest {
-        val viewModel = openBook(FakeReadingStateRepository())
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openBook(readingStateRepository)
         try {
             val startChapter = viewModel.state.value.currentChapterIndex
             val startSentence = viewModel.state.value.currentSentenceIndex
+            val committedBefore = readingStateRepository.get("pub")
 
             viewModel.onIntent(ReaderIntent.OpenLink(chapterIndex = 2, fragment = "suite"))
             dispatcher.scheduler.runCurrent()
             assertEquals(2, viewModel.state.value.currentChapterIndex)
-            assertNotNull(viewModel.state.value.linkReturn)
+            assertTrue(viewModel.state.value.navigationMode is NavigationMode.Detour)
+            assertEquals(committedBefore, readingStateRepository.get("pub"))
 
-            viewModel.onIntent(ReaderIntent.ReturnFromLink)
+            viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor)
             dispatcher.scheduler.runCurrent()
 
             assertEquals(startChapter, viewModel.state.value.currentChapterIndex)
             assertEquals(startSentence, viewModel.state.value.currentSentenceIndex)
-            assertNull(viewModel.state.value.linkReturn)
+            assertEquals(NavigationMode.Normal, viewModel.state.value.navigationMode)
+            assertEquals(committedBefore, readingStateRepository.get("pub"))
         } finally {
             stopTimers(viewModel)
         }
@@ -258,7 +262,7 @@ class ReaderViewModelNavigateToLocatorTest {
             viewModel.onIntent(ReaderIntent.OpenLink(chapterIndex = 2, fragment = "introuvable"))
             dispatcher.scheduler.runCurrent()
 
-            assertNull(viewModel.state.value.linkReturn)
+            assertEquals(NavigationMode.Normal, viewModel.state.value.navigationMode)
         } finally {
             stopTimers(viewModel)
         }
