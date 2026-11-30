@@ -13,6 +13,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Tests JVM du protocole WebSocket Edge TTS (Tâche 2.4) via MockWebServer —
@@ -125,5 +129,81 @@ class EdgeTtsClientTest {
 
         assertTrue("une erreur doit être remontée", threw)
         assertEquals("aucun retry sur erreur permanente", 1, server.requestCount)
+    }
+
+    // ---- Horloge du téléphone décalée (refus 403 daté) ----------------------
+
+    private val phoneSeconds = 1_800_000_000L
+
+    private fun clientAtPhoneTime() = EdgeTtsClient(OkHttpClient.Builder().build()) { phoneSeconds }
+
+    private fun httpDate(unixSeconds: Long): String =
+        SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("GMT") }
+            .format(Date(unixSeconds * 1000))
+
+    private fun forbiddenAt(serverSeconds: Long) =
+        MockResponse().setResponseCode(403).setHeader("Date", httpDate(serverSeconds))
+
+    private fun tokenAt(unixSeconds: Long) =
+        EdgeTtsGecToken.generate(unixSeconds, EdgeTtsClient.TRUSTED_CLIENT_TOKEN)
+
+    /** Synthèse vouée à l'échec : seul compte le nombre de handshakes reçus. */
+    private fun synthesizeExpectingFailure(client: EdgeTtsClient) {
+        val outcome = runCatching {
+            runTest { client.synthesizeAt(server.url("/").toString(), "Bonjour", "fr-FR-VivienneNeural", 1.0f) }
+        }
+        assertTrue("une erreur doit être remontée", outcome.isFailure)
+    }
+
+    @Test
+    fun refus_403_date_recale_l_horloge_du_jeton_et_retente_une_fois() = runTest {
+        val serverSeconds = phoneSeconds + 3_600
+        val client = clientAtPhoneTime()
+        server.enqueue(forbiddenAt(serverSeconds))
+        server.enqueue(MockResponse().withWebSocketUpgrade(CapturingServer { ws -> ws.send(turnEndFrame()) }))
+        server.enqueue(MockResponse().withWebSocketUpgrade(CapturingServer { ws -> ws.send(turnEndFrame()) }))
+
+        client.synthesizeAt(server.url("/").toString(), "Bonjour", "fr-FR-VivienneNeural", 1.0f)
+        client.synthesizeAt(server.url("/").toString(), "Encore", "fr-FR-VivienneNeural", 1.0f)
+
+        assertTrue(server.takeRequest().path!!.contains("Sec-MS-GEC=${tokenAt(phoneSeconds)}&"))
+        assertTrue(
+            "le nouvel essai porte le jeton de l'heure du service",
+            server.takeRequest().path!!.contains("Sec-MS-GEC=${tokenAt(serverSeconds)}&"),
+        )
+        assertTrue(
+            "la correction vaut pour les phrases suivantes",
+            server.takeRequest().path!!.contains("Sec-MS-GEC=${tokenAt(serverSeconds)}&"),
+        )
+    }
+
+    @Test
+    fun deux_refus_403_dates_ne_retentent_qu_une_fois() {
+        server.enqueue(forbiddenAt(phoneSeconds + 3_600))
+        server.enqueue(forbiddenAt(phoneSeconds + 3_600))
+
+        synthesizeExpectingFailure(clientAtPhoneTime())
+
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun refus_403_a_l_heure_juste_ne_retente_pas() {
+        // Même fenêtre de 5 min : le jeton recalé serait identique, le refus tient à autre chose.
+        server.enqueue(forbiddenAt(phoneSeconds + 1))
+
+        synthesizeExpectingFailure(clientAtPhoneTime())
+
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun refus_autre_que_403_ne_recale_pas_l_horloge() {
+        server.enqueue(MockResponse().setResponseCode(401).setHeader("Date", httpDate(phoneSeconds + 3_600)))
+
+        synthesizeExpectingFailure(clientAtPhoneTime())
+
+        assertEquals(1, server.requestCount)
     }
 }

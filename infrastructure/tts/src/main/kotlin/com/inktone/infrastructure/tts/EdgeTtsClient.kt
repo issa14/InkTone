@@ -61,13 +61,26 @@ class EdgeTtsResult(
  * Retry : 3 tentatives, backoff exponentiel (500 ms → 1000 ms), sur erreurs
  * **transitoires** uniquement (réseau + timeout). Les erreurs permanentes
  * (handshake rejeté, 403) remontent immédiatement, sans retry (ADR-024,
- * décision 5). Le décodage MP3 est la responsabilité de [Mp3Decoder], pas
- * de ce client (séparation testable).
+ * décision 5), sauf un 403 dû à l'horloge du téléphone : voir [retryAfterClockCorrection].
+ * Le décodage MP3 est la responsabilité de [Mp3Decoder], pas de ce client
+ * (séparation testable).
  */
 @Singleton
-class EdgeTtsClient @Inject constructor(
-    @EdgeTts private val httpClient: OkHttpClient,
+class EdgeTtsClient internal constructor(
+    private val httpClient: OkHttpClient,
+    private val nowSeconds: () -> Long,
 ) {
+    @Inject
+    constructor(@EdgeTts httpClient: OkHttpClient) : this(httpClient, { System.currentTimeMillis() / 1000 })
+
+    /**
+     * Écart entre l'heure du service et celle du téléphone, appris d'un refus 403 :
+     * le jeton dépend de l'heure (fenêtre de 5 min), une horloge fausse le rend invalide.
+     * Gardé pour tout le processus, comme la référence `edge-tts` (`drm.py`).
+     */
+    @Volatile
+    private var clockSkewSeconds = 0L
+
     companion object {
         private const val TAG = "EdgeTtsClient"
 
@@ -114,10 +127,6 @@ class EdgeTtsClient @Inject constructor(
             val canonical = LEGACY_VOICE_ALIASES[voiceName] ?: voiceName
             return if (canonical in VOICES) canonical else DEFAULT_VOICE
         }
-
-        /** Jeton `Sec-MS-GEC` v2 (`<16 hex>-<64 hex>`), voir [EdgeTtsGecToken]. */
-        fun generateSecMsGec(): String =
-            EdgeTtsGecToken.generate(System.currentTimeMillis() / 1000, TRUSTED_CLIENT_TOKEN)
 
         fun generateMuid(): String {
             val bytes = ByteArray(16)
@@ -197,8 +206,9 @@ class EdgeTtsClient @Inject constructor(
         val voice = resolveVoice(voiceName)
         val ssml = buildSsml(text, voice, speed.coerceIn(0.5f, 2.0f), pitch.coerceIn(0.5f, 1.5f))
 
-        var lastException: Exception? = null
-        for (attempt in 0 until MAX_RETRIES) {
+        var attempt = 0
+        var clockRetried = false
+        while (true) {
             try {
                 if (attempt > 0) {
                     val delayMs = RETRY_BASE_DELAY_MS * (1L shl (attempt - 1))
@@ -210,20 +220,45 @@ class EdgeTtsClient @Inject constructor(
                 }
             } catch (e: TimeoutCancellationException) {
                 // Timeout = transitoire → retry (sauf dernière tentative).
-                lastException = e
                 // Dernière tentative : un serveur muet est une panne réseau, pas une annulation ;
                 // remontée comme telle, elle déclenche le repli hors ligne au lieu d'un saut de phrase.
                 if (attempt == MAX_RETRIES - 1) throw SocketTimeoutException("Edge TTS : délai dépassé").initCause(e)
                 Log.w(TAG, "Timeout synthèse (tentative ${attempt + 1}/$MAX_RETRIES)")
+                attempt++
             } catch (e: CancellationException) {
                 throw e // annulation réelle : jamais retryée ni avalée
             } catch (e: Exception) {
-                lastException = e
+                // Hors du compteur des erreurs transitoires : ce n'est pas une panne réseau.
+                if (!clockRetried && retryAfterClockCorrection(e)) {
+                    clockRetried = true
+                    continue
+                }
                 if (!isNetworkError(e) || attempt == MAX_RETRIES - 1) throw e
                 Log.w(TAG, "Tentative ${attempt + 1}/$MAX_RETRIES échouée (transitoire): ${e.message}")
+                attempt++
             }
         }
-        throw lastException ?: IllegalStateException("Échec Edge TTS inattendu")
+        error("Boucle de synthèse Edge sortie sans résultat")
+    }
+
+    /** Jeton `Sec-MS-GEC` v2 (`<16 hex>-<64 hex>`) à l'heure corrigée, voir [EdgeTtsGecToken]. */
+    internal fun generateSecMsGec(): String =
+        EdgeTtsGecToken.generate(nowSeconds() + clockSkewSeconds, TRUSTED_CLIENT_TOKEN)
+
+    /**
+     * Sur un refus 403 portant la date du service, recale l'horloge du jeton et dit s'il
+     * vaut la peine de retenter : seulement si le jeton recalé diffère de celui refusé.
+     * Sinon le 403 tient à autre chose (jeton changé par Microsoft) et reste permanent.
+     */
+    private fun retryAfterClockCorrection(e: Exception): Boolean {
+        val rejection = e as? EdgeTtsHandshakeException ?: return false
+        val serverSeconds = rejection.serverDateSeconds ?: return false
+        if (rejection.code != 403) return false
+        val before = generateSecMsGec()
+        clockSkewSeconds = serverSeconds - nowSeconds()
+        val retry = generateSecMsGec() != before
+        Log.w(TAG, "403 Edge : horloge décalée de ${clockSkewSeconds} s, nouvel essai : $retry")
+        return retry
     }
 
     private suspend fun synthesizeViaWebSocket(baseUrl: String, ssml: String): EdgeTtsResult {
@@ -288,7 +323,16 @@ class EdgeTtsClient @Inject constructor(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.e(TAG, "WebSocket failure: ${t.message} (response=$response)", t)
                 deferred.completeExceptionally(
-                    IllegalStateException("Edge TTS : échec WebSocket — ${t.message}", t),
+                    if (response != null) {
+                        EdgeTtsHandshakeException(
+                            code = response.code,
+                            serverDateSeconds = response.headers.getDate("Date")?.time?.div(1000),
+                            message = "Edge TTS : échec WebSocket — ${t.message}",
+                            cause = t,
+                        )
+                    } else {
+                        IllegalStateException("Edge TTS : échec WebSocket — ${t.message}", t)
+                    },
                 )
             }
 
@@ -335,3 +379,14 @@ class EdgeTtsClient @Inject constructor(
         }
     }
 }
+
+/**
+ * Handshake refusé par le service ([code] HTTP), avec la date qu'il a annoncée
+ * (secondes Unix) si l'en-tête `Date` était lisible.
+ */
+internal class EdgeTtsHandshakeException(
+    val code: Int,
+    val serverDateSeconds: Long?,
+    message: String,
+    cause: Throwable,
+) : IllegalStateException(message, cause)
