@@ -77,7 +77,8 @@ fun TtsPillBar(
     Surface(
         modifier = modifier
             .testTag("TtsPillBar")
-            .padding(horizontal = InkToneSpacing.xxl)
+            // 304 dp en tout : tient sur 320 dp, taille d'affichage agrandie comprise.
+            .padding(horizontal = InkToneSpacing.lg)
             .pointerInput(onSwipeDown) {
                 var accumulatedDrag = 0f
                 detectVerticalDragGestures(
@@ -122,6 +123,12 @@ fun TtsPillBar(
                     containerColor = accentColor,
                     contentColor = onAccentColor,
                 )
+                // Dans le bouton, comme à l'état replié : en bout de rangée, elle le décentrait.
+                TtsSoundWave(
+                    isActive = isAudioActive,
+                    tint = onAccentColor,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(InkToneSpacing.sm),
+                )
             }
             PillAction(
                 icon = AppSymbol.SentenceNext,
@@ -137,9 +144,6 @@ fun TtsPillBar(
                 tint = contentColor,
                 onClick = onNextChapter,
             )
-            Box(Modifier.padding(start = InkToneSpacing.xs), contentAlignment = Alignment.Center) {
-                TtsSoundWave(isActive = isAudioActive, tint = accentColor)
-            }
         }
     }
 }
@@ -202,13 +206,12 @@ fun TtsPillBarCollapsed(
             )
         }
         Box(
-            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(InkToneSpacing.sm),
             contentAlignment = Alignment.Center,
         ) {
             TtsSoundWave(
                 isActive = isAudioActive,
                 tint = onAccentColor,
-                barCount = 2,
             )
         }
     }
@@ -235,7 +238,7 @@ private fun TtsSoundWave(
     isActive: Boolean,
     tint: Color,
     modifier: Modifier = Modifier,
-    barCount: Int = 3,
+    barCount: Int = 2,
 ) {
     val fraction = if (isActive) 1f else 0.25f
     Row(
