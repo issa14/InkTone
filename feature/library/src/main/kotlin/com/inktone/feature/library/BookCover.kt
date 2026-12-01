@@ -7,6 +7,7 @@ import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.reducedMotionDuration
 
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -456,6 +457,11 @@ private val MenuHalo = Brush.radialGradient(
  */
 @Composable
 internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifier) {
+    val animatedFraction by animateFloatAsState(
+        targetValue = progressPercent.coerceIn(0, 100) / 100f,
+        animationSpec = Motion.tween(),
+        label = "coverProgress",
+    )
     Box(
         modifier
             .fillMaxWidth()
@@ -468,7 +474,7 @@ internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifi
         if (progressPercent > 0) {
             Box(
                 Modifier
-                    .fillMaxWidth(progressPercent.coerceIn(0, 100) / 100f)
+                    .fillMaxWidth(animatedFraction)
                     .fillMaxHeight()
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),

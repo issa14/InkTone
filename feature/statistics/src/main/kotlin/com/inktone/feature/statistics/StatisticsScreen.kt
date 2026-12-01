@@ -337,7 +337,11 @@ private val ShelfCoverHeight = 120.dp
 @Composable
 private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, details: List<String> = emptyList()) {
     Column(Modifier.weight(weight)) {
-        Text(value, style = MaterialTheme.typography.headlineMedium.emphasized(), maxLines = 1)
+        Text(
+            value,
+            style = MaterialTheme.typography.headlineMedium.emphasized().copy(fontFeatureSettings = "tnum"),
+            maxLines = 1,
+        )
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (details.isNotEmpty()) {
             Spacer(Modifier.height(InkToneSpacing.xs))

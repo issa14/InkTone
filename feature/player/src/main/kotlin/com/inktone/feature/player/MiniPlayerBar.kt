@@ -10,12 +10,29 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.request.ImageRequest
+import java.io.File
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +40,9 @@ import androidx.compose.material3.Text
 import com.inktone.core.designsystem.Motion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +97,7 @@ fun MiniPlayerBar(
             isPlaying = isPlaying,
             title = metadata.title,
             author = metadata.author,
+            coverUri = metadata.coverUri,
             publicationId = metadata.publicationId,
             // Doublon seulement si les deux conditions tiennent : le livre en
             // cours est à l'écran ET c'est le livre narré.
@@ -140,6 +161,10 @@ internal fun MiniPlayerContent(
                     }
                     .padding(start = InkToneSpacing.lg, end = InkToneSpacing.xs, top = InkToneSpacing.sm, bottom = InkToneSpacing.sm),
             ) {
+                if (!state.coverUri.isNullOrBlank()) {
+                    MiniCoverThumbnail(coverUri = state.coverUri)
+                    Spacer(Modifier.width(InkToneSpacing.md))
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = state.title.orEmpty(),
@@ -176,5 +201,34 @@ internal fun MiniPlayerContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MiniCoverThumbnail(coverUri: String) {
+    val context = LocalContext.current
+    val model = androidx.compose.runtime.remember(coverUri) {
+        if (coverUri.startsWith("content://")) Uri.parse(coverUri) else File(coverUri)
+    }
+    var loadFailed by androidx.compose.runtime.remember(model) { androidx.compose.runtime.mutableStateOf(false) }
+    if (loadFailed) return
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        modifier = Modifier
+            .size(width = 34.dp, height = 48.dp)
+            .clip(shape)
+            .border(BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)), shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(model)
+                .crossfade(reducedMotionDuration(Motion.DURATION_FAST_MS))
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+            onState = { if (it is AsyncImagePainter.State.Error) loadFailed = true },
+        )
     }
 }

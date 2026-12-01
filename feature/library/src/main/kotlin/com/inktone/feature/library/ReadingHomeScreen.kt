@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
@@ -55,6 +57,7 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.formatDurationMinutes
@@ -286,10 +289,17 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.Center) {
+            val targetProgress = (goal.todayMinutes.toFloat() / goal.goalMinutes.coerceAtLeast(1)).coerceAtMost(1f)
+            val animatedProgress by animateFloatAsState(
+                targetValue = targetProgress,
+                animationSpec = Motion.tween(Motion.DURATION_SLOW_MS),
+                label = "dailyGoalProgress",
+            )
             CircularProgressIndicator(
-                progress = { (goal.todayMinutes.toFloat() / goal.goalMinutes.coerceAtLeast(1)).coerceAtMost(1f) },
+                progress = { animatedProgress },
                 modifier = Modifier.size(32.dp),
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Round,
             )
             if (goal.isReached) {
                 AppIcon(

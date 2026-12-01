@@ -22,6 +22,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -177,12 +179,18 @@ fun InkToneNavHost(
     val screenDurationMs = reducedMotionDuration(Motion.DURATION_STANDARD_MS)
     val screenEnterSpec = tween<Float>(screenDurationMs, easing = Motion.EnterEasing)
     val screenExitSpec = tween<Float>(screenDurationMs, easing = Motion.StandardEasing)
+    val screenSlideEnterSpec = tween<androidx.compose.ui.unit.IntOffset>(screenDurationMs, easing = Motion.EnterEasing)
+    val screenSlideExitSpec = tween<androidx.compose.ui.unit.IntOffset>(screenDurationMs, easing = Motion.StandardEasing)
     val screenHoldSpec = tween<Float>(durationMillis = 0, delayMillis = screenDurationMs)
     // Passage d'un onglet à un autre : même fondu, avec un léger zoom d'entrée qui le
     // distingue de l'ouverture d'un écran dans l'onglet. Rien d'autre ne change : l'ancien
     // écran reste opaque dessous, le fond de fenêtre n'apparaît toujours pas.
     val tabEnter = fadeIn(animationSpec = screenEnterSpec) +
         scaleIn(animationSpec = screenEnterSpec, initialScale = TAB_ENTER_INITIAL_SCALE)
+    val detailEnter = fadeIn(animationSpec = screenEnterSpec) +
+        slideInHorizontally(animationSpec = screenSlideEnterSpec) { it / 16 }
+    val detailPopExit = fadeOut(animationSpec = screenExitSpec) +
+        slideOutHorizontally(animationSpec = screenSlideExitSpec) { it / 16 }
     // Barre d'onglets présente : elle flotte en pilule au-dessus du contenu, qui défile dessous
     // jusqu'au bord de l'écran. Elle prend l'encart de navigation système, consommé ici pour
     // que les `Scaffold` des écrans ne le réservent pas une seconde fois ; les écrans laissent
@@ -209,11 +217,11 @@ fun InkToneNavHost(
             enterTransition = {
                 val from = initialState.destination.topLevelDestination()
                 val to = targetState.destination.topLevelDestination()
-                if (from != null && to != null && from != to) tabEnter else fadeIn(animationSpec = screenEnterSpec)
+                if (from != null && to != null && from != to) tabEnter else detailEnter
             },
             exitTransition = { fadeOut(animationSpec = screenHoldSpec) },
             popEnterTransition = { EnterTransition.None },
-            popExitTransition = { fadeOut(animationSpec = screenExitSpec) },
+            popExitTransition = { detailPopExit },
         ) {
         composable<OnboardingRoute> {
             OnboardingScreen(

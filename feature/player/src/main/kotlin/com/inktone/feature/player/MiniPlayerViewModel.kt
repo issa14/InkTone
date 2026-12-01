@@ -22,6 +22,7 @@ data class MiniPlayerUiState(
     val isPlaying: Boolean = false,
     val title: String? = null,
     val author: String? = null,
+    val coverUri: String? = null,
     val publicationId: String? = null,
     /**
      * Vrai quand cette barre ferait doublon avec le livre en cours affiché en

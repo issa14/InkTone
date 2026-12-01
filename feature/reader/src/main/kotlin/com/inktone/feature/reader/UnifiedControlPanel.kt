@@ -4,11 +4,14 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.HudBottomShape
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,11 +96,19 @@ fun UnifiedControlPanel(
         modifier = Modifier.fillMaxWidth(),
         color = surfaceColor,
         shape = HudBottomShape,
+        shadowElevation = 4.dp,
     ) {
-        // Modifier.weight(1f) sur chaque emplacement : des largeurs égales gardent la
-        // lecture au centre réel de la rangée (bug du lot 3b avec SpaceEvenly), et un
-        // emplacement masqué reste vide plutôt que de décaler les autres.
-        Row(
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(contentColor.copy(alpha = 0.08f)),
+            )
+            // Modifier.weight(1f) sur chaque emplacement : des largeurs égales gardent la
+            // lecture au centre réel de la rangée (bug du lot 3b avec SpaceEvenly), et un
+            // emplacement masqué reste vide plutôt que de décaler les autres.
+            Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = InkToneSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -162,6 +173,7 @@ fun UnifiedControlPanel(
                     }
                 }
             }
+        }
         }
     }
 }

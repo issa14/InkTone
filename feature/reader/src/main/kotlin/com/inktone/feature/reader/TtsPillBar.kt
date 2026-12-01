@@ -2,6 +2,7 @@ package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +94,8 @@ fun TtsPillBar(
         color = surfaceColor.copy(alpha = 0.95f),
         shape = CircleShape,
         tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        border = BorderStroke(0.5.dp, contentColor.copy(alpha = 0.14f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.sm),

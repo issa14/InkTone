@@ -68,6 +68,8 @@ fun StatusLineBar(
     showClock: Boolean = true,
 ) {
 
+    val mutedColor = contentColor.copy(alpha = StatusLineAlpha)
+    val tabularStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -87,13 +89,13 @@ fun StatusLineBar(
     ) {
         if (showClock) {
             val timeText by rememberAlignedClockText()
-            Text(timeText, style = MaterialTheme.typography.labelMedium, color = contentColor)
+            Text(timeText, style = tabularStyle, color = mutedColor)
         }
         Text(
             if (isFixedPage) fixedPageCounterText(chapterNumber, pageCountInChapter)
             else chapterCounterText(chapterNumber, pageInChapter, pageCountInChapter, showPageCounter, sectionTitle),
-            style = MaterialTheme.typography.labelMedium,
-            color = contentColor,
+            style = tabularStyle,
+            color = mutedColor,
             // Le titre d'une section peut être long : il se tronque, jamais les chiffres voisins.
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -101,9 +103,11 @@ fun StatusLineBar(
             modifier = Modifier.weight(1f).padding(horizontal = InkToneSpacing.md),
         )
         // Progression inconnue : emplacement vide, jamais un chiffre estimé.
-        Text(bookProgression?.let(::formatProgressionFr).orEmpty(), style = MaterialTheme.typography.labelMedium, color = contentColor)
+        Text(bookProgression?.let(::formatProgressionFr).orEmpty(), style = tabularStyle, color = mutedColor)
     }
 }
+
+private const val StatusLineAlpha = 0.65f
 
 /**
  * Compteur d'un format à pages fixes (PDF) : la page est le seul repère, il n'y
