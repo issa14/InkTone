@@ -69,13 +69,38 @@ Points du plan initial corrigés :
 
 ## Palier 3 — Modes de lecture
 
-- [x] 3.1 Nettoyage du texte (lignes, césures, paragraphes, titres), réancrage
-      et réindexation. Sert aussi la narration.
-- [ ] 3.2 Bascule Original / Texte. Amende ADR-017.
-- [ ] 3.3 Défilement vertical continu, zoom conservé d'une page à l'autre.
-- [ ] 3.4 Rognage des marges.
-- [ ] 3.5 Barre de miniatures.
-- [ ] 3.6 Double page en paysage.
+- [x] 3.1 Texte nettoyé (lignes, mots coupés, paragraphes, répliques, titres),
+      ré-ancrage et réindexation par `PDF_TEXT_VERSION` (8af44352). Sert aussi
+      la narration.
+
+Commandes validées par Issa le 2026-12-01. Un bloc en tête du panneau
+**Apparence** d'un PDF, mémorisé par livre :
+
+```text
+Affichage    [ Page ]  [ Continu ]  [ Texte ]
+Marges       [ Originales ]  [ Rognées ]
+Double page en paysage              ( o)
+```
+
+Trois réglages par livre, donc une migration Room et son test
+`MigrationTestHelper` dans le commit qui les introduit (K4). Chaque commande
+n'apparaît qu'avec le point qui la rend effective.
+
+Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
+
+- [ ] 3.4 Marges rognées. Un même rognage pour toutes les pages paires, et de
+      même pour les impaires : le texte ne saute pas d'une page à l'autre.
+- [ ] 3.3 Défilement vertical continu, 8 dp entre les pages, zoom conservé d'une
+      page à l'autre. Amende ADR-017.
+- [ ] 3.2 Mode Texte : le PDF se lit comme un EPUB (police, taille, interligne,
+      surlignage de la narration), une page du PDF par chapitre. Toujours en
+      défilement : une page courte laisserait du vide en lecture par pages.
+      Réglages de texte visibles dans ce mode seul ; mode grisé pour un PDF sans
+      texte. Amende ADR-017.
+- [ ] 3.5 Miniatures. « Aller à une page » ouvre un panneau : bande de vignettes
+      centrée sur la page courante, curseur, champ du numéro conservé.
+- [ ] 3.6 Double page, en paysage et en mode Page seulement, couverture seule,
+      désactivée par défaut. En dernier : surtout utile sur tablette.
 
 ## Palier 4 — Interactivité
 
@@ -85,5 +110,15 @@ Points du plan initial corrigés :
 - [ ] 4.4 Surlignage de la phrase lue (volet 2b d'ADR-017), jamais le mot
       sans `TtsCapabilities.wordTimestamps`.
 
-Les points 3.2 à 3.6 et 4.1 ajoutent des commandes à l'écran : proposition à
-Issa avant implantation.
+Le point 4.1 et les gestes de 4.3 changent l'écran : proposition à Issa avant
+implantation.
+
+## Limites connues et points ouverts
+
+- Un titre courant de la taille du texte est encore lu en haut de page : le
+  reconnaître demande de comparer les pages entre elles.
+- Les fautes de reconnaissance (OCR) d'un PDF scanné restent dans son texte.
+- Supprimer les phrases d'un livre parcourt tout l'index de recherche (1,3 Go,
+  `publicationId` non indexé). Défaut antérieur, commun aux EPUB : hors lot.
+- Le dossier `cache/pdfpages-2` (97 Mo chez Issa) n'a plus d'usage ; aucun code
+  ne le supprime.
