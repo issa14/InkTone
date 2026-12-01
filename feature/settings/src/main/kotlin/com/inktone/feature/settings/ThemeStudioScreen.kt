@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -340,24 +344,32 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onConfi
         title = { Text("Choisir une couleur") },
         text = {
             Column {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+                LazyRow {
                     items(PRESET_SWATCHES) { swatch ->
                         val isSelected = swatch.equals(draft, ignoreCase = true)
+                        // Zone tactile de 48 dp autour d'un disque de 36 dp, comme les couleurs d'annotation.
                         Box(
-                            Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clip(CircleShape)
-                                .background(swatch.toColor())
-                                .clickable { draft = swatch },
-                        )
+                            modifier = Modifier
+                                .size(48.dp)
+                                .selectable(selected = isSelected, role = Role.RadioButton) { draft = swatch }
+                                .semantics { contentDescription = "Couleur $swatch" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .clip(CircleShape)
+                                    .background(swatch.toColor()),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(InkToneSpacing.lg))
