@@ -122,6 +122,8 @@ fun InkToneNavHost(
     // Bibliothèque à son arrivée : tenue ici, le demandeur quittant la
     // composition en naviguant.
     var openImportPickerOnLibrary by remember { mutableStateOf(false) }
+    // « Choisir un livre » de l'écran Lecture : non lus ou tous, même principe.
+    var showUnreadOnLibrary by remember { mutableStateOf<Boolean?>(null) }
 
     /**
      * Ouvre un onglet : `popUpTo<ReadingRoute>` avec `saveState`/`restoreState`
@@ -274,6 +276,8 @@ fun InkToneNavHost(
                 // bascule vers l'écran de configuration de la sync.
                 onOpenSync = { openInMoreTab(SyncRoute) },
                 onOpenTextSearch = { navController.navigate(SearchRoute()) },
+                showUnreadRequest = showUnreadOnLibrary,
+                onShowUnreadHandled = { showUnreadOnLibrary = null },
             )
         }
         composable<ReadingRoute> {
@@ -281,7 +285,12 @@ fun InkToneNavHost(
                 onContentReady = onStartContentReady,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onOpenStatistics = { openInMoreTab(StatisticsRoute) },
-                onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
+                onChooseBook = { showUnread ->
+                    showUnreadOnLibrary = showUnread
+                    navigateToTab(TopLevelDestination.LIBRARY)
+                    // L'onglet retrouve sa pile : une fiche de série ou de genre y masquerait la liste.
+                    navController.popBackStack<LibraryRoute>(inclusive = false)
+                },
                 // Le sélecteur s'ouvre avec le lanceur de la Bibliothèque, à son arrivée.
                 onImportClick = {
                     openImportPickerOnLibrary = true

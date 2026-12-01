@@ -119,7 +119,16 @@ fun LibraryScreen(
     onOpenSync: () -> Unit = {},
     // Audit UX A3 — recherche dans le texte de tous les livres.
     onOpenTextSearch: () -> Unit = {},
+    // Filtre demandé par l'écran Lecture : non lus (vrai) ou tous (faux) ; `null`, aucune demande.
+    showUnreadRequest: Boolean? = null,
+    onShowUnreadHandled: () -> Unit = {},
 ) {
+    LaunchedEffect(showUnreadRequest) {
+        val showUnread = showUnreadRequest ?: return@LaunchedEffect
+        viewModel.onIntent(LibraryIntent.SetSearchActive(false))
+        viewModel.onIntent(LibraryIntent.ChangeFilter(if (showUnread) FilterMode.UNREAD else FilterMode.ALL))
+        onShowUnreadHandled()
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()

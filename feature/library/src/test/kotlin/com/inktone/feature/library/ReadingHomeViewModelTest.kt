@@ -73,6 +73,17 @@ class ReadingHomeViewModelTest {
         )
     }
 
+    private suspend fun finish(id: String, lastOpened: Long) {
+        publications.insert(publication(id, lastOpened))
+        readingStates.save(
+            ReadingState(
+                publicationId = id,
+                locator = Locator(resourceHref = "chap9.xhtml", chapterIndex = 9, charOffset = 100),
+                lastReadAt = 0L,
+            ),
+        )
+    }
+
     private suspend fun readToday(publicationId: String, minutes: Long) {
         sessions.insert(
             ReadingSession(
@@ -153,15 +164,56 @@ class ReadingHomeViewModelTest {
     }
 
     @Test
-    fun aucun_livre_ouvert() = runTest {
-        publications.insert(publication("jamais-ouvert"))
+    fun aucun_livre_ouvert_propose_le_dernier_importe_sans_objectif() = runTest {
+        publications.insert(publication("premier").copy(importDate = 1L))
+        publications.insert(publication("dernier").copy(importDate = 3L))
+        publications.insert(publication("deuxieme").copy(importDate = 2L))
 
-        val vm = viewModel()
-        vm.loaded()
+        val state = viewModel().loaded()
 
-        assertTrue(vm.state.value.hasBooks)
-        assertNull(vm.state.value.currentBook)
-        assertTrue(vm.state.value.recentBooks.isEmpty())
+        assertTrue(state.hasBooks)
+        assertNull(state.currentBook)
+        assertNull(state.finishedBook)
+        assertEquals("dernier", state.suggestedBook?.id)
+        assertEquals(listOf("deuxieme", "premier"), state.newBooks.map { it.id })
+        assertTrue(state.recentBooks.isEmpty())
+        assertNull(state.goal)
+    }
+
+    @Test
+    fun tout_termine_montre_le_dernier_livre_et_garde_objectif_et_recents() = runTest {
+        finish("ancien", lastOpened = 1_000L)
+        finish("dernier", lastOpened = 2_000L)
+
+        val state = viewModel().loaded()
+
+        assertNull(state.currentBook)
+        assertNull(state.suggestedBook)
+        assertEquals("dernier", state.finishedBook?.id)
+        assertEquals(listOf("ancien"), state.recentBooks.map { it.id })
+        assertNotNull(state.goal)
+        assertFalse(state.hasUnreadBooks)
+        assertTrue(state.newBooks.isEmpty())
+    }
+
+    @Test
+    fun un_livre_jamais_commence_est_signale_quand_tout_est_termine() = runTest {
+        finish("dernier", lastOpened = 2_000L)
+        publications.insert(publication("neuf"))
+
+        assertTrue(viewModel().loaded().hasUnreadBooks)
+    }
+
+    @Test
+    fun un_livre_en_cours_passe_avant_un_livre_termine_plus_recent() = runTest {
+        open("en-cours", lastOpened = 1_000L)
+        finish("termine", lastOpened = 2_000L)
+
+        val state = viewModel().loaded()
+
+        assertEquals("en-cours", state.currentBook?.id)
+        assertNull(state.finishedBook)
+        assertNull(state.suggestedBook)
     }
 
     @Test

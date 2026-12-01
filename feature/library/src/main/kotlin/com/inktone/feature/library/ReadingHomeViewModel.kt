@@ -104,6 +104,19 @@ class ReadingHomeViewModel @Inject constructor(
         val progressMap = computeProgressMap(publications, readingStates)
         val startedIds = startedPublicationIds(readingStates)
         val currentBook = publications.resumePublication(readingStates)
+        // Sans livre de reprise, tout livre ouvert est terminé (règle de `resumePublication`).
+        val finishedBook = if (currentBook == null) {
+            publications.filter { it.lastOpened != null }.maxByOrNull { it.lastOpened!! }
+        } else {
+            null
+        }
+        val byImport = publications.sortedByDescending { it.importDate }
+        val suggestedBook = if (currentBook == null && finishedBook == null) {
+            byImport.firstOrNull { it.id !in startedIds } ?: byImport.firstOrNull()
+        } else {
+            null
+        }
+        val shownId = (currentBook ?: finishedBook ?: suggestedBook)?.id
         val remainingMs = bookStats
             ?.takeIf { it.id == currentBook?.id }
             ?.let { estimatedRemainingReadingMs(it.totalBookTimeMs, it.progressPercent, it.totalChars, stats.averageWpm) }
@@ -111,6 +124,9 @@ class ReadingHomeViewModel @Inject constructor(
             isLoading = false,
             hasBooks = publications.isNotEmpty(),
             currentBook = currentBook,
+            finishedBook = finishedBook,
+            suggestedBook = suggestedBook,
+            hasUnreadBooks = publications.any { it.id !in startedIds },
             currentBookProgressPercent = currentBook?.let { progressMap[it.id] },
             remainingTimeFormatted = remainingMs?.let { formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it)) },
             isCurrentBookNarrating = currentBook != null && currentBook.id == narratingPublicationId,
@@ -119,11 +135,16 @@ class ReadingHomeViewModel @Inject constructor(
                 goalMinutes = dailyGoalMinutes,
                 streakDays = stats.currentStreakDays,
                 recordDays = stats.maxStreakDays,
-            ),
+            ).takeIf { suggestedBook == null },
             recentBooks = publications
-                .filter { it.id in startedIds && it.id != currentBook?.id }
+                .filter { it.id in startedIds && it.id != shownId }
                 .sortedByDescending { it.lastOpened ?: 0L }
                 .take(RECENT_BOOKS_LIMIT),
+            newBooks = if (suggestedBook == null) {
+                emptyList()
+            } else {
+                byImport.filter { it.id != shownId && it.id !in startedIds }.take(RECENT_BOOKS_LIMIT)
+            },
             progressMap = progressMap,
         )
     }

@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +23,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -81,13 +85,14 @@ import kotlin.math.roundToInt
 /**
  * Écran Lecture, onglet de départ (Lot Navigation basse, tâche B.1, maquette
  * « InkTone navigation basse ») : le livre en cours en grand, l'objectif du
- * jour, puis les livres récemment ouverts.
+ * jour, puis les livres récemment ouverts. La carte garde sa forme sans livre en cours (voir [HomeCard]).
  */
 @Composable
 fun ReadingHomeScreen(
     onNavigateToReader: (publicationId: String) -> Unit,
     onOpenStatistics: () -> Unit,
-    onOpenLibrary: () -> Unit,
+    // Vrai : il reste des livres jamais commencés, à montrer d'abord.
+    onChooseBook: (showUnread: Boolean) -> Unit,
     onImportClick: () -> Unit,
     // Signale le premier chargement terminé : le splash attend l'écran rempli
     // plutôt que de découvrir un écran vide (audit UX P0-7).
@@ -118,7 +123,6 @@ fun ReadingHomeScreen(
                 .statusBarsPadding(),
         ) {
             val bottomInset = LocalBottomBarInset.current
-            val currentBook = state.currentBook
             when {
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
                 state.isLoading -> Unit
@@ -128,13 +132,6 @@ fun ReadingHomeScreen(
                     modifier = Modifier.padding(bottom = bottomInset),
                     message = "Importez un livre pour commencer à lire.",
                     action = { Button(onClick = onImportClick) { Text("Importer votre premier livre") } },
-                )
-                currentBook == null -> InkToneEmptyState(
-                    icon = AppSymbol.Reading,
-                    title = "Aucun livre ouvert",
-                    modifier = Modifier.padding(bottom = bottomInset),
-                    message = "Le livre que vous lisez apparaîtra ici.",
-                    action = { Button(onClick = onOpenLibrary) { Text("Parcourir la bibliothèque") } },
                 )
                 else -> FillHeightColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -153,65 +150,98 @@ fun ReadingHomeScreen(
                         }
                     },
                     flexible = { availableHeight ->
-                        CurrentBookCard(
+                        HomeCard(
                             availableHeight = availableHeight,
-                            publication = currentBook,
-                            progressPercent = state.currentBookProgressPercent,
-                            remainingTimeFormatted = state.remainingTimeFormatted,
-                            isNarrating = state.isCurrentBookNarrating,
-                            onContinue = { viewModel.onIntent(ReadingHomeIntent.ContinueReading) },
-                            onToggleListening = { viewModel.onIntent(ReadingHomeIntent.ToggleListening) },
+                            state = state,
+                            onIntent = viewModel::onIntent,
+                            onChooseBook = { onChooseBook(state.hasUnreadBooks) },
                         )
                     },
                 ) {
-                    if (state.recentBooks.isNotEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = InkToneSpacing.xs),
-                        ) {
-                            Text(
-                                text = "Récemment ouverts",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .padding(horizontal = InkToneSpacing.lg)
-                                    .padding(bottom = InkToneSpacing.sm)
-                                    .semantics { heading() },
-                            )
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
-                                // Les vignettes glissent jusqu'au bord de l'écran.
-                                contentPadding = PaddingValues(horizontal = InkToneSpacing.lg),
-                            ) {
-                                items(state.recentBooks, key = { it.id }) { publication ->
-                                    RecentBookTile(
-                                        publication = publication,
-                                        progressPercent = state.progressMap[publication.id] ?: 0,
-                                        onClick = {
-                                            viewModel.onIntent(ReadingHomeIntent.OpenPublication(publication.id))
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    val showsNewBooks = state.recentBooks.isEmpty()
+                    BookStrip(
+                        title = if (showsNewBooks) "Ajoutés récemment" else "Récemment ouverts",
+                        books = if (showsNewBooks) state.newBooks else state.recentBooks,
+                        areStarted = !showsNewBooks,
+                        progressMap = state.progressMap,
+                        onOpen = { viewModel.onIntent(ReadingHomeIntent.OpenPublication(it)) },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** La carte de l'écran : livre à continuer, dernier livre terminé, ou livre à commencer. */
 @Composable
-private fun CurrentBookCard(
+private fun HomeCard(
+    availableHeight: Dp,
+    state: ReadingHomeUiState,
+    onIntent: (ReadingHomeIntent) -> Unit,
+    onChooseBook: () -> Unit,
+) {
+    val current = state.currentBook
+    val finished = state.finishedBook
+    val suggested = state.suggestedBook
+    when {
+        current != null -> HeroBookCard(
+            availableHeight = availableHeight,
+            publication = current,
+            progressPercent = state.currentBookProgressPercent,
+            onOpen = { onIntent(ReadingHomeIntent.ContinueReading) },
+        ) {
+            ReadingProgress(state.currentBookProgressPercent, state.remainingTimeFormatted)
+            ContinueActions(
+                isNarrating = state.isCurrentBookNarrating,
+                onContinue = { onIntent(ReadingHomeIntent.ContinueReading) },
+                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
+            )
+        }
+        finished != null -> HeroBookCard(
+            availableHeight = availableHeight,
+            publication = finished,
+            progressPercent = state.progressMap[finished.id],
+            label = "Vous avez terminé",
+            isFinished = true,
+            onOpen = { onIntent(ReadingHomeIntent.OpenPublication(finished.id)) },
+        ) {
+            HeroButton("Choisir un livre", onChooseBook)
+        }
+        // Pas d'« Écouter » ici : la narration d'un livre neuf s'arrête sur une couverture sans texte.
+        suggested != null -> HeroBookCard(
+            availableHeight = availableHeight,
+            publication = suggested,
+            progressPercent = null,
+            label = "Prêt à commencer",
+            isStarted = false,
+            onOpen = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
+        ) {
+            HeroButton("Commencer") { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) }
+        }
+    }
+}
+
+@Composable
+private fun HeroButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.padding(top = HeroActionsGap),
+        contentPadding = PaddingValues(horizontal = InkToneSpacing.xl, vertical = 10.dp),
+    ) {
+        Text(text)
+    }
+}
+
+@Composable
+private fun HeroBookCard(
     availableHeight: Dp,
     publication: Publication,
     progressPercent: Int?,
-    remainingTimeFormatted: String?,
-    isNarrating: Boolean,
-    onContinue: () -> Unit,
-    onToggleListening: () -> Unit,
+    onOpen: () -> Unit,
+    label: String? = null,
+    isFinished: Boolean = false,
+    isStarted: Boolean = true,
+    details: @Composable ColumnScope.() -> Unit,
 ) {
     val tint by rememberCoverTint(remember(publication.coverUri) { publication.coverModel() })
     val haloColor = animateColorAsState(
@@ -227,26 +257,41 @@ private fun CurrentBookCard(
                 .coverHalo({ haloColor.value }, MaterialTheme.colorScheme.cardContainer)
                 .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
             cover = {
-                BookCover(
-                    publication = publication,
-                    onClick = onContinue,
-                    onToggleFavorite = {},
-                    progressPercent = progressPercent ?: 0,
-                    isStarted = true,
-                    showTitle = false,
-                    showOverlays = false,
-                    decodeWidth = HeroCoverMaxWidth,
-                    elevation = HeroCoverElevation,
-                )
+                Box(propagateMinConstraints = true) {
+                    BookCover(
+                        publication = publication,
+                        onClick = onOpen,
+                        onToggleFavorite = {},
+                        progressPercent = progressPercent ?: 0,
+                        isStarted = isStarted,
+                        showTitle = false,
+                        showOverlays = false,
+                        decodeWidth = HeroCoverMaxWidth,
+                        elevation = HeroCoverElevation,
+                    )
+                    if (isFinished) FinishedBadge()
+                }
             },
         ) {
+            if (label != null) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = InkToneSpacing.lg),
+                )
+            }
             Text(
                 text = publication.title.cleanedForDisplay(),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 31.sp, fontFamily = NarrativeAccentFamily),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = InkToneSpacing.lg),
+                modifier = Modifier
+                    .padding(top = if (label == null) InkToneSpacing.lg else 2.dp)
+                    .then(
+                        if (isFinished) Modifier.clickable(onClickLabel = "Ouvrir le livre", role = Role.Button, onClick = onOpen) else Modifier,
+                    ),
             )
             if (publication.authors.isNotEmpty()) {
                 Text(
@@ -259,35 +304,101 @@ private fun CurrentBookCard(
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
-            ReadingProgress(progressPercent, remainingTimeFormatted)
-            // FlowRow : en grande police, « Écouter » passe sous « Continuer »
-            // au lieu d'être coupé en plein mot.
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
-            ) {
-                Button(
-                    onClick = onContinue,
-                    modifier = Modifier.weight(1.25f),
-                    contentPadding = HeroButtonPadding,
-                ) {
-                    Text("Continuer")
-                }
-                FilledTonalButton(
-                    onClick = onToggleListening,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                    contentPadding = HeroButtonPadding,
-                ) {
-                    AppIcon(
-                        if (isNarrating) AppSymbol.Pause else AppSymbol.Play,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(if (isNarrating) "Pause" else "Écouter")
-                }
+            details()
+        }
+    }
+}
+
+/** Coche posée sur le coin de la couverture ; « Vous avez terminé » le dit déjà à TalkBack. */
+@Composable
+private fun FinishedBadge() {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .wrapContentSize(Alignment.TopEnd)
+            .padding(InkToneSpacing.sm)
+            .size(28.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .border(2.dp, MaterialTheme.colorScheme.cardContainer, CircleShape),
+    ) {
+        AppIcon(
+            AppSymbol.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ContinueActions(isNarrating: Boolean, onContinue: () -> Unit, onToggleListening: () -> Unit) {
+    // FlowRow : en grande police, « Écouter » passe sous « Continuer »
+    // au lieu d'être coupé en plein mot.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = HeroActionsGap),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+    ) {
+        Button(
+            onClick = onContinue,
+            modifier = Modifier.weight(1.25f),
+            contentPadding = HeroButtonPadding,
+        ) {
+            Text("Continuer")
+        }
+        FilledTonalButton(
+            onClick = onToggleListening,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            contentPadding = HeroButtonPadding,
+        ) {
+            AppIcon(
+                if (isNarrating) AppSymbol.Pause else AppSymbol.Play,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(if (isNarrating) "Pause" else "Écouter")
+        }
+    }
+}
+
+@Composable
+private fun BookStrip(
+    title: String,
+    books: List<Publication>,
+    areStarted: Boolean,
+    progressMap: Map<String, Int>,
+    onOpen: (String) -> Unit,
+) {
+    if (books.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = InkToneSpacing.xs),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(horizontal = InkToneSpacing.lg)
+                .padding(bottom = InkToneSpacing.sm)
+                .semantics { heading() },
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+            // Les vignettes glissent jusqu'au bord de l'écran.
+            contentPadding = PaddingValues(horizontal = InkToneSpacing.lg),
+        ) {
+            items(books, key = { it.id }) { publication ->
+                RecentBookTile(
+                    publication = publication,
+                    progressPercent = progressMap[publication.id] ?: 0,
+                    isStarted = areStarted,
+                    onClick = { onOpen(publication.id) },
+                )
             }
         }
     }
@@ -389,7 +500,7 @@ private fun goalLine(goal: DailyGoalState, secondary: Color): AnnotatedString = 
 }
 
 @Composable
-private fun RecentBookTile(publication: Publication, progressPercent: Int, onClick: () -> Unit) {
+private fun RecentBookTile(publication: Publication, progressPercent: Int, isStarted: Boolean, onClick: () -> Unit) {
     Column(Modifier.width(RecentCoverWidth)) {
         BookCover(
             publication = publication,
@@ -397,7 +508,7 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, onCli
             onToggleFavorite = {},
             modifier = Modifier.width(RecentCoverWidth),
             progressPercent = progressPercent,
-            isStarted = true,
+            isStarted = isStarted,
             showTitle = false,
             showOverlays = false,
         )
@@ -419,6 +530,7 @@ private val HeroCoverMaxWidth = 200.dp
 private val HeroCoverElevation = 10.dp
 private val HeroButtonPadding = PaddingValues(horizontal = InkToneSpacing.md, vertical = 10.dp)
 private val CardVerticalPadding = 16.dp
+private val HeroActionsGap = 14.dp
 
 /**
  * Colonne défilante dont le bloc [flexible] reçoit la hauteur que [leading] et [trailing]

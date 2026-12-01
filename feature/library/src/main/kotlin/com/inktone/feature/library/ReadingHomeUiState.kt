@@ -4,22 +4,32 @@ import com.inktone.domain.model.Publication
 
 /**
  * Écran Lecture, onglet de départ (Lot Navigation basse, palier B) : le livre
- * en cours en grand, l'objectif du jour et les livres récemment ouverts.
+ * en cours en grand, l'objectif du jour et les livres récemment ouverts. Sans livre en cours,
+ * la même carte montre le dernier livre terminé, ou le livre à commencer.
  */
 data class ReadingHomeUiState(
     val isLoading: Boolean = true,
-    /** Vrai dès qu'un livre est importé : distingue « bibliothèque vide » de « aucun livre ouvert ». */
+    /** Faux : bibliothèque vide. Vrai : l'un de [currentBook], [finishedBook] ou [suggestedBook] est connu. */
     val hasBooks: Boolean = false,
     /** Livre de reprise (`resumePublication`, même règle que les Statistiques) : le dernier ouvert non terminé. */
     val currentBook: Publication? = null,
+    /** Dernier livre ouvert, quand tous ceux ouverts sont terminés. */
+    val finishedBook: Publication? = null,
+    /** Dernier importé, quand aucun livre n'a encore été ouvert. */
+    val suggestedBook: Publication? = null,
+    /** Au moins un livre jamais commencé : « Choisir un livre » ouvre alors les non lus. */
+    val hasUnreadBooks: Boolean = false,
     /** Progression du livre en cours, `null` si inconnue (aucun chiffre plutôt que « 0 % »). */
     val currentBookProgressPercent: Int? = null,
     /** Temps restant estimé, déjà formaté ; `null` sans estimation honnête. */
     val remainingTimeFormatted: String? = null,
     val isCurrentBookNarrating: Boolean = false,
+    /** `null` avant la première lecture : « 0 min » n'accueillerait personne. */
     val goal: DailyGoalState? = null,
-    /** Règle de Récents (livres entamés, ouverture décroissante, 30 au plus), livre en cours exclu. */
+    /** Règle de Récents (livres entamés, ouverture décroissante, 30 au plus), livre de la carte exclu. */
     val recentBooks: List<Publication> = emptyList(),
+    /** Autres livres importés, à côté de [suggestedBook] seulement. */
+    val newBooks: List<Publication> = emptyList(),
     val progressMap: Map<String, Int> = emptyMap(),
 )
 
