@@ -118,7 +118,7 @@ private fun GroupPill(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = PillHorizontalPadding, end = PillHorizontalPadding - 4.dp, top = PillVerticalPadding, bottom = PillVerticalPadding),
+            .padding(start = PillHorizontalPadding, end = PillHorizontalPadding - InkToneSpacing.xs, top = PillVerticalPadding, bottom = PillVerticalPadding),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AppIcon(
