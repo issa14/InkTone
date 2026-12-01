@@ -16,6 +16,9 @@ val InkToneShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
+/** Rayon des cartes ([InkToneCard]). */
+val InkToneCardShape = RoundedCornerShape(20.dp)
+
 /**
  * Barres du Lecteur, arrondies du seul côté de la page : la barre du haut
  * en bas, le panneau de commandes en haut. Les autres formes passent par

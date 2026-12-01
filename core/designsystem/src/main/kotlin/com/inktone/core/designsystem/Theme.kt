@@ -50,7 +50,12 @@ fun InkToneTheme(
         // API 31+ uniquement - minSdk du projet est 26 (Phase 0), repli
         // obligatoire pour toutes les versions Android en dessous.
         useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isDark) {
+                dynamicDarkColorScheme(context)
+            } else {
+                // Fond d'un palier plus soutenu : sur celui de Material, presque blanc, une carte claire se perd.
+                dynamicLightColorScheme(context).run { copy(background = surfaceContainer) }
+            }
         isDark -> InkToneDarkColorScheme
         else -> InkToneLightColorScheme
     }

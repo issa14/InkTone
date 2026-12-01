@@ -17,7 +17,7 @@ import org.junit.Test
 class PaletteContrastTest {
 
     // Fonds réels du thème (Color.kt)
-    private val lightBg = Color(0xFFFFFBF5)   // Color.kt background
+    private val lightBg = Color(0xFFF4EEE3)   // Color.kt background
     private val darkBg = Color(0xFF0F1419)    // Color.kt background sombre
 
     // Nouvelles couleurs primary (Deadly Depths)

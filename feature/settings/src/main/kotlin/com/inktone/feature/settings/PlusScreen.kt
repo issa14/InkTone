@@ -98,7 +98,7 @@ private fun readDaysLabel(stats: PlusStats): String = when (stats.monthReadDays)
 private fun EntryGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         InkToneSectionHeader(title, startPadding = InkToneSpacing.xs)
-        InkToneCard(interactive = true, modifier = Modifier.fillMaxWidth()) {
+        InkToneCard(modifier = Modifier.fillMaxWidth()) {
             Column(content = content)
         }
     }

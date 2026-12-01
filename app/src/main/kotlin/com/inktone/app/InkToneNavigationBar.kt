@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.cardContainer
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
@@ -56,7 +57,7 @@ fun InkToneNavigationBar(
     Surface(
         modifier = modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
         shape = RoundedCornerShape(percent = 50),
-        color = scheme.surfaceContainer,
+        color = scheme.cardContainer,
         shadowElevation = 3.dp,
         border = BorderStroke(HAIRLINE_WIDTH, scheme.onSurface.copy(alpha = HAIRLINE_ALPHA)),
     ) {

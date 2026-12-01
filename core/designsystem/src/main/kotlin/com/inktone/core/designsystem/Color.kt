@@ -4,11 +4,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Palette de marque "Deadly Depths" (Sous-lot 2a) — violet signature
  * InkTone, remplace le bleu legacy. Contraste vérifié WCAG 2.x sur les
- * fonds réels (#FFFBF5 / #0F1419). En sombre, `primary` est un lavande
+ * fonds réels (#F4EEE3 / #0F1419). En sombre, `primary` est un lavande
  * clair : Material l'emploie comme couleur de texte (boutons texte, liens,
  * onglets), il doit tenir 4,5:1 sur les surfaces. Le violet profond de la
  * marque y passe en `primaryContainer`.
@@ -32,14 +33,15 @@ val InkToneLightColorScheme = lightColorScheme(
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFFFFBF5),
+    // Crème soutenu : les cartes ivoire s'en détachent en clair, posées dessus comme du papier.
+    background = Color(0xFFF4EEE3),
     onBackground = Color(0xFF1B1B1F),
     surface = Color(0xFFF8F4EC),
     onSurface = Color(0xFF1B1B1F),
     // Rôles lus par défaut par les feuilles, cartes et menus : non définis, ils
     // retombaient sur la lavande de base Material, hors charte sur fond crème.
-    surfaceDim = Color(0xFFE2DED6),
-    surfaceBright = Color(0xFFFFFBF5),
+    surfaceDim = Color(0xFFE2DBCF),
+    surfaceBright = Color(0xFFFFFDF9),
     surfaceContainerLowest = Color(0xFFFFFDF9),
     surfaceContainerLow = Color(0xFFFBF7F0),
     surfaceContainer = Color(0xFFF5F1E9),
@@ -84,7 +86,7 @@ val InkToneDarkColorScheme = darkColorScheme(
     surfaceBright = Color(0xFF353C4A),
     surfaceContainerLowest = Color(0xFF0B0F14),
     surfaceContainerLow = Color(0xFF141A24),
-    surfaceContainer = Color(0xFF1A202C),
+    surfaceContainer = Color(0xFF1B2230),
     surfaceContainerHigh = Color(0xFF232A37),
     surfaceContainerHighest = Color(0xFF2D3442),
     surfaceVariant = Color(0xFF44464F),
@@ -97,8 +99,10 @@ val InkToneDarkColorScheme = darkColorScheme(
     scrim = Color.Black,
 )
 
-/** Couleur de fond pour les cartes en surélévation légère. */
-val ColorScheme.cardBackground: Color get() = this.surfaceVariant
+internal val ColorScheme.isLight: Boolean get() = surface.luminance() >= 0.5f
+
+/** Fond des cartes et de la barre d'onglets : toujours plus clair que [ColorScheme.background]. */
+val ColorScheme.cardContainer: Color get() = if (isLight) surfaceContainerLowest else surfaceContainer
 
 /**
  * Violet de marque, fixe : pour les écrans d'identité (onboarding) où la

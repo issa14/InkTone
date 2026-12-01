@@ -2,6 +2,7 @@ package com.inktone.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,6 +45,29 @@ class ColorSchemeContrastTest {
                 val ratio = calculateContrastRatio(colors.first, colors.second)
                 assertTrue("$name $pair : $ratio < 4.5", ratio >= 4.5)
             }
+        }
+    }
+
+    @Test
+    fun une_carte_est_plus_claire_que_le_fond_et_s_en_detache() {
+        schemes.forEach { (name, s) ->
+            assertTrue("$name : carte plus sombre que le fond", s.cardContainer.luminance() > s.background.luminance())
+            val ratio = calculateContrastRatio(s.background, s.cardContainer)
+            assertTrue("$name carte/fond : $ratio < 1.12", ratio >= 1.12)
+        }
+    }
+
+    @Test
+    fun le_texte_reste_lisible_sur_les_cartes_et_sur_le_fond() {
+        schemes.forEach { (name, s) ->
+            listOf(s.background, s.cardContainer).forEach { surface ->
+                listOf(s.onSurface, s.onSurfaceVariant, s.primary, s.error).forEach { text ->
+                    val ratio = calculateContrastRatio(surface, text)
+                    assertTrue("$name $text/$surface : $ratio < 4.5", ratio >= 4.5)
+                }
+            }
+            val badge = calculateContrastRatio(s.secondaryContainer, s.primary)
+            assertTrue("$name pastille d'icône : $badge < 4.5", badge >= 4.5)
         }
     }
 
