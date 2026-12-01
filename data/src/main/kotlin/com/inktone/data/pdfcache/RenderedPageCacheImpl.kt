@@ -11,15 +11,20 @@ import javax.inject.Singleton
 /**
  * Implémentation fichier de [RenderedPageCache] (Lot 22, Palier C, tâche 9).
  *
- * Un fichier par page rendue : `pdfpages/<publicationId>/<pageIndex>_<targetWidthPx>.page`,
+ * Un fichier par page rendue : `pdfpages-2/<publicationId>/<pageIndex>_<targetWidthPx>.page`,
  * pixels ARGB bruts précédés de leurs dimensions — même principe de
  * structuration par publication que `TtsSegmentCacheImpl`, pour que la
  * purge à la suppression du livre soit triviale.
  */
 @Singleton
-class RenderedPageCacheImpl @Inject constructor(cacheDir: File) : RenderedPageCache {
+class RenderedPageCacheImpl @Inject constructor(private val cacheDir: File) : RenderedPageCache {
 
-    private val baseDir = File(cacheDir, "pdfpages")
+    // À renommer quand le rendu change : une page en cache garderait l'ancien
+    // (ici, sans les annotations du PDF).
+    private val baseDir by lazy {
+        File(cacheDir, "pdfpages").deleteRecursively()
+        File(cacheDir, "pdfpages-2")
+    }
 
     override suspend fun get(publicationId: String, pageIndex: Int, targetWidthPx: Int): RenderedPage? {
         val file = pageFile(publicationId, pageIndex, targetWidthPx)

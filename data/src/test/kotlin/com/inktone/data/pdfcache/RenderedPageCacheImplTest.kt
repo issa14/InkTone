@@ -57,4 +57,15 @@ class RenderedPageCacheImplTest {
         assertNull(store.get("pub-1", pageIndex = 0, targetWidthPx = 800))
         assertEquals(page(), store.get("pub-2", pageIndex = 0, targetWidthPx = 800))
     }
+
+    @Test
+    fun `les pages rendues sans annotations sont ecartees`() = runTest {
+        val dir = File.createTempFile("pdfpages", "test").apply { delete(); mkdirs() }
+        val previous = File(dir, "pdfpages/pub-1").apply { mkdirs() }
+        File(previous, "0_800.page").writeText("ancien rendu")
+
+        assertNull(RenderedPageCacheImpl(dir).get("pub-1", pageIndex = 0, targetWidthPx = 800))
+
+        assertEquals(false, previous.exists())
+    }
 }

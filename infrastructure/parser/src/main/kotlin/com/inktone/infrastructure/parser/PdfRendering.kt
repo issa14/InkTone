@@ -18,6 +18,6 @@ internal fun PdfPage.renderToBitmap(targetWidthPx: Int): Bitmap? {
 
     val targetHeightPx = (targetWidthPx.toFloat() * heightPt / widthPt).toInt().coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(targetWidthPx, targetHeightPx, Bitmap.Config.ARGB_8888)
-    renderPageBitmap(bitmap, 0, 0, targetWidthPx, targetHeightPx, false, false)
+    renderPageBitmap(bitmap, 0, 0, targetWidthPx, targetHeightPx, renderAnnot = true, textMask = false)
     return bitmap
 }
