@@ -1,6 +1,8 @@
 package com.inktone.feature.sync
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.PaddingValues
+import com.inktone.core.designsystem.formatRelativeTime
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
@@ -67,7 +69,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import android.text.format.DateUtils
 import com.inktone.domain.model.DeviceFleetEntry
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncActivityEvent
@@ -560,7 +561,7 @@ private fun ProfileHeader(account: SyncAccount) {
 private fun QuickSyncAction(lastSyncAt: Long?, isSyncing: Boolean, onSynchronizeNow: () -> Unit) {
     Column {
         Text(
-            lastSyncAt?.let { "Dernière synchronisation : ${relativeTime(it)}" } ?: "Jamais synchronisé",
+            lastSyncAt?.let { "Dernière synchronisation : ${formatRelativeTime(it)}" } ?: "Jamais synchronisé",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -629,7 +630,7 @@ private fun DeviceRow(entry: DeviceFleetEntry, isCurrent: Boolean, onRemove: () 
                 }
             }
             Text(
-                "Vu ${relativeTime(entry.lastActiveAt)}",
+                "Vu ${formatRelativeTime(entry.lastActiveAt)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -747,9 +748,6 @@ private fun ActivityRow(event: SyncActivityEvent) {
         AppIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(InkToneSpacing.md))
         Text(event.message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(relativeTime(event.occurredAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(formatRelativeTime(event.occurredAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-private fun relativeTime(timestamp: Long): String =
-    DateUtils.getRelativeTimeSpanString(timestamp, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()

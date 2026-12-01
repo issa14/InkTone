@@ -1,5 +1,6 @@
 package com.inktone.feature.sync
 
+import com.inktone.core.designsystem.formatRelativeTime
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -21,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import android.text.format.DateUtils
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.domain.model.ReadingPositionSnapshot
@@ -95,7 +95,7 @@ private fun PositionOption(originLabel: String, snapshot: ReadingPositionSnapsho
         Column(Modifier.padding(InkToneSpacing.lg), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
             Text(originLabel, style = MaterialTheme.typography.titleSmall)
             Text(
-                DateUtils.getRelativeTimeSpanString(snapshot.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+                formatRelativeTime(snapshot.at),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1,7 +1,6 @@
 package com.inktone.feature.settings
 
 import com.inktone.core.designsystem.LocalBottomBarInset
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,7 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.formatRelativeTime
 
 /**
  * Onglet Plus (Lot Navigation basse, tâche C.2) : Statistiques en carte large, puis
@@ -143,8 +143,7 @@ private fun PlusSyncStatus.label(): String = when (this) {
     PlusSyncStatus.NotConfigured -> "Non configurée"
     PlusSyncStatus.NeverSynced -> "Jamais synchronisée"
     PlusSyncStatus.Failed -> "Échec de la dernière synchronisation"
-    is PlusSyncStatus.Synced -> "Synchronisée " +
-        DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+    is PlusSyncStatus.Synced -> formatRelativeTime(at).replaceFirstChar { it.uppercase() }
 }
 
 private fun catalogLabel(count: Int): String = when (count) {

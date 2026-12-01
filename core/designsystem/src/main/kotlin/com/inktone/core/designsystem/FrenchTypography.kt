@@ -1,5 +1,8 @@
 package com.inktone.core.designsystem
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -38,3 +41,27 @@ fun formatFileSize(bytes: Long): String = when {
     bytes < 1024 * 1024 * 1024 -> "${formatDecimal(bytes / (1024.0 * 1024.0), 1)}${NARROW_NBSP}Mo"
     else -> "${formatDecimal(bytes / (1024.0 * 1024.0 * 1024.0), 2)}${NARROW_NBSP}Go"
 }
+
+/**
+ * Moment passé en français (« il y a 2 jours », « le 24 nov. 2026 » au-delà d'une semaine),
+ * quelle que soit la langue du système, dont dépend `DateUtils`.
+ */
+fun formatRelativeTime(
+    at: Long,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val minutes = (now - at).coerceAtLeast(0) / 60_000
+    val hours = minutes / 60
+    val days = hours / 24
+    return when {
+        minutes < 1 -> "à l'instant"
+        hours < 1 -> "il y a $minutes${NARROW_NBSP}min"
+        days < 1 -> "il y a $hours${NARROW_NBSP}h"
+        days == 1L -> "il y a 1${NARROW_NBSP}jour"
+        days < 7 -> "il y a $days${NARROW_NBSP}jours"
+        else -> "le " + Instant.ofEpochMilli(at).atZone(zone).format(RelativeDateFormat)
+    }
+}
+
+private val RelativeDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
