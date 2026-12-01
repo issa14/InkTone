@@ -8,13 +8,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.inktone.domain.model.FixedPageSize
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * Lot 21, tâche 8 — repli gracieux du rendu PDF : une page dont
- * `renderPage` échoue (page corrompue, OOM) affiche un placeholder
+ * le rendu échoue (page corrompue, OOM) affiche un placeholder
  * lisible au lieu de faire tomber l'écran ou de rester un écran noir
  * muet. Test : page volontairement invalide.
  */
@@ -24,7 +25,7 @@ class FixedPageContentFallbackTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun content(renderPage: suspend (Int, Int) -> com.inktone.domain.model.RenderedPage?, isRenderReady: Boolean) {
+    private fun content(render: suspend () -> Boolean, isRenderReady: Boolean) {
         composeTestRule.setContent {
             Box(modifier = Modifier.requiredSize(400.dp)) {
                 FixedPageContent(
@@ -32,7 +33,8 @@ class FixedPageContentFallbackTest {
                     currentPageIndex = 0,
                     onPageIndexChanged = {},
                     onPageOffsetChanged = {},
-                    renderPage = renderPage,
+                    pageSize = { FixedPageSize(100, 140) },
+                    renderRegion = { _, _, _ -> render() },
                     pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
                     reduceMotion = true,
                     isRenderReady = isRenderReady,
@@ -44,16 +46,16 @@ class FixedPageContentFallbackTest {
     @Test
     fun page_dont_le_rendu_leve_une_exception_affiche_le_repli_lisible() {
         content(
-            renderPage = { _, _ -> throw RuntimeException("page corrompue") },
+            render = { throw RuntimeException("page corrompue") },
             isRenderReady = true,
         )
         composeTestRule.onNodeWithText("Page illisible").assertExists()
     }
 
     @Test
-    fun page_dont_le_rendu_retourne_null_affiche_le_repli_lisible() {
+    fun page_dont_le_rendu_echoue_affiche_le_repli_lisible() {
         content(
-            renderPage = { _, _ -> null },
+            render = { false },
             isRenderReady = true,
         )
         composeTestRule.onNodeWithText("Page illisible").assertExists()
@@ -65,7 +67,7 @@ class FixedPageContentFallbackTest {
         // ouvert, l'absence de rendu est transitoire, PAS un échec — le
         // repli ne doit pas apparaître à tort pendant l'ouverture.
         content(
-            renderPage = { _, _ -> null },
+            render = { false },
             isRenderReady = false,
         )
         composeTestRule.onNodeWithText("Page illisible").assertDoesNotExist()

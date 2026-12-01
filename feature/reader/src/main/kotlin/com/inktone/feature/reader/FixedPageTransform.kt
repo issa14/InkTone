@@ -1,17 +1,21 @@
 package com.inktone.feature.reader
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import kotlin.math.sqrt
+import com.inktone.domain.model.FixedPageRegion
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
-internal const val MAX_PAGE_SCALE = 5f
+internal const val MAX_PAGE_SCALE = 8f
 internal const val DOUBLE_TAP_SCALE = 2.5f
 
 /** Au-dessous, la page est tenue pour non zoomée : les gestes reviennent au pager. */
 internal const val ZOOMED_THRESHOLD = 1.01f
 
-/** Plafond d'un rendu HD, 48 Mo en ARGB : au-delà de 100 Mo, Android refuse de dessiner. */
-private const val MAX_DETAIL_PIXELS = 12_000_000f
+/** Part du viewport rendue au-delà de chaque bord visible, pour qu'un petit déplacement reste net. */
+private const val DETAIL_MARGIN = 0.15f
 
 /**
  * Zoom et déplacement d'une page à pagination fixe. [offset] est relatif au
@@ -79,9 +83,41 @@ internal fun FixedPageTransform.verticalProgress(fitted: Size, viewport: Size): 
     return if (max <= 0f) 0f else ((max - offset.y) / (2f * max)).coerceIn(0f, 1f)
 }
 
-/** Largeur du rendu HD à [scale], plafonnée en pixels. */
-internal fun detailRenderWidth(scale: Float, fitted: Size): Int {
-    if (fitted.width <= 0f || fitted.height <= 0f) return 0
-    val capped = sqrt(MAX_DETAIL_PIXELS * fitted.width / fitted.height)
-    return minOf(fitted.width * scale, capped).toInt()
+/** Rectangle de la page entière dans le viewport, zoom et déplacement compris. */
+internal fun FixedPageTransform.pageRect(fitted: Size, viewport: Size): Rect {
+    val size = fitted * scale
+    return Rect(
+        Offset(
+            viewport.width / 2f + offset.x - size.width / 2f,
+            viewport.height / 2f + offset.y - size.height / 2f,
+        ),
+        size,
+    )
 }
+
+/**
+ * Région de la page visible à ce zoom, élargie de [margin] viewport. Sa taille ne
+ * dépend que du viewport : la mémoire d'un rendu reste constante à tout zoom.
+ */
+internal fun FixedPageTransform.visibleRegion(
+    fitted: Size,
+    viewport: Size,
+    margin: Float = DETAIL_MARGIN,
+): FixedPageRegion? {
+    val page = pageRect(fitted, viewport)
+    val width = page.width.roundToInt()
+    val height = page.height.roundToInt()
+    if (width <= 0 || height <= 0) return null
+    val left = floor(-page.left - viewport.width * margin).toInt().coerceIn(0, width)
+    val top = floor(-page.top - viewport.height * margin).toInt().coerceIn(0, height)
+    val right = ceil(-page.left + viewport.width * (1f + margin)).toInt().coerceIn(0, width)
+    val bottom = ceil(-page.top + viewport.height * (1f + margin)).toInt().coerceIn(0, height)
+    if (right <= left || bottom <= top) return null
+    return FixedPageRegion(width, height, left, top, right - left, bottom - top)
+}
+
+/** Vrai si un rendu de cette région montre déjà tout [other], au même zoom. */
+internal fun FixedPageRegion.covers(other: FixedPageRegion): Boolean =
+    pageWidthPx == other.pageWidthPx && pageHeightPx == other.pageHeightPx &&
+        left <= other.left && top <= other.top &&
+        left + widthPx >= other.left + other.widthPx && top + heightPx >= other.top + other.heightPx

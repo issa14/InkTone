@@ -1,6 +1,8 @@
 package com.inktone.domain.service
 
-import com.inktone.domain.model.RenderedPage
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.model.FixedPageSize
+import java.nio.ByteBuffer
 
 /**
  * Contrat de rendu bitmap pour un format à pagination fixe (PDF, Lot 12,
@@ -35,15 +37,17 @@ sealed interface FixedPageOpenResult {
 interface FixedPageDocument : AutoCloseable {
     val pageCount: Int
 
+    /** Dimensions de la page, `null` si elle est hors bornes ou illisible. */
+    suspend fun pageSize(pageIndex: Int): FixedPageSize?
+
     /**
-     * Rendu de la page [pageIndex] à la largeur cible [targetWidthPx]
-     * (hauteur déduite du ratio réel de la page). `null` sur un échec de
-     * rendu ponctuel (page hors bornes, erreur native transitoire
-     * interceptée) — jamais une exception qui remonte au hasard : l'appelant
-     * (`FixedPageContent`, `feature/reader`) doit pouvoir afficher un état
-     * d'erreur par page plutôt que crasher.
+     * Écrit dans [target] les pixels RVBA 8 bits de [region], ligne par ligne,
+     * depuis le début du tampon. [target] est direct et d'au moins
+     * [FixedPageRegion.byteCount] octets ; l'appelant le réutilise d'un rendu à
+     * l'autre. `false` sur un échec ponctuel (page corrompue, document fermé),
+     * jamais une exception : l'appelant affiche un état d'erreur par page.
      */
-    suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): RenderedPage?
+    suspend fun render(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean
 
     override fun close()
 }

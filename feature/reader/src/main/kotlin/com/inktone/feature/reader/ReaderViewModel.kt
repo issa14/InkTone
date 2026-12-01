@@ -23,7 +23,6 @@ import com.inktone.domain.model.ReadingState
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.ReadingTheme
-import com.inktone.domain.model.RenderedPage
 import com.inktone.domain.model.SleepTimerState
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
@@ -39,6 +38,8 @@ import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
@@ -73,6 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
 import java.util.UUID
+import java.nio.ByteBuffer
 import javax.inject.Inject
 import com.inktone.domain.model.plainText
 
@@ -613,14 +615,14 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Lot 12, tache 12.9 — enveloppe [FixedPageDocument.renderPage] pour
-     * `FixedPageContent` (feature/reader), qui ne connaît jamais
-     * `FixedPageRenderer`/PDFium directement. `null` si aucun document
-     * PDF n'est ouvert (format non PDF, ou échec d'ouverture déjà reflété
-     * dans `errorMessage`).
+     * Rendu des pages pour `FixedPageContent`, qui ne connaît ni
+     * `FixedPageRenderer` ni PDFium. Sans document ouvert (autre format, échec
+     * déjà reflété dans `errorMessage`), aucune page n'est disponible.
      */
-    suspend fun renderPdfPage(pageIndex: Int, targetWidthPx: Int): RenderedPage? =
-        fixedPageDocument?.renderPage(pageIndex, targetWidthPx)
+    suspend fun pdfPageSize(pageIndex: Int): FixedPageSize? = fixedPageDocument?.pageSize(pageIndex)
+
+    suspend fun renderPdfRegion(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean =
+        fixedPageDocument?.render(pageIndex, region, target) ?: false
 
     /**
      * Tache 9bis.3.3 — minuteur de sommeil. Un seul job actif a la fois :

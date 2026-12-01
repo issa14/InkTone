@@ -1030,7 +1030,8 @@ fun ReaderScreen(
                     currentPageIndex = state.currentChapterIndex,
                     onPageIndexChanged = { pageIndex -> viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex)) },
                     onPageOffsetChanged = { offsetY -> viewModel.onIntent(ReaderIntent.UpdatePageOffset(offsetY)) },
-                    renderPage = viewModel::renderPdfPage,
+                    pageSize = viewModel::pdfPageSize,
+                    renderRegion = viewModel::renderPdfRegion,
                     onTap = { onReadingAreaTap() },
                     pageTurnRequests = pageTurnRequests,
                     pageColors = { pageIndex ->

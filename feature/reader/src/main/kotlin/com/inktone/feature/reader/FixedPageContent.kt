@@ -2,9 +2,7 @@ package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
 
-import android.graphics.Bitmap
-import android.util.Log
-import android.util.LruCache
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,36 +23,35 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
-import com.inktone.domain.model.RenderedPage
-import kotlinx.coroutines.CancellationException
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
-import java.nio.IntBuffer
+import java.nio.ByteBuffer
 
 /**
- * Rendu d'un PDF page par page (Lot 12, Palier 2, tâche 12.8) — bitmap
- * PDFium affiché tel quel, jamais de reflow du texte sous-jacent
- * (ADR-017). [renderPage] est fourni par l'appelant (le ViewModel
- * enveloppe [com.inktone.domain.service.FixedPageDocument]) : ce
- * composant ne connaît jamais PDFium ni `infrastructure/parser`
- * directement (règle de dépendance, Blueprint §4.7).
+ * Rendu d'un PDF page par page, sans reflow (ADR-017). [pageSize] et
+ * [renderRegion] viennent du ViewModel : ce composant ne connaît ni PDFium ni
+ * `infrastructure/parser` (Blueprint §4.7).
  *
- * Au repos, la page est rendue à la largeur du viewport ; une fois le zoom
- * stabilisé, un seul rendu plus fin, plafonné en pixels ([detailRenderWidth]),
- * la remplace.
+ * Au repos, la page entière est rendue à sa taille affichée. Zoomée, elle reste
+ * en fond et la région visible, rendue à la résolution de l'écran, la recouvre.
  */
 @Composable
 internal fun FixedPageContent(
@@ -62,17 +59,12 @@ internal fun FixedPageContent(
     currentPageIndex: Int,
     onPageIndexChanged: (Int) -> Unit,
     onPageOffsetChanged: (Float) -> Unit,
-    renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
+    pageSize: suspend (pageIndex: Int) -> FixedPageSize?,
+    renderRegion: suspend (pageIndex: Int, region: FixedPageRegion, target: ByteBuffer) -> Boolean,
     pageColors: (pageIndex: Int) -> PdfPageColors,
     reduceMotion: Boolean,
-    // Bug reel trouve sur appareil (2026-08-26) — page noire definitive a
-    // l'ouverture d'un PDF. `renderPage` rend `null` tant que le document
-    // PDFium n'est pas ouvert, et l'ouverture se termine APRES la premiere
-    // composition (voir ReaderUiState.isFixedPageReady). Sans cette cle,
-    // l'effet de rendu ne repartait jamais : ses cles (page, viewport) ne
-    // changeaient plus. Symptome revelateur observe a la verification
-    // device : swiper vers la page suivante PUIS revenir affichait tout
-    // correctement — changer `pageIndex` re-clait l'effet a la main.
+    // Clé des effets de rendu : le document s'ouvre après la première composition,
+    // et une page demandée trop tôt ne serait jamais redemandée.
     isRenderReady: Boolean,
     modifier: Modifier = Modifier,
     onTap: () -> Unit = {},
@@ -82,41 +74,26 @@ internal fun FixedPageContent(
 
     val pagerState = rememberPagerState(initialPage = currentPageIndex.coerceIn(0, pageCount - 1)) { pageCount }
 
-    // Lot 12, tache 12.8 — cache LruCache limite a 5 pages (active,
-    // N-1, N+1, N-2, N+2) avec recyclage Bitmap.inBitmap sur les entrees
-    // evincees pour eviter les a-coups du ramasse-miettes (decision
-    // actee du plan). Cree UNE fois par FixedPageContent, partage entre
-    // toutes les pages du HorizontalPager.
-    // Lot 22, Palier C, tâche 8 — agrandi a 7 (N-3..N+3) pour laisser de
-    // la marge au pre-rendu des voisins immediats ci-dessous sans les
-    // evincer aussitot lors d'une navigation sequentielle.
-    val bitmapCache = remember { BitmapCache(maxSize = 7) }
+    val currentPageSize by rememberUpdatedState(pageSize)
+    val currentRenderRegion by rememberUpdatedState(renderRegion)
+    val bitmaps = remember(isRenderReady) {
+        FixedPageBitmaps(
+            pageSize = { currentPageSize(it) },
+            renderRegion = { page, region, target -> currentRenderRegion(page, region, target) },
+        )
+    }
 
-    // Lot 22, Palier C, tâche 8 — largeur de viewport de la page active,
-    // remontee par FixedPage pour le pre-rendu des pages voisines
-    // ci-dessous (toutes les pages du pager partagent la meme largeur).
-    var activeViewportWidthPx by remember { mutableStateOf(0) }
+    // Remonté par la page active ; toutes les pages du pager ont le même viewport.
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
 
-    // Pre-rend les pages adjacentes a la page etablie (settledPage, pas
-    // currentPage qui bouge des le franchissement du seuil de 50% —
-    // attendre l'immobilite du geste evite de faire concurrence au rendu
-    // de la page active sur le dispatcher JNI a thread unique). Supprime
-    // le blanc au swipe (constat 5 du Lot 22) sans pre-synthese de fond.
-    LaunchedEffect(pagerState.settledPage, activeViewportWidthPx, isRenderReady) {
-        if (!isRenderReady || activeViewportWidthPx <= 0) return@LaunchedEffect
+    // Pré-rend les voisines de la page établie. `settledPage`, pas `currentPage` :
+    // attendre l'immobilité évite de concurrencer le rendu de la page active.
+    LaunchedEffect(bitmaps, pagerState.settledPage, viewport, isRenderReady) {
+        if (!isRenderReady || viewport == IntSize.Zero) return@LaunchedEffect
         val settled = pagerState.settledPage
-        for (neighbor in listOf(settled - 1, settled + 1)) {
+        for (neighbor in listOf(settled + 1, settled - 1)) {
             if (neighbor !in 0 until pageCount) continue
-            if (bitmapCache.get(neighbor) != null) continue
-            val rendered = try {
-                renderPage(neighbor, activeViewportWidthPx)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (throwable: Throwable) {
-                Log.e(TAG, "Echec du pre-rendu PDF de la page $neighbor", throwable)
-                null
-            } ?: continue
-            bitmapCache.put(neighbor, bitmapCache.createBitmap(rendered))
+            bitmaps.size(neighbor)?.let { bitmaps.page(neighbor, it, viewport.toSize()) }
         }
     }
 
@@ -160,39 +137,35 @@ internal fun FixedPageContent(
         FixedPage(
             pageIndex = pageIndex,
             isActivePage = pageIndex == pagerState.currentPage,
-            renderPage = renderPage,
             colors = pageColors(pageIndex),
             onPageOffsetChanged = onPageOffsetChanged,
             onTap = onTap,
             reduceMotion = reduceMotion,
-            bitmapCache = bitmapCache,
+            bitmaps = bitmaps,
             isRenderReady = isRenderReady,
-            onViewportWidthChanged = { activeViewportWidthPx = it },
+            onViewportChanged = { viewport = it },
         )
     }
 }
+
+/** Rendu net de [region], affiché par-dessus la page entière. */
+private class PageDetail(val image: ImageBitmap, val region: FixedPageRegion)
 
 @Composable
 private fun FixedPage(
     pageIndex: Int,
     isActivePage: Boolean,
-    renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
     colors: PdfPageColors,
     onPageOffsetChanged: (Float) -> Unit,
     onTap: () -> Unit,
     reduceMotion: Boolean,
-    bitmapCache: BitmapCache,
+    bitmaps: FixedPageBitmaps,
     isRenderReady: Boolean,
-    onViewportWidthChanged: (Int) -> Unit,
+    onViewportChanged: (IntSize) -> Unit,
 ) {
     var viewportSizePx by remember { mutableStateOf(IntSize.Zero) }
-
-    // Lot 22, Palier C, tâche 8 — seule la page active remonte sa largeur
-    // (utilisee par FixedPageContent pour le pre-rendu des voisines) :
-    // toutes les pages partagent la meme largeur de viewport, remonter
-    // celle d'une page inactive serait redondant.
     LaunchedEffect(isActivePage, viewportSizePx) {
-        if (isActivePage && viewportSizePx.width > 0) onViewportWidthChanged(viewportSizePx.width)
+        if (isActivePage && viewportSizePx != IntSize.Zero) onViewportChanged(viewportSizePx)
     }
 
     val scope = rememberCoroutineScope()
@@ -205,86 +178,43 @@ private fun FixedPage(
     LaunchedEffect(isActivePage) {
         if (!isActivePage) zoomState.reset()
     }
-    var baseBitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
-    // Rendu haute définition de la page zoomée, affiché à la place du rendu de
-    // base et dans la même géométrie. Jamais dans le LruCache : dimensions et
-    // usage ponctuels.
-    var detailBitmap by remember(pageIndex, viewportSizePx) { mutableStateOf<ImageBitmap?>(null) }
-    // Lot 21, tâche 8 — une page corrompue ou une OOM ne doit ni crasher
-    // l'écran ni rester un écran noir muet : repli gracieux + journal.
+    var page by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
+    var detail by remember(pageIndex, viewportSizePx) { mutableStateOf<PageDetail?>(null) }
     var renderFailed by remember(pageIndex) { mutableStateOf(false) }
 
-    // Lot 12, tache 12.8 — LruCache partage (5 pages max) + recyclage
-    // Bitmap.inBitmap : une page deja rendue est servie depuis le cache
-    // sans nouvel appel JNI ; une page evincee du cache est conservee
-    // dans un pool d'une entree pour etre reutilisee via
-    // copyPixelsFromBuffer (inBitmap n'est pas applicable aux IntArray
-    // de RenderedPage — pixels bruts, pas de decodage BitmapFactory).
-    LaunchedEffect(pageIndex, viewportSizePx, isRenderReady) {
-        // Reinitialise avant le garde : un ancien repli ne doit jamais
-        // rester affiche si la page redevient simplement non prete
-        // (document ferme puis rouvert), plutot que verite obsolete.
+    LaunchedEffect(bitmaps, pageIndex, viewportSizePx, isRenderReady) {
+        // Avant la garde : un ancien repli ne doit pas survivre à un document
+        // fermé puis rouvert.
         renderFailed = false
-        if (viewportSizePx.width <= 0 || !isRenderReady) return@LaunchedEffect
-
-        val cached = bitmapCache.get(pageIndex)
-        val bmp = if (cached != null && cached.width == viewportSizePx.width) {
-            cached
-        } else {
-            // L'annulation de cet effet (changement de page, redimensionnement)
-            // ne doit jamais etre journalisee comme un echec de rendu ni
-            // afficher le repli : seul un VRAI echec (page corrompue, OOM)
-            // doit declencher `renderFailed`.
-            val rendered = try {
-                renderPage(pageIndex, viewportSizePx.width)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (throwable: Throwable) {
-                Log.e(TAG, "Echec du rendu PDF de la page $pageIndex", throwable)
-                null
-            }
-            if (rendered == null) {
-                renderFailed = true
-                return@LaunchedEffect
-            }
-            bitmapCache.createBitmap(rendered).also { bitmapCache.put(pageIndex, it) }
-        }
-        baseBitmap = bmp.asImageBitmap()
-        zoomState.updatePageAspect(bmp.width.toFloat() / bmp.height)
+        if (viewportSizePx == IntSize.Zero || !isRenderReady) return@LaunchedEffect
+        val size = bitmaps.size(pageIndex)
+        if (size != null) zoomState.updatePageAspect(size.aspect)
+        val bitmap = size?.let { bitmaps.page(pageIndex, it, viewportSizePx.toSize()) }
+        if (bitmap != null) page = bitmap.asImageBitmap() else renderFailed = true
     }
 
     // Une fois le geste stabilisé seulement : rasteriser à chaque image du
     // pincement saturerait le dispatcher PDFium, qui n'a qu'un thread.
     LaunchedEffect(zoomState, isActivePage, viewportSizePx) {
-        if (!isActivePage || viewportSizePx.width <= 0) return@LaunchedEffect
+        if (!isActivePage || viewportSizePx == IntSize.Zero) return@LaunchedEffect
         snapshotFlow { zoomState.transform }.drop(1).collectLatest { transform ->
             delay(GESTURE_SETTLE_MS)
             currentOnPageOffsetChanged(transform.verticalProgress(zoomState.fitted, zoomState.viewport))
         }
     }
-    LaunchedEffect(zoomState, isActivePage, viewportSizePx, isRenderReady) {
-        if (!isActivePage || viewportSizePx.width <= 0 || !isRenderReady) return@LaunchedEffect
-        snapshotFlow { zoomState.transform.scale }.collectLatest { scale ->
-            delay(GESTURE_SETTLE_MS)
-            if (scale <= ZOOMED_THRESHOLD) {
-                detailBitmap = null
+    LaunchedEffect(bitmaps, zoomState, isActivePage, viewportSizePx, isRenderReady) {
+        if (!isActivePage || viewportSizePx == IntSize.Zero || !isRenderReady) return@LaunchedEffect
+        snapshotFlow { zoomState.transform }.collectLatest { transform ->
+            delay(DETAIL_SETTLE_MS)
+            if (!transform.isZoomed) {
+                detail = null
                 return@collectLatest
             }
-            val targetWidthPx = detailRenderWidth(scale, zoomState.fitted)
-            if (targetWidthPx <= (baseBitmap?.width ?: 0) || targetWidthPx == detailBitmap?.width) return@collectLatest
-            // Lot 21, tâche 8 — même repli qu'au rendu standard : une OOM au
-            // zoom ne fait pas tomber l'écran, la page au repos reste affichée.
-            try {
-                renderPage(pageIndex, targetWidthPx)?.let { page ->
-                    detailBitmap = Bitmap.createBitmap(
-                        page.pixelsArgb, page.widthPx, page.heightPx, Bitmap.Config.ARGB_8888,
-                    ).asImageBitmap()
-                }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (throwable: Throwable) {
-                Log.e(TAG, "Echec du rendu PDF HD de la page $pageIndex", throwable)
-            }
+            val visible = transform.visibleRegion(zoomState.fitted, zoomState.viewport, margin = 0f)
+            if (visible == null || detail?.region?.covers(visible) == true) return@collectLatest
+            val region = transform.visibleRegion(zoomState.fitted, zoomState.viewport) ?: return@collectLatest
+            // Un échec laisse la page entière affichée, seulement moins nette.
+            bitmaps.detail(pageIndex, region)?.let { detail = PageDetail(it.asImageBitmap(), region) }
         }
     }
 
@@ -301,95 +231,64 @@ private fun FixedPage(
             .fixedPageGestures(zoomState, reduceMotion, tapHandler),
         contentAlignment = Alignment.Center,
     ) {
-        val currentBitmap = detailBitmap ?: baseBitmap
-        if (currentBitmap != null) {
-            Image(
-                bitmap = currentBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = colors.filter,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val transform = zoomState.transform
-                        scaleX = transform.scale
-                        scaleY = transform.scale
-                        translationX = transform.offset.x
-                        translationY = transform.offset.y
-                    },
-            )
-        } else if (renderFailed) {
-            // Lot 21, tâche 8 — repli gracieux : la page ne se rend pas (page
-            // corrompue, OOM). Même feuille et même encre que les autres pages.
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.paper),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    "Page illisible",
-                    color = colors.ink,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    "Cette page du document ne peut pas être affichée.",
-                    color = colors.ink.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = InkToneSpacing.sm),
-                )
+        if (renderFailed) {
+            UnreadablePage(colors)
+        } else {
+            Canvas(Modifier.fillMaxSize()) {
+                val pageRect = zoomState.transform.pageRect(zoomState.fitted, zoomState.viewport)
+                page?.let { drawImage(it, pageRect, colors.filter) }
+                detail?.let { drawImage(it.image, it.region.placedIn(pageRect), colors.filter) }
             }
         }
     }
 }
 
-private const val TAG = "FixedPageContent"
-
-/** Immobilité à attendre avant un rendu HD ou un enregistrement de position. */
-private const val GESTURE_SETTLE_MS = 250L
-
-/**
- * Cache de bitmaps PDF avec recyclage (Lot 12, tâche 12.8).
- *
- * **LruCache (5 pages max)** : les pages N-2, N-1, N (active), N+1, N+2
- * restent en mémoire pour une navigation séquentielle fluide. Au-delà,
- * la page la moins récemment utilisée est évincée.
- *
- * **Recyclage Bitmap** : `inBitmap` (BitmapFactory) n'est pas applicable
- * ici car [RenderedPage] transporte des pixels bruts (`IntArray`), pas
- * un flux encodé. À la place, le bitmap évincé est conservé dans un pool
- * d'une entrée et réutilisé via [Bitmap.copyPixelsFromBuffer] si ses
- * dimensions correspondent — une allocation de `IntBuffer` temporaire
- * (négligeable) remplace une allocation de `Bitmap` (coûteuse).
- */
-private class BitmapCache(maxSize: Int) : LruCache<Int, Bitmap>(maxSize) {
-
-    /** Pool d'un bitmap évincé, conservé pour recyclage. */
-    private var spare: Bitmap? = null
-
-    /**
-     * Crée ou recycle un [Bitmap] depuis [page] rendue. Si un bitmap
-     * de mêmes dimensions est disponible dans le pool, ses pixels sont
-     * écrasés plutôt que de créer un nouvel objet — évite une allocation
-     * native + GC pendant la navigation séquentielle.
-     */
-    fun createBitmap(page: RenderedPage): Bitmap {
-        val reusable = spare
-        if (reusable != null && !reusable.isRecycled &&
-            reusable.width == page.widthPx && reusable.height == page.heightPx
-        ) {
-            spare = null
-            reusable.copyPixelsFromBuffer(IntBuffer.wrap(page.pixelsArgb))
-            return reusable
-        }
-        return Bitmap.createBitmap(page.pixelsArgb, page.widthPx, page.heightPx, Bitmap.Config.ARGB_8888)
-    }
-
-    override fun entryRemoved(evicted: Boolean, key: Int, oldValue: Bitmap, newValue: Bitmap?) {
-        if (evicted && !oldValue.isRecycled) {
-            spare?.recycle()
-            spare = oldValue
-        }
+/** Dessine [image] étirée sur [destination], au pixel fractionnaire près. */
+private fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: ColorFilter?) {
+    withTransform({
+        translate(destination.left, destination.top)
+        scale(destination.width / image.width, destination.height / image.height, pivot = Offset.Zero)
+    }) {
+        drawImage(image, colorFilter = filter)
     }
 }
+
+/** Emplacement de la région quand sa page occupe [page], même à un autre zoom que celui de son rendu. */
+private fun FixedPageRegion.placedIn(page: Rect): Rect {
+    val scaleX = page.width / pageWidthPx
+    val scaleY = page.height / pageHeightPx
+    return Rect(
+        Offset(page.left + left * scaleX, page.top + top * scaleY),
+        Size(widthPx * scaleX, heightPx * scaleY),
+    )
+}
+
+/** Repli d'une page qui ne se rend pas (corrompue, mémoire insuffisante). */
+@Composable
+private fun UnreadablePage(colors: PdfPageColors) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.paper),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "Page illisible",
+            color = colors.ink,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "Cette page du document ne peut pas être affichée.",
+            color = colors.ink.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = InkToneSpacing.sm),
+        )
+    }
+}
+
+/** Immobilité à attendre avant d'enregistrer la position dans la page. */
+private const val GESTURE_SETTLE_MS = 250L
+
+/** Immobilité à attendre avant de rendre la région visible. */
+private const val DETAIL_SETTLE_MS = 120L

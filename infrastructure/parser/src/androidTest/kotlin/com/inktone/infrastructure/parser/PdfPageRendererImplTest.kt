@@ -6,6 +6,8 @@ import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.inktone.domain.service.FileStorageService
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -14,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.InputStream
+import java.nio.ByteBuffer
 
 /**
  * Lot 12, tache 12.7 - verifie le contrat FixedPageRenderer sur
@@ -44,11 +47,7 @@ class PdfPageRendererImplTest {
         val document = openResult.document
         try {
             assertEquals(1, document.pageCount)
-            val page = document.renderPage(0, targetWidthPx = 300)
-            assertTrue("le rendu doit produire une page", page != null)
-            assertEquals(300, page!!.widthPx)
-            assertTrue(page.heightPx > 0)
-            assertEquals(page.widthPx * page.heightPx, page.pixelsArgb.size)
+            assertTrue("le rendu doit produire une page", document.renderWhole(0, widthPx = 300) != null)
         } finally {
             document.close()
         }
@@ -62,7 +61,9 @@ class PdfPageRendererImplTest {
         check(openResult is FixedPageOpenResult.Success)
         val document = openResult.document
         try {
-            assertEquals(null, document.renderPage(99, targetWidthPx = 300))
+            assertEquals(null, document.pageSize(99))
+            val region = FixedPageRegion.wholePage(10, 10)
+            assertEquals(false, document.render(99, region, ByteBuffer.allocateDirect(region.byteCount)))
         } finally {
             document.close()
         }
@@ -87,7 +88,7 @@ class PdfPageRendererImplTest {
             val samples = listOf(0, 50, 100, 150, 219)
             val timingsMs = samples.map { pageIndex ->
                 val start = System.nanoTime()
-                val page = document.renderPage(pageIndex, targetWidthPx = 1080)
+                val page = document.renderWhole(pageIndex, widthPx = 1080)
                 val elapsed = (System.nanoTime() - start) / 1_000_000
                 assertTrue("page $pageIndex doit se rendre", page != null)
                 elapsed
@@ -124,7 +125,7 @@ class PdfPageRendererImplTest {
         check(openResult is FixedPageOpenResult.Success)
         openResult.document.close()
         openResult.document.close()
-        assertEquals(null, openResult.document.renderPage(0, targetWidthPx = 300))
+        assertEquals(null, openResult.document.renderWhole(0, widthPx = 300))
     }
 
     private suspend fun rendSousPressionMemoire(storage: FileStorageService) {
@@ -142,15 +143,48 @@ class PdfPageRendererImplTest {
             @Suppress("ExplicitGarbageCollectionCall")
             System.gc()
 
-            val page = document.renderPage(0, targetWidthPx = 300)
-            assertTrue(
-                "le rendu doit encore fonctionner apres GC",
-                page != null,
-            )
-            assertEquals(300, page!!.widthPx)
-            assertTrue("une page rendue ne peut pas etre vide", page.pixelsArgb.any { it != 0 })
+            val pixels = document.renderWhole(0, widthPx = 300)
+            assertTrue("le rendu doit encore fonctionner apres GC", pixels != null)
+            assertTrue("une page rendue ne peut pas etre vide", pixels!!.any { it.toInt() != 0 })
         } finally {
             document.close()
         }
+    }
+
+    /** Une région doit montrer exactement ce que montre le même rectangle de la page entière. */
+    @Test
+    fun une_region_est_la_decoupe_de_la_page_entiere() = runTest {
+        val openResult = renderer().open(copyFixture("fixture-valid.pdf").absolutePath)
+        check(openResult is FixedPageOpenResult.Success)
+        val document = openResult.document
+        try {
+            val width = 600
+            val height = (width / document.pageSize(0)!!.aspect).toInt()
+            val whole = document.renderWhole(0, width)!!
+            val region = FixedPageRegion(width, height, left = 30, top = 40, widthPx = 400, heightPx = 300)
+            val buffer = ByteBuffer.allocateDirect(region.byteCount)
+            assertTrue(document.render(0, region, buffer))
+
+            var inked = 0
+            var different = 0
+            for (y in 0 until region.heightPx) for (x in 0 until region.widthPx) {
+                val cut = buffer.get((y * region.widthPx + x) * 4).toInt() and 0xFF
+                val full = whole[((y + region.top) * width + x + region.left) * 4].toInt() and 0xFF
+                if (full < 128) inked++
+                if (kotlin.math.abs(cut - full) > 8) different++
+            }
+            assertTrue("la region doit contenir de l'encre", inked > 0)
+            assertEquals(0, different)
+        } finally {
+            document.close()
+        }
+    }
+
+    private suspend fun FixedPageDocument.renderWhole(pageIndex: Int, widthPx: Int): ByteArray? {
+        val size = pageSize(pageIndex) ?: return null
+        val region = FixedPageRegion.wholePage(widthPx, (widthPx / size.aspect).toInt())
+        val buffer = ByteBuffer.allocateDirect(region.byteCount)
+        if (!render(pageIndex, region, buffer)) return null
+        return ByteArray(region.byteCount).also(buffer::get)
     }
 }

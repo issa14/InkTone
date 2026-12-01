@@ -84,9 +84,40 @@ class FixedPageTransformTest {
     }
 
     @Test
-    fun `le rendu HD est plafonne en pixels`() {
-        assertEquals(1_500, detailRenderWidth(1.5f, fitted))
-        val width = detailRenderWidth(5f, fitted)
-        assertTrue(width.toLong() * (width / 0.8f).toLong() <= 12_010_000L)
+    fun `la region visible garde la meme taille a tout zoom`() {
+        listOf(3f, 5f, 8f).forEach { scale ->
+            val region = checkNotNull(zoomed(scale).visibleRegion(fitted, viewport, margin = 0f))
+            assertEquals((1_000 * scale).toInt(), region.pageWidthPx)
+            assertEquals(1_000f, region.widthPx.toFloat(), 1f)
+            assertEquals(2_000f, region.heightPx.toFloat(), 1f)
+        }
+    }
+
+    @Test
+    fun `la region visible suit le deplacement et reste dans la page`() {
+        val topLeft = zoomed(4f).copy(offset = Offset(9_999f, 9_999f)).bounded(fitted, viewport)
+        val region = checkNotNull(topLeft.visibleRegion(fitted, viewport))
+        assertEquals(0, region.left)
+        assertEquals(0, region.top)
+        val bottomRight = zoomed(4f).copy(offset = Offset(-9_999f, -9_999f)).bounded(fitted, viewport)
+        val last = checkNotNull(bottomRight.visibleRegion(fitted, viewport))
+        assertEquals(last.pageWidthPx, last.left + last.widthPx)
+        assertEquals(last.pageHeightPx, last.top + last.heightPx)
+    }
+
+    @Test
+    fun `la marge dispense de rendre apres un petit deplacement, pas apres un grand`() {
+        val start = zoomed(4f)
+        val rendered = checkNotNull(start.visibleRegion(fitted, viewport))
+        fun visibleAfter(dx: Float) =
+            checkNotNull(start.copy(offset = Offset(dx, 0f)).visibleRegion(fitted, viewport, margin = 0f))
+        assertTrue(rendered.covers(visibleAfter(100f)))
+        assertFalse(rendered.covers(visibleAfter(400f)))
+    }
+
+    @Test
+    fun `un rendu a un autre zoom ne dispense pas de rendre`() {
+        val rendered = checkNotNull(zoomed(4f).visibleRegion(fitted, viewport))
+        assertFalse(rendered.covers(checkNotNull(zoomed(5f).visibleRegion(fitted, viewport, margin = 0f))))
     }
 }

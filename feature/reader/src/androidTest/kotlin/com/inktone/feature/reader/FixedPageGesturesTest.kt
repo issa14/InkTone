@@ -19,7 +19,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.inktone.domain.model.RenderedPage
+import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,8 +39,6 @@ class FixedPageGesturesTest {
     private val renderedWidths = mutableListOf<Int>()
     private val turns = MutableSharedFlow<Int>(extraBufferCapacity = 8)
 
-    private fun rendered(width: Int) = RenderedPage(width, width, IntArray(width * width) { -1 })
-
     private fun content() {
         composeTestRule.setContent {
             Box(modifier = Modifier.requiredSize(300.dp).testTag(TAG)) {
@@ -49,7 +47,8 @@ class FixedPageGesturesTest {
                     currentPageIndex = page,
                     onPageIndexChanged = { page = it },
                     onPageOffsetChanged = { offset = it },
-                    renderPage = { _, width -> renderedWidths += width; rendered(width) },
+                    pageSize = { FixedPageSize(100, 100) },
+                    renderRegion = { _, region, _ -> renderedWidths += region.pageWidthPx; true },
                     pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
                     reduceMotion = true,
                     isRenderReady = true,

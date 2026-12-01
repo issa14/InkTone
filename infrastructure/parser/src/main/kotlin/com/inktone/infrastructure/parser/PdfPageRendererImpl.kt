@@ -1,16 +1,20 @@
 package com.inktone.infrastructure.parser
 
-import com.inktone.domain.model.RenderedPage
+import android.graphics.Bitmap
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
+import io.legere.pdfiumandroid.PdfPage
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -64,25 +68,47 @@ private class PdfFixedPageDocument(
 
     private var isClosed = false // accédé depuis [pdfiumDispatcher] seulement
 
-    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): RenderedPage? = withContext(pdfiumDispatcher) {
+    // Accédés depuis [pdfiumDispatcher] seulement, comme [isClosed].
+    private val sizes = mutableMapOf<Int, FixedPageSize>()
+    private var scratch: Bitmap? = null
+
+    override suspend fun pageSize(pageIndex: Int): FixedPageSize? = withContext(pdfiumDispatcher) { sizes[pageIndex] }
+        ?: onPage(pageIndex) { page ->
+            FixedPageSize(page.getPageWidthPoint(), page.getPageHeightPoint()).also { sizes[pageIndex] = it }
+        }
+
+    override suspend fun render(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean =
+        onPage(pageIndex) { page ->
+            val bitmap = scratchBitmap(region.widthPx, region.heightPx)
+            // La page entière est placée de sorte que la région tombe sur le bitmap ; PDFium ne peint que lui.
+            page.renderPageBitmap(
+                bitmap, -region.left, -region.top, region.pageWidthPx, region.pageHeightPx,
+                renderAnnot = true, textMask = false,
+            )
+            target.clear()
+            bitmap.copyPixelsToBuffer(target)
+            target.rewind()
+            true
+        } ?: false
+
+    /** PDFium ne sait écrire que dans un bitmap : un seul, réutilisé tant que la taille ne change pas. */
+    private fun scratchBitmap(width: Int, height: Int): Bitmap {
+        scratch?.let { if (it.width == width && it.height == height) return it }
+        scratch?.recycle()
+        scratch = null
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { scratch = it }
+    }
+
+    /** `null` hors bornes, document fermé ou échec natif : un échec ponctuel ne coûte pas la session de lecture. */
+    private suspend fun <T> onPage(pageIndex: Int, block: (PdfPage) -> T): T? = withContext(pdfiumDispatcher) {
         if (isClosed || pageIndex !in 0 until pageCount) return@withContext null
         try {
-            pdf.document.openPage(pageIndex).use { page ->
-                val bitmap = page.renderToBitmap(targetWidthPx) ?: return@use null
-                try {
-                    val pixels = IntArray(bitmap.width * bitmap.height)
-                    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                    RenderedPage(widthPx = bitmap.width, heightPx = bitmap.height, pixelsArgb = pixels)
-                } finally {
-                    bitmap.recycle()
-                }
-            }
+            pdf.document.openPage(pageIndex).use(block)
         } catch (e: Exception) {
-            // Meme discipline safeNativeCall : un echec de rendu ponctuel
-            // (page corrompue isolement, erreur native transitoire) ne
-            // doit jamais crasher la session de lecture en cours. Mais il
-            // ne doit pas disparaitre sans laisser de trace.
-            android.util.Log.w("PdfPageRenderer", "echec de rendu de la page $pageIndex", e)
+            android.util.Log.w("PdfPageRenderer", "echec sur la page $pageIndex", e)
+            null
+        } catch (e: OutOfMemoryError) {
+            android.util.Log.w("PdfPageRenderer", "memoire insuffisante pour la page $pageIndex", e)
             null
         }
     }
@@ -92,6 +118,8 @@ private class PdfFixedPageDocument(
         CoroutineScope(pdfiumDispatcher).launch {
             if (isClosed) return@launch
             isClosed = true
+            scratch?.recycle()
+            scratch = null
             runCatching { pdf.close() }
         }
     }

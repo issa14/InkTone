@@ -1,9 +1,11 @@
 package com.inktone.core.testing.fake
 
-import com.inktone.domain.model.RenderedPage
+import com.inktone.domain.model.FixedPageRegion
+import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
+import java.nio.ByteBuffer
 
 /**
  * Renvoie toujours le même [FixedPageOpenResult], configurable par test —
@@ -24,13 +26,15 @@ class FakeFixedPageRenderer(
 /** Document minimal pour les tests qui ont besoin d'un `Success` exploitable. */
 class FakeFixedPageDocument(
     override val pageCount: Int,
-    private val page: (Int, Int) -> RenderedPage? = { _, widthPx -> RenderedPage(widthPx, widthPx, IntArray(widthPx * widthPx)) },
 ) : FixedPageDocument {
     var closed = false
         private set
 
-    override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): RenderedPage? =
-        if (pageIndex in 0 until pageCount) page(pageIndex, targetWidthPx) else null
+    override suspend fun pageSize(pageIndex: Int): FixedPageSize? =
+        if (pageIndex in 0 until pageCount) FixedPageSize(100, 100) else null
+
+    override suspend fun render(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean =
+        pageIndex in 0 until pageCount
 
     override fun close() {
         closed = true
