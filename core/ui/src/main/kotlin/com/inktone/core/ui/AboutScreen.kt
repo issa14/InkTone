@@ -6,9 +6,7 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -34,27 +30,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.EntryRowGlyph
 import com.inktone.core.designsystem.InkToneBrandMark
+import com.inktone.core.designsystem.InkToneEntryDivider
+import com.inktone.core.designsystem.InkToneEntryRow
+import com.inktone.core.designsystem.InkToneIconBadge
+import com.inktone.core.designsystem.InkToneSectionHeader
+import com.inktone.core.designsystem.NarrativeAccentFamily
 import kotlinx.coroutines.launch
 
 private const val SUPPORT_EMAIL = "issadotnet@gmail.com"
 
 /**
  * D.5 — Version dynamique, liens cliquables, mentions techniques corrigées.
- * Lot 19 — refonte conforme à `UX_FLOW_DESIGN.md` §« Écran : À propos » :
- * badge de version cliquable (court/long), grille 3 colonnes Engagements &
- * Confidentialité, cartes GitHub et « Signaler un problème », accordéon
- * « Architecture Tech & Licences » avec badges colorés.
+ * Marque, engagements sans cadre, puis une seule carte pour les liens et les licences.
  *
  * [versionName] permet au caller (module `app`) de fournir
  * `BuildConfig.VERSION_NAME` — `core:ui` n'a pas `buildConfig` activé.
@@ -68,6 +68,7 @@ fun AboutScreen(
     ttsEngineLabel: String = "Non déterminé",
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -76,60 +77,81 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = InkToneSpacing.lg)
+                .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.lg)
                 // Dans le défilement : le bas de page remonte au-dessus de la barre d'onglets.
                 .padding(bottom = LocalBottomBarInset.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(20.dp))
-            // La marque, pas un livre ouvert : cet écran présente
-            // l'application, et le glyphe générique de lecture n'y disait rien
-            // qu'elle ne dise mieux. `InkToneBrandMark` porte déjà la teinte
-            // du thème résolu (l'asset ne contient que sa forme).
+            Spacer(Modifier.height(InkToneSpacing.md))
             InkToneBrandMark(
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(72.dp),
             )
-            Spacer(Modifier.height(InkToneSpacing.md))
-            Text("InkTone", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(InkToneSpacing.sm))
+            Text(
+                "InkTone",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = NarrativeAccentFamily,
+            )
             // Pas de copie du diagnostic : « Signaler un problème » le joint
             // déjà à l'e-mail, seul usage qu'on en ait (retour Issa, P2-15).
-            VersionBadge(versionName = versionName)
-
-            Spacer(Modifier.height(20.dp))
-
-            InfoCard(
+            Text(
+                "Version $versionName",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(InkToneSpacing.md))
+            Text(
                 "Lisez et écoutez vos livres sur votre téléphone, sans compte. " +
                     "La synchronisation, les catalogues en ligne et la voix en ligne sont facultatifs.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
             )
 
-            Spacer(Modifier.height(InkToneSpacing.lg))
+            Spacer(Modifier.height(InkToneSpacing.xl))
             EngagementsGrid()
 
-            Spacer(Modifier.height(InkToneSpacing.md))
-            SectionHeader("Aide et ressources")
-            PrivacyPolicyCard()
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            GitHubCard()
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            ReportProblemCard(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:")
-                        putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-                        putExtra(Intent.EXTRA_SUBJECT, "Problème InkTone")
-                        putExtra(Intent.EXTRA_TEXT, buildDiagnostics(versionName, ttsEngineLabel))
-                    }
-                    runCatching { context.startActivity(Intent.createChooser(intent, "Signaler un problème")) }
-                        .onFailure {
-                            scope.launch { snackbarHostState.showSnackbar("Aucune application de messagerie disponible") }
+            InkToneSectionHeader("Aide et ressources", modifier = Modifier.fillMaxWidth())
+            InkToneCard(modifier = Modifier.fillMaxWidth()) {
+                // Dans l'application, pas seulement sur la fiche du store : exigence de publication.
+                // `main` du dépôt public, donc jamais une copie qui se désynchroniserait.
+                InkToneEntryRow(
+                    AppSymbol.Lock,
+                    "Politique de confidentialité",
+                    "Ce qui reste sur l'appareil ou en sort",
+                    onClick = { uriHandler.openUri("https://github.com/issa14/InkTone/blob/main/PRIVACY.md") },
+                )
+                InkToneEntryDivider()
+                InkToneEntryRow(
+                    AppSymbol.Article,
+                    "Dépôt GitHub officiel",
+                    "github.com/issa14/InkTone",
+                    onClick = { uriHandler.openUri("https://github.com/issa14/InkTone") },
+                )
+                InkToneEntryDivider()
+                InkToneEntryRow(
+                    AppSymbol.WarningAmber,
+                    "Signaler un problème",
+                    "E-mail prérempli avec le diagnostic",
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                            data = Uri.parse("mailto:")
+                            putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
+                            putExtra(Intent.EXTRA_SUBJECT, "Problème InkTone")
+                            putExtra(Intent.EXTRA_TEXT, buildDiagnostics(versionName, ttsEngineLabel))
                         }
-                },
-            )
-
-            Spacer(Modifier.height(InkToneSpacing.md))
-            ArchitectureAccordion()
+                        runCatching { context.startActivity(Intent.createChooser(intent, "Signaler un problème")) }
+                            .onFailure {
+                                scope.launch { snackbarHostState.showSnackbar("Aucune application de messagerie disponible") }
+                            }
+                    },
+                )
+                InkToneEntryDivider()
+                LicensesEntry()
+            }
 
             Spacer(Modifier.height(InkToneSpacing.lg))
             Text("© ${java.time.Year.now().value} InkTone.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
@@ -149,21 +171,6 @@ private fun buildDiagnostics(versionName: String, ttsEngineLabel: String): Strin
     appendLine("Modèle : ${android.os.Build.MODEL}")
     appendLine("OS : Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
     appendLine("Moteur TTS : $ttsEngineLabel")
-}
-
-@Composable
-private fun VersionBadge(versionName: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        shape = RoundedCornerShape(50),
-    ) {
-        Text(
-            "v$versionName",
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-        )
-    }
 }
 
 @Composable
@@ -195,155 +202,44 @@ private fun EngagementsGrid() {
 
 @Composable
 private fun EngagementPillar(icon: AppSymbol, title: String, subtitle: String, modifier: Modifier = Modifier) {
-    InkToneCard(modifier = modifier) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppIcon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-        }
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        InkToneIconBadge(icon)
+        Spacer(Modifier.height(InkToneSpacing.sm))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
     }
 }
 
-/**
- * Politique de confidentialité, atteignable depuis l'application.
- *
- * Exigence de publication : la politique doit rester accessible à
- * l'utilisateur, pas seulement depuis la fiche du store. Elle pointe la
- * branche `main` du dépôt public — la même source que le texte versionné,
- * donc jamais une copie qui se désynchroniserait.
- */
+/** Dernière rangée de la carte : se déplie sur place. */
 @Composable
-private fun PrivacyPolicyCard() {
-    val uriHandler = LocalUriHandler.current
-    InkToneCard(
-        onClick = { uriHandler.openUri("https://github.com/issa14/InkTone/blob/main/PRIVACY.md") },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(AppSymbol.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Column(Modifier.weight(1f)) {
-                Text("Politique de confidentialité", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
-                Text("Ce qui reste sur l'appareil, et ce qui en sort", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GitHubCard() {
-    val uriHandler = LocalUriHandler.current
-    InkToneCard(
-        onClick = { uriHandler.openUri("https://github.com/issa14/InkTone") },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(AppSymbol.Article, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Column(Modifier.weight(1f)) {
-                Text("Dépôt GitHub officiel", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
-                Text("github.com/issa14/InkTone", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReportProblemCard(onClick: () -> Unit) {
-    InkToneCard(
-        onClick = onClick,
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(InkToneSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(AppSymbol.WarningAmber, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Column(Modifier.weight(1f)) {
-                Text("Signaler un problème", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
-                Text("E-mail prérempli avec les informations de diagnostic", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArchitectureAccordion() {
-    var expanded by remember { mutableStateOf(false) }
-    InkToneCard(modifier = Modifier.fillMaxWidth()) {
-        Column {
-            SectionHeader(
-                text = "Licences",
-                trailing = {
-                    AppIcon(
-                        if (expanded) AppSymbol.KeyboardArrowUp else AppSymbol.KeyboardArrowDown,
-                        contentDescription = if (expanded) "Replier" else "Déplier",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                onClick = { expanded = !expanded },
+private fun LicensesEntry() {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    InkToneEntryRow(
+        AppSymbol.Article,
+        "Licences",
+        "Bibliothèques, voix et polices",
+        onClick = { expanded = !expanded },
+        trailing = {
+            EntryRowGlyph(
+                if (expanded) AppSymbol.KeyboardArrowUp else AppSymbol.KeyboardArrowDown,
+                contentDescription = if (expanded) "Replier" else "Déplier",
             )
-            if (expanded) {
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = InkToneSpacing.md)) {
-                    LicenseRow("InkTone (code source)", "MIT")
-                    LicenseRow("Readium (parseur EPUB)", "BSD-3-Clause")
-                    LicenseRow("Pdfium (rendu PDF)", "BSD-3-Clause")
-                    LicenseRow("Voix UPMC upmc-medium, Piper VITS (Jessica & Pierre)", "CC-BY-SA-4.0")
-                    // Attribution obligatoire : le modele d'alignement force est sous
-                    // CC-BY-4.0, qui impose de crediter l'auteur dans l'application
-                    // distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
-                    LicenseRow("NeMo FastConformer CTC, NVIDIA (alignement mot à mot)", "CC-BY-4.0")
-                    LicenseRow("ONNX Runtime (inférence)", "MIT")
-                    LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
-                    LicenseRow("Polices Literata, Work Sans, OpenDyslexic, Source Serif 4", "SIL Open Font License 1.1")
-                }
-            }
+        },
+    )
+    if (expanded) {
+        Column(Modifier.padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md)) {
+            LicenseRow("InkTone (code source)", "MIT")
+            LicenseRow("Readium (parseur EPUB)", "BSD-3-Clause")
+            LicenseRow("Pdfium (rendu PDF)", "BSD-3-Clause")
+            LicenseRow("Voix UPMC upmc-medium, Piper VITS (Jessica & Pierre)", "CC-BY-SA-4.0")
+            // Attribution obligatoire : le modele d'alignement force est sous
+            // CC-BY-4.0, qui impose de crediter l'auteur dans l'application
+            // distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
+            LicenseRow("NeMo FastConformer CTC, NVIDIA (alignement mot à mot)", "CC-BY-4.0")
+            LicenseRow("ONNX Runtime (inférence)", "MIT")
+            LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
+            LicenseRow("Polices Literata, Work Sans, OpenDyslexic, Source Serif 4", "SIL Open Font License 1.1")
         }
-    }
-}
-
-@Composable
-private fun SectionHeader(text: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
-    }
-}
-
-@Composable
-private fun SectionHeader(
-    text: String,
-    trailing: @Composable () -> Unit,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        trailing()
-    }
-}
-
-@Composable
-private fun InfoCard(text: String) {
-    InkToneCard(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Justify, modifier = Modifier.padding(14.dp))
     }
 }
 
