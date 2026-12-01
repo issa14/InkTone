@@ -19,6 +19,7 @@ Défauts absents du plan initial :
 | Rendu HD sans plafond de pixels : environ 290 Mo en paysage, au-delà de la limite de dessin d'Android | largeur du viewport × 3 | 1 |
 | Rendus HD écrits sur disque, une entrée par facteur de zoom | `renderPdfPage` met tout en cache | 1 |
 | Cache disque brut et sans borne (6,6 Mo par page, environ 6,5 Go pour 994 pages ; 119 Mo mesurés) | `RenderedPageCacheImpl` | 2 |
+| Cache disque lu et écrit entier par entier, sur le thread principal | `renderPdfPage` n'a pas de dispatcher, `RenderedPageCacheImpl` non plus | 2 |
 | `close()` peut croiser un rendu en cours | appelé hors du dispatcher PDFium | 2 |
 
 Points du plan initial corrigés :
@@ -57,7 +58,7 @@ Points du plan initial corrigés :
 - [ ] 2.1 Ouverture par `ParcelFileDescriptor` (trois appelants : parseur,
       chapitres, rendu), repli en mémoire si le fournisseur SAF n'est pas
       positionnable ; `close()` sur le dispatcher.
-- [ ] 2.2 Cache disque : mesurer rendu contre lecture sur appareil, puis le
+- [ ] 2.2 Cache disque hors du thread principal ; mesurer rendu contre lecture sur appareil, puis le
       supprimer ou le borner et le compresser.
 - [ ] 2.3 Rendu sans `IntArray` ; base ajustée à la page affichée (paysage compris).
 - [ ] 2.4 Région visible rendue nette jusqu'à 8×.

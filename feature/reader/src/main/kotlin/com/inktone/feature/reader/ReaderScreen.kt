@@ -1021,6 +1021,10 @@ fun ReaderScreen(
                 // reflow (ADR-017). Le chrome (TopBar, panneaux, ligne de
                 // statut) reste commun aux deux formats, defini plus bas
                 // dans ce meme composable — aucune duplication.
+                val isDarkTheme = isDarkBackground(state.resolvedTheme.backgroundColorHex)
+                val pdfColors = remember(state.resolvedTheme) {
+                    PdfPageRendition.entries.associateWith { pdfPageColors(it, state.resolvedTheme) }
+                }
                 FixedPageContent(
                     pageCount = state.chapters.size,
                     currentPageIndex = state.currentChapterIndex,
@@ -1029,21 +1033,10 @@ fun ReaderScreen(
                     renderPage = viewModel::renderPdfPage,
                     renderDetail = viewModel::renderPdfPageDetail,
                     onTap = { onReadingAreaTap() },
-                    // Tâche 12.11 — inversion de luminance pour les thèmes
-                    // sombres (Obsidienne, Noir Absolu AMOLED) et Sépia
-                    // Vintage sur les pages vectorielles. Les pages
-                    // scannées (sans texte) ne sont pas inversées par
-                    // défaut — sauf si l'utilisateur a activé l'option
-                    // « Forcer l'inversion » (ToggleForcePdfInversion).
-                    invertColors = { pageIndex ->
-                        val chapter = state.chapters.getOrNull(pageIndex)
-                        val hasText = chapter?.sentences?.isNotEmpty() == true
-                        if (hasText) {
-                            isDarkBackground(state.resolvedTheme.backgroundColorHex) ||
-                                state.resolvedTheme.id == "sepia_vintage"
-                        } else {
-                            state.forcePdfInversion
-                        }
+                    pageColors = { pageIndex ->
+                        pdfColors.getValue(
+                            pdfPageRendition(isDarkTheme, state.pdfPageHasText(pageIndex), state.forcePdfInversion),
+                        )
                     },
                     reduceMotion = state.reduceMotion,
                     isRenderReady = state.isFixedPageReady,

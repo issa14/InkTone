@@ -25,9 +25,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,13 +55,13 @@ import java.nio.IntBuffer
  * la remplace. [renderDetail] le fournit sans passer par le cache disque.
  */
 @Composable
-fun FixedPageContent(
+internal fun FixedPageContent(
     pageCount: Int,
     currentPageIndex: Int,
     onPageIndexChanged: (Int) -> Unit,
     onPageOffsetChanged: (Float) -> Unit,
     renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
-    invertColors: (pageIndex: Int) -> Boolean,
+    pageColors: (pageIndex: Int) -> PdfPageColors,
     reduceMotion: Boolean,
     // Bug reel trouve sur appareil (2026-08-26) — page noire definitive a
     // l'ouverture d'un PDF. `renderPage` rend `null` tant que le document
@@ -154,7 +151,7 @@ fun FixedPageContent(
             isActivePage = pageIndex == pagerState.currentPage,
             renderPage = renderPage,
             renderDetail = renderDetail,
-            invertColors = invertColors(pageIndex),
+            colors = pageColors(pageIndex),
             onPageOffsetChanged = onPageOffsetChanged,
             onTap = onTap,
             reduceMotion = reduceMotion,
@@ -171,7 +168,7 @@ private fun FixedPage(
     isActivePage: Boolean,
     renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
     renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
-    invertColors: Boolean,
+    colors: PdfPageColors,
     onPageOffsetChanged: (Float) -> Unit,
     onTap: () -> Unit,
     reduceMotion: Boolean,
@@ -288,7 +285,6 @@ private fun FixedPage(
             // Zoomée, la page déborde de sa case : elle ne doit pas recouvrir
             // sa voisine pendant un passage de page.
             .clipToBounds()
-            .background(Color.Black)
             .onSizeChanged {
                 viewportSizePx = it
                 zoomState.updateViewport(it.toSize())
@@ -302,7 +298,7 @@ private fun FixedPage(
                 bitmap = currentBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                colorFilter = if (invertColors) invertedColorFilter else null,
+                colorFilter = colors.filter,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -314,30 +310,23 @@ private fun FixedPage(
                     },
             )
         } else if (renderFailed) {
-            // Lot 21, tâche 8 — repli gracieux : la page ne se rend pas
-            // (page corrompue, OOM). Placeholder explicite plutôt qu'un
-            // écran noir muet ; le détail est dans le Log. Le fond du Box
-            // parent est toujours noir (theme de lecture PDF) : sans son
-            // propre fond, le repli resterait blanc-sur-noir même en
-            // thème clair/sépia (`invertColors == false`) — même logique
-            // que l'inversion appliquée à l'Image ci-dessus.
-            val placeholderBackground = if (invertColors) Color.Black else Color.White
-            val placeholderTextColor = if (invertColors) Color.White else Color.Black
+            // Lot 21, tâche 8 — repli gracieux : la page ne se rend pas (page
+            // corrompue, OOM). Même feuille et même encre que les autres pages.
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(placeholderBackground),
+                    .background(colors.paper),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     "Page illisible",
-                    color = placeholderTextColor,
+                    color = colors.ink,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     "Cette page du document ne peut pas être affichée.",
-                    color = placeholderTextColor.copy(alpha = 0.7f),
+                    color = colors.ink.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = InkToneSpacing.sm),
                 )
@@ -350,20 +339,6 @@ private const val TAG = "FixedPageContent"
 
 /** Immobilité à attendre avant un rendu HD ou un enregistrement de position. */
 private const val GESTURE_SETTLE_MS = 250L
-
-// ColorMatrix d'inversion de luminance (theme sombre/sepia sur page
-// vectorielle, tache 12.11) - fond noir, texte clair, sans toucher la
-// teinte (canal alpha inchange).
-private val invertedColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            -1f, 0f, 0f, 0f, 255f,
-            0f, -1f, 0f, 0f, 255f,
-            0f, 0f, -1f, 0f, 255f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
-)
 
 /**
  * Cache de bitmaps PDF avec recyclage (Lot 12, tâche 12.8).

@@ -200,6 +200,8 @@ data class ReaderUiState(
     // conserve son rendu original. Activee manuellement via l'intent
     // ToggleForcePdfInversion (pas de persistence, ecart declare).
     val forcePdfInversion: Boolean = false,
+    /** Pages PDF chargées et sans texte (images scannées). */
+    val textlessPdfPages: Set<Int> = emptySet(),
 ) {
     val currentChapter: Chapter? get() = chapters.getOrNull(currentChapterIndex)
     val hasNextChapter: Boolean get() = currentChapterIndex < chapters.lastIndex
@@ -250,6 +252,19 @@ data class ReaderUiState(
             // O(1), cumul précalculé dans ChapterLengths.
             return chapterLengths?.progressionAt(locator)
         }
+
+    /**
+     * Une page PDF pas encore chargée est présumée textuelle dès que le document
+     * porte du texte : la tenir pour scannée l'affichait blanche en thème sombre,
+     * un instant à chaque changement de page. Les pages qui précèdent le premier
+     * texte (couverture) sont sondées à l'ouverture.
+     */
+    fun pdfPageHasText(pageIndex: Int): Boolean {
+        if (chapters.getOrNull(pageIndex)?.sentences?.isNotEmpty() == true) return true
+        if (pageIndex in textlessPdfPages) return false
+        val firstTextPage = chapters.indexOfFirst { it.sentences.isNotEmpty() }
+        return firstTextPage in 0 until pageIndex
+    }
 
     /** Plage de caractères (bornes inclusives, offsets absolus au chapitre) de la sélection libre en cours, ou `null`. */
     val freeSelectionRange: IntRange?

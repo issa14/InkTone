@@ -794,7 +794,9 @@ class ReaderViewModel @Inject constructor(
         // ou fermeture du lecteur en plein milieu) ne doit jamais survivre
         // à l'ouverture d'une AUTRE publication : `saveBookmarkNote`
         // écrirait alors sur l'id d'un signet qui n'a plus de sens ici.
-        _state.value = _state.value.copy(isFixedPageReady = false, pendingBookmarkNoteId = null)
+        _state.value = _state.value.copy(
+            isFixedPageReady = false, textlessPdfPages = emptySet(), pendingBookmarkNoteId = null,
+        )
         viewModelScope.launch {
             val publication = publicationRepository.getById(publicationId) ?: run {
                 Log.w("ReaderViewModel", "openPublication: publication introuvable ($publicationId)")
@@ -1465,7 +1467,12 @@ class ReaderViewModel @Inject constructor(
             // ne matchent jamais, la couleur ne s'affiche donc jamais.
             // Seule source de vérité désormais : la position dans `chapters`.
             chapters[chapterIndex] = richChapter.copy(index = chapterIndex)
-            _state.value = _state.value.copy(chapters = chapters)
+            val isTextlessPdfPage = _state.value.publicationFormat == PublicationFormat.PDF &&
+                richChapter.sentences.isEmpty()
+            _state.value = _state.value.copy(
+                chapters = chapters,
+                textlessPdfPages = _state.value.textlessPdfPages.let { if (isTextlessPdfPage) it + chapterIndex else it },
+            )
         }
     }
 

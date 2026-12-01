@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,7 @@ class FixedPageContentFallbackTest {
                     onPageIndexChanged = {},
                     onPageOffsetChanged = {},
                     renderPage = renderPage,
-                    invertColors = { false },
+                    pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
                     reduceMotion = true,
                     isRenderReady = isRenderReady,
                 )
