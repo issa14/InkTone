@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,11 +52,14 @@ fun SyncConflictBottomSheet(
 ) {
     val conflicts by viewModel.conflicts.collectAsStateWithLifecycle()
     val conflict = conflicts.firstOrNull() ?: return
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(onDismissRequest = { /* pas de rejet silencieux : un conflit doit être tranché, pas escamoté */ }, sheetState = sheetState) {
         Column(
-            modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm),
+            // Défile : en grande police, le second choix sortait de l'écran.
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.lg),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
