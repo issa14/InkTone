@@ -1105,10 +1105,12 @@ fun ReaderScreen(
                     val scrollHighlightedRangeState = remember(highlightedWordRangeState, narratedSentenceRange) {
                         derivedStateOf {
                             val wordRange = highlightedWordRangeState.value ?: return@derivedStateOf null
-                            val sentenceRange = narratedSentenceRange.value ?: return@derivedStateOf null
-                            val absStart = sentenceRange.first + wordRange.first
-                            val absEnd = sentenceRange.first + wordRange.last
-                            if (wordRange.first < 0 || absEnd > sentenceRange.last) return@derivedStateOf null
+                            val sentenceStart = currentSentenceStart.value ?: return@derivedStateOf null
+                            // Nulle hors narration : le flash d'arrivée et le mot d'une pause restent visibles.
+                            val sentenceEnd = narratedSentenceRange.value?.last
+                            val absStart = sentenceStart + wordRange.first
+                            val absEnd = sentenceStart + wordRange.last
+                            if (wordRange.first < 0 || (sentenceEnd != null && absEnd > sentenceEnd)) return@derivedStateOf null
                             absStart..absEnd
                         }
                     }
