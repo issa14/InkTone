@@ -36,7 +36,7 @@ class FixedPageGesturesTest {
     private var page by mutableIntStateOf(0)
     private var taps by mutableIntStateOf(0)
     private var offset by mutableStateOf<Float?>(null)
-    private val detailWidths = mutableListOf<Int>()
+    private val renderedWidths = mutableListOf<Int>()
     private val turns = MutableSharedFlow<Int>(extraBufferCapacity = 8)
 
     private fun rendered(width: Int) = RenderedPage(width, width, IntArray(width * width) { -1 })
@@ -49,8 +49,7 @@ class FixedPageGesturesTest {
                     currentPageIndex = page,
                     onPageIndexChanged = { page = it },
                     onPageOffsetChanged = { offset = it },
-                    renderPage = { _, width -> rendered(width) },
-                    renderDetail = { _, width -> detailWidths += width; rendered(width) },
+                    renderPage = { _, width -> renderedWidths += width; rendered(width) },
                     pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
                     reduceMotion = true,
                     isRenderReady = true,
@@ -93,7 +92,7 @@ class FixedPageGesturesTest {
         val node = composeTestRule.onNodeWithTag(TAG)
         node.performTouchInput { doubleClick() }
         settle()
-        assertTrue("le zoom demande un rendu HD", detailWidths.isNotEmpty())
+        assertTrue("le zoom demande un rendu HD", renderedWidths.distinct().size > 1)
         node.performTouchInput { down(center); moveBy(Offset(-viewConfiguration.touchSlop - 5f, 0f)); moveBy(Offset(-150f, 0f)); up() }
         settle()
         assertEquals(0, page)
@@ -118,7 +117,7 @@ class FixedPageGesturesTest {
             pinch(center - Offset(20f, 0f), center - Offset(200f, 0f), center + Offset(20f, 0f), center + Offset(200f, 0f))
         }
         settle()
-        assertTrue(detailWidths.isNotEmpty())
+        assertTrue(renderedWidths.distinct().size > 1)
         assertEquals(0, taps)
         assertEquals(0, page)
     }

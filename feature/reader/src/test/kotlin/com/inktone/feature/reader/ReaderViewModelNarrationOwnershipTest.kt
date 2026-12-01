@@ -173,7 +173,6 @@ class ReaderViewModelNarrationOwnershipTest {
             readingSessionRepository = FakeReadingSessionRepository(),
             themeRepository = FakeThemeRepository(),
             fixedPageRenderer = com.inktone.core.testing.fake.FakeFixedPageRenderer(),
-            renderedPageCache = com.inktone.core.testing.fake.FakeRenderedPageCache(),
             chapterParser = ContentChapterParser(),
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(orchestrator, FakeReadingSessionRepository()),

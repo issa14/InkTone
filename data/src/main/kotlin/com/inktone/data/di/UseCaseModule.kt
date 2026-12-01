@@ -23,7 +23,6 @@ import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PreAnalysisStore
 import com.inktone.domain.service.SearchService
 import com.inktone.domain.service.SyncOperationTracker
-import com.inktone.domain.service.RenderedPageCache
 import com.inktone.domain.service.TtsSegmentCache
 import com.inktone.domain.service.OpdsCredentialsStore
 import com.inktone.domain.service.OpdsDownloadScheduler
@@ -219,11 +218,10 @@ object UseCaseModule {
         publicationRepository: PublicationRepository,
         preAnalysisStore: PreAnalysisStore,
         ttsSegmentCache: TtsSegmentCache,
-        renderedPageCache: RenderedPageCache,
         playbackSession: PlaybackSession,
         searchService: SearchService,
         fileStorageService: FileStorageService,
-    ): DeletePublicationUseCase = DeletePublicationUseCase(publicationRepository, preAnalysisStore, ttsSegmentCache, renderedPageCache, playbackSession, searchService, fileStorageService)
+    ): DeletePublicationUseCase = DeletePublicationUseCase(publicationRepository, preAnalysisStore, ttsSegmentCache, playbackSession, searchService, fileStorageService)
 
     @Provides
     fun provideRegenerateCoversUseCase(

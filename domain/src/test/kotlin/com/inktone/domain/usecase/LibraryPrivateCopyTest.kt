@@ -6,7 +6,6 @@ import com.inktone.core.testing.fake.FakePlaybackSession
 import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
-import com.inktone.core.testing.fake.FakeRenderedPageCache
 import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.core.testing.fake.FakeTtsSegmentCache
 import com.inktone.domain.model.Publication
@@ -80,7 +79,7 @@ class LibraryPrivateCopyTest {
     fun `supprimer un livre supprime son fichier quand il appartient a l'application`() = runTest {
         val publication = (importPublication()("content://picker/livre.epub") as ImportResult.Success).publication
         val delete = DeletePublicationUseCase(
-            repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(),
+            repository, FakePreAnalysisStore(), FakeTtsSegmentCache(),
             FakePlaybackSession(), FakeSearchService(), storage,
         )
 
@@ -128,7 +127,7 @@ class LibraryPrivateCopyTest {
         repository.insert(publication("partage-1", fileUri = "content://picker/b.epub").copy(coverUri = "${FakeFileStorageService.APP_PREFIX}covers/9.jpg"))
         repository.insert(publication("partage-2", fileUri = "content://picker/c.epub").copy(coverUri = "${FakeFileStorageService.APP_PREFIX}covers/9.jpg"))
         val delete = DeletePublicationUseCase(
-            repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(),
+            repository, FakePreAnalysisStore(), FakeTtsSegmentCache(),
             FakePlaybackSession(), FakeSearchService(), storage,
         )
 

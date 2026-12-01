@@ -54,7 +54,7 @@ import java.nio.IntBuffer
  *
  * Au repos, la page est rendue à la largeur du viewport ; une fois le zoom
  * stabilisé, un seul rendu plus fin, plafonné en pixels ([detailRenderWidth]),
- * la remplace. [renderDetail] le fournit sans passer par le cache disque.
+ * la remplace.
  */
 @Composable
 internal fun FixedPageContent(
@@ -75,7 +75,6 @@ internal fun FixedPageContent(
     // correctement — changer `pageIndex` re-clait l'effet a la main.
     isRenderReady: Boolean,
     modifier: Modifier = Modifier,
-    renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage? = renderPage,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
 ) {
@@ -162,7 +161,6 @@ internal fun FixedPageContent(
             pageIndex = pageIndex,
             isActivePage = pageIndex == pagerState.currentPage,
             renderPage = renderPage,
-            renderDetail = renderDetail,
             colors = pageColors(pageIndex),
             onPageOffsetChanged = onPageOffsetChanged,
             onTap = onTap,
@@ -179,7 +177,6 @@ private fun FixedPage(
     pageIndex: Int,
     isActivePage: Boolean,
     renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
-    renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
     colors: PdfPageColors,
     onPageOffsetChanged: (Float) -> Unit,
     onTap: () -> Unit,
@@ -278,7 +275,7 @@ private fun FixedPage(
             // Lot 21, tâche 8 — même repli qu'au rendu standard : une OOM au
             // zoom ne fait pas tomber l'écran, la page au repos reste affichée.
             try {
-                renderDetail(pageIndex, targetWidthPx)?.let { page ->
+                renderPage(pageIndex, targetWidthPx)?.let { page ->
                     detailBitmap = Bitmap.createBitmap(
                         page.pixelsArgb, page.widthPx, page.heightPx, Bitmap.Config.ARGB_8888,
                     ).asImageBitmap()

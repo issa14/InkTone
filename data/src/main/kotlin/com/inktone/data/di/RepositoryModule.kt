@@ -26,7 +26,6 @@ import com.inktone.data.repository.RoomSyncAccountRepository
 import com.inktone.data.repository.RoomThemeRepository
 import com.inktone.data.repository.RoomVoiceProfileRepository
 import com.inktone.data.sync.SyncNowManager
-import com.inktone.data.pdfcache.RenderedPageCacheImpl
 import com.inktone.data.ttscache.TtsSegmentCacheImpl
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
@@ -46,7 +45,6 @@ import com.inktone.domain.repository.ThemeRepository
 import com.inktone.domain.repository.VoiceProfileRepository
 import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.PreAnalysisStore
-import com.inktone.domain.service.RenderedPageCache
 import com.inktone.domain.service.SyncNowService
 import com.inktone.domain.service.SyncOperationTracker
 import com.inktone.domain.service.TtsSegmentCache
@@ -86,7 +84,6 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun bindOpdsCatalogRepository(impl: RoomOpdsCatalogRepository): OpdsCatalogRepository
     @Binds @Singleton abstract fun bindPreAnalysisStore(impl: FilePreAnalysisStore): PreAnalysisStore
     @Binds @Singleton abstract fun bindTtsSegmentCache(impl: TtsSegmentCacheImpl): TtsSegmentCache
-    @Binds @Singleton abstract fun bindRenderedPageCache(impl: RenderedPageCacheImpl): RenderedPageCache
 
     companion object {
         @Provides

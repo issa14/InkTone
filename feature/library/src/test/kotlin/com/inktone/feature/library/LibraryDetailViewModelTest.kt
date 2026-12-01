@@ -4,7 +4,6 @@ import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.core.testing.fake.FakePlaybackSession
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakePreAnalysisStore
-import com.inktone.core.testing.fake.FakeRenderedPageCache
 import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeTtsSegmentCache
 import com.inktone.domain.model.Publication
@@ -50,7 +49,7 @@ class LibraryDetailViewModelTest {
         repository.insert(publication("1", seriesName = "Trilogie du Vide"))
         repository.insert(publication("2", seriesName = "Trilogie du Vide"))
         repository.insert(publication("3", seriesName = "Autre série"))
-        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "Trilogie du Vide"))
         dispatcher.scheduler.advanceUntilIdle()
@@ -63,7 +62,7 @@ class LibraryDetailViewModelTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("1", subjects = listOf("Fantasy")))
         repository.insert(publication("2", subjects = listOf("SF")))
-        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
@@ -83,7 +82,7 @@ class LibraryDetailViewModelTest {
         )
         val readingStates = FakeReadingStateRepository()
         readingStates.save(ReadingState("1", Locator("page-4", chapterIndex = 4, charOffset = 0), lastReadAt = 0L))
-        val viewModel = LibraryDetailViewModel(repository, readingStates, ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = LibraryDetailViewModel(repository, readingStates, ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
