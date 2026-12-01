@@ -84,7 +84,8 @@ class ReadingHomeViewModel @Inject constructor(
             ReadingHomeIntent.ContinueReading -> _state.value.currentBook?.let { book ->
                 viewModelScope.launch { _effects.send(ReadingHomeEffect.NavigateToReader(book.id)) }
             }
-            ReadingHomeIntent.ToggleListening -> _state.value.currentBook?.let { book ->
+            // Livre à commencer : l'écouter en fait le livre en cours.
+            ReadingHomeIntent.ToggleListening -> _state.value.run { currentBook ?: suggestedBook }?.let { book ->
                 playbackSession.toggleNarrationOf(book.id)
             }
             is ReadingHomeIntent.OpenPublication -> viewModelScope.launch {

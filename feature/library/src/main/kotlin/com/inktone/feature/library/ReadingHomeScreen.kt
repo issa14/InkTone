@@ -191,9 +191,10 @@ private fun HomeCard(
             onOpen = { onIntent(ReadingHomeIntent.ContinueReading) },
         ) {
             ReadingProgress(state.currentBookProgressPercent, state.remainingTimeFormatted)
-            ContinueActions(
+            ReadActions(
+                readLabel = "Continuer",
                 isNarrating = state.isCurrentBookNarrating,
-                onContinue = { onIntent(ReadingHomeIntent.ContinueReading) },
+                onRead = { onIntent(ReadingHomeIntent.ContinueReading) },
                 onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
             )
         }
@@ -207,7 +208,6 @@ private fun HomeCard(
         ) {
             HeroButton("Choisir un livre", onChooseBook)
         }
-        // Pas d'« Écouter » ici : la narration d'un livre neuf s'arrête sur une couverture sans texte.
         suggested != null -> HeroBookCard(
             availableHeight = availableHeight,
             publication = suggested,
@@ -216,7 +216,12 @@ private fun HomeCard(
             isStarted = false,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
         ) {
-            HeroButton("Commencer") { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) }
+            ReadActions(
+                readLabel = "Commencer",
+                isNarrating = false,
+                onRead = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
+                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
+            )
         }
     }
 }
@@ -332,8 +337,8 @@ private fun FinishedBadge() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ContinueActions(isNarrating: Boolean, onContinue: () -> Unit, onToggleListening: () -> Unit) {
-    // FlowRow : en grande police, « Écouter » passe sous « Continuer »
+private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> Unit, onToggleListening: () -> Unit) {
+    // FlowRow : en grande police, « Écouter » passe sous le premier bouton
     // au lieu d'être coupé en plein mot.
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = HeroActionsGap),
@@ -341,11 +346,11 @@ private fun ContinueActions(isNarrating: Boolean, onContinue: () -> Unit, onTogg
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
     ) {
         Button(
-            onClick = onContinue,
+            onClick = onRead,
             modifier = Modifier.weight(1.25f),
             contentPadding = HeroButtonPadding,
         ) {
-            Text("Continuer")
+            Text(readLabel)
         }
         FilledTonalButton(
             onClick = onToggleListening,

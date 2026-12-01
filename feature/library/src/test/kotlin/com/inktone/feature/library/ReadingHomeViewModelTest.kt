@@ -250,6 +250,17 @@ class ReadingHomeViewModelTest {
     }
 
     @Test
+    fun ecouter_le_livre_a_commencer_lance_sa_narration() = runTest {
+        publications.insert(publication("neuf"))
+        val vm = viewModel()
+        vm.loaded()
+
+        vm.onIntent(ReadingHomeIntent.ToggleListening)
+
+        assertEquals(listOf("neuf"), playback.startedNarrations)
+    }
+
+    @Test
     fun l_etat_du_bouton_ecouter_derive_de_la_session() = runTest {
         open("courant", lastOpened = 1_000L)
         val vm = viewModel()
