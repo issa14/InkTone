@@ -1582,11 +1582,14 @@ class ReaderViewModel @Inject constructor(
      * @return `false` si aucune page en aval n'a de texte dans la fenetre
      *   exploree — il n'y a alors rien a narrer, et la lecture ne demarre pas.
      *
+     * [skipAnyEmpty] : toute page sans texte se traverse (PDF) ; sinon les seules pages d'image
+     * ([isImagePage]), jamais un chapitre dont l'analyse a echoue.
+     *
      * Fenetre bornee ([MAX_EMPTY_PAGE_LOOKAHEAD]) : sur un PDF entierement
      * scanne, parcourir 994 pages pour ne rien trouver bloquerait le geste
      * de l'utilisateur sans rien lui apprendre de plus.
      */
-    private suspend fun advanceToFirstNarratablePage(): Boolean {
+    private suspend fun advanceToFirstNarratablePage(skipAnyEmpty: Boolean): Boolean {
         val start = _state.value.currentChapterIndex
         val last = minOf(_state.value.chapters.lastIndex, start + MAX_EMPTY_PAGE_LOOKAHEAD)
         for (index in start..last) {
@@ -1603,6 +1606,7 @@ class ReaderViewModel @Inject constructor(
                 evictChapterContentOutsideWindow(index)
                 return true
             }
+            if (!skipAnyEmpty && _state.value.chapters.getOrNull(index)?.isImagePage() != true) break
         }
         evictChapterContentOutsideWindow(start)
         return false
@@ -1658,9 +1662,13 @@ class ReaderViewModel @Inject constructor(
         // Le cas « aucune page du livre n'a de texte » est deja traite en
         // amont — `ReaderUiState.supportsTts` masque les commandes TTS — donc
         // n'arrive ici qu'un livre dont une longue section est scannee.
-        if (_state.value.publicationFormat == PublicationFormat.PDF) {
+        //
+        // EPUB : meme detour quand le chapitre courant n'a pas de texte (couverture,
+        // planche), ou le bouton restait sans effet.
+        val isPdf = _state.value.publicationFormat == PublicationFormat.PDF
+        if (isPdf || _state.value.currentChapter?.sentences?.isEmpty() == true) {
             viewModelScope.launch {
-                if (advanceToFirstNarratablePage()) startNarrationAtCurrentPosition()
+                if (advanceToFirstNarratablePage(skipAnyEmpty = isPdf)) startNarrationAtCurrentPosition()
             }
             return
         }

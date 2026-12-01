@@ -2,8 +2,6 @@ package com.inktone.feature.reader
 
 import android.util.Log
 import com.inktone.domain.model.Chapter
-import com.inktone.domain.model.ChapterContent
-import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingState
 import com.inktone.domain.model.cleanedAuthorsForDisplay
@@ -136,9 +134,10 @@ class PlaybackOrchestrator @Inject constructor(
         /**
          * Un chapitre sans phrase interrompt-il la narration, ou se saute-t-il ?
          *
-         * Faux pour l'EPUB : un chapitre vide y signale un échec de parsing,
-         * et sauter par-dessus ferait perdre du texte à l'auditeur sans
-         * qu'il le sache. Vrai pour le PDF, où une page sans texte est une
+         * Faux pour l'EPUB : un chapitre vide sans image y signale un échec
+         * de parsing, et sauter par-dessus ferait perdre du texte à l'auditeur
+         * sans qu'il le sache ; une page d'image s'y traverse
+         * ([isImagePage]). Vrai pour le PDF, où une page sans texte est une
          * planche ou une illustration — parfaitement normale, et sans rien
          * à narrer (ADR-017 volet 2).
          */
@@ -595,6 +594,8 @@ class PlaybackOrchestrator @Inject constructor(
                 coverUri = publication.coverUri,
             )
             setNarrationProgram(publicationId, chapters.map { it.href }, skipEmptyChapters = isPdf)
+            // Écouter, c'est ouvrir : sinon un livre lancé sans le Lecteur ne deviendrait pas le livre en cours.
+            publicationRepository.setLastOpened(publicationId, System.currentTimeMillis())
             play(
                 sentences = sentences,
                 voiceProfile = voiceProfile,
@@ -636,8 +637,7 @@ class PlaybackOrchestrator @Inject constructor(
                 }
             }
             if (chapter.sentences.isNotEmpty()) return index to chapter.sentences
-            val isImagePage = (chapter.content as? ChapterContent.Rich)?.blocks.orEmpty().any { it is BookBlock.ImageBlock }
-            if (!skipAnyEmpty && !isImagePage) return null
+            if (!skipAnyEmpty && !chapter.isImagePage()) return null
         }
         return null
     }
@@ -920,9 +920,9 @@ class PlaybackOrchestrator @Inject constructor(
      * foreground suit `sessionState`) — un clignotement visible, et un
      * arrêt/redémarrage de service pour rien.
      *
-     * Toute impasse (fin du livre, href introuvable, chapitre sans phrase)
-     * laisse simplement la narration terminée : jamais de saut silencieux vers
-     * un chapitre plus loin, qui ferait perdre du texte à l'auditeur.
+     * Toute impasse (fin du livre, href introuvable, chapitre vide sans image)
+     * laisse simplement la narration terminée : jamais de saut silencieux d'un
+     * texte, que l'auditeur perdrait sans le savoir.
      */
     private suspend fun advanceToNextChapter(generation: Long, completedChapterIndex: Int) {
         val prog = program ?: return
@@ -933,14 +933,17 @@ class PlaybackOrchestrator @Inject constructor(
 
         // Sur un PDF, on traverse les pages sans texte jusqu'a la prochaine
         // page narrable ([NarrationProgram.skipEmptyChapters]) ; sur un EPUB,
-        // la boucle s'arrete des le premier chapitre (une seule iteration) et
-        // le comportement est strictement celui d'avant.
+        // les seules pages d'image ([isImagePage]).
         var nextIndex = completedChapterIndex + 1
         var skipped = 0
         var chapter: Chapter
         var nextHref: String
         while (true) {
-            nextHref = prog.chapterHrefs.getOrNull(nextIndex) ?: return // fin du livre
+            nextHref = prog.chapterHrefs.getOrNull(nextIndex) ?: run {
+                // Fin du livre : sans ce retour à `Idle`, la session restait en préparation.
+                _state.value = PlaybackStatus.Idle
+                return
+            }
 
             chapter = try {
                 chapterParser.parseChapter(prog.publicationId, nextHref)
@@ -958,7 +961,8 @@ class PlaybackOrchestrator @Inject constructor(
             if (!isCurrent(generation)) return
             if (chapter.sentences.isNotEmpty()) break
 
-            if (!prog.skipEmptyChapters || skipped >= MAX_EMPTY_CHAPTER_SKIPS) {
+            val canSkip = prog.skipEmptyChapters || chapter.isImagePage()
+            if (!canSkip || skipped >= MAX_EMPTY_CHAPTER_SKIPS) {
                 _state.value = PlaybackStatus.Idle
                 return
             }

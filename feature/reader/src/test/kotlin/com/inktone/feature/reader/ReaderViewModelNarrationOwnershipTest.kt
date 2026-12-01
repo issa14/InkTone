@@ -93,9 +93,18 @@ class ReaderViewModelNarrationOwnershipTest {
         Sentence(index = 1, text = "Suite $href.", startOffset = 21, endOffset = 41),
     )
 
+    /** Chapitres sans texte : une image seule. */
+    private var imageHrefs = emptySet<String>()
+
     private inner class ContentChapterParser : ChapterParser {
         override fun registerPublication(publicationId: String, fileUri: String) = Unit
         override suspend fun parseChapter(publicationId: String, chapterHref: String, fragment: String?): Chapter {
+            if (chapterHref in imageHrefs) {
+                return Chapter(
+                    index = 0, href = chapterHref, title = null,
+                    content = ChapterContent.Rich(blocks = listOf(BookBlock.ImageBlock(href = "cover.jpg"))),
+                )
+            }
             val sentences = sentencesOf(chapterHref)
             return Chapter(
                 index = 0, href = chapterHref, title = null,
@@ -337,6 +346,22 @@ class ReaderViewModelNarrationOwnershipTest {
 
             assertFalse("le Lecteur n'affiche plus la lecture", viewModel.state.value.isPlaying)
             awaitRealTime { orchestrator.state.value is PlaybackOrchestrator.PlaybackStatus.Idle }
+        } finally {
+            cleanUp(viewModel)
+        }
+    }
+
+    @Test
+    fun lire_depuis_la_couverture_commence_au_premier_texte() = runTest {
+        imageHrefs = setOf("cover.xhtml")
+        val viewModel = openBook("pub")
+        try {
+            viewModel.onIntent(ReaderIntent.PlayCurrentSentence)
+            dispatcher.scheduler.runCurrent()
+            awaitRealTime { ttsEngine.requestedSpeeds.isNotEmpty() }
+
+            assertEquals(1, viewModel.state.value.currentChapterIndex)
+            assertTrue(viewModel.state.value.isPlaying)
         } finally {
             cleanUp(viewModel)
         }

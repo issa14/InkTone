@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -405,6 +406,39 @@ class PlaybackOrchestratorChapterAdvanceTest {
 
         withTimeout(5_000) { orchestrator.currentChapterIndex.first { it == 2 } }
         assertEquals(hrefs, parser.parsedHrefs)
+        assertNotNull("le livre écouté devient le livre en cours", repository.getById("pub1")?.lastOpened)
+    }
+
+    @Test
+    fun une_illustration_en_cours_de_livre_n_arrete_pas_la_narration_d_un_epub() = runBlocking {
+        val parser = ProgrammedChapterParser(
+            mapOf("ch2.xhtml" to listOf(sentence(0, "Apres la planche.", 0))),
+            imagePages = setOf("planche.xhtml"),
+        )
+        val orchestrator = orchestrator(parser)
+        orchestrator.setNarrationProgram("pub1", listOf("ch1.xhtml", "planche.xhtml", "ch2.xhtml"))
+
+        orchestrator.play(
+            sentences = listOf(sentence(0, "Fin du premier.", 0)), voiceProfile = profile, startFrom = 0,
+            publicationId = "pub1", chapterIndex = 0, resourceHref = "ch1.xhtml",
+        )
+
+        withTimeout(5_000) { orchestrator.currentChapterIndex.first { it == 2 } }
+        assertEquals(listOf("planche.xhtml", "ch2.xhtml"), parser.parsedHrefs)
+    }
+
+    @Test
+    fun une_image_en_derniere_page_termine_la_narration() = runBlocking {
+        val parser = ProgrammedChapterParser(emptyMap(), imagePages = setOf("dos.xhtml"))
+        val orchestrator = orchestrator(parser)
+        orchestrator.setNarrationProgram("pub1", listOf("ch1.xhtml", "dos.xhtml"))
+
+        orchestrator.play(
+            sentences = listOf(sentence(0, "Fin du livre.", 0)), voiceProfile = profile, startFrom = 0,
+            publicationId = "pub1", chapterIndex = 0, resourceHref = "ch1.xhtml",
+        )
+
+        withTimeout(5_000) { awaitNarrationEndAfterParse(orchestrator, parser) }
     }
 
     @Test
