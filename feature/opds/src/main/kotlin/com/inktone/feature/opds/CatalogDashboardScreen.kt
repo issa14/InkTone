@@ -114,6 +114,8 @@ fun CatalogDashboardScreen(
                             is OpdsUiState.Feed -> s.title
                             is OpdsUiState.Dashboard -> "Catalogues en ligne"
                         },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {

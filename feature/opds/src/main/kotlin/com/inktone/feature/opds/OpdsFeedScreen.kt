@@ -57,6 +57,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneErrorState
+import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.service.OpdsHttpClient
 
@@ -139,7 +140,7 @@ private fun FeedGrid(
         columns = GridCells.Adaptive(minSize = 120.dp),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(InkToneSpacing.md),
+        contentPadding = PaddingValues(InkToneSpacing.md).withBottomBarInset(),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
     ) {
