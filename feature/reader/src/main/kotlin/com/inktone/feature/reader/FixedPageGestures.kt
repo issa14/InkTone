@@ -36,12 +36,16 @@ private const val DOUBLE_TAP_ANIMATION_MS = 250
 
 /** Zoom et déplacement courants d'une page, lus à la phase de dessin seulement. */
 @Stable
-internal class FixedPageZoomState(private val scope: CoroutineScope) {
+internal class FixedPageZoomState(
+    private val scope: CoroutineScope,
+    initialViewport: Size = Size.Zero,
+    initialAspect: Float = 0f,
+) {
     var transform by mutableStateOf(FixedPageTransform())
         private set
-    var viewport by mutableStateOf(Size.Zero)
+    var viewport by mutableStateOf(initialViewport)
         private set
-    var pageAspect by mutableFloatStateOf(0f)
+    var pageAspect by mutableFloatStateOf(initialAspect)
         private set
 
     private var animation: Job? = null

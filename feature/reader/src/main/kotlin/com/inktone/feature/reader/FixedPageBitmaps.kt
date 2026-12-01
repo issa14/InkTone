@@ -36,7 +36,21 @@ internal class FixedPageBitmaps(
         }
     }
 
-    suspend fun size(pageIndex: Int): FixedPageSize? = guarded(pageIndex) { pageSize(pageIndex) }
+    private val sizes = mutableMapOf<Int, FixedPageSize>()
+
+    /** Viewport du dernier rendu, celui de toutes les pages du pager. */
+    var viewport: Size = Size.Zero
+        private set
+
+    suspend fun size(pageIndex: Int): FixedPageSize? =
+        sizes[pageIndex] ?: guarded(pageIndex) { pageSize(pageIndex) }?.also { sizes[pageIndex] = it }
+
+    /** Ratio de la page, ou celui d'une page déjà vue : un livre n'a le plus souvent qu'un format. */
+    fun presumedAspect(pageIndex: Int): Float =
+        (sizes[pageIndex] ?: sizes.values.lastOrNull())?.aspect ?: A4_ASPECT
+
+    /** Page déjà rendue, pour l'afficher dès la première image ; `null` sinon. */
+    fun cached(pageIndex: Int): Bitmap? = pages.get(pageIndex)
 
     /** Page entière ajustée à [viewport], du cache ou rendue ; `null` si elle est illisible. */
     suspend fun page(pageIndex: Int, size: FixedPageSize, viewport: Size): Bitmap? {
@@ -44,6 +58,7 @@ internal class FixedPageBitmaps(
         val width = fitted.width.roundToInt()
         val height = fitted.height.roundToInt()
         if (width <= 0 || height <= 0) return null
+        this.viewport = viewport
         return rendering.withLock {
             pages.get(pageIndex)?.takeIf { it.width == width && it.height == height }
                 ?: render(pageIndex, FixedPageRegion.wholePage(width, height))?.also { pages.put(pageIndex, it) }
@@ -57,6 +72,7 @@ internal class FixedPageBitmaps(
     private suspend fun render(pageIndex: Int, region: FixedPageRegion): Bitmap? = guarded(pageIndex) {
         val buffer = transfer?.takeIf { it.capacity() >= region.byteCount }
             ?: ByteBuffer.allocateDirect(region.byteCount).also { transfer = it }
+        buffer.clear()
         if (!renderRegion(pageIndex, region, buffer)) return@guarded null
         withContext(Dispatchers.Default) {
             val reusable = spare?.takeIf { it.width == region.widthPx && it.height == region.heightPx }
@@ -80,6 +96,7 @@ internal class FixedPageBitmaps(
 
     private companion object {
         const val TAG = "FixedPageBitmaps"
+        const val A4_ASPECT = 210f / 297f
 
         /** Page active et trois de chaque côté : le pré-rendu des voisines n'évince rien d'utile. */
         const val MAX_PAGES = 7

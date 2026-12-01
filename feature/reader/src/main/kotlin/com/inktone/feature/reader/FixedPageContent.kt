@@ -2,6 +2,8 @@ package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -29,12 +32,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
@@ -169,7 +174,9 @@ private fun FixedPage(
     }
 
     val scope = rememberCoroutineScope()
-    val zoomState = remember(pageIndex) { FixedPageZoomState(scope) }
+    val zoomState = remember(pageIndex) {
+        FixedPageZoomState(scope, bitmaps.viewport, bitmaps.presumedAspect(pageIndex))
+    }
     val currentOnTap by rememberUpdatedState(onTap)
     val tapHandler = remember { { currentOnTap() } }
     val currentOnPageOffsetChanged by rememberUpdatedState(onPageOffsetChanged)
@@ -178,9 +185,17 @@ private fun FixedPage(
     LaunchedEffect(isActivePage) {
         if (!isActivePage) zoomState.reset()
     }
-    var page by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
+    var page by remember(bitmaps, pageIndex) { mutableStateOf(bitmaps.cached(pageIndex)?.asImageBitmap()) }
+    val pageAlpha = remember(bitmaps, pageIndex) { Animatable(if (page != null) 1f else 0f) }
     var detail by remember(pageIndex, viewportSizePx) { mutableStateOf<PageDetail?>(null) }
     var renderFailed by remember(pageIndex) { mutableStateOf(false) }
+
+    // Une page ordinaire arrive en moins de 100 ms : un indicateur immédiat clignoterait.
+    var isSlow by remember(pageIndex) { mutableStateOf(false) }
+    LaunchedEffect(pageIndex) {
+        delay(SLOW_RENDER_MS)
+        isSlow = true
+    }
 
     LaunchedEffect(bitmaps, pageIndex, viewportSizePx, isRenderReady) {
         // Avant la garde : un ancien repli ne doit pas survivre à un document
@@ -190,7 +205,12 @@ private fun FixedPage(
         val size = bitmaps.size(pageIndex)
         if (size != null) zoomState.updatePageAspect(size.aspect)
         val bitmap = size?.let { bitmaps.page(pageIndex, it, viewportSizePx.toSize()) }
-        if (bitmap != null) page = bitmap.asImageBitmap() else renderFailed = true
+        if (bitmap == null) {
+            renderFailed = true
+            return@LaunchedEffect
+        }
+        page = bitmap.asImageBitmap()
+        if (reduceMotion) pageAlpha.snapTo(1f) else pageAlpha.animateTo(1f, tween(PAGE_FADE_MS))
     }
 
     // Une fois le geste stabilisé seulement : rasteriser à chaque image du
@@ -236,20 +256,29 @@ private fun FixedPage(
         } else {
             Canvas(Modifier.fillMaxSize()) {
                 val pageRect = zoomState.transform.pageRect(zoomState.fitted, zoomState.viewport)
-                page?.let { drawImage(it, pageRect, colors.filter) }
-                detail?.let { drawImage(it.image, it.region.placedIn(pageRect), colors.filter) }
+                // La feuille, à la bonne place et à la couleur du thème, précède le rendu.
+                if (page == null || pageAlpha.value < 1f) drawRect(colors.paper, pageRect.topLeft, pageRect.size)
+                page?.let { drawImage(it, pageRect, colors.filter, pageAlpha.value) }
+                detail?.let { drawImage(it.image, it.region.placedIn(pageRect), colors.filter, alpha = 1f) }
+            }
+            if (page == null && isSlow) {
+                CircularProgressIndicator(
+                    color = colors.ink.copy(alpha = 0.4f),
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }
 }
 
 /** Dessine [image] étirée sur [destination], au pixel fractionnaire près. */
-private fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: ColorFilter?) {
+private fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: ColorFilter?, alpha: Float) {
     withTransform({
         translate(destination.left, destination.top)
         scale(destination.width / image.width, destination.height / image.height, pivot = Offset.Zero)
     }) {
-        drawImage(image, colorFilter = filter)
+        drawImage(image, colorFilter = filter, alpha = alpha)
     }
 }
 
@@ -292,3 +321,8 @@ private const val GESTURE_SETTLE_MS = 250L
 
 /** Immobilité à attendre avant de rendre la région visible. */
 private const val DETAIL_SETTLE_MS = 120L
+
+private const val PAGE_FADE_MS = 150
+
+/** Attente au-delà de laquelle un indicateur apparaît sur la feuille. */
+private const val SLOW_RENDER_MS = 400L

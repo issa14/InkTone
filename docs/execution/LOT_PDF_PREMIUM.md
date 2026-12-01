@@ -26,7 +26,7 @@ Points du plan initial corrigés :
 
 - **« Retourner directement un `Bitmap` »** : interdit dans `domain` (aucune
   dépendance Android). Le contrat devient un rendu dans un tampon fourni par
-  l'appelant ; sa forme est à fixer au palier 2, sans type Android.
+  l'appelant (`ByteBuffer` direct), sans type Android.
 - **Formulaires** : `renderAnnot` n'affiche que les annotations. Les champs de
   formulaire demandent `FPDF_FFLDraw`, que la bibliothèque n'expose pas : hors lot.
 - **`textPageGetFontSize`** s'appelle `PdfTextPage.getFontSize(index)`.
@@ -55,14 +55,17 @@ Points du plan initial corrigés :
 
 ## Palier 2 — Pipeline de rendu
 
-- [ ] 2.1 Ouverture par `ParcelFileDescriptor` (trois appelants : parseur,
-      chapitres, rendu), repli en mémoire si le fournisseur SAF n'est pas
-      positionnable ; `close()` sur le dispatcher.
-- [ ] 2.2 Cache disque hors du thread principal ; mesurer rendu contre lecture sur appareil, puis le
-      supprimer ou le borner et le compresser.
-- [ ] 2.3 Rendu sans `IntArray` ; base ajustée à la page affichée (paysage compris).
-- [ ] 2.4 Région visible rendue nette jusqu'à 8×.
-- [ ] 2.5 Feuille au ratio de la page avant l'arrivée du rendu, fondu court.
+- [x] 2.1 Lecture par descripteur (un seul point d'ouverture), repli en mémoire
+      si le fournisseur ne donne pas de fichier positionnable ; `close()` sur
+      le dispatcher.
+- [x] 2.2 Cache disque supprimé. Mesuré le 2026-12-01 sur 11 PDF réels, pages de
+      1080 px, Snapdragon 680 : rendu 41 à 267 ms (médiane 66), lecture du cache
+      301 à 420 ms, écriture 262 à 457 ms.
+- [x] 2.3 Rendu dans un tampon direct réutilisé (contrat par région, sans type
+      Android), page ajustée à sa taille affichée, paysage compris.
+- [x] 2.4 Région visible rendue à la résolution de l'écran jusqu'à 8× ; la page
+      entière reste dessous.
+- [x] 2.5 Feuille au ratio de la page avant l'arrivée du rendu, fondu court.
 
 ## Palier 3 — Modes de lecture
 

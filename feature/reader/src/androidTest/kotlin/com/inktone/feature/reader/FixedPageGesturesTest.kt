@@ -9,8 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,6 +36,7 @@ class FixedPageGesturesTest {
     val composeTestRule = createComposeRule()
 
     private var page by mutableIntStateOf(0)
+    private var isReady by mutableStateOf(true)
     private var taps by mutableIntStateOf(0)
     private var offset by mutableStateOf<Float?>(null)
     private val renderedWidths = mutableListOf<Int>()
@@ -48,10 +51,14 @@ class FixedPageGesturesTest {
                     onPageIndexChanged = { page = it },
                     onPageOffsetChanged = { offset = it },
                     pageSize = { FixedPageSize(100, 100) },
-                    renderRegion = { _, region, _ -> renderedWidths += region.pageWidthPx; true },
+                    renderRegion = { _, region, target ->
+                        renderedWidths += region.pageWidthPx
+                        repeat(region.byteCount / 4) { target.put(RED) }
+                        true
+                    },
                     pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
                     reduceMotion = true,
-                    isRenderReady = true,
+                    isRenderReady = isReady,
                     onTap = { taps++ },
                     pageTurnRequests = turns,
                 )
@@ -132,7 +139,38 @@ class FixedPageGesturesTest {
         assertEquals(0, page)
     }
 
+    /** Cas réel : le document s'ouvre après la première composition. */
+    @Test
+    fun une_page_composee_avant_l_ouverture_du_document_reste_zoomable() {
+        isReady = false
+        content()
+        composeTestRule.runOnUiThread { isReady = true }
+        settle()
+        assertEquals("la page entiere est rendue", 1, renderedWidths.distinct().size)
+        composeTestRule.onNodeWithTag(TAG).performTouchInput { doubleClick() }
+        settle()
+        assertTrue("le zoom demande un rendu HD", renderedWidths.distinct().size > 1)
+    }
+
+    @Test
+    fun la_page_rendue_puis_son_detail_sont_affiches() {
+        isReady = false
+        content()
+        composeTestRule.runOnUiThread { isReady = true }
+        settle()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { centerColor() == Color.Red }
+        composeTestRule.onNodeWithTag(TAG).performTouchInput { doubleClick() }
+        settle()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { centerColor() == Color.Red }
+    }
+
+    private fun centerColor(): Color {
+        val image = composeTestRule.onNodeWithTag(TAG).captureToImage()
+        return image.toPixelMap()[image.width / 2, image.height / 2]
+    }
+
     private companion object {
         const val TAG = "page"
+        val RED = byteArrayOf(-1, 0, 0, -1)
     }
 }
