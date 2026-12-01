@@ -6,8 +6,6 @@ import android.graphics.Bitmap
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,32 +16,33 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.inktone.domain.model.RenderedPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import java.nio.IntBuffer
 
 /**
@@ -54,17 +53,9 @@ import java.nio.IntBuffer
  * composant ne connaît jamais PDFium ni `infrastructure/parser`
  * directement (règle de dépendance, Blueprint §4.7).
  *
- * **Rendu en tuiles simplifié (écart déclaré vs la recherche initiale).**
- * La recherche envisageait un découpage en grille de tuiles indépendantes
- * pour la zone zoomée. Ce palier retient une version plus simple mais
- * réelle : au repos, la page est rendue à la largeur du viewport ; au-delà
- * d'un zoom soutenu (après un temps mort du geste), une seule
- * re-rasterisation à une résolution plus élevée remplace le bitmap —
- * bornée à [MAX_RENDER_SCALE] fois la largeur du viewport, jamais un
- * bitmap non borné qui risquerait un `OutOfMemoryError`. Un vrai
- * découpage en tuiles (rendu du seul rectangle visible à la demande)
- * reste une amélioration future si la netteté à très fort zoom s'avère
- * insuffisante en usage réel.
+ * Au repos, la page est rendue à la largeur du viewport ; une fois le zoom
+ * stabilisé, un seul rendu plus fin, plafonné en pixels ([detailRenderWidth]),
+ * la remplace. [renderDetail] le fournit sans passer par le cache disque.
  */
 @Composable
 fun FixedPageContent(
@@ -85,6 +76,8 @@ fun FixedPageContent(
     // correctement — changer `pageIndex` re-clait l'effet a la main.
     isRenderReady: Boolean,
     modifier: Modifier = Modifier,
+    renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage? = renderPage,
+    onTap: () -> Unit = {},
 ) {
     if (pageCount <= 0) return
 
@@ -160,8 +153,11 @@ fun FixedPageContent(
             pageIndex = pageIndex,
             isActivePage = pageIndex == pagerState.currentPage,
             renderPage = renderPage,
+            renderDetail = renderDetail,
             invertColors = invertColors(pageIndex),
             onPageOffsetChanged = onPageOffsetChanged,
+            onTap = onTap,
+            reduceMotion = reduceMotion,
             bitmapCache = bitmapCache,
             isRenderReady = isRenderReady,
             onViewportWidthChanged = { activeViewportWidthPx = it },
@@ -174,8 +170,11 @@ private fun FixedPage(
     pageIndex: Int,
     isActivePage: Boolean,
     renderPage: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
+    renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage?,
     invertColors: Boolean,
     onPageOffsetChanged: (Float) -> Unit,
+    onTap: () -> Unit,
+    reduceMotion: Boolean,
     bitmapCache: BitmapCache,
     isRenderReady: Boolean,
     onViewportWidthChanged: (Int) -> Unit,
@@ -190,27 +189,21 @@ private fun FixedPage(
         if (isActivePage && viewportSizePx.width > 0) onViewportWidthChanged(viewportSizePx.width)
     }
 
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var offsetY by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val zoomState = remember(pageIndex) { FixedPageZoomState(scope) }
+    val currentOnTap by rememberUpdatedState(onTap)
+    val tapHandler = remember { { currentOnTap() } }
+    val currentOnPageOffsetChanged by rememberUpdatedState(onPageOffsetChanged)
 
-    // Une page qui redevient inactive (swipe vers une autre) perd son
-    // zoom - sinon y revenir la retrouve figee au dernier facteur, un
-    // etat surprenant pour l'utilisateur.
+    // Une page quittée perd son zoom : la retrouver figée serait surprenant.
     LaunchedEffect(isActivePage) {
-        if (!isActivePage) {
-            scale = 1f
-            offsetX = 0f
-            offsetY = 0f
-        }
+        if (!isActivePage) zoomState.reset()
     }
-    // Multiplicateur de resolution deja "cuit" dans le bitmap charge -
-    // distinct de `scale` (transformation GPU live du geste). Tant que
-    // les deux ne coincident pas, le bitmap est affiche a `scale /
-    // renderedScale` : net une fois la rasterisation haute definition
-    // arrivee, deja reactif pendant le geste via graphicsLayer seul.
-    var renderedScale by remember(pageIndex) { mutableFloatStateOf(1f) }
-    var bitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
+    var baseBitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
+    // Rendu haute définition de la page zoomée, affiché à la place du rendu de
+    // base et dans la même géométrie. Jamais dans le LruCache : dimensions et
+    // usage ponctuels.
+    var detailBitmap by remember(pageIndex, viewportSizePx) { mutableStateOf<ImageBitmap?>(null) }
     // Lot 21, tâche 8 — une page corrompue ou une OOM ne doit ni crasher
     // l'écran ni rester un écran noir muet : repli gracieux + journal.
     var renderFailed by remember(pageIndex) { mutableStateOf(false) }
@@ -229,142 +222,82 @@ private fun FixedPage(
         if (viewportSizePx.width <= 0 || !isRenderReady) return@LaunchedEffect
 
         val cached = bitmapCache.get(pageIndex)
-        if (cached != null && cached.width == viewportSizePx.width) {
-            bitmap = cached.asImageBitmap()
-            renderedScale = 1f
-            return@LaunchedEffect
+        val bmp = if (cached != null && cached.width == viewportSizePx.width) {
+            cached
+        } else {
+            // L'annulation de cet effet (changement de page, redimensionnement)
+            // ne doit jamais etre journalisee comme un echec de rendu ni
+            // afficher le repli : seul un VRAI echec (page corrompue, OOM)
+            // doit declencher `renderFailed`.
+            val rendered = try {
+                renderPage(pageIndex, viewportSizePx.width)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                Log.e(TAG, "Echec du rendu PDF de la page $pageIndex", throwable)
+                null
+            }
+            if (rendered == null) {
+                renderFailed = true
+                return@LaunchedEffect
+            }
+            bitmapCache.createBitmap(rendered).also { bitmapCache.put(pageIndex, it) }
         }
-
-        // L'annulation de cet effet (changement de page, redimensionnement)
-        // ne doit jamais etre journalisee comme un echec de rendu ni
-        // afficher le repli : seul un VRAI echec (page corrompue, OOM)
-        // doit declencher `renderFailed`.
-        val rendered = try {
-            renderPage(pageIndex, viewportSizePx.width)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Throwable) {
-            Log.e(TAG, "Echec du rendu PDF de la page $pageIndex", throwable)
-            null
-        }
-        if (rendered == null) {
-            renderFailed = true
-            return@LaunchedEffect
-        }
-        val bmp = bitmapCache.createBitmap(rendered)
-        bitmapCache.put(pageIndex, bmp)
-        bitmap = bmp.asImageBitmap()
-        renderedScale = 1f
+        baseBitmap = bmp.asImageBitmap()
+        zoomState.updatePageAspect(bmp.width.toFloat() / bmp.height)
     }
 
-    // Rasterisation haute definition au relachement du geste (debounce) -
-    // jamais a chaque frame du pincement, qui saturerait le dispatcher
-    // JNI a un seul thread (decision actee, tache 12.2/12.7).
-    // Cette re-rasterisation n'est pas mise en cache (dimensions
-    // differentes de celle au repos, usage ponctuel) — seul le rendu
-    // standard a la largeur du viewport est conserve dans le LruCache.
-    LaunchedEffect(pageIndex, scale) {
-        if (scale <= 1.01f || viewportSizePx.width <= 0) return@LaunchedEffect
-        delay(250)
-        if (!isActive) return@LaunchedEffect
-        val targetScale = scale.coerceAtMost(MAX_RENDER_SCALE)
-        val targetWidthPx = (viewportSizePx.width * targetScale).roundToInt()
-        // Lot 21, tâche 8 — même repli qu'au rendu standard : une OOM au
-        // zoom ne doit pas faire tomber l'écran (la page au repos reste
-        // affichée, le bitmap HD est simplement abandonné). L'annulation
-        // de cet effet (relachement du geste, nouvelle page) n'est pas un
-        // echec de rendu — voir le meme choix sur l'effet standard.
-        val rendered = try {
-            renderPage(pageIndex, targetWidthPx)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Throwable) {
-            Log.e(TAG, "Echec du rendu PDF HD de la page $pageIndex", throwable)
-            null
-        } ?: return@LaunchedEffect
-        val bmp = Bitmap.createBitmap(rendered.pixelsArgb, rendered.widthPx, rendered.heightPx, Bitmap.Config.ARGB_8888)
-        bitmap = bmp.asImageBitmap()
-        renderedScale = targetScale
+    // Une fois le geste stabilisé seulement : rasteriser à chaque image du
+    // pincement saturerait le dispatcher PDFium, qui n'a qu'un thread.
+    LaunchedEffect(zoomState, isActivePage, viewportSizePx) {
+        if (!isActivePage || viewportSizePx.width <= 0) return@LaunchedEffect
+        snapshotFlow { zoomState.transform }.drop(1).collectLatest { transform ->
+            delay(GESTURE_SETTLE_MS)
+            currentOnPageOffsetChanged(transform.verticalProgress(zoomState.fitted, zoomState.viewport))
+        }
+    }
+    LaunchedEffect(zoomState, isActivePage, viewportSizePx, isRenderReady) {
+        if (!isActivePage || viewportSizePx.width <= 0 || !isRenderReady) return@LaunchedEffect
+        snapshotFlow { zoomState.transform.scale }.collectLatest { scale ->
+            delay(GESTURE_SETTLE_MS)
+            if (scale <= ZOOMED_THRESHOLD) {
+                detailBitmap = null
+                return@collectLatest
+            }
+            val targetWidthPx = detailRenderWidth(scale, zoomState.fitted)
+            if (targetWidthPx <= (baseBitmap?.width ?: 0) || targetWidthPx == detailBitmap?.width) return@collectLatest
+            // Lot 21, tâche 8 — même repli qu'au rendu standard : une OOM au
+            // zoom ne fait pas tomber l'écran, la page au repos reste affichée.
+            try {
+                renderDetail(pageIndex, targetWidthPx)?.let { page ->
+                    detailBitmap = Bitmap.createBitmap(
+                        page.pixelsArgb, page.widthPx, page.heightPx, Bitmap.Config.ARGB_8888,
+                    ).asImageBitmap()
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                Log.e(TAG, "Echec du rendu PDF HD de la page $pageIndex", throwable)
+            }
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            // Zoomée, la page déborde de sa case : elle ne doit pas recouvrir
+            // sa voisine pendant un passage de page.
+            .clipToBounds()
             .background(Color.Black)
-            .onSizeChanged { viewportSizePx = it }
-            // Lot 12, tâche 12.8 — zoom/pinch. On ne consomme les
-            // événements que si ≥2 pointeurs (pinch) ou page déjà zoomée.
-            // Un swipe 1 doigt non zoomé traverse jusqu'au HorizontalPager
-            // (la navigation entre pages fonctionne sans conflit).
-            .pointerInput(pageIndex) {
-                awaitEachGesture {
-                    // Capture l'état initial des pointeurs pour calculer
-                    // le zoom (ratio des distances) et le pan (centroïde).
-                    var prevCentroid = Offset.Zero
-                    var prevDistance = 0f
-                    var gestureStarted = false
-                    var isMultiTouch = false
-
-                    awaitFirstDown(requireUnconsumed = false)
-                    do {
-                        val event = awaitPointerEvent()
-                        val pressedCount = event.changes.count { it.pressed }
-                        isMultiTouch = isMultiTouch || pressedCount >= 2
-                        val isZoomedIn = scale > 1.01f
-
-                        if (isMultiTouch || isZoomedIn) {
-                            val currentCentroid = event.changes
-                                .filter { it.pressed }
-                                .map { it.position }
-                                .let { positions ->
-                                    if (positions.isEmpty()) Offset.Zero
-                                    else Offset(
-                                        positions.sumOf { it.x.toDouble() }.toFloat() / positions.size,
-                                        positions.sumOf { it.y.toDouble() }.toFloat() / positions.size,
-                                    )
-                                }
-
-                            val currentDistance = if (pressedCount >= 2) {
-                                val pts = event.changes.filter { it.pressed }.map { it.position }
-                                val (p1, p2) = pts[0] to pts[1]
-                                (p1 - p2).getDistance()
-                            } else {
-                                0f
-                            }
-
-                            if (gestureStarted && prevDistance > 0f && currentDistance > 0f) {
-                                val zoomChange = currentDistance / prevDistance
-                                val panChange = currentCentroid - prevCentroid
-
-                                val newScale = (scale * zoomChange).coerceIn(1f, MAX_GESTURE_SCALE)
-                                scale = newScale
-                                offsetY += panChange.y
-                                if (newScale > 1f && viewportSizePx.height > 0) {
-                                    val maxOffsetY = viewportSizePx.height * (newScale - 1f) / 2f
-                                    offsetY = offsetY.coerceIn(-maxOffsetY, maxOffsetY)
-                                    onPageOffsetChanged(((offsetY + maxOffsetY) / (maxOffsetY * 2f)).coerceIn(0f, 1f))
-                                } else {
-                                    offsetX = 0f
-                                    offsetY = 0f
-                                    onPageOffsetChanged(0f)
-                                }
-                            }
-
-                            prevCentroid = currentCentroid
-                            prevDistance = currentDistance
-                            gestureStarted = true
-                            event.changes.forEach { it.consume() }
-                        }
-                        // Swipe 1 doigt non zoomé : on ne consomme pas →
-                        // HorizontalPager reçoit le geste et navigue.
-                    } while (event.changes.any { it.pressed })
-                }
-            },
+            .onSizeChanged {
+                viewportSizePx = it
+                zoomState.updateViewport(it.toSize())
+            }
+            .fixedPageGestures(zoomState, reduceMotion, tapHandler),
         contentAlignment = Alignment.Center,
     ) {
-        val currentBitmap = bitmap
+        val currentBitmap = detailBitmap ?: baseBitmap
         if (currentBitmap != null) {
-            val displayScale = if (renderedScale > 0f) scale / renderedScale else scale
             Image(
                 bitmap = currentBitmap,
                 contentDescription = null,
@@ -373,10 +306,11 @@ private fun FixedPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = displayScale
-                        scaleY = displayScale
-                        translationX = offsetX
-                        translationY = offsetY
+                        val transform = zoomState.transform
+                        scaleX = transform.scale
+                        scaleY = transform.scale
+                        translationX = transform.offset.x
+                        translationY = transform.offset.y
                     },
             )
         } else if (renderFailed) {
@@ -414,8 +348,8 @@ private fun FixedPage(
 
 private const val TAG = "FixedPageContent"
 
-private fun RenderedPage.toImageBitmap(): ImageBitmap =
-    Bitmap.createBitmap(pixelsArgb, widthPx, heightPx, Bitmap.Config.ARGB_8888).asImageBitmap()
+/** Immobilité à attendre avant un rendu HD ou un enregistrement de position. */
+private const val GESTURE_SETTLE_MS = 250L
 
 // ColorMatrix d'inversion de luminance (theme sombre/sepia sur page
 // vectorielle, tache 12.11) - fond noir, texte clair, sans toucher la
@@ -430,9 +364,6 @@ private val invertedColorFilter = ColorFilter.colorMatrix(
         ),
     ),
 )
-
-private const val MAX_RENDER_SCALE = 3f
-private const val MAX_GESTURE_SCALE = 5f
 
 /**
  * Cache de bitmaps PDF avec recyclage (Lot 12, tâche 12.8).

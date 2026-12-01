@@ -1027,6 +1027,8 @@ fun ReaderScreen(
                     onPageIndexChanged = { pageIndex -> viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex)) },
                     onPageOffsetChanged = { offsetY -> viewModel.onIntent(ReaderIntent.UpdatePageOffset(offsetY)) },
                     renderPage = viewModel::renderPdfPage,
+                    renderDetail = viewModel::renderPdfPageDetail,
+                    onTap = { onReadingAreaTap() },
                     // Tâche 12.11 — inversion de luminance pour les thèmes
                     // sombres (Obsidienne, Noir Absolu AMOLED) et Sépia
                     // Vintage sur les pages vectorielles. Les pages

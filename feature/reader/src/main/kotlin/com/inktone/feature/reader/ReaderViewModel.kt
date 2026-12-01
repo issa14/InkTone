@@ -638,6 +638,13 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
+     * Rendu HD d'une page zoomée, hors cache disque : sa largeur suit le
+     * facteur de zoom, chaque pincement y laisserait une entrée.
+     */
+    suspend fun renderPdfPageDetail(pageIndex: Int, targetWidthPx: Int): RenderedPage? =
+        fixedPageDocument?.renderPage(pageIndex, targetWidthPx)
+
+    /**
      * Tache 9bis.3.3 — minuteur de sommeil. Un seul job actif a la fois :
      * une nouvelle duree (ou une desactivation) annule tout minuteur en
      * cours, jamais deux qui coexistent.
