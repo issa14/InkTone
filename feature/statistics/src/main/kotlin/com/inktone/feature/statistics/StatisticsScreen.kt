@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,13 +48,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.inktone.domain.usecase.PeriodChoice
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import com.inktone.domain.usecase.ShelfBook
@@ -184,12 +186,11 @@ private fun DashboardContent(
     viewModel: StatisticsViewModel,
 ) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = InkToneSpacing.screenHorizontal),
+        // Marge posée par bloc, pas sur la liste : l'étagère défile jusqu'au bord de l'écran.
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xl),
         // Barre d'onglets flottante (encart système compris) : la dernière carte remonte au-dessus.
-        contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
+        contentPadding = PaddingValues(top = InkToneSpacing.md, bottom = LocalBottomBarInset.current),
     ) {
         // Compte neuf : une phrase plutôt que des zéros seuls (audit UX C13).
         if (isStatisticsEmpty(state.kpi, state.currentBook)) {
@@ -198,6 +199,7 @@ private fun DashboardContent(
                     "Aucune lecture enregistrée pour l'instant : vos statistiques apparaîtront ici dès votre première session.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal),
                 )
             }
         }
@@ -232,17 +234,18 @@ private fun PeriodSection(
     onBookClick: (String) -> Unit,
     onOpenJournal: () -> Unit,
 ) {
+    val inset = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal)
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = inset.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SectionTitle("Activité")
             PeriodKindSelector(isYear = period.period is ReadingPeriod.Year, onIntent = onIntent)
         }
-        PeriodStrip(period.choices, onSelect = { onIntent(StatisticsIntent.SelectPeriod(it)) })
-        Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
+        PeriodStrip(period.choices, onSelect = { onIntent(StatisticsIntent.SelectPeriod(it)) }, modifier = inset)
+        Column(inset.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
             if (period.emptyMessage != null) {
                 Text(period.emptyMessage!!, style = MaterialTheme.typography.titleMedium)
             } else {
@@ -250,15 +253,22 @@ private fun PeriodSection(
                 // la rangée garde ses trois colonnes d'une période à l'autre.
                 // L'écoute et la vitesse précisent la durée : elles se rangent sous elle, dans
                 // une colonne plus large que celles des comptes, aux chiffres courts.
-                Row(Modifier.fillMaxWidth()) {
-                    SummaryColumn(period.booksReadCount.toString(), if (period.booksReadCount == 1) "livre lu" else "livres lus", weight = 0.7f)
-                    SummaryColumn(period.finishedCount.toString(), if (period.finishedCount > 1) "terminés" else "terminé", weight = 0.7f)
-                    SummaryColumn(
-                        period.totalFormatted,
-                        "de lecture",
-                        weight = 1.6f,
-                        details = listOfNotNull(period.listening, period.speed),
-                    )
+                val booksLabel = if (period.booksReadCount == 1) "livre lu" else "livres lus"
+                val finishedLabel = if (period.finishedCount > 1) "terminés" else "terminé"
+                val details = listOfNotNull(period.listening, period.speed)
+                // En grande police, trois colonnes couperaient chiffres et libellés : l'un sous l'autre.
+                if (LocalDensity.current.fontScale > SummaryStackFontScale) {
+                    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
+                        SummaryBlock(period.booksReadCount.toString(), booksLabel)
+                        SummaryBlock(period.finishedCount.toString(), finishedLabel)
+                        SummaryBlock(period.totalFormatted, "de lecture", details = details)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth()) {
+                        SummaryBlock(period.booksReadCount.toString(), booksLabel, Modifier.weight(0.7f))
+                        SummaryBlock(period.finishedCount.toString(), finishedLabel, Modifier.weight(0.7f))
+                        SummaryBlock(period.totalFormatted, "de lecture", Modifier.weight(1.6f), details)
+                    }
                 }
             }
         }
@@ -268,7 +278,7 @@ private fun PeriodSection(
         }
         // Le détail jour par jour, couvertures comprises, vit dans le journal de lecture.
         Row(
-            modifier = Modifier
+            modifier = inset
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button, onClick = onOpenJournal)
@@ -287,7 +297,10 @@ private fun PeriodSection(
  */
 @Composable
 private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+        contentPadding = PaddingValues(horizontal = InkToneSpacing.screenHorizontal),
+    ) {
         items(books, key = { it.id }) { book ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -334,13 +347,16 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
 private val ShelfCoverWidth = 80.dp
 private val ShelfCoverHeight = 120.dp
 
+private const val SummaryStackFontScale = 1.3f
+
 @Composable
-private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, details: List<String> = emptyList()) {
-    Column(Modifier.weight(weight)) {
+private fun SummaryBlock(value: String, label: String, modifier: Modifier = Modifier, details: List<String> = emptyList()) {
+    Column(modifier) {
         Text(
             value,
             style = MaterialTheme.typography.headlineMedium.emphasized().copy(fontFeatureSettings = "tnum"),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (details.isNotEmpty()) {
@@ -358,7 +374,7 @@ private fun RowScope.SummaryColumn(value: String, label: String, weight: Float, 
  * lettres et en accent, reste centrée.
  */
 @Composable
-private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -> Unit) {
+private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val selectedIndex = choices.indexOfFirst { it.isSelected }
     LaunchedEffect(selectedIndex, choices.size) {
@@ -371,7 +387,7 @@ private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -
     }
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         // Centrée tant qu'elle tient dans l'écran : un seul mois se lit comme un titre.
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -393,7 +409,7 @@ private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -
                 // Trait sous la période choisie, réservé sous les autres : la frise ne saute pas.
                 Box(
                     Modifier
-                        .padding(top = 4.dp)
+                        .padding(top = InkToneSpacing.xs)
                         .size(width = 16.dp, height = 2.dp)
                         .background(
                             if (choice.isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
@@ -417,7 +433,7 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
             onClick = { onIntent(StatisticsIntent.ShowMonths) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             icon = {},
-            modifier = Modifier.height(PeriodButtonHeight),
+            modifier = Modifier.heightIn(min = PeriodButtonHeight),
             label = { Text("Mois", style = MaterialTheme.typography.labelMedium) },
         )
         SegmentedButton(
@@ -425,7 +441,7 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
             onClick = { onIntent(StatisticsIntent.ShowYears) },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             icon = {},
-            modifier = Modifier.height(PeriodButtonHeight),
+            modifier = Modifier.heightIn(min = PeriodButtonHeight),
             label = { Text("Année", style = MaterialTheme.typography.labelMedium) },
         )
     }
@@ -438,7 +454,10 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookState, onNavigate: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
+    Column(
+        modifier = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
+    ) {
         SectionTitle("Livre en cours")
 
         InkToneCard(
@@ -452,7 +471,7 @@ private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookStat
                 BookCoverThumbnail(book.coverUri, width = 40.dp, height = 56.dp)
                 Spacer(Modifier.width(InkToneSpacing.md))
                 Column(Modifier.weight(1f)) {
-                    Text(book.title.cleanedForDisplay(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(book.title.cleanedForDisplay(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(6.dp))
                     // Progression inconnue (longueurs de chapitres pas encore
                     // calculées) : ni barre ni pourcentage, jamais un chiffre faux.
