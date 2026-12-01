@@ -98,6 +98,6 @@ class MsUntilNextWordBoundaryTest {
     @Test
     fun sansRepereParMot_laPhraseEntiereEstSurlignee() {
         val sentence = Sentence(index = 3, text = "Il pleuvait.", startOffset = 40, endOffset = 52)
-        assertEquals(40 until 52, sentenceHighlightRange(sentence))
+        assertEquals(0 until 12, sentenceHighlightRange(sentence))
     }
 }

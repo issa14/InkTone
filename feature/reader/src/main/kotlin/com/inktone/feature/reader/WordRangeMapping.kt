@@ -57,7 +57,7 @@ internal fun msUntilNextWordBoundary(
 
 /**
  * Plage surlignée quand le moteur ne fournit aucun horodatage par mot : la phrase
- * entière, offsets absolus du chapitre. `null` pour une phrase vide.
+ * entière, relative à son début comme [wordRangeAt]. `null` pour une phrase vide.
  */
 internal fun sentenceHighlightRange(sentence: Sentence): IntRange? =
-    if (sentence.endOffset > sentence.startOffset) sentence.startOffset until sentence.endOffset else null
+    if (sentence.endOffset > sentence.startOffset) 0 until (sentence.endOffset - sentence.startOffset) else null
