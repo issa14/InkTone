@@ -113,7 +113,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
     onImportClick: () -> Unit = {},
     onNavigateToSeriesDetail: (String) -> Unit = {},
-    onNavigateToTagDetail: (String) -> Unit = {},
+    onNavigateToGenres: () -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
     // l'écran de configuration de la sync (UX §Bottom sheet 3-points).
     onOpenSync: () -> Unit = {},
@@ -218,10 +218,8 @@ fun LibraryScreen(
                     onSelectFilter = { viewModel.onIntent(LibraryIntent.ChangeFilter(it)) },
                     series = state.availableSeries,
                     seriesCounts = state.seriesCounts,
-                    tags = state.availableTags,
-                    tagCounts = state.tagCounts,
                     onNavigateToSeriesDetail = onNavigateToSeriesDetail,
-                    onNavigateToTagDetail = onNavigateToTagDetail,
+                    onNavigateToGenres = onNavigateToGenres,
                 )
             }
 
@@ -646,7 +644,7 @@ private val CellAuthorStyle: TextStyle
  * progression pleine largeur sous la rangée. Favori : témoin seul, la
  * bascule vit dans le menu (3-points ou appui long), comme sur les
  * couvertures des grilles. `internal` (lot 2a.4) : réutilisée telle quelle
- * par l'écran de détail Séries/Tags, pas de duplication.
+ * par l'écran de détail Séries/Genres, pas de duplication.
  */
 @Composable
 internal fun PublicationListRow(
@@ -787,7 +785,7 @@ private fun FilterMode.label() = when (this) {
     FilterMode.UNREAD -> "Non lus"
     FilterMode.IN_PROGRESS -> "En cours"
     FilterMode.READ -> "Terminés"
-    FilterMode.SERIES, FilterMode.TAG, FilterMode.BY_AUTHOR -> name
+    FilterMode.SERIES, FilterMode.GENRE, FilterMode.BY_AUTHOR -> name
 }
 
 /**

@@ -10,8 +10,8 @@ interface PublicationRepository {
 
     /**
      * Filtre la bibliothèque (Tâche 6.5). [value] est ignoré sauf pour
-     * [FilterMode.SERIES] (nom de série exact), [FilterMode.TAG] (sujet
-     * exact) et [FilterMode.BY_AUTHOR] (nom d'auteur exact).
+     * [FilterMode.SERIES] (nom de série exact), [FilterMode.GENRE] (nom de
+     * `Genre`, sinon les livres sans genre) et [FilterMode.BY_AUTHOR] (nom d'auteur exact).
      */
     fun observeFiltered(mode: FilterMode, value: String? = null): Flow<List<Publication>>
     suspend fun getById(id: String): Publication?

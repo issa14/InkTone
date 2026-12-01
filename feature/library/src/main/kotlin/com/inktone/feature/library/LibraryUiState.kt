@@ -21,7 +21,7 @@ import java.util.Locale
  * `selectedFormats` (Lot 2a.1) suit le meme principe : filtre client-cote,
  * pas une nouvelle requete. Ensemble vide = aucun filtre (« Tous »),
  * cohabite avec `activeFilter`/`filterValue` qui restent le filtre
- * serveur (statut, serie, tag, auteur).
+ * serveur (statut, serie, genre, auteur).
  */
 data class LibraryUiState(
     val publications: List<Publication> = emptyList(),
@@ -55,16 +55,14 @@ data class LibraryUiState(
     // sans debounce). Elles sont désormais des champs calculés UNE FOIS par
     // émission dans LibraryViewModel (voir `withDerivedFields`), à l'image de
     // `computeProgressMap` déjà déplacé sur `defaultDispatcher`.
-    val availableTags: List<String> = emptyList(),
     val availableSeries: List<String> = emptyList(),
     val seriesCounts: Map<String, Int> = emptyMap(),
-    val tagCounts: Map<String, Int> = emptyMap(),
     val displayedPublications: List<Publication> = emptyList(),
 )
 
 /**
  * Lot 2a.4 — factorisé pour être partagé avec `LibraryDetailUiState`
- * (écran de détail Séries/Tags), même filtre recherche/format/tri que
+ * (écran de détail Séries/Genres), même filtre recherche/format/tri que
  * la Bibliothèque, pas de logique dupliquée.
  */
 internal fun List<Publication>.filterAndSort(
@@ -122,10 +120,8 @@ internal fun List<Publication>.filterAndSort(
  * après le debounce de la recherche), jamais dans la composition.
  */
 internal fun LibraryUiState.withDerivedFields(): LibraryUiState = copy(
-    availableTags = publications.flatMap { it.subjects }.distinct().sortedWith(frenchCollator()),
     availableSeries = publications.mapNotNull { it.seriesName }.distinct().sortedWith(frenchCollator()),
     seriesCounts = publications.mapNotNull { it.seriesName }.groupingBy { it }.eachCount(),
-    tagCounts = publications.flatMap { it.subjects }.groupingBy { it }.eachCount(),
     displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder),
 )
 

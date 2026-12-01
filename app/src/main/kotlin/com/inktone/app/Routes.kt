@@ -89,12 +89,16 @@ object ThemeGalleryRoute
 data class ThemeStudioRoute(val themeId: String? = null)
 
 /**
- * Lot 2a.4 — écran de détail Séries/Tags, un seul écran réutilisable
- * pour les deux cas. `category` reste une chaîne brute ("series"/"tag")
+ * Lot 2a.4 — écran de détail Séries/Genres, un seul écran réutilisable
+ * pour les deux cas. `category` reste une chaîne brute ("series"/"genre")
  * plutôt que l'enum `LibraryDetailCategory` de `feature:library` : ce
  * module n'a pas le plugin kotlinx.serialization (seuls `app`/`data`
  * l'ont), même raison que les primitifs de [ReaderRoute].
  */
 @Serializable
 data class LibraryDetailRoute(val category: String, val value: String)
+
+/** Genres de la bibliothèque, ouverts depuis les filtres de Livres. */
+@Serializable
+object GenresRoute
 

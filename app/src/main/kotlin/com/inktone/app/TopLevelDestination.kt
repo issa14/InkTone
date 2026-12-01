@@ -21,7 +21,7 @@ enum class TopLevelDestination(
     val routes: List<KClass<*>>,
 ) {
     READING("Lecture", AppSymbol.ReadingNow, ReadingRoute, listOf(ReadingRoute::class)),
-    LIBRARY("Livres", AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, LibraryDetailRoute::class)),
+    LIBRARY("Livres", AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, GenresRoute::class, LibraryDetailRoute::class)),
     NOTES("Notes", AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
     // D8 : tout ce que Plus ouvre garde la barre, onglet Plus surligné. Exception : le
     // journal de lecture, écran de contenu plein format, sans barre (lot Statistiques du lecteur).

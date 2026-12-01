@@ -11,10 +11,10 @@ import com.inktone.domain.model.PublicationFormat
  * `ReaderRoute` qui n'expose que des primitifs à travers la frontière
  * app/domaine (Blueprint §12.4).
  */
-enum class LibraryDetailCategory { SERIES, TAG }
+enum class LibraryDetailCategory { SERIES, GENRE }
 
 /**
- * Écran de détail Séries/Tags (UX §Menu déroulant du titre, écran de
+ * Écran de détail Séries/Genres (UX §Menu déroulant du titre, écran de
  * détail partagé) — un seul écran réutilisable pour les deux cas.
  * Toujours en vue Liste (décision de la cible, pas de bascule de
  * disposition ici) — `filterAndSort` est partagé avec [LibraryUiState].

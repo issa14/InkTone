@@ -3,6 +3,7 @@ package com.inktone.core.testing.fake
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ class FakePublicationRepository : PublicationRepository {
                 FilterMode.ALL -> publications
                 FilterMode.FAVORITES -> publications.filter { it.isFavorite }
                 FilterMode.SERIES -> publications.filter { it.seriesName == value }
-                FilterMode.TAG -> publications.filter { value in it.subjects }
+                FilterMode.GENRE -> publications.filter { it.isInGenre(value) }
                 FilterMode.BY_AUTHOR -> publications.filter { value in it.authors }
                 FilterMode.UNREAD -> publications.filter { it.id !in progress }
                 FilterMode.IN_PROGRESS -> publications.filter { pub ->

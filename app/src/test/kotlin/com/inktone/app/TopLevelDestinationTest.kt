@@ -23,6 +23,7 @@ class TopLevelDestinationTest {
 
     @Test
     fun les_ecrans_de_detail_gardent_l_onglet_de_leur_parent() {
+        assertTrue(GenresRoute::class in TopLevelDestination.LIBRARY.routes)
         assertTrue(LibraryDetailRoute::class in TopLevelDestination.LIBRARY.routes)
     }
 

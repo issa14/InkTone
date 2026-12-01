@@ -7,6 +7,7 @@ import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.isFinishedAt
+import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.infrastructure.database.dao.PublicationDao
 import com.inktone.infrastructure.database.dao.ReadingStateDao
@@ -27,10 +28,10 @@ class RoomPublicationRepository @Inject constructor(
 
     override fun observeFiltered(mode: FilterMode, value: String?): Flow<List<Publication>> = when (mode) {
         FilterMode.ALL -> observeAll()
-        // TAG/BY_AUTHOR : listes serialisees en colonne (StringListConverter,
+        // GENRE/BY_AUTHOR : listes serialisees en colonne (StringListConverter,
         // separateur non imprimable) - pas fiables a matcher en SQL brut. Une
         // seule requete (observeAll) filtree cote Kotlin, pas de N+1 (K8).
-        FilterMode.TAG -> dao.observeAll().map { list -> list.filter { value in it.subjects }.map { it.toDomain() } }
+        FilterMode.GENRE -> observeAll().map { list -> list.filter { it.isInGenre(value) } }
         FilterMode.BY_AUTHOR -> dao.observeAll().map { list -> list.filter { value in it.authors }.map { it.toDomain() } }
         // Terminé / En cours suivent la progression affichée, plus l'index de
         // chapitre (audit UX B2, D31) : deux requêtes, filtrées côté Kotlin (K8).

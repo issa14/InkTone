@@ -42,7 +42,7 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
 
 /**
- * Écran de détail Séries/Tags (UX §Menu déroulant du titre, écran de
+ * Écran de détail Séries/Genres (UX §Menu déroulant du titre, écran de
  * détail partagé) — un seul écran pour les deux catégories, lot 2a.4.
  * Icônes conservées : recherche et filtre uniquement, ni 3-points ni
  * hamburger (on n'est plus au niveau racine de la Bibliothèque).
@@ -107,12 +107,12 @@ fun LibraryDetailScreen(
                     title = {
                         Column {
                             Text(
-                                if (category == LibraryDetailCategory.SERIES) "Série" else "Étiquette",
+                                if (category == LibraryDetailCategory.SERIES) "Série" else "Genre",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                value,
+                                if (category == LibraryDetailCategory.GENRE) genreLabel(value) else value,
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -139,7 +139,7 @@ fun LibraryDetailScreen(
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             // Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md, M3) : avant le fix,
-            // une série/tag sans livre ou pendant le chargement affichait
+            // une série/genre sans livre ou pendant le chargement affichait
             // un écran blanc sans message ni spinner.
             when {
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

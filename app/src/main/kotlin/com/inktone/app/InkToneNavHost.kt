@@ -64,6 +64,7 @@ import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.ui.AboutScreen
 import com.inktone.feature.importer.ImportViewModel
+import com.inktone.feature.library.GenresScreen
 import com.inktone.feature.library.LibraryDetailCategory
 import com.inktone.feature.library.LibraryDetailScreen
 import com.inktone.feature.library.LibraryItemsScreen
@@ -267,7 +268,7 @@ fun InkToneNavHost(
                     navController.navigate(ReaderRoute(publicationId, autoStartTts = autoStartTts))
                 },
                 onNavigateToSeriesDetail = { series -> navController.navigate(LibraryDetailRoute("series", series)) },
-                onNavigateToTagDetail = { tag -> navController.navigate(LibraryDetailRoute("tag", tag)) },
+                onNavigateToGenres = { navController.navigate(GenresRoute) { launchSingleTop = true } },
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
                 // Lot 19 — « Synchroniser avec le cloud » non configuré
                 // bascule vers l'écran de configuration de la sync.
@@ -578,13 +579,19 @@ fun InkToneNavHost(
                 onBack = navController::popBackStack,
             )
         }
+        composable<GenresRoute> {
+            GenresScreen(
+                onNavigateToGenre = { genre -> navController.navigate(LibraryDetailRoute("genre", genre)) },
+                onBack = navController::popBackStack,
+            )
+        }
         composable<LibraryDetailRoute> { entry ->
             val route = entry.toRoute<LibraryDetailRoute>()
             // Tache 2a.4 : LibraryDetailScreen possede son propre Scaffold
             // (titre a deux niveaux), pas de BackScaffold generique ici,
             // meme raison que SettingsScreen.
             LibraryDetailScreen(
-                category = if (route.category == "series") LibraryDetailCategory.SERIES else LibraryDetailCategory.TAG,
+                category = if (route.category == "series") LibraryDetailCategory.SERIES else LibraryDetailCategory.GENRE,
                 value = route.value,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onBack = navController::popBackStack,

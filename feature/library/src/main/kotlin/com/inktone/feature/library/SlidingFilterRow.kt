@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
  * Rangée de filtres des onglets Livres et Notes. Un seul repère : la pilule du filtre
  * actif, qui glisse d'un libellé à l'autre ; les autres filtres ne sont que du texte.
  * Bord à bord, 16 dp d'entrée alignés sur le contenu, et un fondu aux bords quand la
- * rangée continue. [trailing] accueille ce qui suit les filtres (Séries, Étiquettes).
+ * rangée continue. [trailing] accueille ce qui suit les filtres (Séries, Genres).
  */
 @Composable
 internal fun <T : Any> SlidingFilterRow(

@@ -14,7 +14,7 @@ interface PublicationDao {
 
     /**
      * Filtre structurel (Tâche 6.5) — `mode` reçoit le nom de [FilterMode]
-     * (`FAVORITES`, `SERIES`, `UNREAD`) ; `TAG`, `BY_AUTHOR`, `IN_PROGRESS` et
+     * (`FAVORITES`, `SERIES`, `UNREAD`) ; `GENRE`, `BY_AUTHOR`, `IN_PROGRESS` et
      * `READ` ne passent pas par cette requête : listes sérialisées en colonne
      * ou progression calculée, filtrées côté Kotlin par `RoomPublicationRepository`
      * (audit UX B2). Jointure `reading_states` unique (§6.5.3) : pas une requête

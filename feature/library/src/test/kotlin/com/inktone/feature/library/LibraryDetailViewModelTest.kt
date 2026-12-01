@@ -59,13 +59,13 @@ class LibraryDetailViewModelTest {
     }
 
     @Test
-    fun charge_uniquement_les_publications_du_tag_demande() = runTest {
+    fun charge_uniquement_les_publications_du_genre_demande() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("1", subjects = listOf("Fantasy")))
         repository.insert(publication("2", subjects = listOf("SF")))
         val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
 
-        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.TAG, "Fantasy"))
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf("1"), viewModel.state.value.displayedPublications.map { it.id })
@@ -85,7 +85,7 @@ class LibraryDetailViewModelTest {
         readingStates.save(ReadingState("1", Locator("page-4", chapterIndex = 4, charOffset = 0), lastReadAt = 0L))
         val viewModel = LibraryDetailViewModel(repository, readingStates, ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakeRenderedPageCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
 
-        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.TAG, "Fantasy"))
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(40, viewModel.state.value.progressMap["1"])
 

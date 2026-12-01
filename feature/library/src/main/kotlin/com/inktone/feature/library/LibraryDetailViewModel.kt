@@ -24,7 +24,7 @@ import javax.inject.Inject
 
 /**
  * Lot 2a.4 — même patron que [LibraryViewModel] (filtre serveur unique
- * SERIES/TAG, fixé par la route, jamais changé depuis cet écran) plutôt
+ * SERIES/GENRE, fixé par la route, jamais changé depuis cet écran) plutôt
  * qu'une réutilisation directe : [LibraryUiState] porte des champs
  * (drawer, disposition) sans rapport avec cet écran à vue Liste fixe.
  */
@@ -84,10 +84,10 @@ class LibraryDetailViewModel @Inject constructor(
         _state.value = _state.value.copy(category = category, value = value, isLoading = true)
         val filterMode = when (category) {
             LibraryDetailCategory.SERIES -> FilterMode.SERIES
-            LibraryDetailCategory.TAG -> FilterMode.TAG
+            LibraryDetailCategory.GENRE -> FilterMode.GENRE
         }
         observeJob = viewModelScope.launch {
-            // Positions observées, plus lues une seule fois : pour un tag, le
+            // Positions observées, plus lues une seule fois : pour un genre, le
             // flux des publications ne réémet pas quand seule une position
             // change, et la progression restait celle de l'arrivée sur
             // l'écran — au retour du Lecteur, le livre qu'on venait de lire

@@ -34,7 +34,7 @@ import androidx.compose.ui.draw.clip
 
 /**
  * Filtres directs, par fréquence d'usage : un geste, et le filtre actif reste
- * visible (audit UX P1, navigation). Séries et Étiquettes, qui ouvrent une
+ * visible (audit UX P1, navigation). Séries et Genres, qui ouvrent une
  * liste au lieu de filtrer, viennent après.
  */
 private val DirectFilters = listOf(
@@ -45,12 +45,10 @@ private val DirectFilters = listOf(
     FilterMode.READ to "Terminés",
 )
 
-private enum class GroupSheet { SERIES, TAGS }
-
 /**
- * Rangée de filtres de la Bibliothèque. Séries et Étiquettes ne filtrent pas
- * directement : elles ouvrent la liste de leurs valeurs, chacune menant à son
- * écran de détail — comme le faisait le menu du titre qu'elle remplace.
+ * Rangée de filtres de la Bibliothèque. Séries et Genres ne filtrent pas
+ * directement : Séries ouvre la liste de ses valeurs, Genres son écran,
+ * chaque valeur menant à son écran de détail.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,50 +57,43 @@ internal fun LibraryFilterChips(
     onSelectFilter: (FilterMode) -> Unit,
     series: List<String>,
     seriesCounts: Map<String, Int>,
-    tags: List<String>,
-    tagCounts: Map<String, Int>,
     onNavigateToSeriesDetail: (String) -> Unit,
-    onNavigateToTagDetail: (String) -> Unit,
+    onNavigateToGenres: () -> Unit,
 ) {
-    var openSheet by remember { mutableStateOf<GroupSheet?>(null) }
+    var isSeriesSheetOpen by remember { mutableStateOf(false) }
 
     SlidingFilterRow(
         options = DirectFilters,
         selected = activeFilter,
         onSelect = onSelectFilter,
     ) {
-        if (series.isNotEmpty() || tags.isNotEmpty()) {
-            // Les statuts filtrent sur place ; ce qui suit ouvre une liste.
-            Box(
-                Modifier
-                    .padding(horizontal = InkToneSpacing.sm)
-                    .size(width = 1.dp, height = 20.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant),
-            )
-        }
-        if (series.isNotEmpty()) GroupPill("Séries") { openSheet = GroupSheet.SERIES }
-        if (tags.isNotEmpty()) GroupPill("Étiquettes") { openSheet = GroupSheet.TAGS }
+        // Les statuts filtrent sur place ; ce qui suit ouvre une liste.
+        Box(
+            Modifier
+                .padding(horizontal = InkToneSpacing.sm)
+                .size(width = 1.dp, height = 20.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+        if (series.isNotEmpty()) GroupPill("Séries", AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
+        // Toujours là : l'écran Genres porte sur toute la bibliothèque, quel que soit le filtre.
+        GroupPill("Genres", AppSymbol.ChevronRight, onNavigateToGenres)
     }
 
-    openSheet?.let { sheet ->
-        val (title, entries, onNavigate) = when (sheet) {
-            GroupSheet.SERIES -> Triple("Séries", series.map { it to (seriesCounts[it] ?: 0) }, onNavigateToSeriesDetail)
-            GroupSheet.TAGS -> Triple("Étiquettes", tags.map { it to (tagCounts[it] ?: 0) }, onNavigateToTagDetail)
-        }
-        ModalBottomSheet(onDismissRequest = { openSheet = null }) {
+    if (isSeriesSheetOpen) {
+        ModalBottomSheet(onDismissRequest = { isSeriesSheetOpen = false }) {
             Text(
-                title,
+                "Séries",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
             )
             LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
-                items(entries, key = { it.first }) { (name, count) ->
+                items(series, key = { it }) { name ->
                     Text(
-                        "$name ($count)",
+                        "$name (${seriesCounts[name] ?: 0})",
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(role = Role.Button) { openSheet = null; onNavigate(name) }
+                            .clickable(role = Role.Button) { isSeriesSheetOpen = false; onNavigateToSeriesDetail(name) }
                             .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
                     )
                 }
@@ -112,7 +103,7 @@ internal fun LibraryFilterChips(
 }
 
 @Composable
-private fun GroupPill(label: String, onClick: () -> Unit) {
+private fun GroupPill(label: String, symbol: AppSymbol, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -122,7 +113,7 @@ private fun GroupPill(label: String, onClick: () -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AppIcon(
-            AppSymbol.ArrowDropDown,
+            symbol,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),

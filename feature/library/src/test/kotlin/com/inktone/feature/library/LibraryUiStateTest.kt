@@ -142,16 +142,15 @@ class LibraryUiStateTest {
     }
 
     @Test
-    fun series_et_tags_du_menu_suivent_l_ordre_alphabetique_francais() {
+    fun series_du_menu_suivent_l_ordre_alphabetique_francais() {
         val state = LibraryUiState(
             publications = listOf(
-                publication("1", "A", "X", importDate = 0L).copy(seriesName = "Zodiaque", subjects = listOf("Érotisme", "Aventure")),
-                publication("2", "B", "X", importDate = 0L).copy(seriesName = "Étoiles", subjects = listOf("Zen")),
+                publication("1", "A", "X", importDate = 0L).copy(seriesName = "Zodiaque"),
+                publication("2", "B", "X", importDate = 0L).copy(seriesName = "Étoiles"),
             ),
         ).withDerivedFields()
 
         assertEquals(listOf("Étoiles", "Zodiaque"), state.availableSeries)
-        assertEquals(listOf("Aventure", "Érotisme", "Zen"), state.availableTags)
     }
 
     /** Décision de l'auteur (audit UX) : au-delà du titre et de l'auteur, sans le texte des livres. */
