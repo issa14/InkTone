@@ -520,7 +520,7 @@ private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) = BoxWithConstraints(
     ) {
         items(SkeletonItemCount) {
             if (isList) {
-                Row(Modifier.padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm)) {
+                Row(Modifier.padding(InkToneSpacing.sm)) {
                     Box(Modifier.size(width = 72.dp, height = 102.dp).background(fill, MaterialTheme.shapes.small))
                     Column(
                         Modifier.padding(start = InkToneSpacing.md).weight(1f),
@@ -663,7 +663,8 @@ internal fun PublicationListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
+            // Avec la marge de la liste (`sm`), le contenu est à 16 dp du bord.
+            .padding(InkToneSpacing.sm),
     ) {
         // Alignement en haut, pas au centre : la couverture (102dp) est plus
         // haute que le bloc titre/auteur/cœur/3-points depuis
