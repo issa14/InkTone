@@ -6,6 +6,7 @@ import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.plainText
 import com.inktone.domain.repository.PublicationRepository
+import com.inktone.domain.service.PDF_TEXT_VERSION
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PreAnalysisBuilder
 import com.inktone.domain.service.PreAnalysisStore
@@ -16,7 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
- * Remet à jour, pour chaque EPUB en retard sur les versions courantes, ce qui
+ * Remet à jour, pour chaque EPUB ou PDF en retard sur les versions courantes, ce qui
  * dérive de l'analyse de son texte : index de recherche, longueurs de chapitres
  * et ancrage des positions (ADR-027). Un livre est en retard si son index
  * ([SEARCH_INDEX_VERSION]) ou l'ancrage de ses positions ([currentParserVersion])
@@ -27,6 +28,9 @@ import kotlinx.coroutines.flow.first
  * voir [PreAnalysisStore]). Le ré-ancrage se fait dans la même passe, sur le
  * texte qui vient d'être analysé : il ne dépend plus de la présence d'une
  * pré-analyse sur disque, que la plupart des livres n'ont plus.
+ *
+ * Un PDF a sa propre version de texte ([PDF_TEXT_VERSION]) et ni longueurs, ni sommaire, ni
+ * pré-analyse : ses chapitres sont ses pages.
  *
  * Livre par livre, séquentiellement : c'est un travail de fond, qui ne
  * doit pas disputer le processeur à la lecture. Mêmes chapitres que l'import :
@@ -72,17 +76,19 @@ class RefreshTextDerivedDataUseCase(
         var reanchored = 0
         var notReanchored = 0
         val failures = mutableListOf<Failure>()
-        val versions = "parser=$currentParserVersion;index=$SEARCH_INDEX_VERSION"
         suspend fun markFailed(publication: Publication, cause: String) {
             failed++
             failures += Failure(publication.title, cause)
-            publicationRepository.setRefreshFailedFor(publication.id, versions)
+            publicationRepository.setRefreshFailedFor(publication.id, versionsFor(publication.format))
         }
         for (publication in publicationRepository.observeAll().first()) {
-            if (publication.format != PublicationFormat.EPUB) continue
+            if (publication.format == PublicationFormat.TXT) continue
+            val isPdf = publication.format == PublicationFormat.PDF
+            val textVersion = if (isPdf) PDF_TEXT_VERSION else currentParserVersion
+            val versions = versionsFor(publication.format)
             val upToDate = publication.searchIndexVersion >= SEARCH_INDEX_VERSION &&
-                publication.locatorAnchorVersion >= currentParserVersion &&
-                publication.chapterLengths != null
+                publication.locatorAnchorVersion >= textVersion &&
+                (isPdf || publication.chapterLengths != null)
             if (upToDate) {
                 alreadyFresh++
                 continue
@@ -92,23 +98,24 @@ class RefreshTextDerivedDataUseCase(
                 continue
             }
             try {
-                val parsed = publicationParser.parse(publication.fileUri)
+                // `parse` réécrit aussi la couverture, sans intérêt pour un PDF : sa structure est son nombre de pages.
+                val parsed = if (isPdf) publicationParser.openForReading(publication) else publicationParser.parse(publication.fileUri)
                 val shells = (parsed as? ParseResult.Success)?.documentModel?.chapters
                 if (shells == null) {
-                    markFailed(publication, "analyse de l'EPUB : $parsed")
+                    markFailed(publication, "analyse du livre : $parsed")
                     continue
                 }
                 val analyzed = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href })
                 // La structure peut avoir changé (page de couverture ajoutée ou retirée,
                 // audit UX D1, D4) : le nombre de chapitres suit la même analyse.
-                if (analyzed.size == shells.size) {
+                if (!isPdf && analyzed.size == shells.size) {
                     publicationRepository.setChapterStructure(publication.id, shells.size, ChapterLengths.of(analyzed))
                     // Le sommaire suit la même structure : ses index et ses ancres sont ceux de cette analyse.
                     publicationRepository.setChapterHeadings(
                         publication.id,
                         ChapterHeadings.of((parsed as ParseResult.Success).documentModel.tableOfContents, analyzed),
                     )
-                } else if (analyzed.size == publication.chapterCount) {
+                } else if (!isPdf && analyzed.size == publication.chapterCount) {
                     publicationRepository.setChapterLengths(publication.id, ChapterLengths.of(analyzed))
                 }
                 // L'index de recherche est adressé par les mêmes offsets : il suit l'analyse,
@@ -124,12 +131,12 @@ class RefreshTextDerivedDataUseCase(
                 val anchoring = reanchorer.reanchor(publication.id) { href -> byHref[href] }
                 reanchored += anchoring.reanchored
                 notReanchored += anchoring.notReanchored
-                publicationRepository.setLocatorAnchorVersion(publication.id, currentParserVersion)
+                publicationRepository.setLocatorAnchorVersion(publication.id, textVersion)
                 // Posé seulement une fois tous les chapitres indexés : un index interrompu ou partiel
                 // reste à refaire à la passe suivante (audit UX D11).
                 if (analyzed.size == shells.size) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
                 // Livre déjà ouvert : sa pré-analyse périmée est remplacée, l'analyse est en main.
-                if (preAnalysisStore.exists(publication.id)) {
+                if (!isPdf && preAnalysisStore.exists(publication.id)) {
                     preAnalysisStore.save(publication.id, publication.fileHash, analyzed)
                     preAnalysisBuilder.onPreAnalysisRewritten(publication.id)
                 }
@@ -151,4 +158,8 @@ class RefreshTextDerivedDataUseCase(
             notReanchored = notReanchored,
         )
     }
+
+    private fun versionsFor(format: PublicationFormat): String =
+        if (format == PublicationFormat.PDF) "pdf=$PDF_TEXT_VERSION;index=$SEARCH_INDEX_VERSION"
+        else "parser=$currentParserVersion;index=$SEARCH_INDEX_VERSION"
 }

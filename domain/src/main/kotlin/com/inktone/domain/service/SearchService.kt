@@ -12,6 +12,14 @@ import com.inktone.domain.valueobject.Locator
  */
 const val SEARCH_INDEX_VERSION = 1
 
+/**
+ * Version du texte extrait d'une page PDF. Un PDF dont `locatorAnchorVersion` est plus petite est
+ * réindexé et ses positions ré-ancrées (ADR-027). Distincte de celle du parseur EPUB : changer l'une
+ * ne fait pas réanalyser les livres de l'autre format.
+ * 1 : paragraphes reconstitués, mots coupés recollés, numéros de page retirés.
+ */
+const val PDF_TEXT_VERSION = 1
+
 /** Contrat implémenté par la recherche FTS (Blueprint §6.9, Phase 7). */
 interface SearchService {
     suspend fun search(query: String, publicationId: String? = null): List<SearchResult>

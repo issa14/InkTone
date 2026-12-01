@@ -23,6 +23,7 @@ import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PreAnalysisBuilder
 import com.inktone.domain.service.PublicationParser
 import com.inktone.domain.service.SEARCH_INDEX_VERSION
+import com.inktone.domain.service.PDF_TEXT_VERSION
 import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.valueobject.LocatorText
 import kotlinx.coroutines.flow.first
@@ -169,15 +170,49 @@ class RefreshTextDerivedDataUseCaseTest {
     }
 
     @Test
-    fun `seul l'EPUB est concerne - PDF et TXT sont ignores`() = runTest {
-        repository.insert(publication("pdf", PublicationFormat.PDF, searchIndexVersion = 0))
+    fun `un TXT est ignore`() = runTest {
         repository.insert(publication("txt", PublicationFormat.TXT, searchIndexVersion = 0))
         val builder = FakePreAnalysisBuilder()
 
-        val outcome = useCase(builder = builder)()
+        assertEquals(0, useCase(builder = builder)().refreshed)
 
-        assertEquals(RefreshTextDerivedDataUseCase.Outcome(refreshed = 0, alreadyFresh = 0, failed = 0), outcome)
         assertTrue(builder.analyzedFileUris.isEmpty())
+    }
+
+    @Test
+    fun `un PDF au texte perime est reindexe et ses positions re-ancrees, sans toucher a sa structure`() = runTest {
+        repository.insert(publication("pub-1", PublicationFormat.PDF, locatorAnchorVersion = 0, chapterLengths = null))
+        val before = "La ligne coupée\r\nfinit ici. Une autre phrase commence là."
+        val after = "La ligne coupée finit ici. Une autre phrase commence là."
+        val offset = before.indexOf("Une autre")
+        states.save(
+            ReadingState(
+                "pub-1",
+                Locator("page-1", 1, charOffset = offset, text = LocatorText.capture(before, offset)),
+                lastReadAt = 0L,
+            ),
+        )
+
+        val outcome = useCase(
+            parser = parserWith("page-0", "page-1"),
+            builder = FakePreAnalysisBuilder(textByHref = mapOf("page-1" to after)),
+        )()
+
+        assertEquals(1, outcome.refreshed)
+        assertEquals(after.indexOf("Une autre"), states.get("pub-1")?.locator?.charOffset)
+        assertEquals(listOf("pub-1"), search.deletedPublications)
+        assertEquals(PDF_TEXT_VERSION, stored().locatorAnchorVersion)
+        assertNull(stored().chapterLengths)
+        assertEquals(1, useCase(parser = parserWith("page-0", "page-1"))().alreadyFresh)
+    }
+
+    @Test
+    fun `un changement de parseur EPUB ne fait pas reanalyser les PDF`() = runTest {
+        repository.insert(
+            publication("pdf", PublicationFormat.PDF, locatorAnchorVersion = PDF_TEXT_VERSION, chapterLengths = null),
+        )
+
+        assertEquals(1, useCase(version = PARSER_VERSION + 1)().alreadyFresh)
     }
 
     @Test

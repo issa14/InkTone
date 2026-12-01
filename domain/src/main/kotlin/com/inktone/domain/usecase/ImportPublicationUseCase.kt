@@ -12,6 +12,7 @@ import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.PublicationParser
+import com.inktone.domain.service.PDF_TEXT_VERSION
 import com.inktone.domain.service.SEARCH_INDEX_VERSION
 import com.inktone.domain.service.SearchService
 import kotlinx.coroutines.CancellationException
@@ -189,8 +190,10 @@ class ImportPublicationUseCase(
                     }
                 }
                 if (indexComplete) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
-                // Le PDF est géré par son propre chemin page-à-page (Lot 12,
-                // Palier C) : longueurs et ancrage ne concernent que l'EPUB.
+                // Longueurs sans objet pour un PDF, dont la progression se compte en pages.
+                if (publication.format == PublicationFormat.PDF) {
+                    publicationRepository.setLocatorAnchorVersion(publication.id, PDF_TEXT_VERSION)
+                }
                 if (publication.format == PublicationFormat.EPUB) {
                     // Pas de pré-analyse persistée : elle n'est gardée que pour les livres
                     // ouverts (cache plafonné, lot Stockage allégé). Un livre neuf n'a aucune

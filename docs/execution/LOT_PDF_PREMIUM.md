@@ -69,7 +69,7 @@ Points du plan initial corrigés :
 
 ## Palier 3 — Modes de lecture
 
-- [ ] 3.1 Nettoyage du texte (lignes, césures, paragraphes, titres), réancrage
+- [x] 3.1 Nettoyage du texte (lignes, césures, paragraphes, titres), réancrage
       et réindexation. Sert aussi la narration.
 - [ ] 3.2 Bascule Original / Texte. Amende ADR-017.
 - [ ] 3.3 Défilement vertical continu, zoom conservé d'une page à l'autre.
