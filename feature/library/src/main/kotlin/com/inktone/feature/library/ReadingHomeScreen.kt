@@ -1,6 +1,8 @@
 package com.inktone.feature.library
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,28 +29,35 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.designsystem.InkToneCard
@@ -60,8 +69,10 @@ import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.NarrativeAccentFamily
+import com.inktone.core.designsystem.cardContainer
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatPercent
+import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
@@ -105,8 +116,7 @@ fun ReadingHomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .statusBarsPadding()
-                .padding(bottom = LocalBottomBarInset.current)
-                .padding(horizontal = InkToneSpacing.lg),
+                .padding(bottom = LocalBottomBarInset.current),
         ) {
             val currentBook = state.currentBook
             when {
@@ -132,7 +142,11 @@ fun ReadingHomeScreen(
                     // « Écouter » vers la zone du pouce.
                     leading = {
                         state.goal?.let { goal ->
-                            DailyGoalRow(goal = goal, onClick = onOpenStatistics)
+                            DailyGoalRow(
+                                goal = goal,
+                                onClick = onOpenStatistics,
+                                modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
+                            )
                         }
                     },
                     flexible = { availableHeight ->
@@ -158,12 +172,14 @@ fun ReadingHomeScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .padding(bottom = 6.dp)
+                                    .padding(horizontal = InkToneSpacing.lg)
+                                    .padding(bottom = InkToneSpacing.sm)
                                     .semantics { heading() },
                             )
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
-                                contentPadding = PaddingValues(end = InkToneSpacing.md),
+                                // Les vignettes glissent jusqu'au bord de l'écran.
+                                contentPadding = PaddingValues(horizontal = InkToneSpacing.lg),
                             ) {
                                 items(state.recentBooks, key = { it.id }) { publication ->
                                     RecentBookTile(
@@ -194,11 +210,18 @@ private fun CurrentBookCard(
     onContinue: () -> Unit,
     onToggleListening: () -> Unit,
 ) {
-    InkToneCard(modifier = Modifier.fillMaxWidth()) {
+    val tint by rememberCoverTint(remember(publication.coverUri) { publication.coverModel() })
+    val haloColor = animateColorAsState(
+        targetValue = tint ?: Color.Transparent,
+        animationSpec = tween(reducedMotionDuration(Motion.DURATION_SLOW_MS)),
+        label = "coverHalo",
+    )
+    InkToneCard(modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg)) {
         CoverFillingLayout(
             targetHeight = availableHeight - CardVerticalPadding * 2,
             modifier = Modifier
                 .fillMaxWidth()
+                .coverHalo({ haloColor.value }, MaterialTheme.colorScheme.cardContainer)
                 .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
             cover = {
                 BookCover(
@@ -216,12 +239,11 @@ private fun CurrentBookCard(
         ) {
             Text(
                 text = publication.title.cleanedForDisplay(),
-                style = MaterialTheme.typography.titleLarge,
-                fontFamily = NarrativeAccentFamily,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 31.sp, fontFamily = NarrativeAccentFamily),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = InkToneSpacing.lg),
             )
             if (publication.authors.isNotEmpty()) {
                 Text(
@@ -234,35 +256,26 @@ private fun CurrentBookCard(
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
-            val readingState = listOfNotNull(
-                progressPercent?.let { "${formatPercent(it)} lu" },
-                remainingTimeFormatted?.let { "encore ≈$NARROW_NBSP$it" },
-            )
-            if (readingState.isNotEmpty()) {
-                Text(
-                    text = readingState.joinToString(" · "),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+            ReadingProgress(progressPercent, remainingTimeFormatted)
             // FlowRow : en grande police, « Écouter » passe sous « Continuer »
             // au lieu d'être coupé en plein mot.
             FlowRow(
-                modifier = Modifier.padding(top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
             ) {
                 Button(
                     onClick = onContinue,
-                    contentPadding = PaddingValues(horizontal = 26.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(1.25f),
+                    contentPadding = HeroButtonPadding,
                 ) {
                     Text("Continuer")
                 }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = onToggleListening,
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    contentPadding = HeroButtonPadding,
                 ) {
                     AppIcon(
                         if (isNarrating) AppSymbol.Pause else AppSymbol.Play,
@@ -277,11 +290,35 @@ private fun CurrentBookCard(
     }
 }
 
+/** Trait de progression et ses deux repères ; rien si ni l'un ni l'autre n'est connu. */
 @Composable
-private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
+private fun ReadingProgress(progressPercent: Int?, remainingTimeFormatted: String?) {
+    if (progressPercent == null && remainingTimeFormatted == null) return
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        progressPercent?.let { CoverProgressLine(it, thickness = 3.dp) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = progressPercent?.let { "${formatPercent(it)} lu" }.orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            remainingTimeFormatted?.let {
+                Text(
+                    text = "encore ≈$NARROW_NBSP$it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // Sans carte : en tête d'écran, une ligne d'information discrète plutôt qu'une bannière.
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .clickable(onClickLabel = "Voir les statistiques", role = Role.Button, onClick = onClick)
@@ -297,7 +334,8 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
             )
             CircularProgressIndicator(
                 progress = { animatedProgress },
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(36.dp),
+                strokeWidth = 3.dp,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 strokeCap = StrokeCap.Round,
             )
@@ -311,64 +349,72 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.width(InkToneSpacing.md))
-        Column {
+        // FlowRow : la série passe à la ligne quand elle ne tient pas à côté de l'objectif.
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = if (goal.isReached) "Objectif du jour atteint" else "Objectif du jour",
+                text = goalLine(goal, MaterialTheme.colorScheme.onSurfaceVariant),
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(end = InkToneSpacing.md),
             )
-            val today = formatDurationMinutes(goal.todayMinutes)
-            Text(
-                text = if (goal.isReached) {
-                    "$today aujourd'hui"
-                } else {
-                    "$today sur ${formatDurationMinutes(goal.goalMinutes.toLong())}"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            streakLine(goal)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            streakLine(goal)?.let { streak ->
+                Text(
+                    text = streak.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
+/** « 1 h 07 sur 6 h 00 aujourd'hui », le temps lu en avant. */
+private fun goalLine(goal: DailyGoalState, secondary: Color): AnnotatedString = buildAnnotatedString {
+    append(formatDurationMinutes(goal.todayMinutes))
+    withStyle(SpanStyle(color = secondary)) {
+        append(
+            if (goal.isReached) {
+                " aujourd'hui, objectif atteint"
+            } else {
+                " sur ${formatDurationMinutes(goal.goalMinutes.toLong())} aujourd'hui"
+            },
+        )
+    }
+}
+
 @Composable
 private fun RecentBookTile(publication: Publication, progressPercent: Int, onClick: () -> Unit) {
-    Column(Modifier.width(88.dp)) {
+    Column(Modifier.width(RecentCoverWidth)) {
         BookCover(
             publication = publication,
             onClick = onClick,
             onToggleFavorite = {},
-            modifier = Modifier.width(88.dp),
+            modifier = Modifier.width(RecentCoverWidth),
             progressPercent = progressPercent,
             isStarted = true,
             showTitle = false,
             showOverlays = false,
         )
+        // L'auteur est déjà dans l'annonce de la couverture.
         Text(
             text = publication.title.cleanedForDisplay(),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 2,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = NarrativeAccentFamily,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = InkToneSpacing.sm),
         )
-        if (publication.authors.isNotEmpty()) {
-            Text(
-                text = publication.authors.cleanedAuthorsForDisplay(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 1.dp),
-            )
-        }
     }
 }
 
+private val RecentCoverWidth = 92.dp
 private val HeroCoverMinWidth = 120.dp
 private val HeroCoverMaxWidth = 200.dp
-private val HeroCoverElevation = 6.dp
+private val HeroCoverElevation = 10.dp
+private val HeroButtonPadding = PaddingValues(horizontal = InkToneSpacing.md, vertical = 10.dp)
 private val CardVerticalPadding = 16.dp
 
 /**

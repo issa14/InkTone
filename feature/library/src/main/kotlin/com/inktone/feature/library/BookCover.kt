@@ -125,11 +125,7 @@ fun BookCover(
     // son existence : Coil échoue silencieusement la requête si absent,
     // et le dégradé de repli ([CoverPlaceholder]) reste visible dessous
     // (voir §4.7) — même résultat visuel, sans I/O sur le thread de rendu.
-    val coverModel: Any? = when {
-        publication.coverUri == null -> null
-        publication.coverUri!!.startsWith("content://") -> Uri.parse(publication.coverUri)
-        else -> File(publication.coverUri!!)
-    }
+    val coverModel = publication.coverModel()
 
     // E.2 — contentDescription global pour TalkBack. Seule annonce du livre :
     // badge et légende de la grille détaillée n'en ajoutent pas une seconde.
@@ -431,6 +427,9 @@ private fun CoverStateBadge(
 @Composable
 private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
 
+/** Source Coil de la couverture, `null` sans couverture. */
+internal fun Publication.coverModel(): Any? = coverUri?.let { if (it.startsWith("content://")) Uri.parse(it) else File(it) }
+
 /** Ratio de toutes les couvertures, quelle que soit l'image source (recadrée). */
 internal const val CoverAspectRatio = 0.7f
 
@@ -456,7 +455,7 @@ private val MenuHalo = Brush.radialGradient(
  * Hauteur réservée même à 0 %, pour garder les titres alignés d'une cellule à l'autre.
  */
 @Composable
-internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifier) {
+internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifier, thickness: Dp = ProgressLineHeight) {
     val animatedFraction by animateFloatAsState(
         targetValue = progressPercent.coerceIn(0, 100) / 100f,
         animationSpec = Motion.tween(),
@@ -465,7 +464,7 @@ internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifi
     Box(
         modifier
             .fillMaxWidth()
-            .height(ProgressLineHeight)
+            .height(thickness)
             .clip(CircleShape)
             .background(
                 if (progressPercent > 0) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
