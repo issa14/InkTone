@@ -115,9 +115,9 @@ fun ReadingHomeScreen(
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding()
-                .padding(bottom = LocalBottomBarInset.current),
+                .statusBarsPadding(),
         ) {
+            val bottomInset = LocalBottomBarInset.current
             val currentBook = state.currentBook
             when {
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
@@ -125,12 +125,14 @@ fun ReadingHomeScreen(
                 !state.hasBooks -> InkToneEmptyState(
                     icon = AppSymbol.LibraryShelf,
                     title = "Votre bibliothèque est vide",
+                    modifier = Modifier.padding(bottom = bottomInset),
                     message = "Importez un livre pour commencer à lire.",
                     action = { Button(onClick = onImportClick) { Text("Importer votre premier livre") } },
                 )
                 currentBook == null -> InkToneEmptyState(
                     icon = AppSymbol.Reading,
                     title = "Aucun livre ouvert",
+                    modifier = Modifier.padding(bottom = bottomInset),
                     message = "Le livre que vous lisez apparaîtra ici.",
                     action = { Button(onClick = onOpenLibrary) { Text("Parcourir la bibliothèque") } },
                 )
@@ -138,6 +140,7 @@ fun ReadingHomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     spacing = 12.dp,
                     verticalPadding = InkToneSpacing.xs,
+                    bottomInset = bottomInset,
                     // Objectif en tête : simple information, il fait descendre « Continuer » et
                     // « Écouter » vers la zone du pouce.
                     leading = {
@@ -420,13 +423,15 @@ private val CardVerticalPadding = 16.dp
 /**
  * Colonne défilante dont le bloc [flexible] reçoit la hauteur que [leading] et [trailing]
  * laissent libre dans l'écran : rempli sans vide sous le dernier bloc, l'écran ne défile que
- * si le contenu minimal ne tient pas. Les autres blocs sont mesurés d'abord.
+ * si le contenu minimal ne tient pas. Les autres blocs sont mesurés d'abord. [bottomInset],
+ * dans le défilement, laisse le contenu glisser sous la barre d'onglets.
  */
 @Composable
 private fun FillHeightColumn(
     modifier: Modifier,
     spacing: Dp,
     verticalPadding: Dp,
+    bottomInset: Dp,
     leading: @Composable () -> Unit,
     flexible: @Composable (availableHeight: Dp) -> Unit,
     trailing: @Composable () -> Unit,
@@ -437,15 +442,16 @@ private fun FillHeightColumn(
             val width = constraints.maxWidth
             val gap = spacing.roundToPx()
             val pad = verticalPadding.roundToPx()
+            val inset = bottomInset.roundToPx()
             val loose = Constraints(maxWidth = width)
             val before = subcompose(FillSlot.Leading, leading).map { it.measure(loose) }
             val after = subcompose(FillSlot.Trailing, trailing).map { it.measure(loose) }
             val fixed = before + after
-            val used = fixed.sumOf { it.height } + gap * fixed.size + 2 * pad
+            val used = fixed.sumOf { it.height } + gap * fixed.size + 2 * pad + inset
             val available = (viewportPx - used).coerceAtLeast(0).toDp()
             val middle = subcompose(FillSlot.Flexible) { flexible(available) }.map { it.measure(loose) }
             val placeables = before + middle + after
-            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1).coerceAtLeast(0) + 2 * pad
+            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1).coerceAtLeast(0) + 2 * pad + inset
             layout(width, height) {
                 var y = pad
                 placeables.forEach {
