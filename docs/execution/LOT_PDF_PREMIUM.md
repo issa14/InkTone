@@ -45,13 +45,13 @@ Points du plan initial corrigés :
 
 ## Palier 1 — Gestes, couleurs, annotations
 
-- [ ] 1.1 Zoom autour des doigts, déplacement X et Y borné à la page réelle,
+- [x] 1.1 Zoom autour des doigts, déplacement X et Y borné à la page réelle,
       inertie, double appui animé, passage à la page voisine depuis un bord,
       rendu HD plafonné et non persisté, décalage vertical à l'endroit.
-- [ ] 1.2 Fond du thème, teinte papier en thème clair, nuit à teintes conservées
+- [x] 1.2 Fond du thème, teinte papier en thème clair, nuit à teintes conservées
       en thème sombre, plus de page blanche au swipe.
-- [ ] 1.3 Annotations du PDF affichées ; cache disque antérieur écarté.
-- [ ] 1.4 Touches de volume en PDF.
+- [x] 1.3 Annotations du PDF affichées ; cache disque antérieur écarté.
+- [x] 1.4 Touches de volume en PDF.
 
 ## Palier 2 — Pipeline de rendu
 

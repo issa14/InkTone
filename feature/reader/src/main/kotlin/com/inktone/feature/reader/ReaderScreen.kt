@@ -1033,6 +1033,7 @@ fun ReaderScreen(
                     renderPage = viewModel::renderPdfPage,
                     renderDetail = viewModel::renderPdfPageDetail,
                     onTap = { onReadingAreaTap() },
+                    pageTurnRequests = pageTurnRequests,
                     pageColors = { pageIndex ->
                         pdfColors.getValue(
                             pdfPageRendition(isDarkTheme, state.pdfPageHasText(pageIndex), state.forcePdfInversion),

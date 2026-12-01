@@ -11,11 +11,18 @@ class VolumeKeyPageTurnTest {
         volumeKeysDriveReading(enabled, mode, isPdf, isPlaying)
 
     @Test
-    fun actives_dans_les_deux_modes_sauf_reglage_coupe_ou_pdf() {
+    fun actives_dans_les_deux_modes_sauf_reglage_coupe() {
         ReadingMode.entries.forEach { mode ->
             assertTrue(active(mode))
             assertFalse(active(mode, enabled = false))
-            assertFalse(active(mode, isPdf = true))
+        }
+    }
+
+    @Test
+    fun un_pdf_est_toujours_pagine_meme_pendant_la_narration() {
+        ReadingMode.entries.forEach { mode ->
+            assertTrue(active(mode, isPdf = true, isPlaying = true))
+            assertFalse(active(mode, isPdf = true, enabled = false))
         }
     }
 

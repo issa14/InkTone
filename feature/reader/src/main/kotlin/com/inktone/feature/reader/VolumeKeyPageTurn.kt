@@ -29,14 +29,15 @@ object VolumeKeyPageTurn {
 
 /**
  * Les touches servent-elles à la lecture ? En défilement, pas pendant la narration : la liste suit
- * la phrase lue et annulerait l'appui, les touches règlent alors le volume de la voix.
+ * la phrase lue et annulerait l'appui, les touches règlent alors le volume de la voix. Un PDF est
+ * toujours paginé, quel que soit le mode choisi pour les autres livres.
  */
 internal fun volumeKeysDriveReading(
     enabled: Boolean,
     readingMode: ReadingMode,
     isPdf: Boolean,
     isPlaying: Boolean,
-): Boolean = enabled && !isPdf && (readingMode == ReadingMode.PAGED || !isPlaying)
+): Boolean = enabled && (isPdf || readingMode == ReadingMode.PAGED || !isPlaying)
 
 /** Un écran moins deux lignes, gardées comme repère ; jamais moins d'un demi-écran. */
 internal fun volumeKeyScrollDistance(viewportPx: Int, lineHeightPx: Float): Float =

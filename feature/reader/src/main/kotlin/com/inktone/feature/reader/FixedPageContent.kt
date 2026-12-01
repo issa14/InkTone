@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.toSize
 import com.inktone.domain.model.RenderedPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import java.nio.IntBuffer
 
 /**
@@ -75,6 +77,7 @@ internal fun FixedPageContent(
     modifier: Modifier = Modifier,
     renderDetail: suspend (pageIndex: Int, targetWidthPx: Int) -> RenderedPage? = renderPage,
     onTap: () -> Unit = {},
+    pageTurnRequests: Flow<Int> = emptyFlow(),
 ) {
     if (pageCount <= 0) return
 
@@ -142,6 +145,15 @@ internal fun FixedPageContent(
     LaunchedEffect(pagerState.currentPage) {
         if (!isProgrammaticPageChange && pagerState.currentPage != currentPageIndex) {
             onPageIndexChanged(pagerState.currentPage)
+        }
+    }
+
+    // `targetPage` : deux appuis rapprochés avancent de deux pages, même si
+    // l'animation du premier court encore.
+    LaunchedEffect(pageTurnRequests, reduceMotion) {
+        pageTurnRequests.collectLatest { delta ->
+            val target = (pagerState.targetPage + delta).coerceIn(0, pageCount - 1)
+            if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
         }
     }
 
