@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Spacer
@@ -76,6 +79,8 @@ fun ReaderTopBar(
                 // variante `IgnoringVisibility` réserve la place que la barre
                 // OCCUPERAIT, masquée ou non.
                 .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+                // Encoche de côté en paysage, comme `StatusLineBar`.
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .padding(horizontal = InkToneSpacing.xs, vertical = InkToneSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
