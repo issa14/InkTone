@@ -42,7 +42,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -213,6 +212,11 @@ private fun PronunciationRuleRow(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val tagStyle = if (rule.isEnabled && rule.isRegex) {
+        MaterialTheme.typography.labelLarge.toSpanStyle().copy(color = tagColor)
+    } else {
+        SpanStyle(color = tagColor)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,8 +233,7 @@ private fun PronunciationRuleRow(
         ) {
             Text(
                 ruleTitle(rule),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -239,7 +242,7 @@ private fun PronunciationRuleRow(
                     append(ruleReading(rule))
                     if (tag != null) {
                         append(" · ")
-                        withStyle(SpanStyle(color = tagColor, fontWeight = if (rule.isEnabled && rule.isRegex) FontWeight.Medium else null)) {
+                        withStyle(tagStyle) {
                             append(tag)
                         }
                     }
