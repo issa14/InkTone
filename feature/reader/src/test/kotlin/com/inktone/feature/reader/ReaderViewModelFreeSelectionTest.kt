@@ -31,17 +31,13 @@ import com.inktone.domain.usecase.DeleteBookmarkUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeEpubResourceResolver
@@ -55,11 +51,8 @@ class ReaderViewModelFreeSelectionTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    @Before
-    fun setUp() { Dispatchers.setMain(dispatcher) }
-
-    @After
-    fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule
+    val mainRule = ReaderMainDispatcherRule(dispatcher)
 
     private fun oneSentenceChapter() = Chapter(
         index = 0,
@@ -96,7 +89,7 @@ class ReaderViewModelFreeSelectionTest {
             ),
         )
 
-        return ReaderViewModel(
+        return mainRule.track(ReaderViewModel(
             ttsEngine = FakeTtsEngine(),
             playbackOrchestrator = PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(readingStateRepository), GetReadingStateUseCase(readingStateRepository), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
             publicationParser = parser,
@@ -120,7 +113,7 @@ class ReaderViewModelFreeSelectionTest {
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
                 FakeReadingSessionRepository(),
             ),
-        )
+        ))
     }
 
     private suspend fun openTestPublication(

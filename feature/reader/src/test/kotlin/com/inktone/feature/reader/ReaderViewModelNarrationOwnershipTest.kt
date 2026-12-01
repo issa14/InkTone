@@ -44,18 +44,14 @@ import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
 import com.inktone.domain.valueobject.Locator
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -68,11 +64,8 @@ class ReaderViewModelNarrationOwnershipTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    @Before
-    fun setUp() { Dispatchers.setMain(dispatcher) }
-
-    @After
-    fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule
+    val mainRule = ReaderMainDispatcherRule(dispatcher)
 
     private class HangingTtsEngine : TtsEngine {
         /** Vitesse de chaque synthèse demandée, dans l'ordre. */
@@ -148,7 +141,7 @@ class ReaderViewModelNarrationOwnershipTest {
         val readingStateRepository = FakeReadingStateRepository()
         savedPosition?.let { readingStateRepository.save(ReadingState(publicationId = id, locator = it, lastReadAt = 0L)) }
         val annotationRepository = FakeAnnotationRepository()
-        val viewModel = ReaderViewModel(
+        val viewModel = mainRule.track(ReaderViewModel(
             ttsEngine = FakeTtsEngine(),
             playbackOrchestrator = orchestrator,
             publicationParser = FakePublicationParser(
@@ -175,7 +168,7 @@ class ReaderViewModelNarrationOwnershipTest {
             chapterParser = ContentChapterParser(),
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(orchestrator, FakeReadingSessionRepository()),
-        )
+        ))
         viewModel.onIntent(ReaderIntent.OpenPublication(id))
         dispatcher.scheduler.runCurrent()
         return viewModel

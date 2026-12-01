@@ -16,15 +16,11 @@ import com.inktone.domain.usecase.CreateBookmarkUseCase
 import com.inktone.domain.usecase.DeleteBookmarkUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeEpubResourceResolver
@@ -42,11 +38,8 @@ class ReaderViewModelReadingRulerTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    @Before
-    fun setUp() { Dispatchers.setMain(dispatcher) }
-
-    @After
-    fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule
+    val mainRule = ReaderMainDispatcherRule(dispatcher)
 
     @Test
     fun isReadingRulerEnabled_suit_le_reglage_meme_sans_publication_ouverte() = runTest {
@@ -56,7 +49,7 @@ class ReaderViewModelReadingRulerTest {
         val bookmarkRepository = FakeBookmarkRepository()
         val annotationRepository = FakeAnnotationRepository()
 
-        val viewModel = ReaderViewModel(
+        val viewModel = mainRule.track(ReaderViewModel(
             ttsEngine = FakeTtsEngine(),
             playbackOrchestrator = PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(readingStateRepository), GetReadingStateUseCase(readingStateRepository), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
             publicationParser = FakePublicationParser(),
@@ -80,7 +73,7 @@ class ReaderViewModelReadingRulerTest {
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
                 FakeReadingSessionRepository(),
             ),
-        )
+        ))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("desactive par defaut", false, viewModel.state.value.isReadingRulerEnabled)

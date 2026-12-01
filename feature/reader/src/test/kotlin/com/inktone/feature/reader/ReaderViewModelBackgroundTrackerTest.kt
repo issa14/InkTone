@@ -36,12 +36,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -58,11 +55,8 @@ class ReaderViewModelBackgroundTrackerTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    @Before
-    fun setUp() { Dispatchers.setMain(dispatcher) }
-
-    @After
-    fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule
+    val mainRule = ReaderMainDispatcherRule(dispatcher)
 
     /** Chapitre unique : `hasNextChapter = false`, donc aucune auto-avance parasite. */
     private fun singleChapter() = Chapter(
@@ -97,7 +91,7 @@ class ReaderViewModelBackgroundTrackerTest {
             ),
         )
 
-        return ReaderViewModel(
+        return mainRule.track(ReaderViewModel(
             ttsEngine = FakeTtsEngine(),
             playbackOrchestrator = PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
             publicationParser = parser,
@@ -121,7 +115,7 @@ class ReaderViewModelBackgroundTrackerTest {
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
                 FakeReadingSessionRepository(),
             ),
-        )
+        ))
     }
 
     private suspend fun openTestPublication(viewModel: ReaderViewModel, publicationRepository: FakePublicationRepository) {

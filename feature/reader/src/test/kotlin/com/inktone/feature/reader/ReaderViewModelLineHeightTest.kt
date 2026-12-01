@@ -21,15 +21,11 @@ import com.inktone.domain.usecase.DeleteBookmarkUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeEpubResourceResolver
@@ -49,11 +45,8 @@ class ReaderViewModelLineHeightTest {
 
     private val dispatcher = StandardTestDispatcher()
 
-    @Before
-    fun setUp() { Dispatchers.setMain(dispatcher) }
-
-    @After
-    fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule
+    val mainRule = ReaderMainDispatcherRule(dispatcher)
 
     @Test
     fun lineHeightMultiplier_suit_setLineHeight_mais_pas_un_changement_de_theme() = runTest {
@@ -64,7 +57,7 @@ class ReaderViewModelLineHeightTest {
         val annotationRepository = FakeAnnotationRepository()
         val voiceProfileRepository = FakeVoiceProfileRepository()
 
-        val viewModel = ReaderViewModel(
+        val viewModel = mainRule.track(ReaderViewModel(
             ttsEngine = FakeTtsEngine(),
             playbackOrchestrator = PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(readingStateRepository), GetReadingStateUseCase(readingStateRepository), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
             publicationParser = FakePublicationParser(),
@@ -88,7 +81,7 @@ class ReaderViewModelLineHeightTest {
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
                 FakeReadingSessionRepository(),
             ),
-        )
+        ))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1.4f, viewModel.state.value.lineHeightMultiplier)
