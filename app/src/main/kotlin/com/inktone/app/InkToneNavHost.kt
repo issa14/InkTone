@@ -25,6 +25,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -205,6 +206,7 @@ fun InkToneNavHost(
     }
     val density = LocalDensity.current
     var bottomOverlayHeight by remember { mutableStateOf(0.dp) }
+    val reservedBottom = if (currentTab == null) bottomOverlayHeight else 0.dp
     Box(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp) {
         NavHost(
@@ -212,7 +214,9 @@ fun InkToneNavHost(
             startDestination = startDestination,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (currentTab == null) bottomOverlayHeight else 0.dp)
+                .padding(bottom = reservedBottom)
+                // Le mini-lecteur porte déjà l'encart système, et le clavier le recouvre.
+                .consumeWindowInsets(PaddingValues(bottom = reservedBottom))
                 .then(bottomInsetOwnedByTabBar),
             enterTransition = {
                 val from = initialState.destination.topLevelDestination()
@@ -658,7 +662,8 @@ private fun BackScaffold(title: String, onBack: () -> Unit, content: @Composable
             )
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
+        // Encart consommé : un `imePadding` du contenu ne le compte pas une seconde fois.
+        Box(modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
             content()
         }
     }
