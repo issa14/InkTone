@@ -1102,11 +1102,14 @@ fun ReaderScreen(
                     // BookBlockItem), jamais en paramètre direct — un mot
                     // prononcé n'invalide donc que le dessin, jamais la
                     // mesure du BasicTextField (même contrainte que PageBlock).
-                    val scrollHighlightedRangeState = remember(highlightedWordRangeState) {
+                    val scrollHighlightedRangeState = remember(highlightedWordRangeState, narratedSentenceRange) {
                         derivedStateOf {
                             val wordRange = highlightedWordRangeState.value ?: return@derivedStateOf null
-                            val sentenceStart = currentSentenceStart.value ?: return@derivedStateOf null
-                            (sentenceStart + wordRange.first)..(sentenceStart + wordRange.last)
+                            val sentenceRange = narratedSentenceRange.value ?: return@derivedStateOf null
+                            val absStart = sentenceRange.first + wordRange.first
+                            val absEnd = sentenceRange.first + wordRange.last
+                            if (wordRange.first < 0 || absEnd > sentenceRange.last) return@derivedStateOf null
+                            absStart..absEnd
                         }
                     }
                     val scrollFreeSelectedRangeState = rememberUpdatedState(freeSelectedRange)
@@ -1939,7 +1942,7 @@ AnnotationTapPopup(
 }
 
 /** Part de l'opacité du mot prononcé prêtée à la phrase qui le porte : une teinte, pas un bloc. */
-private const val SENTENCE_HIGHLIGHT_SHARE = 0.3f
+private const val SENTENCE_HIGHLIGHT_SHARE = 0.22f
 
 internal data class SelectionPopupBounds(val ownerKey: Int, val boundsInWindow: Rect)
 

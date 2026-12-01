@@ -48,9 +48,16 @@ import coil.compose.AsyncImage
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.service.EpubResourceResolver
+import com.inktone.feature.reader.SENTENCE_CORNER_RADIUS
+import com.inktone.feature.reader.SENTENCE_PAD_H
+import com.inktone.feature.reader.WORD_CORNER_RADIUS
+import com.inktone.feature.reader.WORD_PAD_H
+import com.inktone.feature.reader.WORD_PAD_V
 import com.inktone.feature.reader.absoluteRangePath
+import com.inktone.feature.reader.absoluteRangeRoundedPath
 import com.inktone.feature.reader.annotationSpanStyle
 import com.inktone.feature.reader.rangeBoundsInWindow
+import com.inktone.feature.reader.rememberWordHighlightDrawState
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.VisibleTextRegistry
 import com.inktone.feature.reader.toComposeColor
@@ -301,6 +308,11 @@ private fun ParagraphBlockText(
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
+    val wordHighlightDrawState = rememberWordHighlightDrawState(
+        highlightedRange = highlightedRange,
+        layoutProvider = { textLayoutResult },
+        offsetRange = blockOffsetRange,
+    )
     val registry = LocalVisibleTextRegistry.current
     if (registry != null) {
         DisposableEffect(registry, blockOffsetRange) {
@@ -401,18 +413,36 @@ private fun ParagraphBlockText(
                 val selectionPath = layout?.let { l ->
                     freeSelectedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
                 }
-                val wordPath = layout?.let { l ->
-                    highlightedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
+                val wordFallbackPath = layout?.let { l ->
+                    highlightedRange.value?.let {
+                        absoluteRangeRoundedPath(
+                            layout = l,
+                            pageOffsetRange = blockOffsetRange,
+                            absoluteRange = it,
+                            cornerRadiusPx = WORD_CORNER_RADIUS.toPx(),
+                            horizontalPadPx = WORD_PAD_H.toPx(),
+                            verticalPadPx = WORD_PAD_V.toPx(),
+                        )
+                    }
                 }
                 val sentencePath = layout?.let { l ->
-                    narratedSentenceRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
+                    narratedSentenceRange.value?.let {
+                        absoluteRangeRoundedPath(
+                            layout = l,
+                            pageOffsetRange = blockOffsetRange,
+                            absoluteRange = it,
+                            cornerRadiusPx = SENTENCE_CORNER_RADIUS.toPx(),
+                            horizontalPadPx = SENTENCE_PAD_H.toPx(),
+                        )
+                    }
                 }
+                val wordCornerPx = WORD_CORNER_RADIUS.toPx()
                 onDrawBehind {
                     // La phrase d'abord, le mot par-dessus : la phrase reste visible quand le
                     // mot tarde ou manque, le mot garde son relief.
                     sentencePath?.let { drawPath(it, sentenceHighlightColor) }
                     selectionPath?.let { drawPath(it, selectionColor) }
-                    wordPath?.let { drawPath(it, wordHighlightColor) }
+                    wordHighlightDrawState.draw(this, wordFallbackPath, wordHighlightColor, wordCornerPx)
                 }
             },
     )

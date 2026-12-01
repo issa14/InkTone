@@ -237,8 +237,12 @@ class ReaderViewModel @Inject constructor(
             playbackOrchestrator.narrationPosition.collect { position ->
                 if (!_state.value.isPlaying || narratesAnotherBook()) return@collect
                 if (position.chapterIndex != _state.value.currentChapterIndex) {
+                    _highlightedWordRange.value = null
                     syncDisplayToNarratedChapter(position.chapterIndex, position.sentenceIndex)
                 } else {
+                    if (position.sentenceIndex != _state.value.currentSentenceIndex) {
+                        _highlightedWordRange.value = null
+                    }
                     _state.value = _state.value.copy(currentSentenceIndex = position.sentenceIndex)
                 }
             }

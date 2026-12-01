@@ -357,14 +357,18 @@ fun PagedChapterContent(
     // seuls le dessin des pages et le suivi de page ci-dessous le lisent.
     val latestSentenceIndex = rememberUpdatedState(currentSentenceIndex)
     val latestMeasurement = rememberUpdatedState(currentMeasurement)
-    val absoluteHighlightedRange = remember(highlightedWordRange) {
+    val absoluteHighlightedRange = remember(highlightedWordRange, narratedSentenceRange) {
         derivedStateOf {
             val wordRange = highlightedWordRange.value ?: return@derivedStateOf null
             val measurement = latestMeasurement.value ?: return@derivedStateOf null
             val sentenceIndex = latestSentenceIndex.value
             if (sentenceIndex !in measurement.sentenceStartOffsets.indices) return@derivedStateOf null
             val sentenceStart = measurement.sentenceStartOffsets[sentenceIndex]
-            (sentenceStart + wordRange.first)..(sentenceStart + wordRange.last)
+            val sentenceEnd = narratedSentenceRange.value?.last
+            val absStart = sentenceStart + wordRange.first
+            val absEnd = sentenceStart + wordRange.last
+            if (wordRange.first < 0 || (sentenceEnd != null && absEnd > sentenceEnd)) return@derivedStateOf null
+            absStart..absEnd
         }
     }
 
@@ -642,6 +646,11 @@ private fun PageBlock(
     var textLayoutResult by remember(pageOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     var textCoordinates by remember(pageOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
+    val wordHighlightDrawState = rememberWordHighlightDrawState(
+        highlightedRange = highlightedRange,
+        layoutProvider = { textLayoutResult },
+        offsetRange = pageOffsetRange,
+    )
 
     // §4.2 (audit réactivité) — la lecture de `highlightedRange` et l'écriture
     // de `onCurrentLineY` ne se font PLUS dans `onTextLayout` : lire un état
@@ -914,17 +923,35 @@ private fun PageBlock(
                     val selectionPath = layout?.let { l ->
                         freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
                     }
-                    val wordPath = layout?.let { l ->
-                        highlightedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
+                    val wordFallbackPath = layout?.let { l ->
+                        highlightedRange.value?.let {
+                            absoluteRangeRoundedPath(
+                                layout = l,
+                                pageOffsetRange = pageOffsetRange,
+                                absoluteRange = it,
+                                cornerRadiusPx = WORD_CORNER_RADIUS.toPx(),
+                                horizontalPadPx = WORD_PAD_H.toPx(),
+                                verticalPadPx = WORD_PAD_V.toPx(),
+                            )
+                        }
                     }
                     val sentencePath = layout?.let { l ->
-                        narratedSentenceRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
+                        narratedSentenceRange.value?.let {
+                            absoluteRangeRoundedPath(
+                                layout = l,
+                                pageOffsetRange = pageOffsetRange,
+                                absoluteRange = it,
+                                cornerRadiusPx = SENTENCE_CORNER_RADIUS.toPx(),
+                                horizontalPadPx = SENTENCE_PAD_H.toPx(),
+                            )
+                        }
                     }
+                    val wordCornerPx = WORD_CORNER_RADIUS.toPx()
                     onDrawBehind {
                         // La phrase d'abord, le mot par-dessus (voir BookBlockItem).
                         sentencePath?.let { drawPath(it, sentenceHighlightColor) }
                         selectionPath?.let { drawPath(it, selectionColors.backgroundColor) }
-                        wordPath?.let { drawPath(it, wordHighlightColor) }
+                        wordHighlightDrawState.draw(this, wordFallbackPath, wordHighlightColor, wordCornerPx)
                     }
                 },
         )
