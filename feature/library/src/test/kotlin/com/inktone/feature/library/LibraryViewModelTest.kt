@@ -88,6 +88,24 @@ class LibraryViewModelTest {
     )
 
     @Test
+    fun `les series portent sur toute la bibliotheque quel que soit le filtre`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("tome-1").copy(seriesName = "Fondation"))
+        repository.insert(publication("tome-2").copy(seriesName = "Fondation"))
+        repository.insert(publication("favori").copy(isFavorite = true))
+        val viewModel = viewModel(publicationRepository = repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryIntent.ChangeFilter(FilterMode.FAVORITES))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(listOf("favori"), state.publications.map { it.id })
+        assertEquals(listOf("Fondation"), state.availableSeries)
+        assertEquals(mapOf("Fondation" to 2), state.seriesCounts)
+    }
+
+    @Test
     fun `expose les publications observees par le repository`() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("pub-1"))

@@ -25,6 +25,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +67,17 @@ class LibraryViewModel @Inject constructor(
 
     init {
         observePublications(FilterMode.ALL)
+        // Séries de toute la bibliothèque : tirées des livres filtrés, elles disparaissaient
+        // sous « Favoris » ou « Non lus ».
+        viewModelScope.launch {
+            publicationRepository.observeAll()
+                .map { publications -> publications.mapNotNull { it.seriesName } }
+                .distinctUntilChanged()
+                // L'échec de lecture est signalé par `observePublications`.
+                .catch { }
+                .flowOn(defaultDispatcher)
+                .collect { names -> _state.update { it.withSeries(names) } }
+        }
         // Job independant de observeJob (Tache 6.8) - un changement de
         // filtre ne doit jamais interrompre l'observation de la
         // progression d'import, les deux sont sans rapport.

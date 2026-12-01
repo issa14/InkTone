@@ -56,6 +56,7 @@ data class LibraryUiState(
     // sans debounce). Elles sont désormais des champs calculés UNE FOIS par
     // émission dans LibraryViewModel (voir `withDerivedFields`), à l'image de
     // `computeProgressMap` déjà déplacé sur `defaultDispatcher`.
+    /** Séries de TOUTE la bibliothèque, quel que soit le filtre : la liste ouvre chaque série entière. */
     val availableSeries: List<String> = emptyList(),
     val seriesCounts: Map<String, Int> = emptyMap(),
     val displayedPublications: List<Publication> = emptyList(),
@@ -121,9 +122,13 @@ internal fun List<Publication>.filterAndSort(
  * après le debounce de la recherche), jamais dans la composition.
  */
 internal fun LibraryUiState.withDerivedFields(): LibraryUiState = copy(
-    availableSeries = publications.mapNotNull { it.seriesName }.distinct().sortedWith(frenchCollator()),
-    seriesCounts = publications.mapNotNull { it.seriesName }.groupingBy { it }.eachCount(),
     displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder),
+)
+
+/** [seriesNames] : le nom de série de chaque livre qui en porte une, dans toute la bibliothèque. */
+internal fun LibraryUiState.withSeries(seriesNames: List<String>): LibraryUiState = copy(
+    availableSeries = seriesNames.distinct().sortedWith(frenchCollator()),
+    seriesCounts = seriesNames.groupingBy { it }.eachCount(),
 )
 
 /**
