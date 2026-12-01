@@ -1,4 +1,6 @@
 plugins {
+    // `check` à la racine, pour y accrocher les scripts de style (voir plus bas).
+    base
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
@@ -52,3 +54,16 @@ kover {
         }
     }
 }
+
+// Chaque scripts/check-*.sh est une tâche de `check` : un build local vert couvre aussi ce que la CI
+// refuse. Un nouveau script y entre par son seul nom.
+val styleScripts = fileTree("scripts") { include("check-*.sh") }.files.sortedBy { it.name }.map { script ->
+    tasks.register<Exec>(script.nameWithoutExtension.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }.replaceFirstChar(Char::lowercase)) {
+        group = LifecycleBasePlugin.VERIFICATION_GROUP
+        description = "Exécute scripts/${script.name}."
+        // Les motifs de recherche des scripts sont relatifs à la racine.
+        workingDir = rootDir
+        commandLine("bash", script.path)
+    }
+}
+tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(styleScripts) }
