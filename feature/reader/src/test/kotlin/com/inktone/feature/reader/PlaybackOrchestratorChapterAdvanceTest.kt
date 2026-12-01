@@ -7,8 +7,14 @@ import com.inktone.core.testing.fake.FakeVoiceProfileRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePreferencesRepository
+import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.DocumentModel
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.service.ParseResult
+import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
@@ -26,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -43,6 +50,7 @@ class PlaybackOrchestratorChapterAdvanceTest {
     /** Parseur pilotable : associe un href aux phrases à retourner. */
     private class ProgrammedChapterParser(
         private val chapters: Map<String, List<Sentence>>,
+        private val imagePages: Set<String> = emptySet(),
     ) : ChapterParser {
         // Écrite depuis les threads de l'ordonnanceur, lue par le test.
         val parsedHrefs: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
@@ -66,7 +74,9 @@ class PlaybackOrchestratorChapterAdvanceTest {
                 index = 0,
                 href = chapterHref,
                 title = null,
-                content = ChapterContent.Rich(blocks = emptyList()),
+                content = ChapterContent.Rich(
+                    blocks = if (chapterHref in imagePages) listOf(BookBlock.ImageBlock(href = "cover.jpg")) else emptyList(),
+                ),
                 sentences = chapters[chapterHref].orEmpty(),
             )
         }
@@ -145,14 +155,22 @@ class PlaybackOrchestratorChapterAdvanceTest {
         orchestrator.state.first { it is PlaybackOrchestrator.PlaybackStatus.Idle }
     }
 
-    private fun orchestrator(parser: ChapterParser) = PlaybackOrchestrator(
+    private fun emptyChapter(href: String) = Chapter(
+        index = 0, href = href, title = null, content = ChapterContent.Rich(blocks = emptyList()),
+    )
+
+    private fun orchestrator(
+        parser: ChapterParser,
+        publicationRepository: FakePublicationRepository = FakePublicationRepository(),
+        publicationParser: FakePublicationParser = FakePublicationParser(),
+    ) = PlaybackOrchestrator(
         ttsEngine = ShortTtsEngine(),
         audioPlayer = FakeAudioPlayer(),
         updateReadingState = UpdateReadingStateUseCase(FakeReadingStateRepository()),
             getReadingState = GetReadingStateUseCase(FakeReadingStateRepository()),
         chapterParser = parser,
-            publicationRepository = FakePublicationRepository(),
-            publicationParser = FakePublicationParser(),
+            publicationRepository = publicationRepository,
+            publicationParser = publicationParser,
             preferencesRepository = FakePreferencesRepository(),
             voiceProfileRepository = FakeVoiceProfileRepository(),
             ttsSegmentCache = FakeTtsSegmentCache(),
@@ -356,5 +374,54 @@ class PlaybackOrchestratorChapterAdvanceTest {
 
         assertEquals("ch2 ne doit jamais etre parse", listOf("ch1.xhtml"), parser.parsedHrefs)
         assertEquals(0, orchestrator.currentChapterIndex.value)
+    }
+
+    @Test
+    fun ecouter_traverse_la_couverture_jusqu_au_premier_texte() = runBlocking {
+        val hrefs = listOf("cover.xhtml", "titre.xhtml", "ch1.xhtml")
+        val parser = ProgrammedChapterParser(
+            mapOf("ch1.xhtml" to listOf(sentence(0, "Il etait une fois.", 0))),
+            imagePages = setOf("cover.xhtml", "titre.xhtml"),
+        )
+        val repository = FakePublicationRepository()
+        repository.insert(
+            Publication(
+                id = "pub1", title = "Test", format = PublicationFormat.EPUB, fileUri = "content://x",
+                fileHash = "hash", fileSize = 10, chapterCount = 3, importDate = 0L,
+            ),
+        )
+        val publicationParser = FakePublicationParser(
+            ParseResult.Success(
+                documentModel = DocumentModel(
+                    chapters = hrefs.map(::emptyChapter), tableOfContents = emptyList(), resources = emptyList(),
+                ),
+                isDrmProtected = false,
+                metadata = PublicationMetadata(title = "Test"),
+            ),
+        )
+        val orchestrator = orchestrator(parser, repository, publicationParser)
+
+        orchestrator.startNarration("pub1")
+
+        withTimeout(5_000) { orchestrator.currentChapterIndex.first { it == 2 } }
+        assertEquals(hrefs, parser.parsedHrefs)
+    }
+
+    @Test
+    fun un_chapitre_vide_sans_image_n_est_pas_saute_au_demarrage_d_un_epub() = runBlocking {
+        val parser = ProgrammedChapterParser(mapOf("ch1.xhtml" to listOf(sentence(0, "Jamais atteint.", 0))))
+        val chapters = listOf("ch0.xhtml", "ch1.xhtml").map(::emptyChapter)
+
+        assertNull(orchestrator(parser).firstNarratableChapter("pub1", chapters, from = 0, skipAnyEmpty = false))
+        assertEquals(listOf("ch0.xhtml"), parser.parsedHrefs)
+    }
+
+    @Test
+    fun un_pdf_traverse_toute_page_sans_texte_au_demarrage() = runBlocking {
+        val sentences = listOf(sentence(0, "Deuxieme page.", 0))
+        val parser = ProgrammedChapterParser(mapOf("page-1" to sentences))
+        val chapters = listOf("page-0", "page-1").map(::emptyChapter)
+
+        assertEquals(1 to sentences, orchestrator(parser).firstNarratableChapter("pub1", chapters, from = 0, skipAnyEmpty = true))
     }
 }

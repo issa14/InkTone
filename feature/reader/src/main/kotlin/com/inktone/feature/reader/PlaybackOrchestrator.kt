@@ -2,6 +2,8 @@ package com.inktone.feature.reader
 
 import android.util.Log
 import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingState
 import com.inktone.domain.model.cleanedAuthorsForDisplay
@@ -568,28 +570,13 @@ class PlaybackOrchestrator @Inject constructor(
 
             val restored = getReadingState(publicationId)
             val isPdf = publication.format == PublicationFormat.PDF
-            val chapterIndex = (restored?.locator?.chapterIndex ?: 0).coerceIn(chapters.indices)
+            val restoredIndex = (restored?.locator?.chapterIndex ?: 0).coerceIn(chapters.indices)
+            val (chapterIndex, sentences) =
+                firstNarratableChapter(publicationId, chapters, restoredIndex, skipAnyEmpty = isPdf) ?: return@launch
             val chapter = chapters[chapterIndex]
 
-            // EPUB : contenu paresseux, `sentences` est vide tant que le
-            // chapitre n'a pas été parsé. TXT/PDF : déjà porté par le parse
-            // complet ci-dessus (même distinction que
-            // `loadChapterContentIfNeeded`, qui ignore les chapitres Legacy).
-            val sentences = chapter.sentences.ifEmpty {
-                try {
-                    chapterParser.parseChapter(publicationId, chapter.href).sentences
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return@launch
-                }
-            }
-            // Une page PDF sans texte (planche scannee) n'est pas une erreur :
-            // `advanceToNextChapter` traversera jusqu'a la prochaine page
-            // narrable. Un chapitre EPUB vide, lui, reste un echec.
-            if (sentences.isEmpty() && !isPdf) return@launch
-
-            val charOffset = restored?.locator?.charOffset ?: 0
+            // Page sans texte sautée : l'offset enregistré n'est pas celui de ce chapitre.
+            val charOffset = restored?.locator?.charOffset?.takeIf { chapterIndex == restoredIndex } ?: 0
             val startFrom = sentences
                 .indexOfFirst { charOffset in it.startOffset..it.endOffset }
                 .coerceAtLeast(0)
@@ -617,6 +604,42 @@ class PlaybackOrchestrator @Inject constructor(
                 resourceHref = chapter.href,
             )
         }
+    }
+
+    /**
+     * Premier chapitre narrable à partir de [from], avec ses phrases ; `null` s'il n'y en a pas.
+     *
+     * Une page d'image (couverture, planche) se traverse : sans cela, « Écouter » restait muet sur un
+     * livre arrêté à sa couverture. Un chapitre vide SANS image signale un échec d'analyse et arrête la
+     * recherche ([NarrationProgram.skipEmptyChapters]), sauf [skipAnyEmpty] (PDF).
+     */
+    internal suspend fun firstNarratableChapter(
+        publicationId: String,
+        chapters: List<Chapter>,
+        from: Int,
+        skipAnyEmpty: Boolean,
+    ): Pair<Int, List<Sentence>>? {
+        for (index in from..minOf(chapters.lastIndex, from + MAX_EMPTY_CHAPTER_SKIPS)) {
+            // EPUB : contenu paresseux, `sentences` est vide tant que le chapitre n'a pas été
+            // analysé. TXT/PDF : déjà porté par le document (même distinction que
+            // `loadChapterContentIfNeeded`).
+            val known = chapters[index]
+            val chapter = if (known.sentences.isNotEmpty()) {
+                known
+            } else {
+                try {
+                    chapterParser.parseChapter(publicationId, known.href)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    return null
+                }
+            }
+            if (chapter.sentences.isNotEmpty()) return index to chapter.sentences
+            val isImagePage = (chapter.content as? ChapterContent.Rich)?.blocks.orEmpty().any { it is BookBlock.ImageBlock }
+            if (!skipAnyEmpty && !isImagePage) return null
+        }
+        return null
     }
 
     /**
