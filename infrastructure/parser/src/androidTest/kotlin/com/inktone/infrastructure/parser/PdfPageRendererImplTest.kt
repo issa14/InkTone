@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.FixedPageOpenResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.InputStream
 
 /**
  * Lot 12, tache 12.7 - verifie le contrat FixedPageRenderer sur
@@ -99,33 +101,39 @@ class PdfPageRendererImplTest {
         }
     }
 
-    /**
-     * Bug reel trouve sur appareil (2026-08-26), remonte par les premiers
-     * beta-testeurs sous la forme « la lecture de PDF ne marche pas » :
-     * PDF importe correctement (titre, auteur, couverture), puis page
-     * NOIRE et muette a l'ouverture dans le lecteur.
-     *
-     * Cause : `newDocument(ByteArray)` fait un `FPDF_LoadMemDocument`, le
-     * natif ne garde qu'un POINTEUR vers le tampon. `open()` laissait son
-     * `ByteArray` local devenir injoignable en retournant — le ramasse-
-     * miettes le collectait, et tout `renderPage` ulterieur lisait de la
-     * memoire liberee. L'echec etait avale par le `catch` de renderPage :
-     * aucun message, aucun log, juste du noir.
-     *
-     * Ce test reproduit la condition manquante : rendre APRES que `open`
-     * ait rendu la main ET apres une vraie pression memoire. Sans la
-     * retention du tampon par le document, il echoue.
-     */
     @Test
-    fun rend_encore_apres_le_retour_de_open_et_sous_pression_memoire() = runTest {
+    fun un_document_lu_par_descripteur_survit_a_la_fermeture_du_flux() = runTest {
+        rendSousPressionMemoire(LocalFileStorageService())
+    }
+
+    /** Fournisseur sans fichier positionnable : le document lit un tableau en mémoire, qu'il doit retenir. */
+    @Test
+    fun un_document_lu_en_memoire_survit_au_ramasse_miettes() = runTest {
+        val local = LocalFileStorageService()
+        rendSousPressionMemoire(
+            object : FileStorageService by local {
+                override suspend fun openInputStream(uri: String): InputStream? =
+                    local.openInputStream(uri)?.use { it.readBytes().inputStream() }
+            },
+        )
+    }
+
+    @Test
+    fun un_rendu_demande_apres_la_fermeture_est_sans_effet() = runTest {
+        val openResult = renderer().open(copyFixture("fixture-valid.pdf").absolutePath)
+        check(openResult is FixedPageOpenResult.Success)
+        openResult.document.close()
+        openResult.document.close()
+        assertEquals(null, openResult.document.renderPage(0, targetWidthPx = 300))
+    }
+
+    private suspend fun rendSousPressionMemoire(storage: FileStorageService) {
         val file = copyFixture("fixture-valid.pdf")
-        val openResult = renderer().open(file.absolutePath)
+        val openResult = PdfPageRendererImpl(storage).open(file.absolutePath)
 
         check(openResult is FixedPageOpenResult.Success)
         val document = openResult.document
         try {
-            // `open` a rendu la main : son ByteArray local n'est plus
-            // reference que par le document lui-meme, si celui-ci le retient.
             @Suppress("ExplicitGarbageCollectionCall")
             System.gc()
             // Allocation reelle : un System.gc() seul reste une suggestion,
@@ -136,7 +144,7 @@ class PdfPageRendererImplTest {
 
             val page = document.renderPage(0, targetWidthPx = 300)
             assertTrue(
-                "le rendu doit encore fonctionner apres GC : le document doit retenir le tampon source",
+                "le rendu doit encore fonctionner apres GC",
                 page != null,
             )
             assertEquals(300, page!!.widthPx)

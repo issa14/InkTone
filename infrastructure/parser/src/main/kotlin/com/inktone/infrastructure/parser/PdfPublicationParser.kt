@@ -10,7 +10,6 @@ import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.PublicationParser
-import io.legere.pdfiumandroid.PdfPasswordException
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -57,40 +56,19 @@ class PdfPublicationParser @Inject constructor(
     override suspend fun openForReading(publication: Publication): ParseResult = parse(publication.fileUri, extractCover = false)
 
     private suspend fun parse(fileUri: String, extractCover: Boolean): ParseResult = withContext(pdfiumDispatcher) {
-        // Le PDF est chargé entièrement en mémoire : trop gros, l'échec d'allocation
-        // était présenté comme « Fichier introuvable ou illisible » (audit UX D24).
-        var tooLarge = false
-        val bytes = fileStorageService.openInputStream(fileUri)?.use { stream ->
-            try {
-                stream.readBytes()
-            } catch (e: OutOfMemoryError) {
-                tooLarge = true
-                null
-            } catch (e: Exception) {
-                null
-            }
+        val pdf = when (val result = pdfiumCore.openPdf(fileStorageService, fileUri)) {
+            is PdfOpenResult.Success -> result.pdf
+            PdfOpenResult.Unreadable -> return@withContext ParseResult.Corrupted("Fichier introuvable ou illisible : $fileUri")
+            PdfOpenResult.TooLarge ->
+                return@withContext ParseResult.Corrupted("PDF trop volumineux pour être ouvert sur cet appareil : $fileUri")
+            PdfOpenResult.NotPdf ->
+                return@withContext ParseResult.UnsupportedFormat("Signature PDF absente (extension usurpee ?)")
+            PdfOpenResult.PasswordProtected ->
+                return@withContext ParseResult.DrmProtected("PDF protege par mot de passe : $fileUri")
+            is PdfOpenResult.Corrupted ->
+                return@withContext ParseResult.Corrupted("PDF illisible ou corrompu : ${result.message}")
         }
-        if (tooLarge) {
-            return@withContext ParseResult.Corrupted("PDF trop volumineux pour être ouvert sur cet appareil : $fileUri")
-        }
-        bytes ?: return@withContext ParseResult.Corrupted("Fichier introuvable ou illisible : $fileUri")
-
-        if (!hasPdfMagicBytes(bytes)) {
-            return@withContext ParseResult.UnsupportedFormat("Signature PDF absente (extension usurpee ?)")
-        }
-
-        val document = try {
-            pdfiumCore.newDocument(bytes)
-        } catch (e: PdfPasswordException) {
-            return@withContext ParseResult.DrmProtected("PDF protege par mot de passe : $fileUri")
-        } catch (e: Exception) {
-            // safeNativeCall (tache 12.2) : un pointeur nul ou une erreur
-            // native (fichier tronque, structure invalide) ne doit jamais
-            // faire planter le process (SIGSEGV) - convertie en resultat
-            // type, jamais une exception qui remonte au hasard (Blueprint
-            // §7.11).
-            return@withContext ParseResult.Corrupted("PDF illisible ou corrompu : ${e.message}")
-        }
+        val document = pdf.document
 
         try {
             val pageCount = document.getPageCount()
@@ -125,7 +103,7 @@ class PdfPublicationParser @Inject constructor(
                 ),
             )
         } finally {
-            document.close()
+            pdf.close()
         }
     }
 
@@ -137,29 +115,16 @@ class PdfPublicationParser @Inject constructor(
      * paresseux de [parse] supprime.
      */
     suspend fun parseAllPages(fileUri: String): List<Chapter> = withContext(pdfiumDispatcher) {
-        val bytes = fileStorageService.openInputStream(fileUri)
-            ?.use { stream -> runCatching { stream.readBytes() }.getOrNull() }
+        val pdf = (pdfiumCore.openPdf(fileStorageService, fileUri) as? PdfOpenResult.Success)?.pdf
             ?: return@withContext emptyList()
-        if (!hasPdfMagicBytes(bytes)) return@withContext emptyList()
-
-        val document = try {
-            pdfiumCore.newDocument(bytes)
-        } catch (e: Exception) {
-            return@withContext emptyList()
-        }
+        val document = pdf.document
         try {
             (0 until document.getPageCount()).map { pageIndex ->
                 document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
             }
         } finally {
-            document.close()
+            pdf.close()
         }
-    }
-
-    private fun hasPdfMagicBytes(bytes: ByteArray): Boolean {
-        val signature = "%PDF-".toByteArray(Charsets.US_ASCII)
-        if (bytes.size < signature.size) return false
-        return bytes.copyOfRange(0, signature.size).contentEquals(signature)
     }
 
     /**
@@ -169,22 +134,13 @@ class PdfPublicationParser @Inject constructor(
      * jamais un écrasement de la couverture existante par l'appelant).
      */
     override suspend fun extractCover(fileUri: String): CoverExtractionResult = withContext(pdfiumDispatcher) {
-        val bytes = fileStorageService.openInputStream(fileUri)
-            ?.use { stream -> runCatching { stream.readBytes() }.getOrNull() }
+        val pdf = (pdfiumCore.openPdf(fileStorageService, fileUri) as? PdfOpenResult.Success)?.pdf
             ?: return@withContext CoverExtractionResult.Failure
-
-        if (!hasPdfMagicBytes(bytes)) return@withContext CoverExtractionResult.Failure
-
-        val document = try {
-            pdfiumCore.newDocument(bytes)
-        } catch (e: Exception) {
-            return@withContext CoverExtractionResult.Failure
-        }
-
+        val document = pdf.document
         try {
             CoverExtractionResult.Success(extractAndSaveCover(document, fileUri))
         } finally {
-            document.close()
+            pdf.close()
         }
     }
 

@@ -4,7 +4,6 @@ import android.util.LruCache
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.FileStorageService
-import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -57,20 +56,7 @@ class PdfChapterParser @Inject constructor(
             value.sentences.sumOf { it.text.length * 2 } + 128
     }
 
-    /**
-     * `sourceBytes` est retenu volontairement : `newDocument(ByteArray)` fait
-     * un `FPDF_LoadMemDocument`, le natif ne garde qu'un pointeur vers le
-     * tampon sans en copier le contenu (vérifié par décompilation de
-     * `pdfiumandroid-1.0.20` : `PdfDocument` ne porte que `mNativeDocPtr` et
-     * un `parcelFileDescriptor`). Le laisser devenir injoignable exposerait
-     * à une lecture de mémoire libérée. Même précaution que dans
-     * `PdfPageRendererImpl`.
-     */
-    private class OpenDocument(
-        val document: PdfDocument,
-        val pageCount: Int,
-        @Suppress("unused") val sourceBytes: ByteArray,
-    )
+    private class OpenDocument(val pdf: OpenPdf, val pageCount: Int)
 
     override fun registerPublication(publicationId: String, fileUri: String) {
         fileUris[publicationId] = fileUri
@@ -94,7 +80,7 @@ class PdfChapterParser @Inject constructor(
             throw IllegalArgumentException("page $pageIndex hors bornes (${open.pageCount} pages)")
         }
 
-        val chapter = open.document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
+        val chapter = open.pdf.document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
         cache.put(cacheKey, chapter)
         chapter
     }
@@ -127,7 +113,7 @@ class PdfChapterParser @Inject constructor(
         val toClose = synchronized(openDocuments) { openDocuments.remove(publicationId) }
         if (toClose != null) {
             CoroutineScope(pdfiumDispatcher).launch {
-                runCatching { toClose.document.close() }
+                runCatching { toClose.pdf.close() }
             }
         }
         fileUris.remove(publicationId)
@@ -138,22 +124,19 @@ class PdfChapterParser @Inject constructor(
         synchronized(openDocuments) { openDocuments[publicationId] }?.let { return it }
 
         val fileUri = fileUris[publicationId] ?: return null
-        val bytes = fileStorageService.openInputStream(fileUri)
-            ?.use { stream -> runCatching { stream.readBytes() }.getOrNull() }
-            ?: return null
-
-        val document = try {
-            pdfiumCore.newDocument(bytes)
-        } catch (e: Exception) {
-            return null
-        }
-        val pageCount = document.getPageCount()
+        val pdf = (pdfiumCore.openPdf(fileStorageService, fileUri) as? PdfOpenResult.Success)?.pdf ?: return null
+        val pageCount = pdf.document.getPageCount()
         if (pageCount <= 0) {
-            document.close()
+            pdf.close()
             return null
         }
+        // L'ouverture suspend : un préchargement a pu ouvrir le même document.
+        synchronized(openDocuments) { openDocuments[publicationId] }?.let { existing ->
+            pdf.close()
+            return existing
+        }
 
-        val open = OpenDocument(document, pageCount, bytes)
+        val open = OpenDocument(pdf, pageCount)
         synchronized(openDocuments) { openDocuments[publicationId] = open }
         return open
     }

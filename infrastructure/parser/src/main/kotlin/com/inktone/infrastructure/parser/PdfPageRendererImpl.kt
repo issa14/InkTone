@@ -5,10 +5,11 @@ import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
-import io.legere.pdfiumandroid.PdfPasswordException
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,66 +35,39 @@ class PdfPageRendererImpl @Inject constructor(
     private val pdfiumCore = PdfiumCore()
 
     override suspend fun open(fileUri: String): FixedPageOpenResult = withContext(pdfiumDispatcher) {
-        val bytes = fileStorageService.openInputStream(fileUri)
-            ?.use { stream -> runCatching { stream.readBytes() }.getOrNull() }
-            ?: return@withContext FixedPageOpenResult.Failed("Fichier introuvable ou illisible : $fileUri")
-
-        val document = try {
-            pdfiumCore.newDocument(bytes)
-        } catch (e: PdfPasswordException) {
-            return@withContext FixedPageOpenResult.Failed("PDF protege par mot de passe : $fileUri")
-        } catch (e: Exception) {
-            // safeNativeCall (meme discipline que la tache 12.2) : jamais
-            // un crash natif remonte tel quel.
-            return@withContext FixedPageOpenResult.Failed("PDF illisible ou corrompu : ${e.message}")
+        val pdf = when (val result = pdfiumCore.openPdf(fileStorageService, fileUri)) {
+            is PdfOpenResult.Success -> result.pdf
+            PdfOpenResult.PasswordProtected ->
+                return@withContext FixedPageOpenResult.Failed("PDF protege par mot de passe : $fileUri")
+            is PdfOpenResult.Corrupted ->
+                return@withContext FixedPageOpenResult.Failed("PDF illisible ou corrompu : ${result.message}")
+            PdfOpenResult.TooLarge -> return@withContext FixedPageOpenResult.Failed("PDF trop volumineux : $fileUri")
+            PdfOpenResult.NotPdf, PdfOpenResult.Unreadable ->
+                return@withContext FixedPageOpenResult.Failed("Fichier introuvable ou illisible : $fileUri")
         }
 
-        val pageCount = document.getPageCount()
+        val pageCount = pdf.document.getPageCount()
         if (pageCount <= 0) {
-            document.close()
+            pdf.close()
             return@withContext FixedPageOpenResult.Failed("PDF sans page exploitable : $fileUri")
         }
 
-        // `bytes` est passe TEL QUEL au natif (voir KDoc de
-        // PdfFixedPageDocument) : il doit survivre au retour de `open`.
-        FixedPageOpenResult.Success(PdfFixedPageDocument(document, pageCount, pdfiumDispatcher, bytes))
+        FixedPageOpenResult.Success(PdfFixedPageDocument(pdf, pageCount, pdfiumDispatcher))
     }
 }
 
-/**
- * **Bug reel trouve sur appareil (2026-08-26) : PDF ouvert = ecran noir.**
- *
- * `PdfiumCore.newDocument(ByteArray)` fait un `FPDF_LoadMemDocument` : le
- * natif conserve un POINTEUR vers le tableau, il n'en copie pas le
- * contenu. Verifie par decompilation de `pdfiumandroid-1.0.20` —
- * `PdfDocument` ne porte que `mNativeDocPtr` et un champ
- * `parcelFileDescriptor` (retenu, lui, pour la surcharge PFD) : AUCUN
- * champ ne retient le `ByteArray`. C'est donc a l'appelant de le
- * maintenir en vie aussi longtemps que le document.
- *
- * [PdfPublicationParser.parse] y survivait par accident : son `bytes` est
- * une locale vivante jusqu'au `document.close()` du `finally`. Ici, `open`
- * RETOURNE et rendait le tableau injoignable — chaque `renderPage`
- * suivant lisait de la memoire liberee, echouait, et l'echec disparaissait
- * dans le `catch` ci-dessous. D'ou le symptome exact remonte par les
- * beta-testeurs : import, titre, auteur et couverture corrects (tous
- * produits par le parser), mais page noire et muette a la lecture.
- *
- * [sourceBytes] n'est jamais lu par ce code : sa seule raison d'etre est
- * d'empecher le ramasse-miettes de collecter le tampon que PDFium lit.
- * Ne pas le supprimer parce qu'il "ne sert a rien".
- */
 private class PdfFixedPageDocument(
-    private val document: io.legere.pdfiumandroid.PdfDocument,
+    private val pdf: OpenPdf,
     override val pageCount: Int,
     private val pdfiumDispatcher: CoroutineDispatcher,
-    @Suppress("unused") private val sourceBytes: ByteArray,
 ) : FixedPageDocument {
 
+    private var isClosed = false // accédé depuis [pdfiumDispatcher] seulement
+
     override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): RenderedPage? = withContext(pdfiumDispatcher) {
-        if (pageIndex !in 0 until pageCount) return@withContext null
+        if (isClosed || pageIndex !in 0 until pageCount) return@withContext null
         try {
-            document.openPage(pageIndex).use { page ->
+            pdf.document.openPage(pageIndex).use { page ->
                 val bitmap = page.renderToBitmap(targetWidthPx) ?: return@use null
                 try {
                     val pixels = IntArray(bitmap.width * bitmap.height)
@@ -107,15 +81,18 @@ private class PdfFixedPageDocument(
             // Meme discipline safeNativeCall : un echec de rendu ponctuel
             // (page corrompue isolement, erreur native transitoire) ne
             // doit jamais crasher la session de lecture en cours. Mais il
-            // ne doit plus disparaitre sans laisser de trace : c'est ce
-            // silence qui a rendu le bug du tampon collecte (voir KDoc de
-            // cette classe) invisible jusqu'a la verification sur appareil.
+            // ne doit pas disparaitre sans laisser de trace.
             android.util.Log.w("PdfPageRenderer", "echec de rendu de la page $pageIndex", e)
             null
         }
     }
 
+    /** Derrière les rendus en cours : le natif ne survit pas à une page d'un document fermé. */
     override fun close() {
-        document.close()
+        CoroutineScope(pdfiumDispatcher).launch {
+            if (isClosed) return@launch
+            isClosed = true
+            runCatching { pdf.close() }
+        }
     }
 }
