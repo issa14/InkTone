@@ -2,10 +2,13 @@ package com.inktone.feature.library
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Assert.assertEquals
@@ -14,8 +17,8 @@ import org.junit.Test
 
 /**
  * Lot 2b.5 — mode liste (UX §Bibliothèque état peuplé, disposition
- * liste) : cœur et 3-points côte à côte, barre de progression pleine
- * largeur reflétant `progressMap`.
+ * liste) : favori en témoin seul, bascule dans le menu, barre de
+ * progression pleine largeur reflétant `progressMap`.
  */
 class PublicationListRowTest {
 
@@ -29,24 +32,58 @@ class PublicationListRowTest {
     )
 
     @Test
-    fun coeur_et_3_points_sont_presents_et_cliquables_sur_la_meme_rangee() {
-        var favToggled = false
-        var actionsOpened = false
+    fun aucun_coeur_si_le_livre_n_est_pas_favori() {
         composeTestRule.setContent {
             MaterialTheme {
-                PublicationListRow(
-                    publication = publication(),
-                    onClick = {},
-                    onToggleFavorite = { favToggled = true },
-                )
+                PublicationListRow(publication = publication(), onClick = {}, onToggleFavorite = {})
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Ajouter aux favoris").performClick()
-        assertEquals(true, favToggled)
+        composeTestRule.onNodeWithContentDescription("Favori", useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Ajouter aux favoris").assertDoesNotExist()
+    }
+
+    @Test
+    fun un_favori_porte_un_temoin_non_cliquable() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                PublicationListRow(publication = publication().copy(isFavorite = true), onClick = {}, onToggleFavorite = {})
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Favori", useUnmergedTree = true)
+            .assertExists()
+            .assertHasNoClickAction()
+    }
+
+    @Test
+    fun le_favori_se_bascule_depuis_le_menu() {
+        var favToggled = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                PublicationListRow(publication = publication(), onClick = {}, onToggleFavorite = { favToggled = true })
+            }
+        }
 
         composeTestRule.onNodeWithContentDescription("Actions sur « Germinal »").performClick()
         composeTestRule.onNodeWithText("Épingler").assertExists()
+        composeTestRule.onNodeWithText("Ajouter aux favoris").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(true, favToggled)
+    }
+
+    @Test
+    fun l_appui_long_ouvre_le_menu_sans_ouvrir_le_livre() {
+        var opened = false
+        composeTestRule.setContent {
+            MaterialTheme {
+                PublicationListRow(publication = publication(), onClick = { opened = true }, onToggleFavorite = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText("Germinal").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText("Épingler").assertExists()
+        assertEquals(false, opened)
     }
 
     @Test

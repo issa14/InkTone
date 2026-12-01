@@ -17,9 +17,11 @@ import androidx.compose.ui.semantics.contentDescription
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.reducedMotionDuration
+import com.inktone.core.designsystem.rememberAppHaptics
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -640,11 +642,11 @@ private val CellAuthorStyle: TextStyle
 
 /**
  * Rangée compacte pour le mode Liste — couverture miniature à gauche,
- * titre + auteur à droite, cœur et 3-points côte à côte à l'extrême
- * droite (pas empilés — décision affinée de la cible), barre de
- * progression pleine largeur sous la rangée. `internal` (lot 2a.4) :
- * réutilisée telle quelle par l'écran de détail Séries/Tags, pas de
- * duplication.
+ * titre + auteur à droite, 3-points à l'extrême droite, barre de
+ * progression pleine largeur sous la rangée. Favori : témoin seul, la
+ * bascule vit dans le menu (3-points ou appui long), comme sur les
+ * couvertures des grilles. `internal` (lot 2a.4) : réutilisée telle quelle
+ * par l'écran de détail Séries/Tags, pas de duplication.
  */
 @Composable
 internal fun PublicationListRow(
@@ -658,16 +660,21 @@ internal fun PublicationListRow(
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = { haptics.longPress(); showActionsSheet = true },
+                onLongClickLabel = "Actions",
+            )
             // Avec la marge de la liste (`sm`), le contenu est à 16 dp du bord.
             .padding(InkToneSpacing.sm),
     ) {
         // Alignement en haut, pas au centre : la couverture (102dp) est plus
-        // haute que le bloc titre/auteur/cœur/3-points depuis
+        // haute que le bloc titre/auteur/3-points depuis
         // l'agrandissement x1.5 — centré, ce groupe paraissait tassé trop
         // bas par rapport à la couverture (retour device, lot 2b).
         Row(verticalAlignment = Alignment.Top) {
@@ -708,21 +715,26 @@ internal fun PublicationListRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (publication.authors.isNotEmpty()) {
-                    Text(
-                        publication.authors.cleanedAuthorsForDisplay(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (publication.isFavorite || publication.authors.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (publication.isFavorite) {
+                            AppIcon(
+                                AppSymbol.Favorite,
+                                contentDescription = "Favori",
+                                selected = true,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(end = InkToneSpacing.xs).size(16.dp),
+                            )
+                        }
+                        Text(
+                            publication.authors.cleanedAuthorsForDisplay(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-            IconButton(onClick = onToggleFavorite) {
-                AppIcon(AppSymbol.Favorite, selected = publication.isFavorite,
-                    contentDescription = if (publication.isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
-                    tint = if (publication.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
             IconButton(onClick = { showActionsSheet = true }) {
                 AppIcon(AppSymbol.MoreActions,  contentDescription = "Actions sur « ${publication.title} »", tint = MaterialTheme.colorScheme.onSurfaceVariant)
