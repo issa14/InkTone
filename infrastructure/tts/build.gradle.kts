@@ -1,5 +1,6 @@
 plugins {
     id("inktone.android.library")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -85,6 +86,9 @@ dependencies {
     // sont pas bornees par checkArchitectureRules (:infrastructure ->
     // :domain seul concerne les dependances inter-modules).
     implementation(libs.okhttp)
+
+    // État du service Edge publié à distance (lot Résilience Edge, palier 2).
+    implementation(libs.kotlinx.serialization.json)
 
     // Lot 14, Tache 2.1 — MockWebServer pour les tests JVM du client
     // EdgeTtsClient (protocole WebSocket, auth, retry) sans reseau reel.

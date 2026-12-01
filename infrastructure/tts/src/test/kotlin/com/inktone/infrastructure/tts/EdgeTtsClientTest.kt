@@ -135,7 +135,7 @@ class EdgeTtsClientTest {
 
     private val phoneSeconds = 1_800_000_000L
 
-    private fun clientAtPhoneTime() = EdgeTtsClient(OkHttpClient.Builder().build()) { phoneSeconds }
+    private fun clientAtPhoneTime() = EdgeTtsClient(OkHttpClient.Builder().build(), nowSeconds = { phoneSeconds })
 
     private fun httpDate(unixSeconds: Long): String =
         SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US)

@@ -5,6 +5,7 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.service.AudioSegment
+import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.service.PlaybackEvent
 import com.inktone.domain.service.TtsCapabilities
 import com.inktone.domain.service.TtsEngine
@@ -25,6 +26,9 @@ import javax.inject.Singleton
  * - tout autre moteur (`SHERPA_ONNX`, `ANDROID_NATIVE`) → chaîne offline
  *   (`FallbackTtsEngine`, inchangée).
  *
+ * Edge coupée à distance ([EdgeServiceStatusSource], ADR-024) : chaîne offline
+ * directe, sans tenter le réseau à chaque phrase.
+ *
  * Edge n'est **jamais** sélectionné implicitement (ADR-024, règle 1) ; le
  * repli ne va **jamais** de l'offline vers le cloud. Une erreur permanente
  * (non réseau) est remontée, jamais avalée en repli silencieux (décision 5).
@@ -36,6 +40,7 @@ import javax.inject.Singleton
 class SelectiveTtsEngine @Inject constructor(
     @EdgeEngine private val edgeEngine: TtsEngine,
     @OfflineTtsEngine private val offlineEngine: TtsEngine,
+    private val edgeStatus: EdgeServiceStatusSource,
 ) : TtsEngine {
 
     @Volatile
@@ -51,7 +56,8 @@ class SelectiveTtsEngine @Inject constructor(
         get() = if (edgeActive) edgeEngine.capabilities else offlineEngine.capabilities
 
     override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment {
-        val useEdge = voiceProfile.engine == TtsEngineId.EDGE_TTS && !edgeFailed
+        val useEdge = voiceProfile.engine == TtsEngineId.EDGE_TTS && !edgeFailed &&
+            edgeStatus.current().enabled
         if (!useEdge) {
             val segment = offlineEngine.synthesize(sentence, voiceProfile)
             edgeActive = false

@@ -4,6 +4,8 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.service.AudioSegment
+import com.inktone.domain.service.EdgeServiceStatus
+import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.service.PlaybackEvent
 import com.inktone.domain.service.TtsCapabilities
 import com.inktone.domain.service.TtsEngine
@@ -38,6 +40,8 @@ class SelectiveTtsEngineTest {
     private val edgeProfile = VoiceProfile(id = "vp", engine = TtsEngineId.EDGE_TTS, voice = "fr-FR-VivienneNeural", language = "fr-FR")
     private val sherpaProfile = VoiceProfile(id = "vp", engine = TtsEngineId.SHERPA_ONNX, voice = "jessica", language = "fr-FR")
 
+    private val edgeAvailable = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE }
+
     private fun capabilities(id: TtsEngineId) = TtsCapabilities(
         offline = id != TtsEngineId.EDGE_TTS,
         wordTimestamps = true,
@@ -54,7 +58,7 @@ class SelectiveTtsEngineTest {
     fun route_vers_edge_quand_engine_edge() = runTest {
         val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         engine.synthesize(sentence, edgeProfile)
 
@@ -67,7 +71,7 @@ class SelectiveTtsEngineTest {
     fun route_vers_offline_quand_engine_sherpa() = runTest {
         val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         engine.synthesize(sentence, sherpaProfile)
 
@@ -84,7 +88,7 @@ class SelectiveTtsEngineTest {
             failWith = UnknownHostException("dns"),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         engine.synthesize(sentence, edgeProfile)
 
@@ -102,7 +106,7 @@ class SelectiveTtsEngineTest {
             failWith = IllegalStateException("403"),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         var threw = false
         try {
@@ -120,7 +124,7 @@ class SelectiveTtsEngineTest {
     fun ne_selectionne_jamais_edge_sans_engine_edge() = runTest {
         val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         // ANDROID_NATIVE aussi doit router vers l'offline (jamais Edge par défaut)
         engine.synthesize(sentence, VoiceProfile(id = "vp", engine = TtsEngineId.ANDROID_NATIVE, voice = "fr-fr-default", language = "fr-FR"))
@@ -136,7 +140,7 @@ class SelectiveTtsEngineTest {
             TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
         // Edge reste écartée pour la session : les phrases suivantes aussi.
@@ -147,9 +151,31 @@ class SelectiveTtsEngineTest {
     fun ne_marque_ni_un_segment_edge_ni_un_segment_offline_demande() = runTest {
         val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
-        val engine = SelectiveTtsEngine(edge, offline)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
 
         assertEquals(null, engine.synthesize(sentence, edgeProfile).substitutedBy)
         assertEquals(null, engine.synthesize(sentence, sherpaProfile).substitutedBy)
+    }
+
+    @Test
+    fun edge_coupee_a_distance_passe_directement_a_l_offline() = runTest {
+        val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
+        val engine = SelectiveTtsEngine(edge, offline) { EdgeServiceStatus(enabled = false) }
+
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
+        assertEquals("aucune tentative réseau", 0, edge.calls)
+    }
+
+    @Test
+    fun l_etat_distant_n_est_pas_consulte_hors_edge() = runTest {
+        val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS))
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
+        var consulted = 0
+        val engine = SelectiveTtsEngine(edge, offline) { consulted++; EdgeServiceStatus.AVAILABLE }
+
+        engine.synthesize(sentence, sherpaProfile)
+
+        assertEquals(0, consulted)
     }
 }

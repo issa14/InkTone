@@ -37,6 +37,8 @@ import com.inktone.domain.repository.ThemeRepository
 import com.inktone.domain.repository.VoiceProfileRepository
 import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.EpubResourceResolver
+import com.inktone.domain.service.EdgeServiceStatus
+import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
@@ -131,6 +133,8 @@ class ReaderViewModel @Inject constructor(
     // processus d'`ApplicationScopeModule`.
     @ApplicationScope
     private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    // État du service Edge publié à distance (ADR-024) ; disponible par défaut dans les tests.
+    private val edgeServiceStatus: EdgeServiceStatusSource = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE },
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -739,6 +743,7 @@ class ReaderViewModel @Inject constructor(
     /** Langue déclarée du livre ouvert, pour la voix système (audit UX D44). */
     private var bookLanguage: String? = null
     private var languageWarningShown = false
+    private var edgeNoticeShown = false
 
     private suspend fun resolveVoiceProfile(prefs: UserPreferences): VoiceProfile =
         prefs.activeVoiceProfileId
@@ -1696,7 +1701,18 @@ class ReaderViewModel @Inject constructor(
             val voiceProfile = resolveVoiceProfile(prefs).withBookLanguage(bookLanguage)
             // Avertit une fois par ouverture : le livre ne sera pas lu avec la bonne
             // phonétique (audit UX D44). Réutilise le message passager de la narration.
-            if (!languageWarningShown && voiceProfile.readsOtherLanguageThan(bookLanguage)) {
+            // Edge coupée à distance : le lecteur sait pourquoi la voix change (ADR-024).
+            val edgeStatus = if (voiceProfile.engine == TtsEngineId.EDGE_TTS && !edgeNoticeShown) {
+                edgeServiceStatus.current()
+            } else {
+                EdgeServiceStatus.AVAILABLE
+            }
+            if (!edgeStatus.enabled) {
+                edgeNoticeShown = true
+                _state.value = _state.value.copy(
+                    narrationError = edgeStatus.message ?: EDGE_UNAVAILABLE_MESSAGE,
+                )
+            } else if (!languageWarningShown && voiceProfile.readsOtherLanguageThan(bookLanguage)) {
                 languageWarningShown = true
                 _state.value = _state.value.copy(
                     narrationError = "La voix choisie lit une autre langue que ce livre : " +
@@ -2303,6 +2319,10 @@ class ReaderViewModel @Inject constructor(
 
         /** Pages sans texte tolerees avant de renoncer a narrer un PDF. */
         private const val MAX_EMPTY_PAGE_LOOKAHEAD = 20
+
+        /** Edge coupée à distance sans message publié. */
+        internal const val EDGE_UNAVAILABLE_MESSAGE =
+            "La voix en ligne est momentanément indisponible : la lecture continue avec la voix hors ligne."
 
         /**
          * Lot 21, tâche 5 — longueur max du titre lisible d'un signet

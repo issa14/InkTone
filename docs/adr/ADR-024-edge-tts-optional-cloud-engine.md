@@ -175,3 +175,28 @@ Le parsing de `Path:audio.metadata` et le mapping `ticks → ms` +
 `Text → charOffset` (remappé via `PronunciationRuleApplier`) font partie de
 l'implémentation du Palier 3. Cette correction de protocole est capitalisée
 (K13) : ne pas réintroduire `Path:wordboundary` dans le client de production.
+
+## Addendum (lot Résilience Edge, 2026-11-30)
+
+Le service change sans préavis (403 de mi-octobre 2026 : nouvel algorithme du
+jeton `Sec-MS-GEC`, corrigé par `d4e7333e`). Deux mesures, sans code téléchargé :
+
+1. **Horloge du jeton.** Le jeton dépend de l'heure du téléphone. Sur un 403
+   portant l'en-tête `Date`, `EdgeTtsClient` recale son horloge pour le processus
+   et retente une fois, seulement si le jeton recalé diffère du jeton refusé
+   (comme `edge-tts`, `drm.py`).
+2. **État publié à distance.** Un document JSON public
+   (`EdgeServiceStatusStore.STATUS_URL`, gist du développeur) est lu au plus une
+   fois par jour, seulement quand la voix choisie est Edge, et gardé en cache
+   disque. Il peut couper Edge (repli hors ligne direct, message dans le Lecteur)
+   et remplacer deux valeurs du protocole, `Sec-MS-GEC-Version` et la version de
+   Chromium du User-Agent, chacune validée par motif. L'URL du service et le jeton
+   client **ne sont pas** surchargeables : une URL modifiable enverrait le texte
+   des livres à un tiers. Tout échec de lecture garde l'état précédent ou les
+   valeurs du code : le document ne peut pas couper Edge par accident.
+
+**Écartés.** Télécharger le calcul du jeton (script interprété) : politique
+Google Play sur le code téléchargé, et quiconque contrôle l'hébergement
+exécuterait du code dans l'app. Un serveur relais : coût d'exploitation, texte
+des livres en transit, contraire à ADR-003. Un changement d'algorithme du jeton
+exige donc toujours une mise à jour de l'app.

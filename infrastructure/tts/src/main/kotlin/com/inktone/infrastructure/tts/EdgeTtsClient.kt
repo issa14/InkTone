@@ -69,9 +69,14 @@ class EdgeTtsResult(
 class EdgeTtsClient internal constructor(
     private val httpClient: OkHttpClient,
     private val nowSeconds: () -> Long,
+    private val versions: () -> EdgeProtocolVersions = { EdgeProtocolVersions() },
 ) {
     @Inject
-    constructor(@EdgeTts httpClient: OkHttpClient) : this(httpClient, { System.currentTimeMillis() / 1000 })
+    constructor(@EdgeTts httpClient: OkHttpClient, statusStore: EdgeServiceStatusStore) :
+        this(httpClient, { System.currentTimeMillis() / 1000 }, { statusStore.protocolVersions })
+
+    /** Hors injection (tests instrumentés) : versions du code, sans état distant. */
+    constructor(httpClient: OkHttpClient) : this(httpClient, { System.currentTimeMillis() / 1000 })
 
     /**
      * Écart entre l'heure du service et celle du téléphone, appris d'un refus 403 :
@@ -88,7 +93,9 @@ class EdgeTtsClient internal constructor(
          *  dans le projet Python `edge-tts`) — constante technique, pas un
          *  secret (ADR-024, décision 4). */
         const val TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
+        /** Valeurs par défaut ; l'état distant peut les remplacer ([EdgeServiceStatusStore]). */
         const val SEC_MS_GEC_VERSION = "2-143.0.3650.75"
+        const val CHROMIUM_VERSION = "143.0.3650.75"
         const val WS_BASE =
             "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1" +
                 "?TrustedClientToken=$TRUSTED_CLIENT_TOKEN"
@@ -264,14 +271,16 @@ class EdgeTtsClient internal constructor(
     private suspend fun synthesizeViaWebSocket(baseUrl: String, ssml: String): EdgeTtsResult {
         val deferred = CompletableDeferred<EdgeTtsResult>()
         val connectId = UUID.randomUUID().toString().replace("-", "")
+        val protocol = versions()
         val wsUrl = "$baseUrl&ConnectionId=$connectId" +
             "&Sec-MS-GEC=${generateSecMsGec()}" +
-            "&Sec-MS-GEC-Version=$SEC_MS_GEC_VERSION"
+            "&Sec-MS-GEC-Version=${protocol.secMsGecVersion}"
 
         val request = Request.Builder()
             .url(wsUrl)
             .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0")
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${protocol.chromiumMajor}.0.0.0 " +
+                "Safari/537.36 Edg/${protocol.chromiumMajor}.0.0.0")
             .header("Accept-Encoding", "gzip, deflate, br, zstd")
             .header("Accept-Language", "en-US,en;q=0.9")
             .header("Pragma", "no-cache")
