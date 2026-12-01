@@ -106,7 +106,7 @@ fun ReaderSettingsPanel(
     // Audit UX A11 — réglette de lecture, réglage propre.
     isReadingRulerEnabled: Boolean = false,
     onReadingRulerChange: (Boolean) -> Unit = {},
-    // Audit UX D75 — touches de volume pour tourner la page, mode paginé.
+    // Audit UX D75 — touches de volume pour tourner la page ou défiler.
     volumeKeysTurnPages: Boolean = false,
     onVolumeKeysChange: (Boolean) -> Unit = {},
     // Audit UI P2-4 — l'heure système est masquée par le mode immersif ; la doubler est un choix.
@@ -272,7 +272,7 @@ fun ReaderSettingsPanel(
             )
             SettingSwitchRow(
                 label = "Touches de volume",
-                supporting = "Tournent la page en mode paginé",
+                supporting = "Tournent la page ou font défiler le texte",
                 checked = volumeKeysTurnPages,
                 onCheckedChange = onVolumeKeysChange,
             )

@@ -1,5 +1,10 @@
 package com.inktone.feature.reader
 
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CancellationException
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
 import com.inktone.core.designsystem.InkToneSpacing
 
 import android.os.SystemClock
@@ -383,10 +388,14 @@ fun ReaderScreen(
     // remesure complète de la pagination (`readingAreaSize` → `styleKey`,
     // voir `ChapterPaginationState`) pendant que l'utilisateur lisait —
     // cause racine du clignotement de page documenté dans cette note.
-    // Touches de volume : tournent la page en mode paginé quand le réglage est actif
-    // (audit UX D75), par l'activité qui les intercepte avant le système.
-    val volumeKeysActive = state.volumeKeysTurnPages && state.readingMode == ReadingMode.PAGED &&
-        state.publicationFormat != PublicationFormat.PDF
+    // Touches de volume : tournent la page ou font défiler le texte quand le réglage est
+    // actif (audit UX D75), par l'activité qui les intercepte avant le système.
+    val volumeKeysActive = volumeKeysDriveReading(
+        enabled = state.volumeKeysTurnPages,
+        readingMode = state.readingMode,
+        isPdf = state.publicationFormat == PublicationFormat.PDF,
+        isPlaying = state.isPlaying,
+    )
     val pageTurnRequests = remember { kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 8) }
     DisposableEffect(volumeKeysActive) {
         if (volumeKeysActive) VolumeKeyPageTurn.handler = { delta -> pageTurnRequests.tryEmit(delta) }
@@ -1184,6 +1193,45 @@ fun ReaderScreen(
                             delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
                         }
                         chapterTransition.finish()
+                    }
+
+                    val lineHeightPx = rememberUpdatedState(with(density) { lineHeightSp.sp.toPx() })
+                    val volumeScrollMs = rememberUpdatedState(
+                        if (state.reduceMotion) 0 else reducedMotionDuration(Motion.DURATION_STANDARD_MS),
+                    )
+                    LaunchedEffect(scrollState) {
+                        pageTurnRequests.collect { delta ->
+                            if (autoScrollRunning) autoScrollUserStopped = true
+                            val chapterIndex = uiState.value.currentChapterIndex
+                            // Liste encore sur le chapitre précédent, ou vide : sa fin n'est pas celle
+                            // du chapitre affiché, un appui rapproché en sauterait un.
+                            val showsChapter = scrollState.layoutInfo.visibleItemsInfo
+                                .any { (it.key as? String)?.startsWith("$chapterIndex-") == true }
+                            if (!showsChapter) return@collect
+                            if (delta > 0 && !scrollState.canScrollForward) {
+                                if (!uiState.value.hasNextChapter) return@collect
+                                viewModel.onIntent(ReaderIntent.NextChapter)
+                                withTimeoutOrNull(1_000) {
+                                    snapshotFlow { uiState.value.currentChapterIndex }.first { it != chapterIndex }
+                                }
+                                return@collect
+                            }
+                            val distance = delta *
+                                volumeKeyScrollDistance(scrollState.layoutInfo.viewportSize.height, lineHeightPx.value)
+                            try {
+                                if (volumeScrollMs.value == 0) {
+                                    scrollState.scrollBy(distance)
+                                } else {
+                                    scrollState.animateScrollBy(
+                                        distance,
+                                        tween(volumeScrollMs.value, easing = Motion.StandardEasing),
+                                    )
+                                }
+                            } catch (_: CancellationException) {
+                                // Un geste ou un ancrage prend la main : les appuis suivants restent servis.
+                                currentCoroutineContext().ensureActive()
+                            }
+                        }
                     }
 
                     Box(modifier = Modifier.fillMaxSize()) {

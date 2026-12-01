@@ -94,7 +94,7 @@ data class ReaderUiState(
     // Tache 9bis.5), pas resolu une seule fois comme effectiveSettings :
     // c'est un reglage global, pas une cascade overrides/preferences.
     val isReadingRulerEnabled: Boolean = false,
-    /** Les touches de volume tournent la page en mode paginé (audit UX D75). */
+    /** Les touches de volume tournent la page ou font défiler le texte (audit UX D75). */
     val volumeKeysTurnPages: Boolean = false,
     /** L'heure s'affiche dans la ligne de statut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,

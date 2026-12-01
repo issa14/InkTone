@@ -3,8 +3,8 @@ package com.inktone.feature.reader
 import android.view.KeyEvent
 
 /**
- * Les touches de volume tournent la page en mode paginé quand le réglage est actif
- * (audit UX D75). L'activité leur transmet les événements avant le système ; le
+ * Les touches de volume tournent la page, ou font défiler le texte, quand le réglage est
+ * actif (audit UX D75). L'activité leur transmet les événements avant le système ; le
  * Lecteur y inscrit un gestionnaire tant qu'elles sont utiles. Passer par
  * l'activité évite de dépendre du focus de Compose, perdu à la fermeture d'un
  * panneau.
@@ -26,3 +26,20 @@ object VolumeKeyPageTurn {
         return true
     }
 }
+
+/**
+ * Les touches servent-elles à la lecture ? En défilement, pas pendant la narration : la liste suit
+ * la phrase lue et annulerait l'appui, les touches règlent alors le volume de la voix.
+ */
+internal fun volumeKeysDriveReading(
+    enabled: Boolean,
+    readingMode: ReadingMode,
+    isPdf: Boolean,
+    isPlaying: Boolean,
+): Boolean = enabled && !isPdf && (readingMode == ReadingMode.PAGED || !isPlaying)
+
+/** Un écran moins deux lignes, gardées comme repère ; jamais moins d'un demi-écran. */
+internal fun volumeKeyScrollDistance(viewportPx: Int, lineHeightPx: Float): Float =
+    (viewportPx - KEPT_LINES * lineHeightPx).coerceAtLeast(viewportPx / 2f)
+
+private const val KEPT_LINES = 2
