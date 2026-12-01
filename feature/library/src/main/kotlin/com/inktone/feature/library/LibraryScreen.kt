@@ -298,7 +298,7 @@ internal fun LibraryTopBar(
         isActive = isSearchActive,
         onActiveChange = onSearchActiveChange,
         restPlaceholder = "Rechercher un livre",
-        activePlaceholder = "Titre, auteur, série, étiquette…",
+        activePlaceholder = "Titre, auteur, série, genre…",
         actions = {
             // Tri, type de fichier et mise en page : le statut se filtre par
             // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.genres
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.PublicationFormat
@@ -185,7 +186,8 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
             } else {
                 DetailRow("Chapitres", publication.chapterCount.toString())
             }
-            if (publication.subjects.isNotEmpty()) DetailRow("Étiquettes", publication.subjects.joinToString())
+            val genres = remember(publication.subjects) { publication.genres }
+            if (genres.isNotEmpty()) DetailRow("Genres", genres.joinToString { it.label })
             DetailRow("Importé le", DateFormat.getDateInstance().format(Date(publication.importDate)))
             if (!publication.description.isNullOrBlank()) {
                 Spacer(Modifier.height(InkToneSpacing.sm))

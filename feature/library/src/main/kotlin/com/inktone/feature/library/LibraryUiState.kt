@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.genres
 import com.inktone.domain.service.ImportProgress
 import com.inktone.domain.service.ImportResultEntry
 import com.inktone.domain.service.SyncOperationResult
@@ -137,12 +138,13 @@ private fun frenchCollator(): Collator =
 private val HTML_TAG = Regex("<[^>]*>")
 
 /**
- * Titre, auteurs, série, tags, éditeur et description (décision de
+ * Titre, auteurs, série, étiquettes du fichier, genres, éditeur et description (décision de
  * l'auteur, audit UX) — jamais le texte des livres, réservé à la recherche
  * plein texte. Les balises de la description ne sont pas cherchées.
  */
 private fun Publication.matchesSearch(needle: String): Boolean =
-    (sequenceOf(title, seriesName, publisher, description?.replace(HTML_TAG, " ")) + authors.asSequence() + subjects.asSequence())
+    (sequenceOf(title, seriesName, publisher, description?.replace(HTML_TAG, " ")) + authors.asSequence() + subjects.asSequence() +
+        sequence { genres.forEach { yield(it.label) } })
         .any { it != null && it.foldedForSearch().contains(needle) }
 
 /** Forme de comparaison pour la recherche : minuscules, sans accents. */
