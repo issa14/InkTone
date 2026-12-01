@@ -134,7 +134,7 @@ fun PagedChapterContent(
     isReadingRulerEnabled: Boolean,
     /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
     narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
-    sentenceHighlightColor: Color = Color.Transparent,
+    narrationColors: NarrationColors = NarrationColors.None,
     /**
      * P4 — marge de page. Doit être la MÊME valeur que le `paddingPx` remis à
      * `rememberChapterPaginationState` : mesurer une page plus large que celle
@@ -529,7 +529,8 @@ fun PagedChapterContent(
                         highlightedRange = highlightedRangeState,
                         wordHighlightColor = wordHighlightColor,
                         narratedSentenceRange = narratedSentenceRange,
-                        sentenceHighlightColor = sentenceHighlightColor,
+                        narrationColors = narrationColors,
+                        reduceMotion = reduceMotion,
                         // `settledPage` : la page affichée change une fois la
                         // page posée, pas à mi-geste (trois pages recomposées
                         // pendant l'animation sinon).
@@ -627,7 +628,8 @@ private fun PageBlock(
     highlightedRange: State<IntRange?>,
     wordHighlightColor: Color,
     narratedSentenceRange: State<IntRange?>,
-    sentenceHighlightColor: Color,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
     isDisplayedPage: Boolean,
     isReadingRulerEnabled: Boolean,
     onCurrentLineY: (Dp) -> Unit,
@@ -646,10 +648,12 @@ private fun PageBlock(
     var textLayoutResult by remember(pageOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     var textCoordinates by remember(pageOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
-    val wordHighlightDrawState = rememberWordHighlightDrawState(
+    val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
-        layoutProvider = { textLayoutResult },
+        narratedSentenceRange = narratedSentenceRange,
+        layout = textLayoutResult,
         offsetRange = pageOffsetRange,
+        reduceMotion = reduceMotion,
     )
 
     // §4.2 (audit réactivité) — la lecture de `highlightedRange` et l'écriture
@@ -923,35 +927,14 @@ private fun PageBlock(
                     val selectionPath = layout?.let { l ->
                         freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
                     }
-                    val wordFallbackPath = layout?.let { l ->
-                        highlightedRange.value?.let {
-                            absoluteRangeRoundedPath(
-                                layout = l,
-                                pageOffsetRange = pageOffsetRange,
-                                absoluteRange = it,
-                                cornerRadiusPx = WORD_CORNER_RADIUS.toPx(),
-                                horizontalPadPx = WORD_PAD_H.toPx(),
-                                verticalPadPx = WORD_PAD_V.toPx(),
-                            )
-                        }
-                    }
-                    val sentencePath = layout?.let { l ->
-                        narratedSentenceRange.value?.let {
-                            absoluteRangeRoundedPath(
-                                layout = l,
-                                pageOffsetRange = pageOffsetRange,
-                                absoluteRange = it,
-                                cornerRadiusPx = SENTENCE_CORNER_RADIUS.toPx(),
-                                horizontalPadPx = SENTENCE_PAD_H.toPx(),
-                            )
-                        }
-                    }
-                    val wordCornerPx = WORD_CORNER_RADIUS.toPx()
-                    onDrawBehind {
-                        // La phrase d'abord, le mot par-dessus (voir BookBlockItem).
-                        sentencePath?.let { drawPath(it, sentenceHighlightColor) }
-                        selectionPath?.let { drawPath(it, selectionColors.backgroundColor) }
-                        wordHighlightDrawState.draw(this, wordFallbackPath, wordHighlightColor, wordCornerPx)
+                    onDrawWithContent {
+                        narrationDrawState.draw(
+                            scope = this,
+                            colors = narrationColors,
+                            blockColor = wordHighlightColor,
+                            selectionPath = selectionPath,
+                            selectionColor = selectionColors.backgroundColor,
+                        )
                     }
                 },
         )

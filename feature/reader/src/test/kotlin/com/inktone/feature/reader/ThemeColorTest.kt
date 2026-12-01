@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
 import com.inktone.core.designsystem.OpenDyslexicFamily
 import com.inktone.core.designsystem.SourceSerifFamily
@@ -99,6 +100,37 @@ class ThemeColorTest {
             )
             val contrast = calculateContrastRatio(composed, ThemeColors.text(theme))
             assertTrue("${theme.id} : $contrast", contrast >= ThemeColors.WORD_HIGHLIGHT_MIN_CONTRAST)
+        }
+    }
+
+    @Test
+    fun la_narration_reste_lisible_dans_chaque_theme() {
+        for (theme in ReadingTheme.BUILT_IN) {
+            val colors = ThemeColors.narration(theme)
+            val background = ThemeColors.background(theme)
+            val word = minOf(
+                calculateContrastRatio(colors.wordPill, colors.word),
+                calculateContrastRatio(colors.sentence, colors.word),
+            )
+            val sentence = calculateContrastRatio(background, colors.sentence)
+            val text = calculateContrastRatio(colors.sentence, colors.text)
+            assertTrue("${theme.id} phrase visible : $sentence", sentence >= 1.18)
+            assertTrue("${theme.id} texte sur phrase : $text", text >= ThemeColors.WORD_HIGHLIGHT_MIN_CONTRAST)
+            val read = calculateContrastRatio(background, colors.readScrim.compositeOver(colors.text))
+            assertTrue("${theme.id} mot : $word", word >= ThemeColors.NARRATION_MIN_CONTRAST)
+            assertTrue("${theme.id} lu : $read", read >= ThemeColors.NARRATION_MIN_CONTRAST)
+            assertNotEquals("${theme.id} : le mot doit se distinguer du texte", colors.text, colors.word)
+        }
+    }
+
+    @Test
+    fun un_theme_personnalise_derive_une_narration_lisible() {
+        for (builtIn in ReadingTheme.BUILT_IN) {
+            val theme = builtIn.copy(id = "perso_${builtIn.id}", isBuiltIn = false)
+            val colors = ThemeColors.narration(theme)
+            val word = calculateContrastRatio(colors.wordPill, colors.word)
+            assertTrue("${theme.id} mot : $word", word >= ThemeColors.NARRATION_MIN_CONTRAST)
+            assertNotEquals(ThemeColors.background(theme), colors.sentence)
         }
     }
 

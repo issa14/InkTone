@@ -1,6 +1,8 @@
 package com.inktone.feature.reader
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
 import com.inktone.core.designsystem.OpenDyslexicFamily
 import com.inktone.core.designsystem.SourceSerifFamily
@@ -42,6 +44,64 @@ object ThemeColors {
         }
         return highlight.copy(alpha = alpha.coerceAtLeast(MIN_WORD_HIGHLIGHT_ALPHA))
     }
+
+    /**
+     * Couleurs de la narration. Les thèmes intégrés ont chacun leur palette : un accent
+     * unique à opacité fixe disparaît sur fond noir et se confond avec le texte en Sépia.
+     * Un thème personnalisé la dérive de son accent ou de son surlignage.
+     */
+    fun narration(theme: ReadingTheme): NarrationColors {
+        val background = background(theme)
+        val text = text(theme)
+        val palette = NARRATION_PALETTES[theme.id] ?: derivedPalette(theme)
+        var scrim = READ_SCRIM_ALPHA
+        while (scrim > 0f &&
+            calculateContrastRatio(background, background.copy(alpha = scrim).compositeOver(text)) < NARRATION_MIN_CONTRAST
+        ) {
+            scrim -= WORD_HIGHLIGHT_ALPHA_STEP
+        }
+        return NarrationColors(
+            text = text,
+            word = palette.word,
+            wordPill = palette.wordPill,
+            sentence = palette.sentence,
+            readScrim = background.copy(alpha = scrim.coerceAtLeast(0f)),
+        )
+    }
+
+    private fun derivedPalette(theme: ReadingTheme): NarrationPalette {
+        val background = background(theme)
+        val text = text(theme)
+        // La teinte la plus éloignée du texte : c'est elle qui fera ressortir le mot.
+        val hue = listOf(accent(theme), highlight(theme)).maxBy { calculateContrastRatio(text, it) }
+        val sentence = hue.copy(alpha = DERIVED_SENTENCE_ALPHA).compositeOver(background)
+        val pill = hue.copy(alpha = DERIVED_PILL_ALPHA).compositeOver(sentence)
+        var share = 0f
+        while (share < 1f && calculateContrastRatio(pill, lerp(hue, text, share)) < NARRATION_MIN_CONTRAST) {
+            share += WORD_HIGHLIGHT_ALPHA_STEP
+        }
+        return NarrationPalette(sentence, pill, lerp(hue, text, share.coerceAtMost(1f)))
+    }
+
+    private class NarrationPalette(val sentence: Color, val wordPill: Color, val word: Color)
+
+    private val NARRATION_PALETTES: Map<String, NarrationPalette> = run {
+        val ambre = NarrationPalette(Color(0xFF332A18), Color(0xFF704C08), Color(0xFFFFC04D))
+        mapOf(
+            ReadingTheme.PAPIER_CLAIR.id to NarrationPalette(Color(0xFFE6E1F4), Color(0xFFC6B8FB), Color(0xFF3F22BE)),
+            ReadingTheme.OPEN_DYSLEXIC_ESPACEMENT.id to
+                NarrationPalette(Color(0xFFEAE5F8), Color(0xFFCABDFC), Color(0xFF3F22BE)),
+            ReadingTheme.SEPIA_VINTAGE.id to NarrationPalette(Color(0xFFF1D6A6), Color(0xFFFFB25A), Color(0xFF8C2A04)),
+            ReadingTheme.SAUGE_OLIVE.id to NarrationPalette(Color(0xFFCFDCA9), Color(0xFFEBCB5C), Color(0xFF7A2C08)),
+            ReadingTheme.OBSIDIENNE.id to ambre,
+            ReadingTheme.NOIR_ABSOLU_AMOLED.id to ambre,
+        )
+    }
+
+    internal const val NARRATION_MIN_CONTRAST = 4.5
+    private const val DERIVED_SENTENCE_ALPHA = 0.16f
+    private const val DERIVED_PILL_ALPHA = 0.3f
+    private const val READ_SCRIM_ALPHA = 0.4f
 
     internal const val WORD_HIGHLIGHT_MIN_CONTRAST = 7.0
     private const val WORD_HIGHLIGHT_ALPHA_STEP = 0.05f

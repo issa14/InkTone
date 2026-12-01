@@ -48,16 +48,11 @@ import coil.compose.AsyncImage
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.service.EpubResourceResolver
-import com.inktone.feature.reader.SENTENCE_CORNER_RADIUS
-import com.inktone.feature.reader.SENTENCE_PAD_H
-import com.inktone.feature.reader.WORD_CORNER_RADIUS
-import com.inktone.feature.reader.WORD_PAD_H
-import com.inktone.feature.reader.WORD_PAD_V
+import com.inktone.feature.reader.NarrationColors
 import com.inktone.feature.reader.absoluteRangePath
-import com.inktone.feature.reader.absoluteRangeRoundedPath
 import com.inktone.feature.reader.annotationSpanStyle
 import com.inktone.feature.reader.rangeBoundsInWindow
-import com.inktone.feature.reader.rememberWordHighlightDrawState
+import com.inktone.feature.reader.rememberNarrationDrawState
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.VisibleTextRegistry
 import com.inktone.feature.reader.toComposeColor
@@ -111,7 +106,8 @@ fun BookBlockItem(
     wordHighlightColor: Color,
     /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
     narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
-    sentenceHighlightColor: Color = Color.Transparent,
+    narrationColors: NarrationColors = NarrationColors.None,
+    reduceMotion: Boolean = false,
     freeSelectedRange: State<IntRange?> = rememberUpdatedState(null),
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit = { _, _ -> },
     onFreeSelectionCleared: () -> Unit = {},
@@ -142,7 +138,8 @@ fun BookBlockItem(
                 highlightedRange = highlightedRange,
                 wordHighlightColor = wordHighlightColor,
                 narratedSentenceRange = narratedSentenceRange,
-                sentenceHighlightColor = sentenceHighlightColor,
+                narrationColors = narrationColors,
+                reduceMotion = reduceMotion,
                 freeSelectedRange = freeSelectedRange,
                 onFreeSelectionChanged = onFreeSelectionChanged,
                 onFreeSelectionCleared = onFreeSelectionCleared,
@@ -293,7 +290,8 @@ private fun ParagraphBlockText(
     highlightedRange: State<IntRange?>,
     wordHighlightColor: Color,
     narratedSentenceRange: State<IntRange?>,
-    sentenceHighlightColor: Color,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
     freeSelectedRange: State<IntRange?>,
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
     onFreeSelectionCleared: () -> Unit,
@@ -308,10 +306,12 @@ private fun ParagraphBlockText(
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
-    val wordHighlightDrawState = rememberWordHighlightDrawState(
+    val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
-        layoutProvider = { textLayoutResult },
+        narratedSentenceRange = narratedSentenceRange,
+        layout = textLayoutResult,
         offsetRange = blockOffsetRange,
+        reduceMotion = reduceMotion,
     )
     val registry = LocalVisibleTextRegistry.current
     if (registry != null) {
@@ -413,36 +413,14 @@ private fun ParagraphBlockText(
                 val selectionPath = layout?.let { l ->
                     freeSelectedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
                 }
-                val wordFallbackPath = layout?.let { l ->
-                    highlightedRange.value?.let {
-                        absoluteRangeRoundedPath(
-                            layout = l,
-                            pageOffsetRange = blockOffsetRange,
-                            absoluteRange = it,
-                            cornerRadiusPx = WORD_CORNER_RADIUS.toPx(),
-                            horizontalPadPx = WORD_PAD_H.toPx(),
-                            verticalPadPx = WORD_PAD_V.toPx(),
-                        )
-                    }
-                }
-                val sentencePath = layout?.let { l ->
-                    narratedSentenceRange.value?.let {
-                        absoluteRangeRoundedPath(
-                            layout = l,
-                            pageOffsetRange = blockOffsetRange,
-                            absoluteRange = it,
-                            cornerRadiusPx = SENTENCE_CORNER_RADIUS.toPx(),
-                            horizontalPadPx = SENTENCE_PAD_H.toPx(),
-                        )
-                    }
-                }
-                val wordCornerPx = WORD_CORNER_RADIUS.toPx()
-                onDrawBehind {
-                    // La phrase d'abord, le mot par-dessus : la phrase reste visible quand le
-                    // mot tarde ou manque, le mot garde son relief.
-                    sentencePath?.let { drawPath(it, sentenceHighlightColor) }
-                    selectionPath?.let { drawPath(it, selectionColor) }
-                    wordHighlightDrawState.draw(this, wordFallbackPath, wordHighlightColor, wordCornerPx)
+                onDrawWithContent {
+                    narrationDrawState.draw(
+                        scope = this,
+                        colors = narrationColors,
+                        blockColor = wordHighlightColor,
+                        selectionPath = selectionPath,
+                        selectionColor = selectionColor,
+                    )
                 }
             },
     )
