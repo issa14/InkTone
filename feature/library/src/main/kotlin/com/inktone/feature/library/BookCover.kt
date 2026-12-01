@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
+import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.reducedMotionDuration
 
 import android.net.Uri
@@ -11,7 +12,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +39,7 @@ import android.graphics.Bitmap
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -96,6 +102,7 @@ fun BookCover(
     onDelete: () -> Unit = {},
     // Largeur affichée de la couverture, connue d'avance par la grille.
     decodeWidth: Dp = CoverDecodeWidth,
+    elevation: Dp = CoverDefaultElevation,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -147,11 +154,12 @@ fun BookCover(
     Box(
         modifier = modifier
             .aspectRatio(CoverAspectRatio)
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, CoverShape, clip = false) else Modifier)
             // Même cadre partout : léger rayon et filet, pour qu'une couverture
             // claire ne se fonde pas dans le fond et qu'aucun écran ne la
             // traite autrement (ombre, rayon propre).
             .clip(CoverShape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), CoverShape)
+            .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), CoverShape)
             .semantics { contentDescription = a11yLabel }
             .then(
                 if (onClick != null) {
@@ -176,7 +184,11 @@ fun BookCover(
         // au défilement. Un fond uni attend l'image, qui s'y pose en fondu.
         var coverFailed by remember(coverModel) { mutableStateOf(false) }
         if (coverModel == null || coverFailed) {
-            CoverPlaceholder(title = publication.title, showTitle = !showTitle)
+            CoverPlaceholder(
+                title = publication.title,
+                authors = publication.authors.takeIf { it.isNotEmpty() }?.cleanedAuthorsForDisplay(),
+                showTitle = !showTitle,
+            )
         } else {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
             AsyncImage(
@@ -305,7 +317,7 @@ fun BookCover(
  * textes.
  */
 @Composable
-private fun CoverPlaceholder(title: String, showTitle: Boolean) {
+private fun CoverPlaceholder(title: String, authors: String?, showTitle: Boolean) {
     val gradient = rememberCoverGradient(title)
     Box(
         modifier = Modifier
@@ -315,16 +327,41 @@ private fun CoverPlaceholder(title: String, showTitle: Boolean) {
             .background(brush = PlaceholderVeil),
         contentAlignment = Alignment.Center,
     ) {
+        // Filet de reliure discret sur la tranche gauche.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .width(SpineHighlightWidth)
+                .fillMaxHeight()
+                .background(Color.White.copy(alpha = SpineHighlightAlpha)),
+        )
         if (showTitle) {
-            Text(
-                text = title,
-                modifier = Modifier.padding(InkToneSpacing.sm),
-                color = Color.White,
-                maxLines = 5,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontFamily = NarrativeAccentFamily,
+                    textAlign = TextAlign.Center,
+                )
+                if (!authors.isNullOrBlank()) {
+                    Spacer(Modifier.height(InkToneSpacing.xs))
+                    Text(
+                        text = authors,
+                        color = Color.White.copy(alpha = PlaceholderAuthorAlpha),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }
@@ -397,7 +434,12 @@ private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 
 internal const val CoverAspectRatio = 0.7f
 
 private val CoverShape = InkToneShapes.extraSmall
+private val CoverDefaultElevation = 2.dp
+private val CoverHairlineWidth = 0.5.dp
 private const val CoverHairlineAlpha = 0.08f
+private val SpineHighlightWidth = 2.dp
+private const val SpineHighlightAlpha = 0.14f
+private const val PlaceholderAuthorAlpha = 0.80f
 private val OverlaySize = 24.dp
 private val MenuHaloSize = 36.dp
 // Ombre douce plutôt que pastille : fondue jusqu'au transparent, elle n'a pas de bord.

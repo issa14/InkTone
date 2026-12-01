@@ -46,7 +46,7 @@ fun InkToneCard(
     val colors = CardDefaults.cardColors(containerColor = container)
     val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
     val stroke = border ?: BorderStroke(
-        width = 1.dp,
+        width = HairlineBorderWidth,
         color = scheme.onSurface.copy(alpha = if (interactive) InteractiveHairlineAlpha else InformativeHairlineAlpha),
     )
     if (onClick != null) {
@@ -57,5 +57,6 @@ fun InkToneCard(
 }
 
 /** Filet perceptible sans dessiner de cadre : 4 à 6 % du premier plan. */
+private val HairlineBorderWidth = 0.5.dp
 private const val InformativeHairlineAlpha = 0.06f
 private const val InteractiveHairlineAlpha = 0.10f

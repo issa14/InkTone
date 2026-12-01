@@ -56,6 +56,7 @@ import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.NARROW_NBSP
+import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.model.Publication
@@ -201,18 +202,19 @@ private fun CurrentBookCard(
                     publication = publication,
                     onClick = onContinue,
                     onToggleFavorite = {},
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
                     progressPercent = progressPercent ?: 0,
                     isStarted = true,
                     showTitle = false,
                     showOverlays = false,
                     decodeWidth = HeroCoverMaxWidth,
+                    elevation = HeroCoverElevation,
                 )
             },
         ) {
             Text(
                 text = publication.title.cleanedForDisplay(),
                 style = MaterialTheme.typography.titleLarge,
+                fontFamily = NarrativeAccentFamily,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -356,6 +358,7 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, onCli
 
 private val HeroCoverMinWidth = 120.dp
 private val HeroCoverMaxWidth = 200.dp
+private val HeroCoverElevation = 6.dp
 private val CardVerticalPadding = 16.dp
 
 /**

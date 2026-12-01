@@ -25,6 +25,7 @@ import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.emphasized
 import com.inktone.core.designsystem.reducedMotionDuration
+import com.inktone.core.designsystem.rememberAppHaptics
 
 /**
  * Barre d'onglets en pilule, posée au-dessus du contenu qui défile dessous (choix d'Issa,
@@ -44,6 +45,7 @@ fun InkToneNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = rememberAppHaptics()
     val itemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = scheme.onPrimaryContainer,
         selectedTextColor = scheme.primary,
@@ -56,14 +58,17 @@ fun InkToneNavigationBar(
         shape = RoundedCornerShape(percent = 50),
         color = scheme.surfaceContainer,
         shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, scheme.onSurface.copy(alpha = HAIRLINE_ALPHA)),
+        border = BorderStroke(HAIRLINE_WIDTH, scheme.onSurface.copy(alpha = HAIRLINE_ALPHA)),
     ) {
         NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp, windowInsets = WindowInsets(0)) {
             TopLevelDestination.entries.forEach { tab ->
                 val isSelected = tab == selected
                 NavigationBarItem(
                     selected = isSelected,
-                    onClick = { onSelect(tab) },
+                    onClick = {
+                        if (!isSelected) haptics.tick()
+                        onSelect(tab)
+                    },
                     icon = { TabIcon(tab.symbol, isSelected) },
                     label = { TabLabel(tab.label, isSelected) },
                     alwaysShowLabel = true,
@@ -106,4 +111,5 @@ private fun TabLabel(text: String, isSelected: Boolean) {
 internal const val TAB_LABEL_MAX_FONT_SCALE = 1.5f
 
 /** Filet qui détache la pilule du contenu en thème sombre, comme celui des cartes cliquables. */
+private val HAIRLINE_WIDTH = 0.5.dp
 private const val HAIRLINE_ALPHA = 0.10f

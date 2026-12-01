@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.rememberAppHaptics
 import kotlin.math.roundToInt
 
 /**
@@ -102,6 +103,7 @@ private fun SlidingIndicator(bounds: Rect) {
 
 @Composable
 private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberAppHaptics()
     val color by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "pillText",
@@ -113,7 +115,14 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, mo
         maxLines = 1,
         modifier = modifier
             .clip(CircleShape)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = {
+                    if (!selected) haptics.tick()
+                    onClick()
+                },
+            )
             .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
     )
 }

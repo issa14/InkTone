@@ -128,12 +128,15 @@ private fun EntryRow(symbol: AppSymbol, title: String, status: String, onClick: 
 private fun EntryDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = EntryPadding * 2 + 24.dp),
-        color = MaterialTheme.colorScheme.outlineVariant,
+        thickness = DividerThickness,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DividerAlpha),
     )
 }
 
 private val GoalRingSize = 48.dp
 private val EntryPadding = 16.dp
+private val DividerThickness = 0.5.dp
+private const val DividerAlpha = 0.5f
 private const val NBSP = '\u00A0'
 
 private fun PlusSyncStatus.label(): String = when (this) {
