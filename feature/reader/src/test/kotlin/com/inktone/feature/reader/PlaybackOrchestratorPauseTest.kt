@@ -69,7 +69,30 @@ class PlaybackOrchestratorPauseTest {
             kotlinx.coroutines.flow.emptyFlow()
     }
 
-    private fun orchestrator(engine: com.inktone.domain.service.TtsEngine, audioPlayer: FakeAudioPlayer = FakeAudioPlayer()) =
+    /** Écrit le nom de la voix dans l'audio : ce qui est mis en file dit quelle voix sera entendue. */
+    private class VoiceRecordingTtsEngine : com.inktone.domain.service.TtsEngine {
+        override val id = TtsEngineId.ANDROID_NATIVE
+        override val capabilities = com.inktone.domain.service.TtsCapabilities(
+            offline = true, wordTimestamps = false, sentenceTimestamps = false, languages = listOf("fr-FR"),
+            streamingSynthesis = false, speedControl = false, pitchControl = false, modelSizeMb = 0, license = "test",
+        )
+
+        override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): com.inktone.domain.service.AudioSegment {
+            return com.inktone.domain.service.AudioSegment(
+                audioData = voiceProfile.voice.toByteArray(), durationMs = 300, wordTimestamps = emptyList(), sampleRate = 22_050,
+            )
+        }
+
+        override fun observePlaybackEvents(): kotlinx.coroutines.flow.Flow<com.inktone.domain.service.PlaybackEvent> =
+            kotlinx.coroutines.flow.emptyFlow()
+    }
+
+    private fun orchestrator(
+        engine: com.inktone.domain.service.TtsEngine,
+        audioPlayer: FakeAudioPlayer = FakeAudioPlayer(),
+        preferencesRepository: FakePreferencesRepository = FakePreferencesRepository(),
+        voiceProfileRepository: FakeVoiceProfileRepository = FakeVoiceProfileRepository(),
+    ) =
         PlaybackOrchestrator(
             ttsEngine = engine,
             audioPlayer = audioPlayer,
@@ -78,8 +101,8 @@ class PlaybackOrchestratorPauseTest {
             chapterParser = com.inktone.core.testing.fake.FakeChapterParser(),
             publicationRepository = FakePublicationRepository(),
             publicationParser = FakePublicationParser(),
-            preferencesRepository = FakePreferencesRepository(),
-            voiceProfileRepository = FakeVoiceProfileRepository(),
+            preferencesRepository = preferencesRepository,
+            voiceProfileRepository = voiceProfileRepository,
             ttsSegmentCache = FakeTtsSegmentCache(),
             pronunciationRuleRepository = FakePronunciationRuleRepository(),
         )
@@ -164,6 +187,33 @@ class PlaybackOrchestratorPauseTest {
             val afterYield = audioPlayer.events.dropWhile { it != "stop" }
             assertTrue("le lecteur n'a pas repris l'ancienne file : $afterYield", "resume" !in afterYield)
             withTimeout(5_000) { orchestrator.state.first { it == PlaybackOrchestrator.PlaybackStatus.Playing } }
+        } finally {
+            orchestrator.stop()
+        }
+    }
+
+    /** La voix choisie aux Réglages pendant la session s'entend dès la reprise, pas au lancement suivant. */
+    @Test
+    fun la_reprise_apres_un_changement_de_voix_synthetise_avec_la_voix_enregistree() = runBlocking<Unit> {
+        val engine = VoiceRecordingTtsEngine()
+        val preferences = FakePreferencesRepository()
+        val profiles = FakeVoiceProfileRepository()
+        profiles.save(profile)
+        preferences.update { it.copy(activeVoiceProfileId = profile.id) }
+        val audioPlayer = FakeAudioPlayer()
+        val orchestrator = orchestrator(engine, audioPlayer, preferences, profiles)
+        try {
+            orchestrator.playThree()
+            withTimeout(5_000) { orchestrator.state.first { it == PlaybackOrchestrator.PlaybackStatus.Playing } }
+            orchestrator.pauseForOtherAudio()
+
+            profiles.save(profile.copy(voice = "nouvelle"))
+            orchestrator.resume()
+
+            withTimeout(5_000) { orchestrator.state.first { it == PlaybackOrchestrator.PlaybackStatus.Playing } }
+            val queued = audioPlayer.enqueued.map { String(it.audioData) }
+            assertTrue("file après reprise : $queued", "nouvelle" in queued)
+            assertTrue("file après reprise : $queued", "v" !in queued)
         } finally {
             orchestrator.stop()
         }

@@ -355,6 +355,28 @@ class PlaybackOrchestrator @Inject constructor(
         publicationId: String,
         chapterIndex: Int,
         resourceHref: String,
+    ) = startPlayback(sentences, voiceProfile, startFrom, publicationId, chapterIndex, resourceHref, refreshVoice = false)
+
+    /**
+     * Relance sans appelant pour fournir la voix (reprise, saut, chapitre suivant) : la voix
+     * enregistrée est relue, sinon un choix fait aux Réglages ne s'entendait qu'au lancement suivant.
+     */
+    private fun replay(
+        ctx: SessionContext,
+        startFrom: Int,
+        sentences: List<Sentence> = ctx.sentences,
+        chapterIndex: Int = ctx.chapterIndex,
+        resourceHref: String = ctx.resourceHref,
+    ) = startPlayback(sentences, ctx.voiceProfile, startFrom, ctx.publicationId, chapterIndex, resourceHref, refreshVoice = true)
+
+    private fun startPlayback(
+        sentences: List<Sentence>,
+        voiceProfile: VoiceProfile,
+        startFrom: Int,
+        publicationId: String,
+        chapterIndex: Int,
+        resourceHref: String,
+        refreshVoice: Boolean,
     ) {
         if (sentences.isEmpty()) return
         session = SessionContext(sentences, voiceProfile, publicationId, chapterIndex, resourceHref)
@@ -364,8 +386,18 @@ class PlaybackOrchestrator @Inject constructor(
         publishPosition(chapterIndex = chapterIndex, sentenceIndex = startFrom)
         _state.value = PlaybackStatus.Buffering
         playbackJob = scope.launch {
-            run(generation, sentences, voiceProfile, startFrom, publicationId, chapterIndex, resourceHref)
+            val voice = if (refreshVoice) storedVoiceProfile(publicationId) ?: voiceProfile else voiceProfile
+            if (voice != voiceProfile && isCurrent(generation)) session = session?.copy(voiceProfile = voice)
+            run(generation, sentences, voice, startFrom, publicationId, chapterIndex, resourceHref)
         }
+    }
+
+    /** Profil vocal actif tel qu'enregistré, adapté à la langue du livre ; `null` si aucun n'est enregistré. */
+    private suspend fun storedVoiceProfile(publicationId: String): VoiceProfile? {
+        val stored = preferencesRepository.get().activeVoiceProfileId
+            ?.let { voiceProfileRepository.getById(it) }
+            ?: return null
+        return stored.withBookLanguage(publicationRepository.getById(publicationId)?.language)
     }
 
     /** Suspend la lecture sans vider la file ni perdre la position. */
@@ -674,7 +706,7 @@ class PlaybackOrchestrator @Inject constructor(
         val wasPlaying = _state.value == PlaybackStatus.Playing || _state.value == PlaybackStatus.Buffering
         val newIndex = (_currentSentenceIndex.value + delta).coerceIn(0, ctx.sentences.lastIndex)
         if (wasPlaying) {
-            play(ctx.sentences, ctx.voiceProfile, newIndex, ctx.publicationId, ctx.chapterIndex, ctx.resourceHref)
+            replay(ctx, newIndex)
         } else {
             publishPosition(chapterIndex = ctx.chapterIndex, sentenceIndex = newIndex)
             // En pause, la file audio porte encore l'ancienne phrase : la
@@ -686,7 +718,7 @@ class PlaybackOrchestrator @Inject constructor(
     /** Relance la lecture depuis la session retenue, à la phrase courante. */
     private fun restart() {
         val ctx = session ?: return
-        play(ctx.sentences, ctx.voiceProfile, _currentSentenceIndex.value, ctx.publicationId, ctx.chapterIndex, ctx.resourceHref)
+        replay(ctx, _currentSentenceIndex.value)
     }
 
     private suspend fun run(
@@ -976,11 +1008,10 @@ class PlaybackOrchestrator @Inject constructor(
         // `chapter.index` recalculé par le parseur peut diverger de la position
         // réelle dans le spine (livres à couverture prépendue — même bug que
         // `loadChapterContentIfNeeded`). La position dans le programme fait foi.
-        play(
-            sentences = chapter.sentences,
-            voiceProfile = ctx.voiceProfile,
+        replay(
+            ctx.copy(publicationId = prog.publicationId),
             startFrom = 0,
-            publicationId = prog.publicationId,
+            sentences = chapter.sentences,
             chapterIndex = nextIndex,
             resourceHref = nextHref,
         )
