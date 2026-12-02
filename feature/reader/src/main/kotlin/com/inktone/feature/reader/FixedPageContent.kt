@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,6 +43,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
+import com.inktone.feature.reader.selection.SelectionHandle
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -85,6 +89,8 @@ internal fun FixedPageContent(
     pageTurnRequests: Flow<Int> = emptyFlow(),
     pageLinks: suspend (pageIndex: Int) -> List<FixedPageLink> = { emptyList() },
     onLinkTapped: (FixedPageLink) -> Unit = {},
+    marksInput: PdfTextMarksInput = PdfTextMarksInput(-1, null, emptyList(), Color.Transparent, Color.Transparent),
+    textActions: PdfTextActions = PdfTextActions.None,
 ) {
     if (pageCount <= 0) return
 
@@ -101,6 +107,9 @@ internal fun FixedPageContent(
         )
     }
 
+    val currentTextActions by rememberUpdatedState(textActions)
+    val marks = remember(bitmaps) { PdfPageTextMarks { page, start, end -> currentTextActions.textAreas(page, start, end) } }
+
     if (continuous) {
         ContinuousFixedPages(
             pageCount = pageCount,
@@ -116,11 +125,15 @@ internal fun FixedPageContent(
             pageTurnRequests = pageTurnRequests,
             modifier = modifier,
             onLinkTapped = onLinkTapped,
+            marks = marks,
+            marksInput = marksInput,
+            textActions = textActions,
         )
     } else {
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
             reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads, onLinkTapped,
+            marks, marksInput, textActions,
         )
     }
 }
@@ -144,6 +157,9 @@ private fun PagedFixedPages(
     modifier: Modifier,
     spreads: Boolean,
     onLinkTapped: (FixedPageLink) -> Unit,
+    marks: PdfPageTextMarks,
+    marksInput: PdfTextMarksInput,
+    textActions: PdfTextActions,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
@@ -153,7 +169,7 @@ private fun PagedFixedPages(
         key(layout) {
             SpreadPager(
                 layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
-                reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped,
+                reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped, marks, marksInput, textActions,
             )
         }
     }
@@ -172,6 +188,9 @@ private fun SpreadPager(
     onTap: () -> Unit,
     pageTurnRequests: Flow<Int>,
     onLinkTapped: (FixedPageLink) -> Unit,
+    marks: PdfPageTextMarks,
+    marksInput: PdfTextMarksInput,
+    textActions: PdfTextActions,
 ) {
     val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
         layout.count
@@ -245,6 +264,9 @@ private fun SpreadPager(
                         bitmaps = bitmaps,
                         isRenderReady = isRenderReady,
                         onViewportChanged = { viewport = it },
+                        marks = marks,
+                        marksInput = marksInput,
+                        textActions = textActions,
                     )
                 }
             }
@@ -267,6 +289,9 @@ private fun FixedPage(
     bitmaps: FixedPageBitmaps,
     isRenderReady: Boolean,
     onViewportChanged: (IntSize) -> Unit,
+    marks: PdfPageTextMarks,
+    marksInput: PdfTextMarksInput,
+    textActions: PdfTextActions,
 ) {
     var viewportSizePx by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(isActivePage, viewportSizePx) {
@@ -285,12 +310,69 @@ private fun FixedPage(
         if (isRenderReady) links = bitmaps.links(pageIndex)
     }
     val linkSlopPx = with(androidx.compose.ui.platform.LocalDensity.current) { LINK_SLOP.toPx() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val handleRadiusPx = with(density) { HANDLE_RADIUS.toPx() }
+    val handleTouchPx = with(density) { HANDLE_TOUCH.toPx() }
+    val currentMarksInput by rememberUpdatedState(marksInput)
+    val currentActions by rememberUpdatedState(textActions)
+    var coordinates by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    fun pageRect() = zoomState.transform.pageRect(zoomState.fitted, zoomState.viewport)
+    suspend fun offsetAt(point: Offset): Int? {
+        val onPage = bitmaps.frameOf(pageIndex).pagePoint(pageRect(), point)
+        return currentActions.textOffsetAt(pageIndex, onPage.x, onPage.y)
+    }
     val tapHandler: (Offset) -> Unit = remember(bitmaps, pageIndex) {
         { tap ->
-            val pageRect = zoomState.transform.pageRect(zoomState.fitted, zoomState.viewport)
-            val link = linkAt(links, bitmaps.frameOf(pageIndex), pageRect, tap, linkSlopPx)
-            if (link != null) currentOnLinkTapped(link) else currentOnTap()
+            val annotation = marks.annotationAt(pageIndex, bitmaps.frameOf(pageIndex), pageRect(), tap)
+            val link = linkAt(links, bitmaps.frameOf(pageIndex), pageRect(), tap, linkSlopPx)
+            val window = coordinates
+            when {
+                currentMarksInput.selection != null -> currentActions.onSelectionCleared()
+                annotation != null && window != null -> currentActions.onAnnotationTapped(
+                    annotation.first,
+                    Rect(window.localToWindow(annotation.second.topLeft), window.localToWindow(annotation.second.bottomRight)),
+                )
+                link != null -> currentOnLinkTapped(link)
+                else -> currentOnTap()
+            }
         }
+    }
+    val longPressHandler: (Offset) -> Unit = remember(bitmaps, pageIndex) {
+        { point -> scope.launch { offsetAt(point)?.let { currentActions.onSelectWord(pageIndex, it) } } }
+    }
+    val handleDrag = remember(bitmaps, pageIndex) {
+        PageHandleDrag(
+            scope,
+            textOffsetAt = { offsetAt(it) },
+            currentSelection = { currentMarksInput.selection?.takeIf { currentMarksInput.selectionPage == pageIndex } },
+            onSelectionChanged = { anchor, focus -> currentActions.onSelectionChanged(anchor, focus) },
+        )
+    }
+    val handleAt: (Offset) -> SelectionHandle? = remember(bitmaps, pageIndex) {
+        { point ->
+            if (currentMarksInput.selectionPage != pageIndex) null
+            else marks.handleAt(pageIndex, bitmaps.frameOf(pageIndex), pageRect(), point, handleRadiusPx, handleTouchPx)
+        }
+    }
+    val onHandleDrag: (SelectionHandle, Offset?) -> Unit = remember(handleDrag) {
+        { handle, position -> handleDrag.onDrag(handle, position, handleRadius = handleRadiusPx) }
+    }
+    val pageSelection = marksInput.selection?.takeIf { marksInput.selectionPage == pageIndex }
+    LaunchedEffect(marks, pageIndex, pageSelection, isRenderReady) {
+        if (isRenderReady) marks.refreshSelection(pageIndex, pageSelection)
+    }
+    LaunchedEffect(marks, pageIndex, marksInput.annotations, isRenderReady) {
+        if (isRenderReady) marks.refreshAnnotations(pageIndex, marksInput.annotations)
+    }
+    // Menu de la sélection : ses bornes, masquées pendant un glissement de poignée ou de page.
+    LaunchedEffect(marks, pageIndex, pageSelection != null) {
+        if (pageSelection == null) return@LaunchedEffect
+        snapshotFlow {
+            val window = coordinates
+            val rect = marks.selectionRect(pageIndex, bitmaps.frameOf(pageIndex), pageRect())
+            if (handleDrag.isDragging || window == null || rect == null) null
+            else Rect(window.localToWindow(rect.topLeft), window.localToWindow(rect.bottomRight))
+        }.collect { currentActions.onSelectionBounds(it) }
     }
     val currentOnPageOffsetChanged by rememberUpdatedState(onPageOffsetChanged)
 
@@ -361,7 +443,8 @@ private fun FixedPage(
                 viewportSizePx = it
                 zoomState.updateViewport(it.toSize())
             }
-            .fixedPageGestures(zoomState, reduceMotion, tapHandler),
+            .onGloballyPositioned { coordinates = it }
+            .fixedPageGestures(zoomState, reduceMotion, tapHandler, longPressHandler, handleAt, onHandleDrag),
         contentAlignment = Alignment.Center,
     ) {
         if (renderFailed) {
@@ -373,6 +456,7 @@ private fun FixedPage(
                 if (page == null || pageAlpha.value < 1f) drawRect(colors.paper, pageRect.topLeft, pageRect.size)
                 page?.let { drawImage(it, pageRect, colors.filter, pageAlpha.value) }
                 detail?.let { drawImage(it.image, it.region.placedIn(pageRect), colors.filter, alpha = 1f) }
+                marks.draw(this, pageIndex, bitmaps.frameOf(pageIndex), pageRect, marksInput, handleRadiusPx)
             }
             if (page == null && isSlow) {
                 CircularProgressIndicator(
@@ -432,6 +516,10 @@ private fun UnreadablePage(colors: PdfPageColors) {
 /** Immobilité à attendre avant d'enregistrer la position dans la page. */
 /** Marge autour d'un lien : un doigt posé à côté le suit quand même. */
 internal val LINK_SLOP = 6.dp
+
+/** Poignées de sélection : même cercle qu'en EPUB, cible tactile de 48 dp. */
+internal val HANDLE_RADIUS = 11.dp
+internal val HANDLE_TOUCH = 24.dp
 
 internal const val GESTURE_SETTLE_MS = 250L
 

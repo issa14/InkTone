@@ -13,6 +13,8 @@ internal data class PdfTextLine(
     val right: Float,
     val y: Float,
     val fontSize: Float,
+    /** Index PDFium du premier caractère de [text] ; -1 si inconnu. */
+    val rawStart: Int = -1,
 )
 
 /** Paragraphe ou titre ([isHeading]) reconstitué, sur une seule ligne. */
@@ -26,31 +28,55 @@ internal data class PdfTextBlock(val text: String, val isHeading: Boolean = fals
  * ligne courte finissant une phrase, le tiret de dialogue et la taille de police
  * le complètent.
  */
-internal fun layOutPdfText(lines: List<PdfTextLine>): List<PdfTextBlock> {
+internal fun layOutPdfText(lines: List<PdfTextLine>): List<PdfTextBlock> = layOutPdfTextMapped(lines).map { it.block }
+
+/** Bloc reconstitué et, pour chacun de ses caractères, l'index PDFium dont il vient (-1 : aucun). */
+internal class MappedPdfTextBlock(val block: PdfTextBlock, val rawIndices: IntArray)
+
+/** [layOutPdfText], en gardant d'où vient chaque caractère : la géométrie du texte en dépend. */
+internal fun layOutPdfTextMapped(lines: List<PdfTextLine>): List<MappedPdfTextBlock> {
     val body = withoutFurniture(lines.filter { it.text.isNotBlank() })
     if (body.isEmpty()) return emptyList()
     val page = PageMetrics.of(body)
-    val blocks = mutableListOf<PdfTextBlock>()
+    val blocks = mutableListOf<MappedPdfTextBlock>()
     val current = StringBuilder()
+    val currentRaw = ArrayList<Int>()
     var currentIsHeading = false
     fun flush() {
-        val text = cleanPdfText(current.toString())
-        if (text.isNotEmpty()) blocks += PdfTextBlock(text, currentIsHeading)
+        val (text, raw) = cleanPdfTextMapped(current.toString(), currentRaw.toIntArray())
+        if (text.isNotEmpty()) blocks += MappedPdfTextBlock(PdfTextBlock(text, currentIsHeading), raw)
         current.clear()
+        currentRaw.clear()
     }
     body.forEachIndexed { index, line ->
         val isHeading = page.isHeading(line)
         if (index > 0 && (isHeading != currentIsHeading || page.startsParagraph(body, index))) flush()
-        if (current.isEmpty()) currentIsHeading = isHeading else if (!endsWithHardHyphen(current)) current.append(' ')
-        current.append(line.text.trim())
+        if (current.isEmpty()) {
+            currentIsHeading = isHeading
+        } else if (!endsWithHardHyphen(current)) {
+            current.append(' ')
+            currentRaw += -1
+        }
+        val lead = line.text.indexOfFirst { !it.isWhitespace() }
+        val trimmed = line.text.trim()
+        current.append(trimmed)
+        trimmed.indices.forEach { currentRaw += if (line.rawStart >= 0) line.rawStart + lead + it else -1 }
     }
     flush()
     return blocks
 }
 
 /** Coupures de mots et espaces : le texte d'un paragraphe, prêt à être lu. */
-internal fun cleanPdfText(text: String): String {
+internal fun cleanPdfText(text: String): String = cleanPdfTextMapped(text, IntArray(text.length) { -1 }).first
+
+/** [cleanPdfText], chaque caractère produit gardant l'index de [raw] du caractère dont il vient. */
+internal fun cleanPdfTextMapped(text: String, raw: IntArray): Pair<String, IntArray> {
     val out = StringBuilder(text.length)
+    val outRaw = ArrayList<Int>(text.length)
+    fun emit(char: Char, from: Int) {
+        out.append(char)
+        outRaw += raw.getOrElse(from) { -1 }
+    }
     var index = 0
     while (index < text.length) {
         val char = text[index]
@@ -58,16 +84,19 @@ internal fun cleanPdfText(text: String): String {
             char == LINE_HYPHEN || char == '\u0002' -> {
                 // PDFium fusionne les deux lignes d'un mot coupé. Le tiret
                 // disparaît, sauf s'il appartient au mot.
-                if (isRealHyphen(out, text, index + 1)) out.append('-')
+                if (isRealHyphen(out, text, index + 1)) emit('-', index)
             }
             char == SOFT_HYPHEN || char == '\u0000' -> Unit
             char.isWhitespace() && char != NO_BREAK_SPACE && char != NARROW_NO_BREAK_SPACE ->
-                if (out.isNotEmpty() && out.last() != ' ') out.append(' ')
-            else -> out.append(char)
+                if (out.isNotEmpty() && out.last() != ' ') emit(' ', index)
+            else -> emit(char, index)
         }
         index++
     }
-    return out.trim().toString()
+    val start = out.indexOfFirst { it != ' ' }.let { if (it < 0) out.length else it }
+    val end = out.indexOfLast { it != ' ' } + 1
+    if (start >= end) return "" to IntArray(0)
+    return out.substring(start, end) to outRaw.subList(start, end).toIntArray()
 }
 
 private fun isRealHyphen(before: CharSequence, text: String, next: Int): Boolean {

@@ -128,3 +128,19 @@ internal fun linkAt(
     val slopY = slopPx / pageRect.height * frame.height
     return links.filter { it.contains(x, y, slopX, slopY) }.minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
 }
+
+/** Point de la page entière, en fractions, sous [point] d'une page affichée en [pageRect] et réduite à ce cadre. */
+internal fun PageFrame.pagePoint(pageRect: androidx.compose.ui.geometry.Rect, point: androidx.compose.ui.geometry.Offset): androidx.compose.ui.geometry.Offset =
+    androidx.compose.ui.geometry.Offset(
+        left + (point.x - pageRect.left) / pageRect.width * width,
+        top + (point.y - pageRect.top) / pageRect.height * height,
+    )
+
+/** Rectangle affiché d'une zone de la page entière ([area], en fractions), la page étant affichée en [pageRect]. */
+internal fun PageFrame.place(area: com.inktone.domain.model.PageArea, pageRect: androidx.compose.ui.geometry.Rect): androidx.compose.ui.geometry.Rect =
+    androidx.compose.ui.geometry.Rect(
+        pageRect.left + (area.left - left) / width * pageRect.width,
+        pageRect.top + (area.top - top) / height * pageRect.height,
+        pageRect.left + (area.right - left) / width * pageRect.width,
+        pageRect.top + (area.bottom - top) / height * pageRect.height,
+    )

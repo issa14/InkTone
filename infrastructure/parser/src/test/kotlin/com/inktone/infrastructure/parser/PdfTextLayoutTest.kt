@@ -137,4 +137,36 @@ class PdfTextLayoutTest {
         assertTrue((chapter.content as ChapterContent.Rich).blocks.isEmpty())
         assertTrue(chapter.sentences.isEmpty())
     }
+
+    @Test
+    fun `chaque caractere du texte garde l'index PDFium dont il vient`() {
+        // Texte brut de la page : « philoso\uFFFEphie est\r\ntout » ; deux lignes.
+        val raw = "philoso${hyphen}phie est\r\ntout"
+        val lines = listOf(
+            PdfTextLine("philoso${hyphen}phie est", 80f, 480f, 683f, 20f, rawStart = 0),
+            PdfTextLine("tout", 80f, 150f, 666f, 20f, rawStart = raw.indexOf("tout")),
+        )
+        val mapped = layOutPdfTextMapped(lines).single()
+        assertEquals("philosophie est tout", mapped.block.text)
+        mapped.block.text.forEachIndexed { index, char ->
+            val from = mapped.rawIndices[index]
+            if (from >= 0) assertEquals("caractère $index", char, raw[from])
+        }
+        // L'espace insérée entre les deux lignes ne vient d'aucun caractère.
+        assertEquals(-1, mapped.rawIndices[mapped.block.text.lastIndexOf(' ')])
+        assertEquals(layOutPdfText(lines), layOutPdfTextMapped(lines).map { it.block })
+    }
+
+    @Test
+    fun `le texte de la page et sa correspondance ont la meme longueur`() {
+        val blocks = layOutPdfTextMapped(
+            listOf(
+                PdfTextLine("Titre", 250f, 330f, 700f, 28f, rawStart = 0),
+                PdfTextLine("Un paragraphe.", 107f, 480f, 620f, 20f, rawStart = 7),
+                PdfTextLine("qui continue.", 80f, 300f, 603f, 20f, rawStart = 23),
+            ),
+        )
+        val chapter = pdfChapter(0, blocks.map { it.block })
+        assertEquals(chapter.plainText().length, pdfTextRawIndices(blocks).size)
+    }
 }

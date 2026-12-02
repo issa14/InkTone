@@ -25,6 +25,21 @@ import io.legere.pdfiumandroid.PdfTextPage
 internal fun PdfPage.toChapter(pageIndex: Int): Chapter =
     pdfChapter(pageIndex, layOutPdfText(openTextPage().use { it.readLines() }))
 
+/**
+ * Pour chaque caractère du texte de la page (`Chapter.plainText`), l'index PDFium
+ * dont il vient ; -1 pour un saut de bloc ou une espace insérée entre deux lignes.
+ * Même découpage que [toChapter] : les offsets d'un `Locator` y désignent les mêmes
+ * caractères.
+ */
+internal fun pdfTextRawIndices(blocks: List<MappedPdfTextBlock>): IntArray {
+    val indices = ArrayList<Int>()
+    blocks.forEachIndexed { index, mapped ->
+        if (index > 0) indices += -1
+        mapped.rawIndices.forEach { indices += it }
+    }
+    return indices.toIntArray()
+}
+
 internal fun pdfChapter(pageIndex: Int, textBlocks: List<PdfTextBlock>): Chapter {
     val blocks = mutableListOf<BookBlock>()
     val sentences = mutableListOf<Sentence>()
@@ -56,7 +71,7 @@ internal fun pdfChapter(pageIndex: Int, textBlocks: List<PdfTextBlock>): Chapter
 }
 
 /** Lignes visuelles de la page. Trois appels natifs par ligne, jamais par caractère. */
-private fun PdfTextPage.readLines(): List<PdfTextLine> {
+internal fun PdfTextPage.readLines(): List<PdfTextLine> {
     val charCount = textPageCountChars()
     if (charCount <= 0) return emptyList()
     val text = textPageGetText(0, charCount) ?: return emptyList()
@@ -76,7 +91,7 @@ private fun PdfTextPage.readLines(): List<PdfTextLine> {
             lines += if (firstBox != null && lastBox != null) {
                 PdfTextLine(
                     content, firstBox.left, lastBox.right, (firstBox.top + firstBox.bottom) / 2f,
-                    getFontSize(first).toFloat(),
+                    getFontSize(first).toFloat(), rawStart = first,
                 )
             } else {
                 PdfTextLine(content, 0f, 0f, 0f, 0f)

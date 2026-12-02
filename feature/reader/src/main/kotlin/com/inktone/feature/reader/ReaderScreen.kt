@@ -664,7 +664,19 @@ fun ReaderScreen(
                 pagedExtended = null
             }
         }
-        val selectionBoundsInWindow = when (state.readingMode) {
+        // Bornes du menu de sélection posées par la page PDF elle-même (image de la page).
+        var pdfSelectionBounds by remember { mutableStateOf<Rect?>(null) }
+        LaunchedEffect(freeSelectedRange) { if (freeSelectedRange == null) pdfSelectionBounds = null }
+        val pdfShowsImage = state.publicationFormat == PublicationFormat.PDF && state.pdfLayout != PdfLayout.TEXT
+        val pdfShowsText = state.publicationFormat == PublicationFormat.PDF && state.pdfLayout == PdfLayout.TEXT
+        val selectionBoundsInWindow = if (pdfShowsImage) {
+            pdfSelectionBounds
+        } else if (pdfShowsText) {
+            freeSelectedRange?.takeUnless { isDraggingSelectionHandle }?.let { range ->
+                selectionRegistry.version
+                selectionRegistry.boundsInWindow(range)
+            }
+        } else when (state.readingMode) {
             // Masqué pendant un glissement de poignée ou un défilement, recalculé à l'arrêt.
             ReadingMode.SCROLL -> freeSelectedRange
                 ?.takeUnless { isDraggingSelectionHandle || scrollState.isScrollInProgress }
@@ -1064,6 +1076,13 @@ fun ReaderScreen(
                     onPageIndexChanged = { pageIndex -> viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex)) },
                     onPageOffsetChanged = { offset -> viewModel.onIntent(ReaderIntent.UpdatePageOffset(offset)) },
                     onPagesVisible = { pages -> viewModel.onIntent(ReaderIntent.LoadPdfPages(pages)) },
+                    annotations = state.annotations,
+                    selection = rememberUpdatedState(freeSelectedRange),
+                    selectionRegistry = selectionRegistry,
+                    onSelectionChanged = { anchor, focus -> viewModel.onIntent(ReaderIntent.SetFreeSelection(anchor, focus)) },
+                    onSelectionCleared = { clearSelectionAndPopup() },
+                    onAnnotationTapped = { annotation, bounds -> if (bounds != null) chrome.showAnnotationMenu(annotation, bounds) },
+                    onDraggingSelectionChanged = { isDraggingSelectionHandle = it },
                     onTap = { onReadingAreaTap() },
                     pageTurnRequests = pageTurnRequests,
                 )
@@ -1089,6 +1108,24 @@ fun ReaderScreen(
                     continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
                     spreads = state.showsPdfSpreads,
                     pageLinks = viewModel::pdfPageLinks,
+                    marksInput = PdfTextMarksInput(
+                        selectionPage = state.currentChapterIndex,
+                        selection = freeSelectedRange,
+                        annotations = state.annotations,
+                        selectionColor = ThemeColors.selectionBackground(state.resolvedTheme),
+                        handleColor = ThemeColors.accent(state.resolvedTheme),
+                    ),
+                    textActions = remember(viewModel) {
+                        PdfTextActions(
+                            textOffsetAt = viewModel::pdfTextOffsetAt,
+                            textAreas = viewModel::pdfTextAreas,
+                            onSelectWord = { page, offset -> viewModel.onIntent(ReaderIntent.SelectPdfWord(page, offset)) },
+                            onSelectionChanged = { anchor, focus -> viewModel.onIntent(ReaderIntent.SetFreeSelection(anchor, focus)) },
+                            onSelectionBounds = { pdfSelectionBounds = it },
+                            onAnnotationTapped = { annotation, bounds -> chrome.showAnnotationMenu(annotation, bounds) },
+                            onSelectionCleared = { clearSelectionAndPopup() },
+                        )
+                    },
                     // Renvoi interne vers sa page ; adresse extérieure ouverte par le système (comme en EPUB).
                     onLinkTapped = { link ->
                         val target = link.targetPage

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
+import com.inktone.domain.model.PageArea
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
@@ -100,6 +101,43 @@ private class PdfFixedPageDocument(
         page.getPageLinks().mapNotNull { link -> link.toFixedPageLink(width, height, pageCount) }
     } ?: emptyList()
 
+    /** Correspondance texte de la page ↔ caractères PDFium, gardée pour les quelques pages lues. */
+    private val textMaps = android.util.LruCache<Int, PdfPageTextMap>(TEXT_MAPS_KEPT)
+
+    private fun PdfPage.textMap(pageIndex: Int): PdfPageTextMap =
+        textMaps.get(pageIndex) ?: openTextPage().use { textPage ->
+            PdfPageTextMap(pdfTextRawIndices(layOutPdfTextMapped(textPage.readLines())), textPage.textPageCountChars())
+        }.also { textMaps.put(pageIndex, it) }
+
+    override suspend fun textOffsetAt(pageIndex: Int, x: Float, y: Float): Int? = onPage(pageIndex) { page ->
+        val width = page.getPageWidthPoint().toDouble()
+        val height = page.getPageHeightPoint().toDouble()
+        val raw = page.openTextPage().use { textPage ->
+            textPage.textPageGetCharIndexAtPos(x * width, (1 - y) * height, HIT_TOLERANCE_PT, HIT_TOLERANCE_PT)
+        }
+        page.textMap(pageIndex).offsetOf(raw)
+    }
+
+    override suspend fun textAreas(pageIndex: Int, start: Int, endExclusive: Int): List<PageArea> = onPage(pageIndex) { page ->
+        val width = page.getPageWidthPoint().toFloat()
+        val height = page.getPageHeightPoint().toFloat()
+        val runs = page.textMap(pageIndex).rawRuns(start, endExclusive)
+        page.openTextPage().use { textPage ->
+            runs.flatMap { run ->
+                (0 until textPage.textPageCountRects(run.first, run.last - run.first + 1)).mapNotNull { index ->
+                    textPage.textPageGetRect(index)?.let { rect ->
+                        PageArea(
+                            left = (minOf(rect.left, rect.right) / width).coerceIn(0f, 1f),
+                            top = (1f - maxOf(rect.top, rect.bottom) / height).coerceIn(0f, 1f),
+                            right = (maxOf(rect.left, rect.right) / width).coerceIn(0f, 1f),
+                            bottom = (1f - minOf(rect.top, rect.bottom) / height).coerceIn(0f, 1f),
+                        )
+                    }
+                }
+            }
+        }
+    } ?: emptyList()
+
     /** PDFium ne sait écrire que dans un bitmap : un seul, réutilisé tant que la taille ne change pas. */
     private fun scratchBitmap(width: Int, height: Int): Bitmap {
         scratch?.let { if (it.width == width && it.height == height) return it }
@@ -153,3 +191,8 @@ internal fun PdfDocument.Link.toFixedPageLink(width: Float, height: Float, pageC
 }
 
 private val SAFE_LINK_SCHEMES = listOf("http://", "https://", "mailto:")
+
+private const val TEXT_MAPS_KEPT = 8
+
+/** Distance, en points, à laquelle un appui trouve encore le caractère le plus proche. */
+private const val HIT_TOLERANCE_PT = 12.0

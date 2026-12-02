@@ -122,7 +122,12 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
       en tête. Sans sommaire, le bouton ouvre directement les vignettes.
 - [x] 4.2 Liens internes et externes, en mode Page et Continu, marges rognées comprises.
       Adresses web et courriel seulement ; pas de liens en mode Texte.
-- [ ] 4.3 Géométrie du texte, sélection et surlignage. Seul adressage : `Locator`.
+- [x] 4.3 Géométrie du texte, sélection et surlignage. Seul adressage : `Locator`.
+      Correspondance texte nettoyé ↔ caractères PDFium gardée à l'extraction
+      (`PdfPageTextMap`) ; rectangles et caractère sous le doigt par PDFium. Image
+      de la page (Page, Continu, double page) : appui long, poignées, menu EPUB,
+      surlignages et soulignés dessinés. Mode Texte : mécanique EPUB. Une
+      annotation posée dans un mode se voit dans les autres (mêmes offsets).
 - [ ] 4.4 Surlignage de la phrase lue (volet 2b d'ADR-017), jamais le mot
       sans `TtsCapabilities.wordTimestamps`.
 

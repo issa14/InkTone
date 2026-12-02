@@ -566,4 +566,42 @@ class ReaderViewModelPdfTest {
         viewModel.cancelCheckpointTimerForTest()
         dispatcher.scheduler.runCurrent()
     }
+
+    // ──────────────────────────────────────────────────────────────
+    // Lot PDF premium, 4.3 — sélection sur la page
+    // ──────────────────────────────────────────────────────────────
+
+    @Test
+    fun l_appui_long_selectionne_le_mot_entier_de_la_page() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        insertPdf(publicationRepository)
+        val viewModel = buildPdfViewModel(publicationRepository = publicationRepository)
+        viewModel.onIntent(ReaderIntent.OpenPublication("pdf-1"))
+        dispatcher.scheduler.runCurrent()
+
+        // Page 0 : « Page 0 contenu texte. » ; offset 9 tombe dans « contenu ».
+        viewModel.onIntent(ReaderIntent.SelectPdfWord(pageIndex = 0, offset = 9))
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(7..13, viewModel.state.value.freeSelectionRange)
+        viewModel.cancelCheckpointTimerForTest()
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun un_mot_choisi_sur_une_autre_page_en_fait_la_page_courante() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        insertPdf(publicationRepository)
+        val viewModel = buildPdfViewModel(publicationRepository = publicationRepository)
+        viewModel.onIntent(ReaderIntent.OpenPublication("pdf-1"))
+        dispatcher.scheduler.runCurrent()
+
+        viewModel.onIntent(ReaderIntent.SelectPdfWord(pageIndex = 2, offset = 0))
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(2, viewModel.state.value.currentChapterIndex)
+        assertEquals(0..3, viewModel.state.value.freeSelectionRange)
+        viewModel.cancelCheckpointTimerForTest()
+        dispatcher.scheduler.runCurrent()
+    }
 }

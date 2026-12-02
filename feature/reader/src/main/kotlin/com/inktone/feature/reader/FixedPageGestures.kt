@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.util.lerp
 import com.inktone.core.designsystem.Motion
+import com.inktone.feature.reader.selection.SelectionHandle
+import com.inktone.feature.reader.selection.dragHandle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -120,19 +122,35 @@ internal fun Modifier.fixedPageGestures(
     state: FixedPageZoomState,
     reduceMotion: Boolean,
     onTap: (Offset) -> Unit,
+    onLongPress: (Offset) -> Unit = {},
+    handleAt: (Offset) -> SelectionHandle? = { null },
+    onHandleDrag: (SelectionHandle, Offset?) -> Unit = { _, _ -> },
 ): Modifier = this
     // Placé avant (donc au-dessus de) l'autre : un pincement ou un déplacement
     // consommé plus bas annule l'appui.
-    .pointerInput(state, reduceMotion, onTap) {
+    .pointerInput(state, reduceMotion, onTap, onLongPress) {
         detectTapGestures(
             onTap = { onTap(it) },
+            onLongPress = { onLongPress(it) },
             onDoubleTap = { tap -> state.onDoubleTap(tap, reduceMotion) },
         )
     }
-    .pointerInput(state, reduceMotion) {
+    .pointerInput(state, reduceMotion, handleAt, onHandleDrag) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             state.stopAnimation()
+            // Une poignée de sélection prend tout le geste : ni déplacement de page, ni appui.
+            val handle = handleAt(down.position)
+            if (handle != null) {
+                down.consume()
+                do {
+                    val event = awaitPointerEvent()
+                    event.changes.firstOrNull { it.pressed }?.let { onHandleDrag(handle, it.position) }
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+                onHandleDrag(handle, null)
+                return@awaitEachGesture
+            }
             val tracker = VelocityTracker().apply { addPointerInputChange(down) }
             var pendingPan = Offset.Zero
             var isPanning = false
@@ -180,3 +198,44 @@ internal fun Modifier.fixedPageGestures(
             if (isPanning && !isPinching) state.fling(tracker.calculateVelocity(), this@pointerInput, reduceMotion)
         }
     }
+
+/**
+ * Glissement d'une poignée de sélection sur une page. Le doigt tient le cercle, qui
+ * pend sous la ligne et déborde à l'extérieur de la sélection : il vise le bout de la
+ * sélection, au-dessus et vers l'intérieur. Chaque position cherche son caractère,
+ * la dernière demande l'emportant.
+ */
+internal class PageHandleDrag(
+    private val scope: CoroutineScope,
+    private val textOffsetAt: suspend (Offset) -> Int?,
+    private val currentSelection: () -> IntRange?,
+    private val onSelectionChanged: (anchor: Int, focus: Int) -> Unit,
+) {
+    var isDragging by mutableStateOf(false)
+        private set
+    private var dragged: SelectionHandle? = null
+    private var lookup: Job? = null
+
+    fun onDrag(handle: SelectionHandle, position: Offset?, handleRadius: Float) {
+        if (position == null) {
+            isDragging = false
+            dragged = null
+            return
+        }
+        if (!isDragging) {
+            isDragging = true
+            dragged = handle
+        }
+        lookup?.cancel()
+        lookup = scope.launch {
+            val inward = if (dragged == SelectionHandle.END) -handleRadius else handleRadius
+            val offset = textOffsetAt(position + Offset(inward, -handleRadius * 3)) ?: return@launch
+            val range = currentSelection() ?: return@launch
+            val current = dragged ?: return@launch
+            val caret = if (current == SelectionHandle.END) offset + 1 else offset
+            val result = dragHandle(range, current, caret)
+            dragged = result.dragged
+            onSelectionChanged(result.range.first, result.range.last)
+        }
+    }
+}

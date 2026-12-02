@@ -3,6 +3,7 @@ package com.inktone.domain.service
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
+import com.inktone.domain.model.PageArea
 import java.nio.ByteBuffer
 
 /**
@@ -52,6 +53,16 @@ interface FixedPageDocument : AutoCloseable {
 
     /** Liens de la page qui mènent quelque part ; vide si elle n'en a pas ou est illisible. */
     suspend fun links(pageIndex: Int): List<FixedPageLink>
+
+    /**
+     * Offset, dans le texte de la page (celui de son `Chapter`, espace des `Locator`),
+     * du caractère sous le point ([x], [y]) en fractions de la page ; `null` loin de
+     * tout texte.
+     */
+    suspend fun textOffsetAt(pageIndex: Int, x: Float, y: Float): Int?
+
+    /** Rectangles qu'occupe la plage [start, [endExclusive]) du texte de la page, ligne par ligne. */
+    suspend fun textAreas(pageIndex: Int, start: Int, endExclusive: Int): List<PageArea>
 
     override fun close()
 }

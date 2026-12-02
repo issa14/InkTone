@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -232,6 +233,82 @@ class FixedPageGesturesTest {
         composeTestRule.onNodeWithTag(TAG).performTouchInput { click(Offset(10f, 10f)) }
         settle()
         assertEquals(1, taps)
+    }
+
+    @Test
+    fun appui_long_poignee_et_annotation_sur_la_page() {
+        val selectedWords = mutableListOf<Pair<Int, Int>>()
+        val changes = mutableListOf<Pair<Int, Int>>()
+        var bounds: androidx.compose.ui.geometry.Rect? = null
+        var tapped: com.inktone.domain.model.Annotation? = null
+        var selection by mutableStateOf<IntRange?>(null)
+        // Texte fictif : 100 caractères sur une ligne au milieu de la page, de gauche à droite.
+        val areas: suspend (Int, Int, Int) -> List<com.inktone.domain.model.PageArea> = { _, start, end ->
+            listOf(com.inktone.domain.model.PageArea(start / 100f, 0.45f, end / 100f, 0.55f))
+        }
+        val annotation = com.inktone.domain.model.Annotation(
+            id = "a", publicationId = "p",
+            startLocator = com.inktone.domain.valueobject.Locator("page-0", 0, charOffset = 10),
+            endLocator = com.inktone.domain.valueobject.Locator("page-0", 0, charOffset = 30),
+            color = com.inktone.domain.model.AnnotationColor.YELLOW, createdAt = 0L, updatedAt = 0L,
+        )
+        composeTestRule.setContent {
+            Box(modifier = Modifier.requiredSize(300.dp).testTag(TAG)) {
+                FixedPageContent(
+                    pageCount = 1,
+                    currentPageIndex = 0,
+                    onPageIndexChanged = {},
+                    onPageOffsetChanged = {},
+                    pageSize = { FixedPageSize(100, 100) },
+                    renderRegion = { _, _, _ -> true },
+                    pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
+                    reduceMotion = true,
+                    isRenderReady = true,
+                    marksInput = PdfTextMarksInput(0, selection, listOf(annotation), Color.Cyan, Color.Blue),
+                    textActions = PdfTextActions(
+                        textOffsetAt = { _, x, y -> if (y in 0.4f..0.6f) (x * 100).toInt().coerceIn(0, 99) else null },
+                        textAreas = areas,
+                        onSelectWord = { page, offset -> selectedWords += page to offset },
+                        onSelectionChanged = { anchor, focus -> changes += anchor to focus; selection = anchor..focus },
+                        onSelectionBounds = { bounds = it },
+                        onAnnotationTapped = { a, _ -> tapped = a },
+                        onSelectionCleared = { selection = null },
+                    ),
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        val node = composeTestRule.onNodeWithTag(TAG)
+
+        // Appui long sur le caractère 70.
+        node.performTouchInput { longClick(Offset(width * 0.705f, height * 0.5f)) }
+        settle()
+        assertEquals(listOf(0 to 70), selectedWords)
+
+        // Une sélection 60–79 : le menu reçoit ses bornes, la poignée de fin s'étire jusqu'à 90.
+        composeTestRule.runOnUiThread { selection = 60..79 }
+        settle()
+        assertTrue("bornes du menu : $bounds", bounds != null)
+        val radius = with(composeTestRule.density) { HANDLE_RADIUS.toPx() }
+        node.performTouchInput {
+            val handle = Offset(width * 0.80f + radius, height * 0.55f + radius)
+            down(handle)
+            moveTo(Offset(width * 0.905f + radius, height * 0.55f + radius))
+            up()
+        }
+        settle()
+        assertEquals(60 to 90, changes.last())
+
+        // Un appui ailleurs referme la sélection, sans rien d'autre.
+        node.performTouchInput { click(Offset(width * 0.5f, height * 0.9f)) }
+        settle()
+        assertEquals(null, selection)
+        assertEquals(null, tapped)
+
+        // Appui sur l'annotation 10–30.
+        node.performTouchInput { click(Offset(width * 0.2f, height * 0.5f)) }
+        settle()
+        assertEquals(annotation, tapped)
     }
 
     private fun centerColor(): Color {

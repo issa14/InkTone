@@ -32,6 +32,10 @@ import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.feature.reader.rendering.BookBlockItem
+import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
+import com.inktone.feature.reader.selection.SelectionHandlesOverlay
+import com.inktone.feature.reader.selection.VisibleTextRegistry
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import kotlinx.coroutines.delay
@@ -104,6 +108,14 @@ internal fun PdfTextFlow(
     onPagesVisible: (IntRange) -> Unit,
     onTap: () -> Unit,
     pageTurnRequests: Flow<Int>,
+    annotations: List<com.inktone.domain.model.Annotation> = emptyList(),
+    selection: State<IntRange?> = NO_RANGE,
+    // Registre des blocs de la page lue, seule à porter la sélection et son menu.
+    selectionRegistry: VisibleTextRegistry? = null,
+    onSelectionChanged: (anchor: Int, focus: Int) -> Unit = { _, _ -> },
+    onSelectionCleared: () -> Unit = {},
+    onAnnotationTapped: (com.inktone.domain.model.Annotation, androidx.compose.ui.geometry.Rect?) -> Unit = { _, _ -> },
+    onDraggingSelectionChanged: (Boolean) -> Unit = {},
 ) {
     val entries = remember(chapters, textlessPages) { pdfTextEntries(chapters, textlessPages) }
     val currentEntries by rememberUpdatedState(entries)
@@ -181,6 +193,7 @@ internal fun PdfTextFlow(
         }
     }
 
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -197,19 +210,33 @@ internal fun PdfTextFlow(
                     modifier = Modifier.padding(vertical = InkToneSpacing.lg),
                 )
                 is PdfTextEntry.Block -> {
-                    val isNarratedPage = entry.page == currentPageIndex
-                    BookBlockItem(
-                        block = entry.block,
-                        baseTextStyle = textStyle,
-                        chapterIndex = entry.page,
-                        highlightedRange = if (isNarratedPage) highlightedRange else NO_RANGE,
-                        wordHighlightColor = wordHighlightColor,
-                        narratedSentenceRange = if (isNarratedPage) narratedSentenceRange else NO_RANGE,
-                        narrationColors = narrationColors,
-                        reduceMotion = reduceMotion,
-                        onClick = onTap,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    val isCurrentPage = entry.page == currentPageIndex
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isCurrentPage }) {
+                        BookBlockItem(
+                            block = entry.block,
+                            baseTextStyle = textStyle,
+                            chapterIndex = entry.page,
+                            annotations = annotations,
+                            highlightedRange = if (isCurrentPage) highlightedRange else NO_RANGE,
+                            wordHighlightColor = wordHighlightColor,
+                            narratedSentenceRange = if (isCurrentPage) narratedSentenceRange else NO_RANGE,
+                            narrationColors = narrationColors,
+                            reduceMotion = reduceMotion,
+                            freeSelectedRange = if (isCurrentPage) selection else NO_RANGE,
+                            onFreeSelectionChanged = { anchor, focus ->
+                                // Mot choisi sur une autre page : elle devient la page lue, sans que la vue saute.
+                                if (!isCurrentPage) {
+                                    reported.addLast(entry.page)
+                                    currentOnPageIndexChanged(entry.page)
+                                }
+                                onSelectionChanged(anchor, focus)
+                            },
+                            onFreeSelectionCleared = onSelectionCleared,
+                            onClick = onTap,
+                            onAnnotationTapped = onAnnotationTapped,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 is PdfTextEntry.Textless -> Text(
                     "Page sans texte",
@@ -223,6 +250,17 @@ internal fun PdfTextFlow(
                 )
             }
         }
+    }
+    // Poignées de la sélection, comme en défilement EPUB.
+    if (selectionRegistry != null) {
+        SelectionHandlesOverlay(
+            registry = selectionRegistry,
+            listState = listState,
+            selection = selection.value,
+            onSelectionChanged = onSelectionChanged,
+            onDraggingChanged = onDraggingSelectionChanged,
+        )
+    }
     }
 }
 

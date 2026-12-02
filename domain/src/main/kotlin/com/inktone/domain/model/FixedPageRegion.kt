@@ -62,3 +62,10 @@ data class FixedPageLink(
     fun contains(x: Float, y: Float, slopX: Float = 0f, slopY: Float = 0f): Boolean =
         x >= left - slopX && x <= right + slopX && y >= top - slopY && y <= bottom + slopY
 }
+
+/** Rectangle d'une page en fractions de sa largeur et de sa hauteur, origine en haut à gauche. */
+data class PageArea(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    init {
+        require(left <= right && top <= bottom) { "rectangle inversé" }
+    }
+}

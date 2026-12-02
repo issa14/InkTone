@@ -639,4 +639,7 @@ sealed interface ReaderIntent {
 
     /** Mode Texte d'un PDF : texte des pages à l'écran et de leurs voisines, à charger. */
     data class LoadPdfPages(val pages: IntRange) : ReaderIntent
+
+    /** Appui long sur une page PDF : sélectionner le mot à [offset] de la page [pageIndex]. */
+    data class SelectPdfWord(val pageIndex: Int, val offset: Int) : ReaderIntent
 }

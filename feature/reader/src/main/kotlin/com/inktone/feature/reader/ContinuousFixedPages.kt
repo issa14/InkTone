@@ -35,6 +35,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,9 @@ internal fun ContinuousFixedPages(
     pageTurnRequests: Flow<Int>,
     modifier: Modifier,
     onLinkTapped: (FixedPageLink) -> Unit = {},
+    marks: PdfPageTextMarks = remember { PdfPageTextMarks { _, _, _ -> emptyList() } },
+    marksInput: PdfTextMarksInput = PdfTextMarksInput(-1, null, emptyList(), Color.Transparent, Color.Transparent),
+    textActions: PdfTextActions = PdfTextActions.None,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val gap = with(density) { PAGE_GAP.toPx() }
@@ -190,19 +196,79 @@ internal fun ContinuousFixedPages(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLinkTapped by rememberUpdatedState(onLinkTapped)
     val linkSlopPx = with(density) { LINK_SLOP.toPx() }
+    val handleRadiusPx = with(density) { HANDLE_RADIUS.toPx() }
+    val handleTouchPx = with(density) { HANDLE_TOUCH.toPx() }
+    val currentMarksInput by rememberUpdatedState(marksInput)
+    val currentActions by rememberUpdatedState(textActions)
+    var coordinates by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    fun placedAt(point: Offset) = position.visiblePages(currentLayout).firstOrNull { point in it.rect }
+    fun selectedPlaced() = position.visiblePages(currentLayout).firstOrNull { it.index == currentMarksInput.selectionPage }
+    suspend fun offsetAt(placed: PlacedPage, point: Offset): Int? {
+        val onPage = bitmaps.frameOf(placed.index).pagePoint(placed.rect, point)
+        return currentActions.textOffsetAt(placed.index, onPage.x, onPage.y)
+    }
+    val handleDrag = remember(bitmaps) {
+        PageHandleDrag(
+            scope,
+            textOffsetAt = { point -> selectedPlaced()?.let { offsetAt(it, point) } },
+            currentSelection = { currentMarksInput.selection },
+            onSelectionChanged = { anchor, focus -> currentActions.onSelectionChanged(anchor, focus) },
+        )
+    }
+    // Texte marqué des pages visibles : sélection et annotations.
+    LaunchedEffect(marks, visible, marksInput.selectionPage, marksInput.selection, isRenderReady) {
+        if (!isRenderReady) return@LaunchedEffect
+        for (index in visible) {
+            marks.refreshSelection(index, marksInput.selection?.takeIf { index == marksInput.selectionPage })
+        }
+    }
+    LaunchedEffect(marks, visible, marksInput.annotations, isRenderReady) {
+        if (!isRenderReady) return@LaunchedEffect
+        for (index in visible) marks.refreshAnnotations(index, marksInput.annotations)
+    }
+    LaunchedEffect(marks, marksInput.selection != null) {
+        if (marksInput.selection == null) return@LaunchedEffect
+        snapshotFlow {
+            val window = coordinates
+            val placed = selectedPlaced()
+            val rect = placed?.let { marks.selectionRect(it.index, bitmaps.frameOf(it.index), it.rect) }
+            if (handleDrag.isDragging || window == null || rect == null) null
+            else Rect(window.localToWindow(rect.topLeft), window.localToWindow(rect.bottomRight))
+        }.collect { currentActions.onSelectionBounds(it) }
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { viewport = it.toSize() }
+            .onGloballyPositioned { coordinates = it }
             .pointerInput(bitmaps, reduceMotion) {
                 detectTapGestures(
                     onTap = { tap ->
-                        val placed = position.visiblePages(currentLayout).firstOrNull { tap in it.rect }
+                        val placed = placedAt(tap)
+                        val annotation = placed?.let { marks.annotationAt(it.index, bitmaps.frameOf(it.index), it.rect, tap) }
                         val link = placed?.let {
                             linkAt(links[it.index].orEmpty(), bitmaps.frameOf(it.index), it.rect, tap, linkSlopPx)
                         }
-                        if (link != null) currentOnLinkTapped(link) else currentOnTap()
+                        val window = coordinates
+                        when {
+                            currentMarksInput.selection != null -> currentActions.onSelectionCleared()
+                            annotation != null && window != null -> currentActions.onAnnotationTapped(
+                                annotation.first,
+                                Rect(window.localToWindow(annotation.second.topLeft), window.localToWindow(annotation.second.bottomRight)),
+                            )
+                            link != null -> currentOnLinkTapped(link)
+                            else -> currentOnTap()
+                        }
+                    },
+                    onLongPress = { point ->
+                        val placed = placedAt(point) ?: return@detectTapGestures
+                        scope.launch {
+                            val offset = offsetAt(placed, point) ?: return@launch
+                            // Page choisie ailleurs que la page lue : elle le devient, sans que la vue saute.
+                            if (placed.index != latestPageIndex) reported.addLast(placed.index)
+                            currentActions.onSelectWord(placed.index, offset)
+                        }
                     },
                     onDoubleTap = { tap ->
                         motion?.cancel()
@@ -224,6 +290,20 @@ internal fun ContinuousFixedPages(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     motion?.cancel()
+                    val selected = selectedPlaced()
+                    val handle = selected?.let {
+                        marks.handleAt(it.index, bitmaps.frameOf(it.index), it.rect, down.position, handleRadiusPx, handleTouchPx)
+                    }
+                    if (handle != null) {
+                        down.consume()
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.firstOrNull { it.pressed }?.let { handleDrag.onDrag(handle, it.position, handleRadiusPx) }
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                        handleDrag.onDrag(handle, null, 0f)
+                        return@awaitEachGesture
+                    }
                     val tracker = VelocityTracker().apply { addPointerInputChange(down) }
                     var moved = Offset.Zero
                     var dragging = false
@@ -270,6 +350,7 @@ internal fun ContinuousFixedPages(
                 drawRect(colors.paper, placed.rect.topLeft, placed.rect.size)
                 pages[placed.index]?.let { drawImage(it, placed.rect, colors.filter, alpha = 1f) }
                 details[placed.index]?.let { drawImage(it.image, it.region.placedIn(placed.rect), colors.filter, alpha = 1f) }
+                marks.draw(this, placed.index, bitmaps.frameOf(placed.index), placed.rect, marksInput, handleRadiusPx)
                 if (failed[placed.index] == true) {
                     val text = textMeasurer.measure("Page illisible", unreadableStyle.copy(color = colors.ink))
                     drawText(

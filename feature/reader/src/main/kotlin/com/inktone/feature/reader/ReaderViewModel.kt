@@ -42,6 +42,7 @@ import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
+import com.inktone.domain.model.PageArea
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
@@ -487,6 +488,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
             is ReaderIntent.SetPdfLayout -> setPdfLayout(intent.layout)
             is ReaderIntent.SetPdfSpreads -> setPdfSpreads(intent.shows)
+            is ReaderIntent.SelectPdfWord -> selectPdfWord(intent.pageIndex, intent.offset)
             // Pages voisines du mode Texte : une page illisible y reste vide, sans écran d'erreur.
             is ReaderIntent.LoadPdfPages -> if (_state.value.publicationFormat == PublicationFormat.PDF) {
                 intent.pages.forEach { loadChapterContentIfNeeded(it, reportsFailure = false) }
@@ -499,6 +501,33 @@ class ReaderViewModel @Inject constructor(
         _state.value = _state.value.copy(cropsPdfMargins = cropped)
         viewModelScope.launch { publicationRepository.setCropsPdfMargins(publicationId, cropped) }
     }
+
+    /**
+     * Sélection d'un mot sur une page PDF. Une autre page que la page lue le devient
+     * d'abord : la sélection libre et ses annotations portent sur la page courante.
+     */
+    private fun selectPdfWord(pageIndex: Int, offset: Int) {
+        if (_state.value.publicationFormat != PublicationFormat.PDF) return
+        if (pageIndex != _state.value.currentChapterIndex) navigateToChapter(pageIndex)
+        val loadJob = loadChapterContentIfNeeded(pageIndex)
+        viewModelScope.launch {
+            loadJob?.join()
+            if (_state.value.currentChapterIndex != pageIndex) return@launch
+            val chapter = _state.value.chapters.getOrNull(pageIndex) ?: return@launch
+            val text = contextTextOf(chapter)?.takeIf { offset in it.indices } ?: return@launch
+            val word = expandToWordBoundaries(text, offset..offset)
+            _state.value = _state.value.copy(
+                freeSelectionAnchorOffset = word.first,
+                freeSelectionFocusOffset = word.last,
+                pendingAnnotationId = null,
+            )
+        }
+    }
+
+    suspend fun pdfTextOffsetAt(pageIndex: Int, x: Float, y: Float): Int? = fixedPageDocument?.textOffsetAt(pageIndex, x, y)
+
+    suspend fun pdfTextAreas(pageIndex: Int, start: Int, endExclusive: Int): List<PageArea> =
+        fixedPageDocument?.textAreas(pageIndex, start, endExclusive).orEmpty()
 
     private fun setPdfSpreads(shows: Boolean) {
         val publicationId = currentPublicationId ?: return

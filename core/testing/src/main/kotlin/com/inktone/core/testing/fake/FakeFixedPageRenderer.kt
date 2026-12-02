@@ -3,6 +3,7 @@ package com.inktone.core.testing.fake
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
+import com.inktone.domain.model.PageArea
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
@@ -38,6 +39,10 @@ class FakeFixedPageDocument(
         pageIndex in 0 until pageCount
 
     override suspend fun links(pageIndex: Int): List<FixedPageLink> = emptyList()
+
+    override suspend fun textOffsetAt(pageIndex: Int, x: Float, y: Float): Int? = null
+
+    override suspend fun textAreas(pageIndex: Int, start: Int, endExclusive: Int): List<PageArea> = emptyList()
 
     override fun close() {
         closed = true
