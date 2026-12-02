@@ -198,7 +198,7 @@ private fun BodyText(text: String) {
     Text(
         text,
         // Lignes équilibrées : pas de mot seul sur la dernière ligne.
-        style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+        style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.widthIn(max = 320.dp),
