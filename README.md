@@ -10,14 +10,14 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF.svg)](https://kotlinlang.org)
 
 <p align="center">
-  <img src="docs/assets/narration.gif" alt="Le texte défile, chaque mot se surligne à mesure qu'il est prononcé" width="560">
+  <img src="docs/assets/narration.gif" alt="La phrase lue est surlignée, et chaque mot à mesure qu'il est prononcé" width="560">
   <br>
   <em>Le surlignage suit la voix, mot par mot.</em>
 </p>
 
-| Bibliothèque | Lecture | Narration | Statistiques |
+| Lecture | Livres | Narration | Calendrier de lecture |
 |:---:|:---:|:---:|:---:|
-| ![Bibliothèque](docs/assets/library.png) | ![Lecture](docs/assets/reader.png) | ![Narration avec surlignage mot à mot](docs/assets/narration.png) | ![Statistiques](docs/assets/stats.png) |
+| ![Onglet Lecture : livre en cours, objectif du jour, livres récents](docs/assets/reading-home.png) | ![Onglet Livres](docs/assets/library.png) | ![Narration avec surlignage mot à mot](docs/assets/narration.png) | ![Calendrier des jours de lecture](docs/assets/calendar.png) |
 
 ---
 
@@ -37,22 +37,27 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 - Taille de texte, interligne, marges, police et thème de lecture réglables
 - Luminosité propre au lecteur, indépendante du réglage système
 - Signets, annotations et surlignages, recherche plein texte, table des matières
+- Notes de bas de page ouvertes en fenêtre, sans quitter la page
+- PDF : défilement continu ou double page en paysage, au choix pour chaque livre ; mode Texte qui remet le contenu en forme ; sommaire intégré, miniatures pour aller à une page ; sélection et surlignage du texte ; annotations du fichier affichées
 
 **Écouter**
 - Synthèse neuronale locale (Sherpa-ONNX), avec **timestamps par mot** pour un surlignage réellement synchronisé — jamais interpolé
-- Voix système Android en repli, moteur cloud optionnel pour qui l'active
-- Vitesse, intonation et gain réglables ; règles de prononciation personnalisées
+- Voix système Android en repli ; voix en ligne Edge optionnelles (France, Belgique, Suisse) pour qui les active
+- Vitesse réglable, hauteur de voix pour les voix système et Edge
+- Règles de prononciation personnalisées, au mot entier si besoin
 - La narration continue écran éteint, pilotable depuis la notification et l'écran verrouillé
 - Minuteur de sommeil
 
 **Organiser**
-- Séries, étiquettes, favoris, épinglage
+- Quatre onglets : **Lecture** (livre en cours, objectif du jour, livres récents), **Livres**, **Notes**, **Plus**
+- Séries, genres, favoris, épinglage
 - Filtres, tris et trois dispositions d'affichage
 - Catalogues OPDS pour découvrir et importer de nouveaux ouvrages
 
 **Suivre**
 - Temps de lecture visuelle et d'écoute comptés séparément
-- Série de jours consécutifs, objectif quotidien, carte d'activité horaire
+- Série de jours consécutifs, objectif quotidien
+- Calendrier des jours de lecture et journal des séances
 - Vitesse de lecture, statistiques par ouvrage, export CSV et JSON
 
 **Confort**
@@ -63,6 +68,8 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 ## Installation
 
 **La version 1.0.0 est disponible : [1.0.0](https://github.com/issa14/InkTone/releases/tag/v1.0.0)** — APK signé. Pas encore de fiche Play Store.
+
+Cette version est antérieure à une bonne part de ce qui est décrit plus haut : la navigation par onglets, l'essentiel du travail sur les PDF, les voix Edge, l'écran Genres, le calendrier et le journal de lecture ne sont pour l'instant que dans la branche `main`, à compiler soi-même.
 
 Deux points valables pour cette version : la synchronisation Google Drive se délie d'elle-même au bout de 7 jours (l'écran de consentement OAuth est encore en état « Test » côté Google, ce sera levé avant la publication), et l'APK ne fonctionne que sur `arm64-v8a`.
 
@@ -103,13 +110,13 @@ Le détail complet de ce qui est collecté, envoyé et stocké est dans la [poli
 
 ## État du projet
 
-Version `1.0.0` publiée le 12 septembre 2026 ([release v1.0.0](https://github.com/issa14/InkTone/releases/tag/v1.0.0)). Toutes les fonctionnalités listées plus haut sont implémentées et vérifiées sur appareil ; aucune n'est un stub.
+Version `1.0.0` publiée le 12 septembre 2026 ([release v1.0.0](https://github.com/issa14/InkTone/releases/tag/v1.0.0)). La branche `main` a beaucoup avancé depuis — plus de 500 commits — sans nouvelle version publiée. Les fonctionnalités listées plus haut décrivent `main`.
 
 Points ouverts, connus et assumés :
 
 - **Les tests instrumentés ne s'exécutent pas en CI.** Migrations Room, DAO et accessibilité Compose exigent un émulateur ou un appareil ; ils sont exécutés et vérifiés manuellement avant chaque fusion sensible. La CI les **compile** (étape `assembleDebugAndroidTest`), ce qui garantit qu'ils restent exécutables, et couvre le build, les tests JVM, les règles d'architecture et les garde-fous de régression.
 - **L'écran de consentement OAuth de la synchronisation Google Drive est en état « Test »** côté Google : les jetons de rafraîchissement y expirent au bout de 7 jours. Le passage en Production est prévu avant la publication Play.
-- **Le moteur cloud Edge-TTS s'appuie sur une API Microsoft non officielle** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Désactivé par défaut, il peut cesser de fonctionner sans préavis.
+- **Les voix Edge s'appuient sur une API Microsoft non officielle** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Jamais choisies par défaut, elles peuvent cesser de fonctionner sans préavis ; certaines voix du catalogue ne sont déjà plus rendues par le service.
 
 Ce dépôt applique une règle stricte : aucun document ne déclare une fonctionnalité terminée sans le commit, le fichier ou le test qui le prouve. Pour connaître l'avancement réel, lire `docs/execution/` et `git log`, jamais un résumé.
 

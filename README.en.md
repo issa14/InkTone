@@ -10,14 +10,14 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF.svg)](https://kotlinlang.org)
 
 <p align="center">
-  <img src="docs/assets/narration.gif" alt="Text scrolling as each word is highlighted in time with the voice" width="560">
+  <img src="docs/assets/narration.gif" alt="The sentence being read is highlighted, and each word as it is spoken" width="560">
   <br>
   <em>The highlight follows the voice, word by word.</em>
 </p>
 
-| Library | Reading | Narration | Statistics |
+| Reading | Books | Narration | Reading calendar |
 |:---:|:---:|:---:|:---:|
-| ![Library](docs/assets/library.png) | ![Reading](docs/assets/reader.png) | ![Narration with word-level highlighting](docs/assets/narration.png) | ![Statistics](docs/assets/stats.png) |
+| ![Reading tab: current book, daily goal, recent books](docs/assets/reading-home.png) | ![Books tab](docs/assets/library.png) | ![Narration with word-level highlighting](docs/assets/narration.png) | ![Calendar of reading days](docs/assets/calendar.png) |
 
 ---
 
@@ -37,22 +37,27 @@ The project is built French-first — voices, interface, sentence segmentation.
 - Adjustable text size, line height, margins, typeface and reading theme
 - Reader-only brightness, independent of the system setting
 - Bookmarks, annotations and highlights, full-text search, table of contents
+- Footnotes open in a pop-up, without leaving the page
+- PDF: continuous scrolling or a two-page spread in landscape, chosen per book; a Text mode that reflows the content; built-in outline and thumbnails to jump to a page; text selection and highlighting; the file's own annotations shown
 
 **Listen**
 - On-device neural synthesis (Sherpa-ONNX) with **per-word timestamps**, so the highlight is genuinely synchronised — never interpolated
-- Android system voices as a fallback; an optional cloud engine for those who enable it
-- Adjustable speed, pitch and gain; custom pronunciation rules
+- Android system voices as a fallback; optional online Edge voices (France, Belgium, Switzerland) for those who enable them
+- Adjustable speed, voice pitch for system and Edge voices
+- Custom pronunciation rules, whole-word if needed
 - Narration continues with the screen off, controllable from the notification and the lock screen
 - Sleep timer
 
 **Organise**
-- Series, tags, favourites, pinning
+- Four tabs: **Reading** (current book, daily goal, recent books), **Books**, **Notes**, **More**
+- Series, genres, favourites, pinning
 - Filters, sorting and three display layouts
 - OPDS catalogues to discover and import new books
 
 **Track**
 - Visual reading time and listening time counted separately
-- Day streak, daily goal, hourly activity map
+- Day streak, daily goal
+- Calendar of reading days and a log of sessions
 - Reading speed, per-book statistics, CSV and JSON export
 
 **Comfort**
@@ -63,6 +68,8 @@ The project is built French-first — voices, interface, sentence segmentation.
 ## Installation
 
 **Version 1.0.0 is available: [1.0.0](https://github.com/issa14/InkTone/releases/tag/v1.0.0)** — a signed APK. No Play Store listing yet.
+
+That version predates much of what is described above: tab navigation, most of the PDF work, the Edge voices, the Genres screen, the reading calendar and log are for now only on the `main` branch, to build yourself.
 
 Two things to know about this version: Google Drive sync unlinks itself after 7 days (the OAuth consent screen is still in "Testing" state on Google's side; this will be lifted before publication), and the APK only runs on `arm64-v8a`.
 
@@ -103,13 +110,13 @@ A full account of what is collected, sent and stored is in the [privacy policy](
 
 ## Project status
 
-Version `1.0.0` was published on 12 September 2026 ([v1.0.0 release](https://github.com/issa14/InkTone/releases/tag/v1.0.0)). Every feature listed above is implemented and verified on a device; none is a stub.
+Version `1.0.0` was published on 12 September 2026 ([v1.0.0 release](https://github.com/issa14/InkTone/releases/tag/v1.0.0)). The `main` branch has moved on a lot since — more than 500 commits — with no new release yet. The features listed above describe `main`.
 
 Known and accepted open points:
 
 - **Instrumented tests do not execute in CI.** Room migrations, DAOs and Compose accessibility require an emulator or a physical device; they are run and verified manually before every sensitive merge. CI does **compile** them (the `assembleDebugAndroidTest` step), which keeps them runnable, and covers the build, JVM tests, architecture rules and the regression guards.
 - **The OAuth consent screen for Google Drive sync is in "Testing" state** on Google's side: refresh tokens expire after 7 days there. Moving it to Production is planned before the Play release.
-- **The Edge-TTS cloud engine relies on an unofficial Microsoft API** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Disabled by default, it may stop working without notice.
+- **The Edge voices rely on an unofficial Microsoft API** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Never chosen by default, they may stop working without notice; some voices in the catalogue are already no longer rendered by the service.
 
 This repository enforces a strict rule: no document claims a feature is finished without the commit, file or test that proves it. To find out where things actually stand, read `docs/execution/` and `git log` — never a summary.
 
