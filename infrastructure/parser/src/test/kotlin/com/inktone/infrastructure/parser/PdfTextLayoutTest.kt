@@ -82,6 +82,23 @@ class PdfTextLayoutTest {
     }
 
     @Test
+    fun `le tiret devant un pronom d'imperatif ou d'interrogation est garde`() {
+        assertEquals("pensez-vous", cleanPdfText("pensez${hyphen}vous"))
+        assertEquals("allons-nous", cleanPdfText("allons${hyphen}nous"))
+        assertEquals("puis-je", cleanPdfText("puis${hyphen}je"))
+        assertEquals("veux-tu", cleanPdfText("veux${hyphen}tu"))
+        assertEquals("laisse-moi", cleanPdfText("laisse${hyphen}moi"))
+        assertEquals("celle-ci", cleanPdfText("celle${hyphen}ci"))
+    }
+
+    @Test
+    fun `une syllabe qui ressemble a un pronom reste collee`() {
+        assertEquals("vertu", cleanPdfText("ver${hyphen}tu"))
+        assertEquals("émoi", cleanPdfText("é${hyphen}moi"))
+        assertEquals("merci", cleanPdfText("mer${hyphen}ci"))
+    }
+
+    @Test
     fun `numero de page et petit titre courant ne sont pas lus`() {
         val body = arrayOf(line("première ligne"), line("deuxième ligne"), line("troisième ligne"), line("fin."))
         val header = PdfTextLine("Titre du livre", 150f, 400f, 760f, 11f)

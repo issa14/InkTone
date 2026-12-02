@@ -17,8 +17,9 @@ const val SEARCH_INDEX_VERSION = 1
  * réindexé et ses positions ré-ancrées (ADR-027). Distincte de celle du parseur EPUB : changer l'une
  * ne fait pas réanalyser les livres de l'autre format.
  * 1 : paragraphes reconstitués, mots coupés recollés, numéros de page retirés.
+ * 2 : tiret gardé devant un pronom coupé en fin de ligne (« pensez-vous »).
  */
-const val PDF_TEXT_VERSION = 1
+const val PDF_TEXT_VERSION = 2
 
 /** Contrat implémenté par la recherche FTS (Blueprint §6.9, Phase 7). */
 interface SearchService {

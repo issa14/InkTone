@@ -112,6 +112,8 @@ private fun isRealHyphen(before: CharSequence, text: String, next: Int): Boolean
         right == "même" || right == "mêmes" -> true
         // « Exigerait|elle » : en français, un mot ne se coupe pas entre consonne et voyelle.
         right in INVERTED_PRONOUNS -> left.lastOrNull() == 't' || left.lastOrNull() == 'd'
+        // « Pensez|vous », « dis|moi » : le pronom suit une finale verbale qui ne se coupe pas devant lui.
+        right in VERB_PRONOUN_ENDINGS -> left.lastOrNull()?.let { it in VERB_PRONOUN_ENDINGS.getValue(right) } == true
         else -> false
     }
 }
@@ -204,5 +206,11 @@ private const val MIN_LINES_FOR_FURNITURE = 4
 private val SENTENCE_ENDS: Set<Char?> = setOf('.', '!', '?', '…', '»', '”', '"', ':', ')')
 private val CLOSING_PUNCTUATION = setOf('.', ',', ';', ')', '»', '”', '!', '?', ':')
 private val INVERTED_PRONOUNS = setOf("il", "elle", "ils", "elles", "on")
+private val VERB_PRONOUN_ENDINGS = mapOf(
+    "vous" to "sz", "nous" to "sz",
+    "je" to "sx", "tu" to "sx",
+    "moi" to "esz", "toi" to "esz",
+    "ci" to "eix",
+)
 private val PAGE_NUMBER = Regex("""\W{0,3}\d{1,4}\W{0,3}""")
 private val GLUED_PAGE_NUMBER = Regex("""￾\d{1,4}\s*$""")
