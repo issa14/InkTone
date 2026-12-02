@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.domain.model.FixedPageRegion
@@ -121,15 +121,13 @@ internal fun GoToPageSheet(
             }
             Spacer(Modifier.height(InkToneSpacing.lg))
             if (pageCount > 1) {
-                Text(
-                    "Page ${sliderPage.roundToInt() + 1} sur $pageCount",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
-                )
-                Slider(
+                // Le curseur de réglage de l'app, comme dans Apparence.
+                InkToneSlider(
+                    label = "Parcourir",
                     value = sliderPage,
+                    range = 0f..(pageCount - 1).toFloat(),
                     onValueChange = { sliderPage = it },
-                    valueRange = 0f..(pageCount - 1).toFloat(),
+                    displayFormatter = { "Page ${it.roundToInt() + 1} sur $pageCount" },
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
                 )
                 LaunchedEffect(sliderPage.roundToInt()) {
