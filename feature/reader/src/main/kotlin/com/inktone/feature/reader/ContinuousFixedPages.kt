@@ -74,6 +74,7 @@ internal fun ContinuousFixedPages(
     marks: PdfPageTextMarks = remember { PdfPageTextMarks { _, _, _ -> emptyList() } },
     marksInput: PdfTextMarksInput = PdfTextMarksInput(-1, null, emptyList(), Color.Transparent, Color.Transparent),
     textActions: PdfTextActions = PdfTextActions.None,
+    narration: PdfNarration? = null,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val gap = with(density) { PAGE_GAP.toPx() }
@@ -227,6 +228,11 @@ internal fun ContinuousFixedPages(
         if (!isRenderReady) return@LaunchedEffect
         for (index in visible) marks.refreshAnnotations(index, marksInput.annotations)
     }
+    LaunchedEffect(marks, narration, isRenderReady) {
+        val narrated = narration?.takeIf { isRenderReady } ?: return@LaunchedEffect
+        snapshotFlow { narrated.sentence.value to narrated.word.value }
+            .collectLatest { (sentence, word) -> marks.refreshNarration(narrated.page, sentence, word) }
+    }
     LaunchedEffect(marks, marksInput.selection != null) {
         if (marksInput.selection == null) return@LaunchedEffect
         snapshotFlow {
@@ -353,7 +359,11 @@ internal fun ContinuousFixedPages(
                 drawRect(colors.paper, placed.rect.topLeft, placed.rect.size)
                 pages[placed.index]?.let { drawImage(it, placed.rect, colors.filter, alpha = 1f) }
                 details[placed.index]?.let { drawImage(it.image, it.region.placedIn(placed.rect), colors.filter, alpha = 1f) }
-                marks.draw(this, placed.index, bitmaps.frameOf(placed.index), placed.rect, marksInput, handleRadiusPx)
+                marks.draw(
+                    this, placed.index, bitmaps.frameOf(placed.index), placed.rect, marksInput, handleRadiusPx,
+                    narration?.colors?.takeIf { narration.page == placed.index },
+                    paper = colors.paper,
+                )
                 if (failed[placed.index] == true) {
                     val text = textMeasurer.measure("Page illisible", unreadableStyle.copy(color = colors.ink))
                     drawText(

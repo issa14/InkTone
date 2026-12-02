@@ -4,7 +4,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationKind
@@ -31,6 +33,18 @@ internal class PdfTextActions(
     }
 }
 
+/**
+ * Narration de la page [page] : phrase et mot lus, en offsets de la page, lus au
+ * dessin ; un mot égal à la phrase (voix sans repères par mot) n'est pas dessiné
+ * à part (ADR-021).
+ */
+internal class PdfNarration(
+    val page: Int,
+    val sentence: androidx.compose.runtime.State<IntRange?>,
+    val word: androidx.compose.runtime.State<IntRange?>,
+    val colors: NarrationColors,
+)
+
 /** Sélection en cours et annotations, à dessiner sur les pages. */
 internal class PdfTextMarksInput(
     val selectionPage: Int,
@@ -45,9 +59,23 @@ internal class PdfTextMarksInput(
  * entière ; placés au dessin dans le rectangle affiché, zoom et rognage compris.
  */
 @Stable
-internal class PdfPageTextMarks(private val textAreas: suspend (pageIndex: Int, start: Int, endExclusive: Int) -> List<PageArea>) {
+internal class PdfPageTextMarks(private val pdfTextAreas: suspend (pageIndex: Int, start: Int, endExclusive: Int) -> List<PageArea>) {
+
+    /** Rectangles d'une plage, un par ligne : PDFium en donne un par mot, la teinte aurait des trous. */
+    private suspend fun textAreas(pageIndex: Int, start: Int, endExclusive: Int): List<PageArea> =
+        mergeLines(pdfTextAreas(pageIndex, start, endExclusive))
+
     val selection = mutableStateMapOf<Int, List<PageArea>>()
     val annotations = mutableStateMapOf<Int, List<Pair<Annotation, List<PageArea>>>>()
+    val narratedSentence = mutableStateMapOf<Int, List<PageArea>>()
+    val narratedWord = mutableStateMapOf<Int, List<PageArea>>()
+
+    suspend fun refreshNarration(pageIndex: Int, sentence: IntRange?, word: IntRange?) {
+        if (sentence == null) narratedSentence.remove(pageIndex)
+        else narratedSentence[pageIndex] = textAreas(pageIndex, sentence.first, sentence.last + 1)
+        if (word == null || word == sentence) narratedWord.remove(pageIndex)
+        else narratedWord[pageIndex] = textAreas(pageIndex, word.first, word.last + 1)
+    }
 
     suspend fun refreshSelection(pageIndex: Int, range: IntRange?) {
         if (range == null) {
@@ -64,8 +92,31 @@ internal class PdfPageTextMarks(private val textAreas: suspend (pageIndex: Int, 
         }
     }
 
-    fun draw(scope: DrawScope, pageIndex: Int, frame: PageFrame, pageRect: Rect, input: PdfTextMarksInput, handleRadius: Float) =
+    fun draw(
+        scope: DrawScope,
+        pageIndex: Int,
+        frame: PageFrame,
+        pageRect: Rect,
+        input: PdfTextMarksInput,
+        handleRadius: Float,
+        narrationColors: NarrationColors? = null,
+        paper: Color = Color.White,
+    ) =
         with(scope) {
+            if (narrationColors != null) {
+                // Le texte est dans l'image, sous ces couleurs pensées pour passer sous le texte :
+                // fondues dans la page, elles teintent le papier et laissent l'encre intacte.
+                val blend = if (paper.luminance() < DARK_PAPER) BlendMode.Screen else BlendMode.Multiply
+                val corner = androidx.compose.ui.geometry.CornerRadius(handleRadius / 3, handleRadius / 3)
+                narratedSentence[pageIndex].orEmpty().forEach { area ->
+                    val rect = frame.place(area, pageRect)
+                    drawRoundRect(narrationColors.sentence, rect.topLeft, rect.size, corner, blendMode = blend)
+                }
+                narratedWord[pageIndex].orEmpty().forEach { area ->
+                    val rect = frame.place(area, pageRect)
+                    drawRoundRect(narrationColors.wordPill, rect.topLeft, rect.size, corner, blendMode = blend)
+                }
+            }
             annotations[pageIndex].orEmpty().forEach { (annotation, areas) ->
                 val color = annotation.color.toComposeColor()
                 areas.forEach { area ->
@@ -123,6 +174,32 @@ internal class PdfPageTextMarks(private val textAreas: suspend (pageIndex: Int, 
 
     private companion object {
         const val HIGHLIGHT_ALPHA = 0.4f
+        const val DARK_PAPER = 0.5f
         const val LINE_RATIO = 0.08f
     }
+}
+
+/**
+ * Réunit les rectangles d'une même ligne, ceux qui se recouvrent sur plus de la
+ * moitié de la hauteur du plus petit, en un seul, de leur bord gauche au droit.
+ * L'ordre des lignes est gardé.
+ */
+internal fun mergeLines(areas: List<PageArea>): List<PageArea> {
+    val lines = mutableListOf<PageArea>()
+    for (area in areas) {
+        val index = lines.indexOfFirst { line ->
+            val overlap = minOf(line.bottom, area.bottom) - maxOf(line.top, area.top)
+            overlap > minOf(line.bottom - line.top, area.bottom - area.top) / 2
+        }
+        if (index < 0) {
+            lines += area
+        } else {
+            val line = lines[index]
+            lines[index] = PageArea(
+                minOf(line.left, area.left), minOf(line.top, area.top),
+                maxOf(line.right, area.right), maxOf(line.bottom, area.bottom),
+            )
+        }
+    }
+    return lines
 }

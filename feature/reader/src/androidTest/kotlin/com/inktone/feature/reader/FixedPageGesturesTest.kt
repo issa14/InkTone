@@ -311,6 +311,49 @@ class FixedPageGesturesTest {
         assertEquals(annotation, tapped)
     }
 
+    @Test
+    fun la_page_lue_dessine_la_phrase_et_le_mot_narres() {
+        val asked = mutableListOf<IntRange>()
+        val sentence = mutableStateOf<IntRange?>(10..40)
+        val word = mutableStateOf<IntRange?>(15..20)
+        composeTestRule.setContent {
+            Box(modifier = Modifier.requiredSize(300.dp).testTag(TAG)) {
+                FixedPageContent(
+                    pageCount = 2,
+                    currentPageIndex = 0,
+                    onPageIndexChanged = {},
+                    onPageOffsetChanged = {},
+                    pageSize = { FixedPageSize(100, 100) },
+                    renderRegion = { _, _, _ -> true },
+                    pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
+                    reduceMotion = true,
+                    isRenderReady = true,
+                    textActions = PdfTextActions(
+                        textOffsetAt = { _, _, _ -> null },
+                        textAreas = { _, start, end ->
+                            asked += start until end
+                            listOf(com.inktone.domain.model.PageArea(start / 100f, 0.4f, end / 100f, 0.5f))
+                        },
+                        onSelectWord = { _, _ -> }, onSelectionChanged = { _, _ -> }, onSelectionBounds = {},
+                        onAnnotationTapped = { _, _ -> },
+                    ),
+                    narration = PdfNarration(0, sentence, word, NarrationColors.None),
+                )
+            }
+        }
+        settle()
+        assertTrue("phrase et mot demandés : $asked", asked.containsAll(listOf(10..40, 15..20)))
+
+        // Voix sans repères par mot : le « mot » est la phrase, il n'est pas dessiné à part.
+        asked.clear()
+        composeTestRule.runOnUiThread {
+            sentence.value = 50..70
+            word.value = 50..70
+        }
+        settle()
+        assertEquals(listOf(50..70), asked)
+    }
+
     private fun centerColor(): Color {
         val image = composeTestRule.onNodeWithTag(TAG).captureToImage()
         return image.toPixelMap()[image.width / 2, image.height / 2]

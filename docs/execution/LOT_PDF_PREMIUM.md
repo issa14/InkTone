@@ -128,8 +128,11 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
       de la page (Page, Continu, double page) : appui long, poignées, menu EPUB,
       surlignages et soulignés dessinés. Mode Texte : mécanique EPUB. Une
       annotation posée dans un mode se voit dans les autres (mêmes offsets).
-- [ ] 4.4 Surlignage de la phrase lue (volet 2b d'ADR-017), jamais le mot
-      sans `TtsCapabilities.wordTimestamps`.
+- [x] 4.4 Surlignage de la phrase lue (volet 2b d'ADR-017), jamais le mot
+      sans `TtsCapabilities.wordTimestamps`. Sur l'image de la page : teinte de la
+      phrase et pastille du mot, fondues dans la page (multiplier sur page claire,
+      écran sur page sombre) pour laisser l'encre lisible ; rectangles réunis par
+      ligne (`mergeLines`), sans trou entre les mots.
 
 Le point 4.1 et les gestes de 4.3 changent l'écran : proposition à Issa avant
 implantation.

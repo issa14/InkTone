@@ -1030,6 +1030,18 @@ fun ReaderScreen(
                 )
             }
 
+            // Mot lu, en offsets de la page lue ; nul hors de sa phrase (même règle qu'en défilement EPUB).
+            val pdfNarratedWord = remember(uiState, highlightedWordRangeState, narratedSentenceRange) {
+                derivedStateOf {
+                    val live = uiState.value
+                    val word = highlightedWordRangeState.value ?: return@derivedStateOf null
+                    val sentence = live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)
+                        ?: return@derivedStateOf null
+                    val sentenceEnd = narratedSentenceRange.value?.last
+                    val range = (sentence.startOffset + word.first)..(sentence.startOffset + word.last)
+                    if (word.first < 0 || (sentenceEnd != null && range.last > sentenceEnd)) null else range
+                }
+            }
             if (isPdf && state.pdfLayout == PdfLayout.TEXT) {
                 val textStyle = remember(
                     state.effectiveSettings.fontSize,
@@ -1039,18 +1051,6 @@ fun ReaderScreen(
                     state.isTextJustified,
                 ) {
                     scrollTextStyle(state, lineHeightSp, effectiveFontFamily)
-                }
-                // Mot lu, en offsets de la page lue ; nul hors de sa phrase (même règle qu'en défilement EPUB).
-                val pdfHighlightedRange = remember(uiState, highlightedWordRangeState, narratedSentenceRange) {
-                    derivedStateOf {
-                        val live = uiState.value
-                        val word = highlightedWordRangeState.value ?: return@derivedStateOf null
-                        val sentence = live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)
-                            ?: return@derivedStateOf null
-                        val sentenceEnd = narratedSentenceRange.value?.last
-                        val range = (sentence.startOffset + word.first)..(sentence.startOffset + word.last)
-                        if (word.first < 0 || (sentenceEnd != null && range.last > sentenceEnd)) null else range
-                    }
                 }
                 val narratedBlockIndex = remember(uiState) {
                     derivedStateOf {
@@ -1068,7 +1068,7 @@ fun ReaderScreen(
                     textStyle = textStyle,
                     margin = readerMargin,
                     markerColor = ThemeColors.text(state.resolvedTheme).copy(alpha = 0.45f),
-                    highlightedRange = pdfHighlightedRange,
+                    highlightedRange = pdfNarratedWord,
                     narratedSentenceRange = narratedSentenceRange,
                     wordHighlightColor = wordHighlightColor,
                     narrationColors = narrationColors,
@@ -1115,6 +1115,7 @@ fun ReaderScreen(
                         selectionColor = ThemeColors.selectionBackground(state.resolvedTheme),
                         handleColor = ThemeColors.accent(state.resolvedTheme),
                     ),
+                    narration = PdfNarration(state.currentChapterIndex, narratedSentenceRange, pdfNarratedWord, narrationColors),
                     textActions = remember(viewModel) {
                         PdfTextActions(
                             textOffsetAt = viewModel::pdfTextOffsetAt,

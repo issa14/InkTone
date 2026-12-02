@@ -92,6 +92,7 @@ internal fun FixedPageContent(
     onLinkTapped: (FixedPageLink) -> Unit = {},
     marksInput: PdfTextMarksInput = PdfTextMarksInput(-1, null, emptyList(), Color.Transparent, Color.Transparent),
     textActions: PdfTextActions = PdfTextActions.None,
+    narration: PdfNarration? = null,
 ) {
     if (pageCount <= 0) return
 
@@ -129,12 +130,13 @@ internal fun FixedPageContent(
             marks = marks,
             marksInput = marksInput,
             textActions = textActions,
+            narration = narration,
         )
     } else {
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
             reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads, onLinkTapped,
-            marks, marksInput, textActions,
+            marks, marksInput, textActions, narration,
         )
     }
 }
@@ -161,6 +163,7 @@ private fun PagedFixedPages(
     marks: PdfPageTextMarks,
     marksInput: PdfTextMarksInput,
     textActions: PdfTextActions,
+    narration: PdfNarration?,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
@@ -170,7 +173,7 @@ private fun PagedFixedPages(
         key(layout) {
             SpreadPager(
                 layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
-                reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped, marks, marksInput, textActions,
+                reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped, marks, marksInput, textActions, narration,
             )
         }
     }
@@ -192,6 +195,7 @@ private fun SpreadPager(
     marks: PdfPageTextMarks,
     marksInput: PdfTextMarksInput,
     textActions: PdfTextActions,
+    narration: PdfNarration?,
 ) {
     val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
         layout.count
@@ -268,6 +272,7 @@ private fun SpreadPager(
                         marks = marks,
                         marksInput = marksInput,
                         textActions = textActions,
+                        narration = narration,
                     )
                 }
             }
@@ -293,6 +298,7 @@ private fun FixedPage(
     marks: PdfPageTextMarks,
     marksInput: PdfTextMarksInput,
     textActions: PdfTextActions,
+    narration: PdfNarration?,
 ) {
     var viewportSizePx by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(isActivePage, viewportSizePx) {
@@ -364,6 +370,15 @@ private fun FixedPage(
     }
     LaunchedEffect(marks, pageIndex, marksInput.annotations, isRenderReady) {
         if (isRenderReady) marks.refreshAnnotations(pageIndex, marksInput.annotations)
+    }
+    LaunchedEffect(marks, pageIndex, narration, isRenderReady) {
+        val narrated = narration?.takeIf { it.page == pageIndex && isRenderReady }
+        if (narrated == null) {
+            marks.refreshNarration(pageIndex, null, null)
+            return@LaunchedEffect
+        }
+        snapshotFlow { narrated.sentence.value to narrated.word.value }
+            .collectLatest { (sentence, word) -> marks.refreshNarration(pageIndex, sentence, word) }
     }
     // Menu de la sélection : ses bornes, masquées pendant un glissement de poignée ou de page.
     LaunchedEffect(marks, pageIndex, pageSelection != null) {
@@ -459,7 +474,11 @@ private fun FixedPage(
                 if (page == null || pageAlpha.value < 1f) drawRect(colors.paper, pageRect.topLeft, pageRect.size)
                 page?.let { drawImage(it, pageRect, colors.filter, pageAlpha.value) }
                 detail?.let { drawImage(it.image, it.region.placedIn(pageRect), colors.filter, alpha = 1f) }
-                marks.draw(this, pageIndex, bitmaps.frameOf(pageIndex), pageRect, marksInput, handleRadiusPx)
+                marks.draw(
+                    this, pageIndex, bitmaps.frameOf(pageIndex), pageRect, marksInput, handleRadiusPx,
+                    narration?.colors?.takeIf { narration.page == pageIndex },
+                    paper = colors.paper,
+                )
             }
             if (page == null && isSlow) {
                 CircularProgressIndicator(
