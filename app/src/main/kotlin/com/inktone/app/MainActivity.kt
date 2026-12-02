@@ -52,6 +52,13 @@ class MainActivity : ComponentActivity() {
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
         com.inktone.feature.reader.VolumeKeyPageTurn.consume(event) || super.onKeyUp(keyCode, event)
 
+    // L'app est en français quelle que soit la langue du téléphone : sans cela, les libellés des
+    // composants Material (« Close sheet », « Drag handle ») suivaient la langue du système.
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val french = android.content.res.Configuration(newBase.resources.configuration)
+            .apply { setLocale(java.util.Locale.FRANCE) }
+        super.attachBaseContext(newBase.createConfigurationContext(french))
+    }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
