@@ -81,6 +81,10 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id && it.finishedAt == null) it.copy(finishedAt = finishedAt) else it }
     }
 
+    override suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean) {
+        state.value = state.value.map { if (it.id == id) it.copy(cropsPdfMargins = cropsMargins) else it }
+    }
+
     override suspend fun setLocatorAnchorVersion(id: String, version: Int) {
         state.value = state.value.map { if (it.id == id) it.copy(locatorAnchorVersion = version) else it }
     }

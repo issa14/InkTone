@@ -88,6 +88,9 @@ interface PublicationDao {
     @Query("UPDATE publications SET finishedAt = :finishedAt WHERE id = :id AND finishedAt IS NULL")
     suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long)
 
+    @Query("UPDATE publications SET cropsPdfMargins = :cropsMargins WHERE id = :id")
+    suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean)
+
     @Query("UPDATE publications SET locatorAnchorVersion = :version WHERE id = :id")
     suspend fun setLocatorAnchorVersion(id: String, version: Int)
 

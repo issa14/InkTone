@@ -751,3 +751,10 @@ val MIGRATION_46_47 = object : Migration(46, 47) {
         }
     }
 }
+
+/** PDF affiché sans ses marges blanches, réglage propre à chaque livre (lot PDF premium, 3.4). */
+val MIGRATION_47_48 = object : Migration(47, 48) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN cropsPdfMargins INTEGER NOT NULL DEFAULT 0")
+    }
+}

@@ -63,6 +63,8 @@ data class Publication(
      * `null` s'il ne l'est pas. Jamais effacée par une relecture.
      */
     val finishedAt: Long? = null,
+    /** PDF : pages affichées sans leurs marges blanches, choix propre à ce livre. */
+    val cropsPdfMargins: Boolean = false,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

@@ -42,6 +42,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
 
     override suspend fun setFavorite(id: String, isFavorite: Boolean) = Unit
     override suspend fun setPinned(id: String, isPinned: Boolean) = Unit
+    override suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean) = Unit
     override suspend fun setFileUri(id: String, fileUri: String) = Unit
     override suspend fun setLocatorAnchorVersion(id: String, version: Int) = Unit
     override suspend fun setSearchIndexVersion(id: String, version: Int) = Unit

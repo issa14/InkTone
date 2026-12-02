@@ -103,6 +103,10 @@ fun ReaderSettingsPanel(
     showPdfInversion: Boolean = false,
     forcePdfInversion: Boolean = false,
     onForcePdfInversionChange: (Boolean) -> Unit = {},
+    // Marges blanches d'un PDF : rognées pour grossir le texte, choix propre au livre.
+    showPdfMargins: Boolean = false,
+    cropsPdfMargins: Boolean = false,
+    onPdfMarginsCroppedChange: (Boolean) -> Unit = {},
     // Audit UX A11 — réglette de lecture, réglage propre.
     isReadingRulerEnabled: Boolean = false,
     onReadingRulerChange: (Boolean) -> Unit = {},
@@ -145,6 +149,24 @@ fun ReaderSettingsPanel(
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(Modifier.height(InkToneSpacing.lg))
+
+            // En tête pour un PDF : c'est l'affichage de ses pages, pas le texte, qu'on y règle d'abord.
+            if (showPdfMargins) {
+                Text("Marges", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf(false to "Originales", true to "Rognées").forEachIndexed { index, (cropped, label) ->
+                        SegmentedButton(
+                            selected = cropsPdfMargins == cropped,
+                            onClick = { onPdfMarginsCroppedChange(cropped) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                        ) {
+                            Text(label)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(InkToneSpacing.lg))
+            }
 
             // ── Aperçu en direct — le vrai texte du chapitre, dans la police de lecture ──
             Text(

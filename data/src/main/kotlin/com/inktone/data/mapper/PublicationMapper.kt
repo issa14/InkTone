@@ -21,6 +21,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
+    cropsPdfMargins = cropsPdfMargins,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -34,6 +35,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     chapterHeadings = chapterHeadingsFromColumn(chapterHeadings), finishedAt = finishedAt,
+    cropsPdfMargins = cropsPdfMargins,
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */

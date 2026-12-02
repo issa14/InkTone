@@ -49,4 +49,6 @@ data class PublicationEntity(
     val chapterHeadings: String? = null,
     // Date de fin de lecture (MIGRATION_45_46) ; null = pas terminé, ou pas encore rattrapé.
     val finishedAt: Long? = null,
+    // PDF affiché sans ses marges (MIGRATION_47_48).
+    val cropsPdfMargins: Boolean = false,
 )

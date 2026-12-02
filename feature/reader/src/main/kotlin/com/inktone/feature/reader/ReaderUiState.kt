@@ -200,6 +200,8 @@ data class ReaderUiState(
     // conserve son rendu original. Activee manuellement via l'intent
     // ToggleForcePdfInversion (pas de persistence, ecart declare).
     val forcePdfInversion: Boolean = false,
+    /** PDF affiché sans ses marges, choix enregistré pour ce livre. */
+    val cropsPdfMargins: Boolean = false,
     /** Pages PDF chargées et sans texte (images scannées). */
     val textlessPdfPages: Set<Int> = emptySet(),
 ) {
@@ -620,4 +622,7 @@ sealed interface ReaderIntent {
      * (écart déclaré : pas d'UI de réglage encore exposée).
      */
     data object ToggleForcePdfInversion : ReaderIntent
+
+    /** Marges des pages d'un PDF rognées ou non, pour ce livre. */
+    data class SetPdfMarginsCropped(val cropped: Boolean) : ReaderIntent
 }

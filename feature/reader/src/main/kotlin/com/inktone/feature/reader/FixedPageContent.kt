@@ -72,6 +72,7 @@ internal fun FixedPageContent(
     // et une page demandée trop tôt ne serait jamais redemandée.
     isRenderReady: Boolean,
     modifier: Modifier = Modifier,
+    cropsMargins: Boolean = false,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
 ) {
@@ -81,8 +82,10 @@ internal fun FixedPageContent(
 
     val currentPageSize by rememberUpdatedState(pageSize)
     val currentRenderRegion by rememberUpdatedState(renderRegion)
-    val bitmaps = remember(isRenderReady) {
+    val bitmaps = remember(isRenderReady, cropsMargins, pageCount) {
         FixedPageBitmaps(
+            pageCount = pageCount,
+            cropsMargins = cropsMargins,
             pageSize = { currentPageSize(it) },
             renderRegion = { page, region, target -> currentRenderRegion(page, region, target) },
         )
@@ -174,7 +177,8 @@ private fun FixedPage(
     }
 
     val scope = rememberCoroutineScope()
-    val zoomState = remember(pageIndex) {
+    // Recréé avec `bitmaps` : rogner ou non change la page, son zoom n'a plus de sens.
+    val zoomState = remember(bitmaps, pageIndex) {
         FixedPageZoomState(scope, bitmaps.viewport, bitmaps.presumedAspect(pageIndex))
     }
     val currentOnTap by rememberUpdatedState(onTap)
@@ -203,7 +207,7 @@ private fun FixedPage(
         renderFailed = false
         if (viewportSizePx == IntSize.Zero || !isRenderReady) return@LaunchedEffect
         val size = bitmaps.size(pageIndex)
-        if (size != null) zoomState.updatePageAspect(size.aspect)
+        if (size != null) zoomState.updatePageAspect(bitmaps.displayAspect(pageIndex, size))
         val bitmap = size?.let { bitmaps.page(pageIndex, it, viewportSizePx.toSize()) }
         if (bitmap == null) {
             renderFailed = true

@@ -1034,6 +1034,7 @@ fun ReaderScreen(
                     renderRegion = viewModel::renderPdfRegion,
                     onTap = { onReadingAreaTap() },
                     pageTurnRequests = pageTurnRequests,
+                    cropsMargins = state.cropsPdfMargins,
                     pageColors = { pageIndex ->
                         pdfColors.getValue(
                             pdfPageRendition(isDarkTheme, state.pdfPageHasText(pageIndex), state.forcePdfInversion),
@@ -1733,6 +1734,9 @@ SelectionActionPopup(
                 brightness = state.readerBrightness,
                 onBrightnessChange = { value -> viewModel.onIntent(ReaderIntent.SetReaderBrightness(value)) },
                 showPdfInversion = isPdf,
+                showPdfMargins = isPdf,
+                cropsPdfMargins = state.cropsPdfMargins,
+                onPdfMarginsCroppedChange = { cropped -> viewModel.onIntent(ReaderIntent.SetPdfMarginsCropped(cropped)) },
                 forcePdfInversion = state.forcePdfInversion,
                 onForcePdfInversionChange = { viewModel.onIntent(ReaderIntent.ToggleForcePdfInversion) },
                 onFontFamilyChange = { family -> viewModel.onIntent(ReaderIntent.SetFontFamily(family)) },

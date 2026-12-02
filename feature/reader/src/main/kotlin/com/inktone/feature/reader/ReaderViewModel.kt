@@ -482,7 +482,14 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.ToggleForcePdfInversion -> _state.value = _state.value.copy(
                 forcePdfInversion = !_state.value.forcePdfInversion,
             )
+            is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
         }
+    }
+
+    private fun setPdfMarginsCropped(cropped: Boolean) {
+        val publicationId = currentPublicationId ?: return
+        _state.value = _state.value.copy(cropsPdfMargins = cropped)
+        viewModelScope.launch { publicationRepository.setCropsPdfMargins(publicationId, cropped) }
     }
 
     private var scrollPersistJob: Job? = null
@@ -866,6 +873,7 @@ class ReaderViewModel @Inject constructor(
                         activeVoiceProfile = activeVoiceProfile,
                         // Lot 12, tache 12.9 — jamais reporte avant ce lot.
                         publicationFormat = publication.format,
+                        cropsPdfMargins = publication.cropsPdfMargins,
                         pageOffsetY = restored?.locator?.pageOffsetY ?: 0f,
                         // Plan v3, Palier 3.6 — ID de publication + résolveur images EPUB
                         publicationId = publicationId,

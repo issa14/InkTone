@@ -82,14 +82,19 @@ Marges       [ Originales ]  [ Rognées ]
 Double page en paysage              ( o)
 ```
 
-Trois réglages par livre, donc une migration Room et son test
-`MigrationTestHelper` dans le commit qui les introduit (K4). Chaque commande
-n'apparaît qu'avec le point qui la rend effective.
+Réglages enregistrés sur la publication, pas dans `ReadingOverrides` : celles-ci
+s'effacent quand « Pour ce livre uniquement » est désactivé. Une colonne par
+réglage, chacune avec sa migration et son test `MigrationTestHelper` dans le
+commit qui l'introduit (K4) ; chaque commande n'apparaît qu'avec le point qui la
+rend effective.
 
 Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
 
-- [ ] 3.4 Marges rognées. Un même rognage pour toutes les pages paires, et de
-      même pour les impaires : le texte ne saute pas d'une page à l'autre.
+- [x] 3.4 Marges rognées (`cropsPdfMargins`, MIGRATION_47_48). Un même cadre pour
+      les pages paires, un autre pour les impaires : le texte ne saute pas d'une
+      page à l'autre ; une page dont l'encre en déborde l'élargit pour elle seule.
+      Cadre cherché sur des vignettes de 160 px : 13 par ouverture, soit 0,2 à
+      0,7 s avant la première page (mesuré sur 11 PDF réels, Snapdragon 680).
 - [ ] 3.3 Défilement vertical continu, 8 dp entre les pages, zoom conservé d'une
       page à l'autre. Amende ADR-017.
 - [ ] 3.2 Mode Texte : le PDF se lit comme un EPUB (police, taille, interligne,
@@ -120,5 +125,5 @@ implantation.
 - Les fautes de reconnaissance (OCR) d'un PDF scanné restent dans son texte.
 - Supprimer les phrases d'un livre parcourt tout l'index de recherche (1,3 Go,
   `publicationId` non indexé). Défaut antérieur, commun aux EPUB : hors lot.
-- Le dossier `cache/pdfpages-2` (97 Mo chez Issa) n'a plus d'usage ; aucun code
-  ne le supprime.
+- Le dossier `cache/pdfpages-2` d'une installation antérieure au palier 2 n'a
+  plus d'usage ; aucun code ne le supprime (supprimé à la main chez Issa).

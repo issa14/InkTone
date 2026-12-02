@@ -164,6 +164,44 @@ class FixedPageGesturesTest {
         composeTestRule.waitUntil(timeoutMillis = 5_000) { centerColor() == Color.Red }
     }
 
+    /** Page dont l'encre occupe le carré central (25 % à 75 %) : rognée, elle ne garde que lui, marge comprise. */
+    @Test
+    fun les_marges_rognees_ne_rendent_que_le_contenu() {
+        val pageRegions = mutableListOf<com.inktone.domain.model.FixedPageRegion>()
+        composeTestRule.setContent {
+            Box(modifier = Modifier.requiredSize(300.dp).testTag(TAG)) {
+                FixedPageContent(
+                    pageCount = 3,
+                    currentPageIndex = 0,
+                    onPageIndexChanged = {},
+                    onPageOffsetChanged = {},
+                    pageSize = { FixedPageSize(100, 100) },
+                    renderRegion = { _, region, target ->
+                        if (region.pageWidthPx != 160) pageRegions += region
+                        for (y in region.top until region.top + region.heightPx) {
+                            for (x in region.left until region.left + region.widthPx) {
+                                val inside = x * 4 in region.pageWidthPx until region.pageWidthPx * 3 &&
+                                    y * 4 in region.pageHeightPx until region.pageHeightPx * 3
+                                target.put(if (inside) RED else WHITE)
+                            }
+                        }
+                        true
+                    },
+                    pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
+                    reduceMotion = true,
+                    isRenderReady = true,
+                    cropsMargins = true,
+                )
+            }
+        }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { pageRegions.isNotEmpty() }
+        val region = pageRegions.first()
+        // Partie gardée : 54 % de la page (25 % à 75 %, plus 2 % de chaque côté), affichée à pleine largeur.
+        assertEquals(0.54f, region.widthPx.toFloat() / region.pageWidthPx, 0.01f)
+        assertEquals(0.23f, region.left.toFloat() / region.pageWidthPx, 0.01f)
+        assertEquals(region.pageHeightPx, region.pageWidthPx)
+    }
+
     private fun centerColor(): Color {
         val image = composeTestRule.onNodeWithTag(TAG).captureToImage()
         return image.toPixelMap()[image.width / 2, image.height / 2]
@@ -172,5 +210,6 @@ class FixedPageGesturesTest {
     private companion object {
         const val TAG = "page"
         val RED = byteArrayOf(-1, 0, 0, -1)
+        val WHITE = byteArrayOf(-1, -1, -1, -1)
     }
 }
