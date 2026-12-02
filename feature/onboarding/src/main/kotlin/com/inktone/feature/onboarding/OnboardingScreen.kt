@@ -1,87 +1,95 @@
 package com.inktone.feature.onboarding
 
-import com.inktone.core.designsystem.InkToneCard
-import com.inktone.core.designsystem.InkToneBrand
-import com.inktone.core.designsystem.InkToneSpacing
-
-import com.inktone.core.designsystem.emphasized
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.inktone.core.designsystem.AppIcon
-import com.inktone.core.designsystem.AppSymbol
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inktone.core.designsystem.BookShelfIllustration
+import com.inktone.core.designsystem.InkToneBrand
+import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.NarrativeAccentFamily
+import com.inktone.core.designsystem.cardContainer
+import kotlinx.coroutines.launch
 
-// Couleur de marque fixe sur cet écran d'identité (retour Issa, vérification
-// device) : la couleur dynamique ne garantirait pas le violet InkTone ici.
+private const val PAGE_COUNT = 3
 
 /** Thème réellement appliqué, pas celui du système : l'app peut forcer le clair ou le sombre. */
 @Composable
 private fun isAppInDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
+/** Violet de marque fixe sur cet écran d'identité : la couleur dynamique ne garantirait pas la marque. */
 @Composable
 private fun accentColor(): Color = if (isAppInDarkTheme()) InkToneBrand.violetLight else InkToneBrand.violet
 
+/** Illustrations réduites à grande police, pour laisser la place au texte. */
+@Composable
+private fun isLargeFontScale(): Boolean = LocalDensity.current.fontScale > 1.3f
+
 /**
- * Lot 10, Tâche 10.2 — `HorizontalPager` à trois cartes. Retour Issa
- * (vérification device) : chaque page est encapsulée dans une `Card`
- * centrale (pas des éléments flottant en plein écran), la couleur
- * signature InkTone remplace les teintes par défaut du Material Theme
- * sur les éléments d'accentuation, avec une variante claire en mode
- * sombre pour rester lisible.
+ * Trois pages posées sur le fond, sans carte : « Passer » en haut à droite,
+ * points et bouton plein largeur fixes en bas, à portée du pouce
+ * (maquette onboarding validée le 2026-12-02).
  */
 @Composable
 fun OnboardingScreen(
@@ -89,9 +97,10 @@ fun OnboardingScreen(
     onDone: (importFirstBook: Boolean) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { 3 })
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
+    val scope = rememberCoroutineScope()
     val accent = accentColor()
+    val isLastPage = pagerState.currentPage == PAGE_COUNT - 1
 
     LaunchedEffect(state.hasCompleted) {
         if (state.hasCompleted) onDone(state.importFirstBook)
@@ -99,43 +108,51 @@ fun OnboardingScreen(
 
     Scaffold { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
-                Box(Modifier.fillMaxSize().padding(start = InkToneSpacing.xl, end = InkToneSpacing.xl, top = InkToneSpacing.lg)) {
-                    InkToneCard(modifier = Modifier.fillMaxSize()) {
-                        when (page) {
-                            0 -> WelcomeCard(accent)
-                            1 -> FeaturesCard(accent)
-                            else -> ReadyCard(
-                                accent,
-                                onImport = { viewModel.onIntent(OnboardingIntent.Complete(importFirstBook = true)) },
-                                onLater = { viewModel.onIntent(OnboardingIntent.Complete()) },
-                            )
-                        }
+            Box(
+                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = InkToneSpacing.sm),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                if (!isLastPage) {
+                    TextButton(onClick = { viewModel.onIntent(OnboardingIntent.Complete()) }) {
+                        Text("Passer", color = accent)
                     }
                 }
             }
 
-            // Barre basse hors de la carte : posés dessus, ces boutons
-            // chevauchaient le texte dès qu'il s'allongeait (audit UI P1-15).
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (pagerState.currentPage < 2) {
-                        TextButton(onClick = { viewModel.onIntent(OnboardingIntent.Complete()) }) {
-                            Text("Passer", color = accent)
-                        }
-                    }
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
+                when (page) {
+                    0 -> WelcomePage(accent)
+                    1 -> ListenPage(accent)
+                    else -> FirstBookPage()
                 }
-                PageIndicators(pageCount = 3, currentPage = pagerState.currentPage, accent = accent)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    // Le balayage seul n'était pas découvrable (audit UX C12).
-                    if (pagerState.currentPage < 2) {
-                        TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
-                            Text("Suivant", color = accent)
-                        }
-                    }
+            }
+
+            Column(
+                Modifier.fillMaxWidth().padding(start = InkToneSpacing.xl, end = InkToneSpacing.xl, top = InkToneSpacing.lg, bottom = InkToneSpacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PageIndicators(pageCount = PAGE_COUNT, currentPage = pagerState.currentPage, accent = accent)
+                Spacer(Modifier.height(InkToneSpacing.xl))
+                // Contraste forcé : violet de marque et texte blanc, lisibles en clair comme en sombre.
+                val brandButton = ButtonDefaults.buttonColors(containerColor = InkToneBrand.violet, contentColor = Color.White)
+                if (isLastPage) {
+                    Button(
+                        onClick = { viewModel.onIntent(OnboardingIntent.Complete(importFirstBook = true)) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        colors = brandButton,
+                    ) { Text("Importer un livre", style = MaterialTheme.typography.titleMedium) }
+                    TextButton(
+                        onClick = { viewModel.onIntent(OnboardingIntent.Complete()) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Plus tard", color = accent) }
+                } else {
+                    Button(
+                        onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        colors = brandButton,
+                    ) { Text("Suivant", style = MaterialTheme.typography.titleMedium) }
+                    // Même hauteur que « Plus tard » : le bouton ne saute pas d'une page à l'autre.
+                    Spacer(Modifier.heightIn(min = 48.dp))
                 }
             }
         }
@@ -143,171 +160,217 @@ fun OnboardingScreen(
 }
 
 /**
- * Contenu d'une carte, centré quand il tient et défilable sinon : à grande
- * police, le bouton de la dernière carte sortait de l'écran (audit UI P1-15).
+ * Contenu d'une page, centré quand il tient et défilable sinon : à grande
+ * police, le texte sortait de l'écran (audit UI P1-15).
  */
 @Composable
-private fun OnboardingPage(
-    horizontalPadding: Dp = 24.dp,
-    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    content: @Composable ColumnScope.() -> Unit,
-) {
+private fun OnboardingPage(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
-                .padding(horizontal = horizontalPadding, vertical = InkToneSpacing.xl),
-            horizontalAlignment = horizontalAlignment,
+                .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             content = content,
         )
     }
 }
 
-/** Illustrations réduites à grande police, pour laisser la place au texte. */
 @Composable
-private fun isLargeFontScale(): Boolean = LocalDensity.current.fontScale > 1.3f
-
-/**
- * Sous-lot 2a — l'icône de l'application (cacatoès + livre) remplace
- * l'ancienne illustration livre générique + ondes sonores. La version
- * monochrome (drawable-nodpi) est tintée avec la couleur d'accent,
- * qui s'adapte automatiquement au thème clair/sombre via [accentColor].
- */
-@Composable
-private fun WelcomeCard(accent: Color) {
-    OnboardingPage {
-        Image(
-            painter = painterResource(com.inktone.core.designsystem.R.drawable.app_icon_monochrome),
-            contentDescription = null,
-            modifier = Modifier.size(if (isLargeFontScale()) 120.dp else 180.dp),
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(accent),
-        )
-        Spacer(Modifier.height(InkToneSpacing.xxl))
-        Text("Bienvenue sur InkTone", style = MaterialTheme.typography.headlineMedium.emphasized(), fontFamily = NarrativeAccentFamily, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(InkToneSpacing.lg))
-        BodyText("Lisez vos livres ou écoutez-les : la voix reprend là où vous en étiez.")
-    }
-}
-
-/**
- * Carte 2 — retour Issa (test appareil réel) : les deux sous-cartes
- * côte à côte compressaient le texte en un mur illisible. Remplacées par
- * une liste verticale aérée (icône ronde à gauche, titre + description à
- * droite), plus lisible qu'une contrainte de largeur à 50/50.
- */
-@Composable
-private fun FeaturesCard(accent: Color) {
-    OnboardingPage(horizontalPadding = 32.dp, horizontalAlignment = Alignment.Start) {
-        Text(
-            "Lire et écouter",
-            style = MaterialTheme.typography.headlineMedium.emphasized(),
+private fun PageTitle(text: String, fontSize: Int = 30) {
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineMedium.copy(
             fontFamily = NarrativeAccentFamily,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(40.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xl)) {
-            FeatureRow(
-                accent = accent,
-                icon = AppSymbol.Reading,
-                title = "Votre mise en page",
-                body = "Thème, police, taille et marges, réglables sans quitter le livre.",
-            )
-            FeatureRow(
-                accent = accent,
-                icon = AppSymbol.Speaking,
-                title = "Une voix qui lit pour vous",
-                body = "Hors ligne, à la vitesse de votre choix. Avec la voix naturelle, chaque mot prononcé est surligné.",
-            )
-        }
-    }
-}
-
-/** Pastille à 48dp et espacement à 12dp (retour Issa) : à 56dp/16dp, la colonne de texte était trop étroite et cassait les descriptions en lignes de deux mots. */
-@Composable
-private fun FeatureRow(accent: Color, icon: AppSymbol, title: String, body: String) {
-    Row(verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            AppIcon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(InkToneSpacing.md))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(InkToneSpacing.xs))
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ReadyCard(accent: Color, onImport: () -> Unit, onLater: () -> Unit) {
-    OnboardingPage {
-        // Carte 3 volontairement différenciée de la carte 1 (retour Issa) :
-        // icône livre AU CENTRE EXACT de cercles concentriques, pas la
-        // même composition que l'accueil.
-        // Alpha des bordures dépendant du thème (retour Issa, V2206) : à
-        // alpha fixe, les cercles s'effacent sur le fond quasi noir du
-        // thème sombre.
-        val isDark = isAppInDarkTheme()
-        val outerAlpha = if (isDark) 0.35f else 0.15f
-        val innerAlpha = if (isDark) 0.55f else 0.3f
-        val scale = if (isLargeFontScale()) 0.75f else 1f
-        Box(contentAlignment = Alignment.Center) {
-            Box(Modifier.size(140.dp * scale).clip(CircleShape).border(1.dp, accent.copy(alpha = outerAlpha), CircleShape))
-            Box(Modifier.size(112.dp * scale).clip(CircleShape).border(1.dp, accent.copy(alpha = innerAlpha), CircleShape))
-            BrandIcon(icon = AppSymbol.Reading, size = 88.dp * scale, tint = accent)
-        }
-        Spacer(Modifier.height(InkToneSpacing.xxl))
-        Text(
-            "Ajoutez votre premier livre",
-            style = MaterialTheme.typography.headlineMedium.emphasized(),
-            fontFamily = NarrativeAccentFamily,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(InkToneSpacing.md))
-        BodyText("EPUB, PDF ou TXT, depuis votre téléphone ou un catalogue en ligne.")
-        Spacer(Modifier.height(InkToneSpacing.xxl))
-        // Contraste forcé (retour Issa) : violet de marque et texte blanc,
-        // lisibles en clair comme en sombre, indépendamment de accentColor().
-        Button(
-            onClick = onImport,
-            modifier = Modifier.fillMaxWidth(0.7f),
-            colors = ButtonDefaults.buttonColors(containerColor = InkToneBrand.violet, contentColor = Color.White),
-        ) {
-            Text("Importer un livre")
-        }
-        TextButton(onClick = onLater) {
-            Text("Plus tard", color = accent)
-        }
-    }
-}
-
-/** Icône de marque — remplace les `Canvas` dessinés à la main (retour Issa) : prêt à accueillir un futur `VectorDrawable`/SVG sans changer l'appelant. */
-@Composable
-private fun BrandIcon(icon: AppSymbol, size: Dp, tint: Color) {
-    AppIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size))
+            fontWeight = FontWeight.SemiBold,
+            fontSize = fontSize.sp,
+            lineHeight = (fontSize * 1.15f).sp,
+        ),
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
 private fun BodyText(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyLarge,
+        // Lignes équilibrées : pas de mot seul sur la dernière ligne.
+        style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = InkToneSpacing.xxl),
+        modifier = Modifier.widthIn(max = 320.dp),
     )
+}
+
+@Composable
+private fun WelcomePage(accent: Color) {
+    OnboardingPage {
+        Image(
+            painter = painterResource(com.inktone.core.designsystem.R.drawable.app_icon_monochrome),
+            contentDescription = null,
+            modifier = Modifier.size(if (isLargeFontScale()) 140.dp else 200.dp),
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(accent),
+        )
+        Spacer(Modifier.height(InkToneSpacing.lg))
+        PageTitle("InkTone", fontSize = 44)
+        Spacer(Modifier.height(InkToneSpacing.md))
+        Text(
+            "Lisez. Écoutez.\nSans jamais perdre le fil.",
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = NarrativeAccentFamily, fontWeight = FontWeight.Normal, lineHeight = 29.sp),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListenPage(accent: Color) {
+    OnboardingPage {
+        NarrationDemo(accent)
+        Spacer(Modifier.height(InkToneSpacing.xxl))
+        PageTitle("Lire et écouter")
+        Spacer(Modifier.height(InkToneSpacing.md))
+        // La promesse vise la voix naturelle seule : les autres moteurs n'ont pas de minutage par mot.
+        BodyText("Avec la voix naturelle, chaque mot prononcé s’allume dans le texte.")
+        Spacer(Modifier.height(InkToneSpacing.lg))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+        ) {
+            listOf("Hors ligne", "Vitesse au choix", "Votre mise en page").forEach { label ->
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
+}
+
+private const val DEMO_READ = "L’année 1866 fut marquée par un événement bizarre, un "
+private const val DEMO_WORD = "phénomène"
+private const val DEMO_NEXT = " inexpliqué et"
+private const val DEMO_REST = " inexplicable que personne n’a sans doute oublié."
+private const val DEMO_AFTER = " Sans parler des rumeurs qui agitaient les populations des ports…"
+
+/**
+ * Page de livre figée en pleine narration, aux couleurs du surlignage du
+ * Lecteur : phrase teintée, mots dits atténués, mot prononcé sur pastille.
+ * Décor : le lecteur d'écran l'ignore, le texte de la page dit la même chose.
+ */
+@Composable
+private fun NarrationDemo(accent: Color) {
+    val colors = MaterialTheme.colorScheme
+    val wordStart = DEMO_READ.length
+    val wordEnd = wordStart + DEMO_WORD.length
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.6f))) { append(DEMO_READ) }
+        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(DEMO_WORD) }
+        withStyle(SpanStyle(color = accent.copy(alpha = 0.8f))) { append(DEMO_NEXT) }
+        append(DEMO_REST)
+        append(DEMO_AFTER)
+    }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val pill = accent.copy(alpha = 0.18f)
+    val sentenceTint = if (isAppInDarkTheme()) accent.copy(alpha = 0.14f) else Color(0xFFEDE8FA)
+    val sentenceEnd = wordEnd + DEMO_NEXT.length + DEMO_REST.length
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {}
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.cardContainer)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
+            .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp),
+    ) {
+        Text(
+            "CHAPITRE I · UN ÉCUEIL FUYANT",
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+            color = colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(InkToneSpacing.md))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = NarrativeAccentFamily, fontSize = 16.sp, lineHeight = 26.sp),
+            color = colors.onSurface,
+            onTextLayout = { layout = it },
+            modifier = Modifier.drawBehind {
+                val l = layout ?: return@drawBehind
+                // Phrase en cours : une bande arrondie par ligne, comme dans le Lecteur.
+                for (line in l.getLineForOffset(0)..l.getLineForOffset(sentenceEnd - 1)) {
+                    val left = if (line == 0) l.getHorizontalPosition(0, true) else l.getLineLeft(line)
+                    val right = if (line == l.getLineForOffset(sentenceEnd - 1)) l.getHorizontalPosition(sentenceEnd, true) else l.getLineRight(line)
+                    drawRoundRect(
+                        color = sentenceTint,
+                        topLeft = Offset(left - 2.dp.toPx(), l.getLineTop(line)),
+                        size = Size(right - left + 4.dp.toPx(), l.getLineBottom(line) - l.getLineTop(line)),
+                        cornerRadius = CornerRadius(6.dp.toPx()),
+                    )
+                }
+                val box = if (l.getLineForOffset(wordStart) == l.getLineForOffset(wordEnd - 1)) {
+                    l.getBoundingBox(wordStart).copy(right = l.getBoundingBox(wordEnd - 1).right)
+                } else {
+                    null
+                }
+                if (box != null) {
+                    val pad = 3.dp.toPx()
+                    drawRoundRect(
+                        color = pill,
+                        topLeft = Offset(box.left - pad, box.top),
+                        size = Size(box.width + 2 * pad, box.height),
+                        cornerRadius = CornerRadius(6.dp.toPx()),
+                    )
+                }
+            },
+        )
+        Spacer(Modifier.height(InkToneSpacing.md))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant.copy(alpha = 0.4f)))
+        Spacer(Modifier.height(InkToneSpacing.md))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(InkToneBrand.violet), contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) { Box(Modifier.size(width = 3.5.dp, height = 13.dp).clip(CircleShape).background(Color.White)) }
+                }
+            }
+            Spacer(Modifier.width(InkToneSpacing.md))
+            Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(colors.surfaceVariant)) {
+                Box(Modifier.fillMaxWidth(0.38f).height(4.dp).clip(CircleShape).background(accent))
+            }
+            Spacer(Modifier.width(InkToneSpacing.md))
+            Text("1,0×", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun FirstBookPage() {
+    OnboardingPage {
+        val large = isLargeFontScale()
+        Box(
+            Modifier
+                .size(if (large) 132.dp else 176.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            BookShelfIllustration(width = if (large) 90.dp else 120.dp)
+        }
+        Spacer(Modifier.height(InkToneSpacing.xxl))
+        PageTitle("Ajoutez votre\npremier livre")
+        Spacer(Modifier.height(InkToneSpacing.md))
+        BodyText("EPUB, PDF ou TXT, depuis votre téléphone ou un catalogue en ligne.")
+    }
 }
 
 @Composable
@@ -315,14 +378,15 @@ private fun PageIndicators(pageCount: Int, currentPage: Int, accent: Color, modi
     Row(
         modifier.clearAndSetSemantics { contentDescription = "Page ${currentPage + 1} sur $pageCount" },
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(pageCount) { index ->
             val isActive = index == currentPage
             Box(
                 Modifier
-                    .size(if (isActive) 10.dp else 8.dp)
+                    .size(width = if (isActive) 20.dp else 6.dp, height = 6.dp)
                     .clip(CircleShape)
-                    .background(if (isActive) accent else accent.copy(alpha = 0.25f)),
+                    .background(if (isActive) accent else MaterialTheme.colorScheme.outlineVariant),
             )
         }
     }
