@@ -488,7 +488,7 @@ Barre horizontale fine (cohérente avec tous les autres sliders de ce document),
 
 **Accès aux autres fonctions du panneau pendant la lecture (lot 3e, tranché à la vérification device) :** un appui sur la zone de lecture rappelle le panneau unifié complet (Sommaire, TT, etc.) en overlay par-dessus la barre pilule, sans interrompre la lecture ni le surlignage. Un second appui referme tout, un troisième ramène la barre pilule — même rythme à trois temps que le cycle d'auto-masquage habituel du HUD, appliqué à un état de plus.
 
-**Repli automatique :** la barre complète se replie après **4 secondes** (ajusté depuis 5s) en un **FAB** unique, coin inférieur droit. Toute interaction avec la barre pendant qu'elle est ouverte (tap sur cp/pp/r/ps/cs) **relance** le compte à 4s.
+**Repli automatique :** la barre complète se replie après **4 secondes** (ajusté depuis 5s) en un **FAB** unique, au centre, sous le Pause de la barre (révisé au tour utilisateur du 2026-12-02 : au coin droit, un appui visant Pause pendant le repli tombait sur la page). Toute interaction avec la barre pendant qu'elle est ouverte (tap sur cp/pp/r/ps/cs) **relance** le compte à 4s.
 
 **FAB replié :**
 - Ni onde sonore ni indicateur : l'icône Pause suffit (retirée au tour utilisateur du 2026-12-02).

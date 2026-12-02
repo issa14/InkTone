@@ -1550,9 +1550,10 @@ SelectionActionPopup(
                         // taille de la cible pendant la transition, donc un enfant
                         // bien plus étroit (le FAB, 56dp) que l'autre (la barre,
                         // ~250dp) décale visuellement le centrage réel en cours de
-                        // fondu. Deux positions fixes dans un Box commun (Center
-                        // pour la barre, CenterEnd — coin droit — pour le FAB),
-                        // chacune animée en opacité seule via animateFloatAsState :
+                        // fondu. Deux éléments fixes dans un Box commun, tous deux
+                        // centrés : le FAB replié (Pause) tombe sous le Pause de la
+                        // barre, un appui visant Pause pendant le repli l'atteint.
+                        // Chacun est animé en opacité seule via animateFloatAsState :
                         // aucune position n'est jamais interpolée, un pur fondu.
                         // AnimatedVisibility n'a pas d'overload BoxScope (seulement
                         // Column/RowScope) : inapplicable ici.
@@ -1603,7 +1604,7 @@ SelectionActionPopup(
                             }
                             if (fabAlpha > 0f) {
                                 TtsPillBarCollapsed(
-                                    modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer(alpha = fabAlpha),
+                                    modifier = Modifier.align(Alignment.Center).graphicsLayer(alpha = fabAlpha),
                                     onPause = { viewModel.onIntent(ReaderIntent.Pause) },
                                     accentColor = ThemeColors.accent(state.resolvedTheme),
                                     onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
