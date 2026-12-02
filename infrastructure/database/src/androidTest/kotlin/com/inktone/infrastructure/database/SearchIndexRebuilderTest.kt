@@ -32,13 +32,19 @@ class SearchIndexRebuilderTest {
             "CREATE VIRTUAL TABLE sentence_search USING FTS4(publicationId TEXT NOT NULL, chapterIndex INTEGER NOT NULL, " +
                 "resourceHref TEXT NOT NULL, charOffset INTEGER NOT NULL, text TEXT NOT NULL, tokenize=unicode61)",
         )
-        listOf("pub-a", "pub-b").forEach { id ->
-            sqlite.execSQL(
-                "INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, subjects, " +
-                    "isFavorite, isPinned, isDrmProtected, importDate, lastOpened, locatorAnchorVersion, searchIndexVersion) " +
-                    "VALUES (?, 'Titre', '', 'EPUB', 'content://x', ?, 1, 1, '', 0, 0, 0, 0, NULL, 0, 1)",
-                arrayOf(id, "hash-$id"),
-            )
+        // Par le DAO : une insertion SQL à la main cassait à chaque colonne ajoutée aux livres.
+        kotlinx.coroutines.runBlocking {
+            listOf("pub-a", "pub-b").forEach { id ->
+                db.publicationDao().insert(
+                    com.inktone.infrastructure.database.entity.PublicationEntity(
+                        id = id, title = "Titre", subtitle = null, authors = emptyList(),
+                        publisher = null, language = null, description = null, coverUri = null,
+                        format = "EPUB", fileUri = "content://x/$id", fileHash = "hash-$id", fileSize = 1L,
+                        chapterCount = 1, seriesName = null, seriesIndex = null, isFavorite = false,
+                        subjects = emptyList(), isDrmProtected = false, importDate = 0L, lastOpened = null,
+                    ),
+                )
+            }
         }
         sqlite.beginTransaction()
         try {
@@ -79,6 +85,16 @@ class SearchIndexRebuilderTest {
         assertFalse(tableExists(SearchIndexRebuilder.STATE_TABLE))
         assertFalse(tableExists(SearchIndexRebuilder.SKIP_TABLE))
         assertNull(rebuilder.progress.value)
+    }
+
+    @Test
+    fun les_lignes_recopiees_s_effacent_par_livre() = kotlinx.coroutines.test.runTest {
+        assertTrue(SearchIndexRebuilder(db, batchRows = 100).continueRebuild { true })
+
+        db.sentenceFtsDao().deleteForPublication("pub-a")
+
+        assertEquals(0, count("SELECT count(*) FROM sentence_index WHERE publicationId = 'pub-a'"))
+        assertEquals(ROWS / 3, count("SELECT count(*) FROM sentence_index WHERE publicationId = 'pub-b'"))
     }
 
     @Test

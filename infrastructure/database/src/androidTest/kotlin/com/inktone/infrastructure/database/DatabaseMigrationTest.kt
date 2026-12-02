@@ -2031,6 +2031,43 @@ class DatabaseMigrationTest {
         v51.close()
     }
 
+    // Plages de docid de l'index de recherche (MIGRATION_51_52) : relevées pour les lignes
+    // existantes, livres entrelacés compris ; effacer un livre par ses plages laisse les autres.
+    @Test
+    fun migration_51_vers_52_releve_les_plages_de_l_index_par_livre() {
+        val v51 = helper.createDatabase(TEST_DB_NAME, 51)
+        listOf("pub-a", "pub-a", "pub-b", "pub-a", "pub-b", "pub-b").forEachIndexed { i, id ->
+            v51.execSQL(
+                "INSERT INTO sentence_index (publicationId, chapterIndex, resourceHref, charOffset, text) VALUES (?, 0, 'c.xhtml', ?, 'Phrase')",
+                arrayOf<Any>(id, i),
+            )
+        }
+        v51.close()
+
+        val v52 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 52, true,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+            MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52,
+        )
+
+        val ranges = mutableListOf<Triple<Long, Long, String>>()
+        v52.query("SELECT firstDocid, lastDocid, publicationId FROM sentence_index_range ORDER BY firstDocid").use { c ->
+            while (c.moveToNext()) ranges += Triple(c.getLong(0), c.getLong(1), c.getString(2))
+        }
+        assertEquals(
+            listOf(Triple(1L, 2L, "pub-a"), Triple(3L, 3L, "pub-b"), Triple(4L, 4L, "pub-a"), Triple(5L, 6L, "pub-b")),
+            ranges,
+        )
+        v52.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

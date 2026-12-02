@@ -3,15 +3,44 @@ package com.inktone.infrastructure.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
+import com.inktone.infrastructure.database.SentenceIndexRanges
 import com.inktone.infrastructure.database.entity.SentenceFtsEntity
+import com.inktone.infrastructure.database.entity.SentenceIndexRangeEntity
 
+/**
+ * Chaque écriture de l'index note les plages de `docid` de chaque livre ([SentenceIndexRangeEntity]) :
+ * l'effacement d'un livre ne lit alors que ses lignes, pas tout l'index.
+ */
 @Dao
-interface SentenceFtsDao {
+abstract class SentenceFtsDao {
     @Insert
-    suspend fun insertAll(entities: List<SentenceFtsEntity>)
+    protected abstract suspend fun insertRows(entities: List<SentenceFtsEntity>): List<Long>
 
-    @Query("DELETE FROM sentence_index WHERE publicationId = :publicationId")
-    suspend fun deleteForPublication(publicationId: String)
+    @Insert
+    protected abstract suspend fun insertRanges(ranges: List<SentenceIndexRangeEntity>)
+
+    @Query("SELECT * FROM sentence_index_range WHERE publicationId = :publicationId")
+    protected abstract suspend fun rangesOf(publicationId: String): List<SentenceIndexRangeEntity>
+
+    @Query("DELETE FROM sentence_index WHERE docid BETWEEN :firstDocid AND :lastDocid")
+    protected abstract suspend fun deleteRows(firstDocid: Long, lastDocid: Long)
+
+    @Query("DELETE FROM sentence_index_range WHERE publicationId = :publicationId")
+    protected abstract suspend fun deleteRanges(publicationId: String)
+
+    @Transaction
+    open suspend fun insertAll(entities: List<SentenceFtsEntity>) {
+        val docids = insertRows(entities)
+        val rows = docids.asSequence().zip(entities.asSequence().map { it.publicationId })
+        insertRanges(SentenceIndexRanges.runsOf(rows).map { (first, last, id) -> SentenceIndexRangeEntity(first, last, id) }.toList())
+    }
+
+    @Transaction
+    open suspend fun deleteForPublication(publicationId: String) {
+        rangesOf(publicationId).forEach { deleteRows(it.firstDocid, it.lastDocid) }
+        deleteRanges(publicationId)
+    }
 
     /**
      * `text MATCH` et non `sentence_index MATCH` : une correspondance sur la
@@ -40,7 +69,7 @@ interface SentenceFtsDao {
         LIMIT :limit
         """,
     )
-    suspend fun searchAll(query: String, limit: Int): List<SentenceFtsEntity>
+    abstract suspend fun searchAll(query: String, limit: Int): List<SentenceFtsEntity>
 
     /** Même requête que [searchAll], restreinte à un livre. */
     @Query(
@@ -53,5 +82,5 @@ interface SentenceFtsDao {
         LIMIT :limit
         """,
     )
-    suspend fun searchInPublication(query: String, publicationId: String, limit: Int): List<SentenceFtsEntity>
+    abstract suspend fun searchInPublication(query: String, publicationId: String, limit: Int): List<SentenceFtsEntity>
 }

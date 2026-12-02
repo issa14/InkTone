@@ -85,6 +85,7 @@ class SearchIndexRebuilder internal constructor(
                 "SELECT docid FROM $OLD_TABLE WHERE docid > ? ORDER BY docid LIMIT 1 OFFSET ${batchRows - 1}",
                 arrayOf(state.lastCopiedDocid),
             ).use { if (it.moveToFirst()) it.getLong(0) else state.maxDocid }
+            val lastDocidBefore = SentenceIndexRanges.lastDocid(database)
             database.execSQL(
                 """
                 INSERT INTO $NEW_TABLE (publicationId, chapterIndex, resourceHref, charOffset, text)
@@ -96,6 +97,7 @@ class SearchIndexRebuilder internal constructor(
                 """.trimIndent(),
                 arrayOf(state.lastCopiedDocid, upper),
             )
+            SentenceIndexRanges.recordAfter(database, lastDocidBefore)
             database.execSQL("UPDATE $STATE_TABLE SET lastCopiedDocid = ? WHERE id = 0", arrayOf(upper))
             database.setTransactionSuccessful()
             return true

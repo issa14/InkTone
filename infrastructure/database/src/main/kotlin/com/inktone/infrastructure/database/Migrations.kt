@@ -790,3 +790,21 @@ val MIGRATION_50_51 = object : Migration(50, 51) {
         )
     }
 }
+
+/**
+ * Plages de `docid` de chaque livre dans l'index de recherche : effacer les phrases d'un livre
+ * parcourait tout l'index (1,4 Go mesurés), `publicationId` n'y étant pas indexé. Les plages des
+ * lignes existantes sont relevées ici, en une lecture de l'index.
+ */
+val MIGRATION_51_52 = object : Migration(51, 52) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sentence_index_range` (`firstDocid` INTEGER NOT NULL, " +
+                "`lastDocid` INTEGER NOT NULL, `publicationId` TEXT NOT NULL, PRIMARY KEY(`firstDocid`))",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_sentence_index_range_publicationId` ON `sentence_index_range` (`publicationId`)",
+        )
+        SentenceIndexRanges.recordAfter(db, 0)
+    }
+}

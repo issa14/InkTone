@@ -32,6 +32,7 @@ import com.inktone.infrastructure.database.entity.PublicationEntity
 import com.inktone.infrastructure.database.entity.ReadingSessionEntity
 import com.inktone.infrastructure.database.entity.ReadingStateEntity
 import com.inktone.infrastructure.database.entity.SentenceFtsEntity
+import com.inktone.infrastructure.database.entity.SentenceIndexRangeEntity
 import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 import com.inktone.infrastructure.database.entity.VoiceProfileEntity
 
@@ -41,10 +42,10 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         BookmarkEntity::class, AnnotationEntity::class, VoiceProfileEntity::class,
         UserPreferencesEntity::class, SentenceFtsEntity::class, PronunciationRuleEntity::class,
         ImportResultEntity::class, CustomThemeEntity::class, PendingConflictEntity::class,
-        CatalogEntity::class, SyncTombstoneEntity::class,
+        CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 51, // Voix Edge France ramenées à Denise et Rémy (MIGRATION_50_51)
+    version = 52, // Plages de docid de l'index de recherche (MIGRATION_51_52)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
