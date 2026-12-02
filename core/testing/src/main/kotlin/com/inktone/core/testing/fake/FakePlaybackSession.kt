@@ -1,6 +1,7 @@
 package com.inktone.core.testing.fake
 
 import com.inktone.domain.model.SleepTimerState
+import com.inktone.domain.service.NarrationProgress
 import com.inktone.domain.service.PlaybackMetadata
 import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PlaybackSessionState
@@ -35,6 +36,8 @@ class FakePlaybackSession : PlaybackSession {
     override val currentSentenceIndex: StateFlow<Int> get() = currentSentenceIndexFlow
     override val narratedSentenceWords: SharedFlow<Int> get() = narratedSentenceWordsFlow
     override val metadata: StateFlow<PlaybackMetadata> get() = metadataFlow
+    val narrationProgressFlow = MutableStateFlow<NarrationProgress?>(null)
+    override val narrationProgress: StateFlow<NarrationProgress?> get() = narrationProgressFlow
     override val sleepTimer: StateFlow<SleepTimerState?> get() = sleepTimerFlow
 
     /** Publications passées à [startNarration], dans l'ordre. */

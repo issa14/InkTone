@@ -37,6 +37,7 @@ class NarrationSessionContinuationTest {
         val narratedWords = MutableSharedFlow<Int>(extraBufferCapacity = 64)
         override val narratedSentenceWords: SharedFlow<Int> get() = narratedWords
         override val metadata = MutableStateFlow(PlaybackMetadata())
+        override val narrationProgress = MutableStateFlow<com.inktone.domain.service.NarrationProgress?>(null)
         override fun togglePlayPause() = Unit
         override fun startNarration(publicationId: String) = Unit
         override fun pause() = Unit

@@ -24,6 +24,12 @@ data class PlaybackMetadata(
     val coverUri: String? = null,
 )
 
+/**
+ * Où en est la narration dans le livre, pour la notification : le chapitre nommé comme dans
+ * le Lecteur et la progression 0..1 (`null` quand elle n'est pas connue).
+ */
+data class NarrationProgress(val chapterTitle: String, val progression: Float?)
+
 /** État de vie d'une session de lecture TTS (miroir domaine du `PlaybackStatus` interne). */
 enum class PlaybackSessionState { IDLE, BUFFERING, PLAYING, PAUSED, ERROR }
 
@@ -71,6 +77,9 @@ interface PlaybackSession {
 
     /** Métadonnées (titre/auteur) du livre narré, pour la notification. */
     val metadata: StateFlow<PlaybackMetadata>
+
+    /** Chapitre et progression de la narration, `null` hors narration d'un livre connu. */
+    val narrationProgress: StateFlow<NarrationProgress?>
 
     /** Bascule lecture ↔ pause ; reprend depuis la phrase courante après un arrêt. */
     fun togglePlayPause()

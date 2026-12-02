@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -171,22 +172,44 @@ class AudioPlaybackService : Service() {
                 .collect { refreshNotification() }
         }
         scope.launch {
-            playbackSession.metadata.collect { meta ->
+            combine(
+                playbackSession.metadata,
+                playbackSession.narrationProgress.map { it?.chapterTitle }.distinctUntilChanged(),
+            ) { meta, chapter -> meta to chapter }.collect { (meta, chapter) ->
                 // La couverture est chargée AVANT de publier les métadonnées :
                 // poser d'abord un jeu sans image, puis un second avec, fait
-                // clignoter l'écran verrouillé de certains lanceurs.
-                coverBitmap = loadCover(meta.coverUri)
+                // clignoter l'écran verrouillé de certains lanceurs. Rechargée
+                // seulement quand elle change : le chapitre change bien plus souvent.
+                if (meta.coverUri != coverBitmapUri) {
+                    coverBitmap = loadCover(meta.coverUri)
+                    coverBitmapUri = meta.coverUri
+                }
                 mediaSession?.setMetadata(
                     MediaMetadata.Builder()
                         .putString(MediaMetadata.METADATA_KEY_TITLE, meta.title)
-                        .putString(MediaMetadata.METADATA_KEY_ARTIST, meta.author)
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitleOf(meta.author, chapter))
                         .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, coverBitmap)
+                        .putLong(MediaMetadata.METADATA_KEY_DURATION, PROGRESS_SCALE)
                         .build(),
                 )
                 refreshNotification()
             }
         }
+        // La barre de la notification montre la progression dans le livre : sans position,
+        // elle restait vide, au début. Au millième, pour ne pas la republier à chaque phrase.
+        scope.launch {
+            playbackSession.narrationProgress
+                .map { progress -> progress?.progression?.let { (it * PROGRESS_SCALE).toLong() } }
+                .distinctUntilChanged()
+                .collect { mediaSession?.setPlaybackState(buildPlaybackState(playbackSession.isPlaying.value)) }
+        }
     }
+
+    /** « Auteur · Chapitre », ou l'un des deux s'il manque l'autre. */
+    private fun subtitleOf(author: String?, chapter: String?): String? =
+        listOfNotNull(author?.takeIf { it.isNotBlank() }, chapter).joinToString(" · ").ifEmpty { null }
+
+    private var coverBitmapUri: String? = null
 
     private fun buildPlaybackState(playing: Boolean): PlaybackState {
         val state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
@@ -198,7 +221,14 @@ class AudioPlaybackService : Service() {
                     PlaybackState.ACTION_SKIP_TO_PREVIOUS or
                     PlaybackState.ACTION_STOP,
             )
-            .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+            // Vitesse nulle : la position est une progression dans le livre, pas un temps qui
+            // s'écoule ; le système ne doit pas la faire avancer seul entre deux mises à jour.
+            .setState(
+                state,
+                playbackSession.narrationProgress.value?.progression?.let { (it * PROGRESS_SCALE).toLong() }
+                    ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                0f,
+            )
             .build()
     }
 
@@ -362,6 +392,8 @@ class AudioPlaybackService : Service() {
          * de la mémoire sur la cible matérielle du projet (Snapdragon 680).
          */
         const val COVER_SIZE_PX = 512
+        /** Durée fictive de la barre : sa position est la progression au millième. */
+        const val PROGRESS_SCALE = 1000L
         const val ACTION_SKIP_PREVIOUS = "com.inktone.media.action.SKIP_PREVIOUS"
         const val ACTION_STOP = "com.inktone.media.action.STOP"
     }

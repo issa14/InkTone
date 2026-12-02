@@ -2,6 +2,10 @@ package com.inktone.feature.reader
 
 import android.util.Log
 import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.progressionAt
+import com.inktone.domain.service.NarrationProgress
+import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingState
 import com.inktone.domain.model.cleanedAuthorsForDisplay
@@ -193,6 +197,33 @@ class PlaybackOrchestrator @Inject constructor(
         _narrationPosition.value = NarrationPosition(chapterIndex, sentenceIndex)
         _currentChapterIndex.value = chapterIndex
         _currentSentenceIndex.value = sentenceIndex
+        refreshNarrationProgress()
+    }
+
+    /** Livre narré, relu à chaque [setMetadata] : son sommaire et ses longueurs situent la position. */
+    @Volatile private var narratedPublication: Publication? = null
+
+    private val _narrationProgress = MutableStateFlow<NarrationProgress?>(null)
+    override val narrationProgress: StateFlow<NarrationProgress?> = _narrationProgress.asStateFlow()
+
+    private fun refreshNarrationProgress() {
+        val publication = narratedPublication?.takeIf { it.id == _metadata.value.publicationId } ?: return
+        val position = _narrationPosition.value
+        // Seule la session du chapitre narré situe la phrase dans son fichier.
+        val ctx = session?.takeIf {
+            it.chapterIndex == position.chapterIndex && it.publicationId == publication.id && it.resourceHref.isNotBlank()
+        } ?: return
+        val locator = Locator(
+            resourceHref = ctx.resourceHref,
+            chapterIndex = position.chapterIndex,
+            charOffset = ctx.sentences.getOrNull(position.sentenceIndex)?.startOffset ?: 0,
+        )
+        val chapterTitle = if (publication.format == PublicationFormat.PDF) {
+            "Page ${position.chapterIndex + 1}"
+        } else {
+            publication.chapterHeadings?.titleAt(locator) ?: "Chapitre ${position.chapterIndex + 1}"
+        }
+        _narrationProgress.value = NarrationProgress(chapterTitle, publication.progressionAt(locator))
     }
 
     /**
@@ -563,6 +594,17 @@ class PlaybackOrchestrator @Inject constructor(
             author = author,
             coverUri = coverUri,
         )
+        if (publicationId == null) {
+            narratedPublication = null
+            _narrationProgress.value = null
+            return
+        }
+        if (narratedPublication?.id == publicationId) return
+        _narrationProgress.value = null
+        scope.launch {
+            narratedPublication = publicationRepository.getById(publicationId)
+            refreshNarrationProgress()
+        }
     }
 
     /**
