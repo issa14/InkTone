@@ -85,6 +85,10 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(cropsPdfMargins = cropsMargins) else it }
     }
 
+    override suspend fun setPdfLayout(id: String, layout: com.inktone.domain.model.PdfLayout) {
+        state.value = state.value.map { if (it.id == id) it.copy(pdfLayout = layout) else it }
+    }
+
     override suspend fun setLocatorAnchorVersion(id: String, version: Int) {
         state.value = state.value.map { if (it.id == id) it.copy(locatorAnchorVersion = version) else it }
     }

@@ -8,6 +8,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.EffectiveReadingSettings
 import com.inktone.domain.model.FontFamily
+import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingOverrides
 import com.inktone.domain.model.ReadingTheme
@@ -202,6 +203,8 @@ data class ReaderUiState(
     val forcePdfInversion: Boolean = false,
     /** PDF affiché sans ses marges, choix enregistré pour ce livre. */
     val cropsPdfMargins: Boolean = false,
+    /** Disposition des pages d'un PDF, enregistrée pour ce livre. */
+    val pdfLayout: PdfLayout = PdfLayout.PAGED,
     /** Pages PDF chargées et sans texte (images scannées). */
     val textlessPdfPages: Set<Int> = emptySet(),
 ) {
@@ -625,4 +628,7 @@ sealed interface ReaderIntent {
 
     /** Marges des pages d'un PDF rognées ou non, pour ce livre. */
     data class SetPdfMarginsCropped(val cropped: Boolean) : ReaderIntent
+
+    /** Disposition des pages d'un PDF, pour ce livre. */
+    data class SetPdfLayout(val layout: PdfLayout) : ReaderIntent
 }

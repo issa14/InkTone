@@ -95,8 +95,10 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
       page à l'autre ; une page dont l'encre en déborde l'élargit pour elle seule.
       Cadre cherché sur des vignettes de 160 px : 13 par ouverture, soit 0,2 à
       0,7 s avant la première page (mesuré sur 11 PDF réels, Snapdragon 680).
-- [ ] 3.3 Défilement vertical continu, 8 dp entre les pages, zoom conservé d'une
-      page à l'autre. Amende ADR-017.
+- [x] 3.3 Défilement vertical continu (`pdfLayout`, MIGRATION_48_49), 8 dp entre
+      les pages, zoom conservé d'une page à l'autre. Position ancrée sur une page :
+      la hauteur d'une page plus haut, connue tard, ne déplace pas la vue. Page
+      lue : celle du tiers haut de l'écran. Amende ADR-017 (volet 3).
 - [ ] 3.2 Mode Texte : le PDF se lit comme un EPUB (police, taille, interligne,
       surlignage de la narration), une page du PDF par chapitre. Toujours en
       défilement : une page courte laisserait du vide en lecture par pages.

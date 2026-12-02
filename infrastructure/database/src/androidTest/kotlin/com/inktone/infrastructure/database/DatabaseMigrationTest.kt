@@ -1906,6 +1906,40 @@ class DatabaseMigrationTest {
         v48.close()
     }
 
+    // Disposition des PDF (MIGRATION_48_49) : un livre existant reste en page à page.
+    @Test
+    fun migration_48_vers_49_garde_les_pdf_en_page_a_page() {
+        val v48 = helper.createDatabase(TEST_DB_NAME, 48)
+        v48.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, pageCount,
+                seriesName, seriesIndex, isFavorite, isPinned, subjects, isDrmProtected, importDate, lastOpened,
+                locatorAnchorVersion, searchIndexVersion, cropsPdfMargins)
+            VALUES ('pdf', 'Un PDF', '[]', 'PDF', 'content://pdf', 'hash', 10, 3, 3, NULL, NULL, 0, 0, '[]', 0, 0, NULL, 1, 1, 1)
+            """.trimIndent(),
+        )
+        v48.close()
+
+        val v49 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 49, true,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+        )
+
+        v49.query("SELECT pdfLayout, cropsPdfMargins FROM publications WHERE id = 'pdf'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("PAGED", c.getString(0))
+            assertEquals(1, c.getInt(1))
+        }
+        v49.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

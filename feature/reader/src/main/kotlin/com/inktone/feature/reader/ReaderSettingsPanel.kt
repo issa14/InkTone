@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.ReadingTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -105,6 +106,8 @@ fun ReaderSettingsPanel(
     onForcePdfInversionChange: (Boolean) -> Unit = {},
     // Marges blanches d'un PDF : rognées pour grossir le texte, choix propre au livre.
     showPdfMargins: Boolean = false,
+    pdfLayout: PdfLayout = PdfLayout.PAGED,
+    onPdfLayoutChange: (PdfLayout) -> Unit = {},
     cropsPdfMargins: Boolean = false,
     onPdfMarginsCroppedChange: (Boolean) -> Unit = {},
     // Audit UX A11 — réglette de lecture, réglage propre.
@@ -152,6 +155,20 @@ fun ReaderSettingsPanel(
 
             // En tête pour un PDF : c'est l'affichage de ses pages, pas le texte, qu'on y règle d'abord.
             if (showPdfMargins) {
+                Text("Affichage", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf(PdfLayout.PAGED to "Page", PdfLayout.CONTINUOUS to "Continu").forEachIndexed { index, (layout, label) ->
+                        SegmentedButton(
+                            selected = pdfLayout == layout,
+                            onClick = { onPdfLayoutChange(layout) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                        ) {
+                            Text(label)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(InkToneSpacing.lg))
                 Text("Marges", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

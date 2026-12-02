@@ -44,7 +44,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 48, // Marges des PDF rognées, par livre (MIGRATION_47_48)
+    version = 49, // Disposition des pages d'un PDF, par livre (MIGRATION_48_49)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

@@ -2,6 +2,15 @@ package com.inktone.domain.model
 
 enum class PublicationFormat { EPUB, TXT, PDF }
 
+/** Disposition des pages d'un PDF à l'écran. */
+enum class PdfLayout {
+    /** Une page à la fois, tournée d'un glissement horizontal. */
+    PAGED,
+
+    /** Les pages les unes sous les autres, défilées verticalement. */
+    CONTINUOUS,
+}
+
 /**
  * Œuvre importée dans la bibliothèque (Blueprint §3.3).
  *
@@ -65,6 +74,8 @@ data class Publication(
     val finishedAt: Long? = null,
     /** PDF : pages affichées sans leurs marges blanches, choix propre à ce livre. */
     val cropsPdfMargins: Boolean = false,
+    /** PDF : disposition des pages, choix propre à ce livre. */
+    val pdfLayout: PdfLayout = PdfLayout.PAGED,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

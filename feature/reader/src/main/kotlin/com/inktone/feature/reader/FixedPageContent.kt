@@ -73,12 +73,12 @@ internal fun FixedPageContent(
     isRenderReady: Boolean,
     modifier: Modifier = Modifier,
     cropsMargins: Boolean = false,
+    continuous: Boolean = false,
+    initialPageOffset: Float = 0f,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
 ) {
     if (pageCount <= 0) return
-
-    val pagerState = rememberPagerState(initialPage = currentPageIndex.coerceIn(0, pageCount - 1)) { pageCount }
 
     val currentPageSize by rememberUpdatedState(pageSize)
     val currentRenderRegion by rememberUpdatedState(renderRegion)
@@ -90,6 +90,46 @@ internal fun FixedPageContent(
             renderRegion = { page, region, target -> currentRenderRegion(page, region, target) },
         )
     }
+
+    if (continuous) {
+        ContinuousFixedPages(
+            pageCount = pageCount,
+            currentPageIndex = currentPageIndex,
+            initialPageOffset = initialPageOffset,
+            onPageIndexChanged = onPageIndexChanged,
+            onPageOffsetChanged = onPageOffsetChanged,
+            bitmaps = bitmaps,
+            pageColors = pageColors,
+            reduceMotion = reduceMotion,
+            isRenderReady = isRenderReady,
+            onTap = onTap,
+            pageTurnRequests = pageTurnRequests,
+            modifier = modifier,
+        )
+    } else {
+        PagedFixedPages(
+            pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
+            reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier,
+        )
+    }
+}
+
+/** Une page à la fois, tournée d'un glissement horizontal. */
+@Composable
+private fun PagedFixedPages(
+    pageCount: Int,
+    currentPageIndex: Int,
+    onPageIndexChanged: (Int) -> Unit,
+    onPageOffsetChanged: (Float) -> Unit,
+    bitmaps: FixedPageBitmaps,
+    pageColors: (pageIndex: Int) -> PdfPageColors,
+    reduceMotion: Boolean,
+    isRenderReady: Boolean,
+    onTap: () -> Unit,
+    pageTurnRequests: Flow<Int>,
+    modifier: Modifier,
+) {
+    val pagerState = rememberPagerState(initialPage = currentPageIndex.coerceIn(0, pageCount - 1)) { pageCount }
 
     // Remonté par la page active ; toutes les pages du pager ont le même viewport.
     var viewport by remember { mutableStateOf(IntSize.Zero) }
@@ -157,7 +197,7 @@ internal fun FixedPageContent(
 }
 
 /** Rendu net de [region], affiché par-dessus la page entière. */
-private class PageDetail(val image: ImageBitmap, val region: FixedPageRegion)
+internal class PageDetail(val image: ImageBitmap, val region: FixedPageRegion)
 
 @Composable
 private fun FixedPage(
@@ -277,7 +317,7 @@ private fun FixedPage(
 }
 
 /** Dessine [image] étirée sur [destination], au pixel fractionnaire près. */
-private fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: ColorFilter?, alpha: Float) {
+internal fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: ColorFilter?, alpha: Float) {
     withTransform({
         translate(destination.left, destination.top)
         scale(destination.width / image.width, destination.height / image.height, pivot = Offset.Zero)
@@ -287,7 +327,7 @@ private fun DrawScope.drawImage(image: ImageBitmap, destination: Rect, filter: C
 }
 
 /** Emplacement de la région quand sa page occupe [page], même à un autre zoom que celui de son rendu. */
-private fun FixedPageRegion.placedIn(page: Rect): Rect {
+internal fun FixedPageRegion.placedIn(page: Rect): Rect {
     val scaleX = page.width / pageWidthPx
     val scaleY = page.height / pageHeightPx
     return Rect(
@@ -321,10 +361,10 @@ private fun UnreadablePage(colors: PdfPageColors) {
 }
 
 /** Immobilité à attendre avant d'enregistrer la position dans la page. */
-private const val GESTURE_SETTLE_MS = 250L
+internal const val GESTURE_SETTLE_MS = 250L
 
 /** Immobilité à attendre avant de rendre la région visible. */
-private const val DETAIL_SETTLE_MS = 120L
+internal const val DETAIL_SETTLE_MS = 120L
 
 private const val PAGE_FADE_MS = 150
 

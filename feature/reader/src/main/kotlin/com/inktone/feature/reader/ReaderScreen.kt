@@ -129,6 +129,7 @@ import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingTheme
 import com.inktone.domain.model.Sentence
@@ -1035,6 +1036,8 @@ fun ReaderScreen(
                     onTap = { onReadingAreaTap() },
                     pageTurnRequests = pageTurnRequests,
                     cropsMargins = state.cropsPdfMargins,
+                    continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
+                    initialPageOffset = state.pageOffsetY,
                     pageColors = { pageIndex ->
                         pdfColors.getValue(
                             pdfPageRendition(isDarkTheme, state.pdfPageHasText(pageIndex), state.forcePdfInversion),
@@ -1735,6 +1738,8 @@ SelectionActionPopup(
                 onBrightnessChange = { value -> viewModel.onIntent(ReaderIntent.SetReaderBrightness(value)) },
                 showPdfInversion = isPdf,
                 showPdfMargins = isPdf,
+                pdfLayout = state.pdfLayout,
+                onPdfLayoutChange = { layout -> viewModel.onIntent(ReaderIntent.SetPdfLayout(layout)) },
                 cropsPdfMargins = state.cropsPdfMargins,
                 onPdfMarginsCroppedChange = { cropped -> viewModel.onIntent(ReaderIntent.SetPdfMarginsCropped(cropped)) },
                 forcePdfInversion = state.forcePdfInversion,

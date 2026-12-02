@@ -14,6 +14,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.EffectiveReadingSettings
+import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingMode as DomainReadingMode
 import com.inktone.domain.model.ReadingOverrides
@@ -483,6 +484,7 @@ class ReaderViewModel @Inject constructor(
                 forcePdfInversion = !_state.value.forcePdfInversion,
             )
             is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
+            is ReaderIntent.SetPdfLayout -> setPdfLayout(intent.layout)
         }
     }
 
@@ -490,6 +492,12 @@ class ReaderViewModel @Inject constructor(
         val publicationId = currentPublicationId ?: return
         _state.value = _state.value.copy(cropsPdfMargins = cropped)
         viewModelScope.launch { publicationRepository.setCropsPdfMargins(publicationId, cropped) }
+    }
+
+    private fun setPdfLayout(layout: PdfLayout) {
+        val publicationId = currentPublicationId ?: return
+        _state.value = _state.value.copy(pdfLayout = layout)
+        viewModelScope.launch { publicationRepository.setPdfLayout(publicationId, layout) }
     }
 
     private var scrollPersistJob: Job? = null
@@ -874,6 +882,7 @@ class ReaderViewModel @Inject constructor(
                         // Lot 12, tache 12.9 — jamais reporte avant ce lot.
                         publicationFormat = publication.format,
                         cropsPdfMargins = publication.cropsPdfMargins,
+                        pdfLayout = publication.pdfLayout,
                         pageOffsetY = restored?.locator?.pageOffsetY ?: 0f,
                         // Plan v3, Palier 3.6 — ID de publication + résolveur images EPUB
                         publicationId = publicationId,

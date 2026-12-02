@@ -47,6 +47,13 @@ fiable des rectangles : un PDF s'écoute aujourd'hui, il ne se surligne pas.
 `TtsCapabilities.wordTimestamps` reste la seule autorité sur le mot-à-mot —
 jamais d'interpolation simulée (K12/Blueprint §8).
 
+**Volet 3 — modes d'affichage (lot PDF premium, 2026-12) :** chaque livre
+choisit sa disposition, page à page ou continue (`Publication.pdfLayout`).
+Le défilement continu empile les pages rendues à la largeur de l'écran, avec
+un zoom qui vaut pour tout le document : c'est toujours le rendu de la page,
+jamais un reflow. La bascule SCROLL/PAGED des EPUB reste sans objet pour un
+PDF ; ce choix est propre au PDF et se règle dans son panneau Apparence.
+
 ## Rationale
 
 Mieux vaut exceller sur un périmètre maîtrisé que de moyenner la qualité
@@ -55,9 +62,8 @@ sur deux formats simultanément.
 ## Consequences
 
 Le PDF est désormais atteignable de bout en bout : import, bibliothèque,
-lecture visuelle et narration audio. Ne reste hors périmètre que le
-surlignage mot-à-mot, et la bascule SCROLL/PAGED — sans objet pour un
-format nativement paginé.
+lecture visuelle, page à page ou continue, et narration audio. Ne reste hors
+périmètre que le surlignage mot-à-mot.
 
 La communication produit doit porter sur ce seul écart restant, et non
 plus sur « PDF absent » : c'est la formulation précédente, héritée du

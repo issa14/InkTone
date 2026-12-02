@@ -51,4 +51,6 @@ data class PublicationEntity(
     val finishedAt: Long? = null,
     // PDF affiché sans ses marges (MIGRATION_47_48).
     val cropsPdfMargins: Boolean = false,
+    // Disposition des pages d'un PDF, nom de `PdfLayout` (MIGRATION_48_49).
+    val pdfLayout: String = "PAGED",
 )

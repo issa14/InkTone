@@ -103,8 +103,10 @@ internal fun FixedPageTransform.visibleRegion(
     fitted: Size,
     viewport: Size,
     margin: Float = DETAIL_MARGIN,
-): FixedPageRegion? {
-    val page = pageRect(fitted, viewport)
+): FixedPageRegion? = visibleRegionOf(pageRect(fitted, viewport), viewport, margin)
+
+/** Région d'une page placée en [page] dans le viewport qui s'y voit, élargie de [margin] viewport. */
+internal fun visibleRegionOf(page: Rect, viewport: Size, margin: Float = DETAIL_MARGIN): FixedPageRegion? {
     val width = page.width.roundToInt()
     val height = page.height.roundToInt()
     if (width <= 0 || height <= 0) return null

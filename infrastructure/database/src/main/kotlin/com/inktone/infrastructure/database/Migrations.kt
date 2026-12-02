@@ -758,3 +758,10 @@ val MIGRATION_47_48 = object : Migration(47, 48) {
         db.execSQL("ALTER TABLE publications ADD COLUMN cropsPdfMargins INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Disposition des pages d'un PDF, page à page ou continue, propre à chaque livre (lot PDF premium, 3.3). */
+val MIGRATION_48_49 = object : Migration(48, 49) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN pdfLayout TEXT NOT NULL DEFAULT 'PAGED'")
+    }
+}

@@ -3,6 +3,7 @@ package com.inktone.data.mapper
 import com.inktone.domain.model.ChapterHeading
 import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
+import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.infrastructure.database.entity.PublicationEntity
@@ -21,7 +22,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
-    cropsPdfMargins = cropsPdfMargins,
+    cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -36,6 +37,8 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     chapterHeadings = chapterHeadingsFromColumn(chapterHeadings), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins,
+    // Une valeur inconnue (version future rétrogradée) retombe sur la page à page.
+    pdfLayout = PdfLayout.entries.firstOrNull { it.name == pdfLayout } ?: PdfLayout.PAGED,
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */
