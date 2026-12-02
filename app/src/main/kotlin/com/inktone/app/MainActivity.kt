@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inktone.core.designsystem.AppThemeMode
 import com.inktone.core.designsystem.InkToneTheme
 import com.inktone.core.designsystem.LocalWindowSizeClass
 import com.inktone.feature.settings.AppThemeViewModel
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 val appThemeViewModel: AppThemeViewModel = hiltViewModel()
                 val useDynamicColor by appThemeViewModel.useDynamicColor.collectAsStateWithLifecycle()
                 val appTheme by appThemeViewModel.appTheme.collectAsStateWithLifecycle()
+                LaunchedEffect(appTheme) { shareNightModeWithSystem(appTheme) }
                 // Lot 10 — null tant que la préférence n'est pas encore
                 // chargée depuis Room : un seul frame de retard plutôt
                 // qu'un flash sur ReadingRoute avant redirection vers
@@ -138,3 +140,20 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val SPLASH_CONTENT_WAIT_MAX_MS = 1_000L
+
+/**
+ * Le splash est dessiné par le système avant le démarrage de l'app : sans ce relais, un
+ * thème Clair ou Sombre choisi dans l'app, contraire à celui du téléphone, donnait un splash
+ * de l'autre couleur puis un changement brutal de fond. Le système retient ce mode.
+ */
+private fun android.app.Activity.shareNightModeWithSystem(mode: AppThemeMode) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+    val uiModeManager = getSystemService(android.app.UiModeManager::class.java) ?: return
+    uiModeManager.setApplicationNightMode(
+        when (mode) {
+            AppThemeMode.SYSTEM -> android.app.UiModeManager.MODE_NIGHT_AUTO
+            AppThemeMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
+            AppThemeMode.DARK -> android.app.UiModeManager.MODE_NIGHT_YES
+        },
+    )
+}
