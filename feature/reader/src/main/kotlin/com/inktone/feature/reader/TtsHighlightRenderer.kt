@@ -56,9 +56,10 @@ data class NarrationColors(
 
 /**
  * Rectangles d'une plage absolue, un par ligne, dans l'espace du layout ;
- * [pageOffsetRange] porte l'offset absolu du premier caractère.
+ * [pageOffsetRange] porte l'offset absolu du premier caractère. Justification
+ * comprise : voir [justifiedHorizontal].
  */
-private fun lineRects(layout: TextLayoutResult, pageOffsetRange: IntRange, absoluteRange: IntRange): List<Rect> {
+internal fun lineRects(layout: TextLayoutResult, pageOffsetRange: IntRange, absoluteRange: IntRange): List<Rect> {
     val textLength = layout.layoutInput.text.length
     val localStart = (absoluteRange.first - pageOffsetRange.first).coerceAtLeast(0)
     val localEndExclusive = (absoluteRange.last + 1 - pageOffsetRange.first).coerceAtMost(textLength)
@@ -69,8 +70,8 @@ private fun lineRects(layout: TextLayoutResult, pageOffsetRange: IntRange, absol
             val lineStart = max(localStart, layout.getLineStart(line))
             val lineEnd = min(localEndExclusive, layout.getLineEnd(line, visibleEnd = true))
             if (lineStart >= lineEnd) continue
-            val x1 = layout.getHorizontalPosition(lineStart, usePrimaryDirection = true)
-            val x2 = layout.getHorizontalPosition(lineEnd, usePrimaryDirection = true)
+            val x1 = layout.justifiedHorizontal(lineStart, line)
+            val x2 = layout.justifiedHorizontal(lineEnd, line)
             if (x1 == x2) continue
             add(Rect(min(x1, x2), layout.getLineTop(line), max(x1, x2), layout.getLineBottom(line)))
         }

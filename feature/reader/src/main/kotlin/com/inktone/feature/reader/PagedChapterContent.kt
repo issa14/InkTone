@@ -952,7 +952,9 @@ internal fun rangeBoundsInWindow(
     val localStart = (absolute.first - pageOffsetRange.first).coerceIn(0, textLength)
     val localEndExclusive = (absolute.last + 1 - pageOffsetRange.first).coerceIn(localStart, textLength)
     if (localStart >= localEndExclusive) return null
-    val localBounds = layout.getPathForRange(localStart, localEndExclusive).getBounds()
+    val rects = lineRects(layout, pageOffsetRange, absolute)
+    if (rects.isEmpty()) return null
+    val localBounds = Rect(rects.minOf { it.left }, rects.minOf { it.top }, rects.maxOf { it.right }, rects.maxOf { it.bottom })
     val topLeft = coords.localToWindow(localBounds.topLeft)
     val bottomRight = coords.localToWindow(localBounds.bottomRight)
     return Rect(topLeft, bottomRight)
@@ -970,11 +972,10 @@ internal fun absoluteRangePath(
     pageOffsetRange: IntRange,
     absoluteRange: IntRange,
 ): Path? {
-    val textLength = layout.layoutInput.text.length
-    val localStart = (absoluteRange.first - pageOffsetRange.first).coerceAtLeast(0)
-    val localEndExclusive = (absoluteRange.last + 1 - pageOffsetRange.first).coerceAtMost(textLength)
-    if (localStart >= localEndExclusive) return null
-    return layout.getPathForRange(localStart, localEndExclusive)
+    // Rectangles par ligne plutôt que `getPathForRange`, qui ignore la justification.
+    val rects = lineRects(layout, pageOffsetRange, absoluteRange)
+    if (rects.isEmpty()) return null
+    return Path().apply { rects.forEach { addRect(it) } }
 }
 
 internal fun DrawScope.drawAbsoluteRangeHighlight(path: Path?, color: Color) {
