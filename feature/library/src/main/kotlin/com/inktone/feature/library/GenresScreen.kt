@@ -87,7 +87,7 @@ fun GenresScreen(
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                state.isEmpty -> InkToneEmptyState(icon = AppSymbol.LibraryShelf, title = "Votre bibliothèque est vide")
+                state.isEmpty -> InkToneEmptyState(icon = AppSymbol.Books, title = "Votre bibliothèque est vide")
                 else -> GenresContent(state, onOpenGenre = { viewModel.onIntent(GenresIntent.OpenGenre(it)) })
             }
         }

@@ -35,7 +35,7 @@ chacun portant sa provenance en en-tête de fichier.
 | Jeu | Fichiers | Origine | Licence |
 |---|---|---|---|
 | Material Symbols Rounded | `ic_symbol_*.xml`, sauf ceux listés ci-dessous | [google/material-design-icons](https://github.com/google/material-design-icons) — Copyright Google | Apache-2.0 |
-| Lucide | [`ic_symbol_library.xml`](core/designsystem/src/main/res/drawable/ic_symbol_library.xml), [`ic_symbol_library_big.xml`](core/designsystem/src/main/res/drawable/ic_symbol_library_big.xml) | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) — portions Copyright (c) 2013-2022 Cole Bemis (Feather, MIT) | ISC |
+| Lucide | [`ic_symbol_library_big.xml`](core/designsystem/src/main/res/drawable/ic_symbol_library_big.xml) | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) — portions Copyright (c) 2013-2022 Cole Bemis (Feather, MIT) | ISC |
 
 L'illustration de marque (`ic_brand_inktone`) et les tracés dessinés
 directement en Compose sont, eux, du travail original couvert par la

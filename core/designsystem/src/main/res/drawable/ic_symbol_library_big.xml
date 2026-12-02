@@ -5,8 +5,7 @@
   dans le cadre de Feather (MIT). Voir THIRD_PARTY_NOTICES.md.
 
   Symbole de la destination « Bibliothèque » dans le tiroir. Préféré à
-  « library » (quatre dos de livres au trait fin, voir ic_symbol_library.xml,
-  conservé pour l'état vide) parce qu'il porte assez de masse pour tenir la
+  « library » (quatre dos de livres au trait fin) parce qu'il porte assez de masse pour tenir la
   ligne au milieu des glyphes Material pleins qui l'entourent : un tiroir où
   une seule entrée pèse visiblement moins que les autres se lit comme une
   entrée désactivée.

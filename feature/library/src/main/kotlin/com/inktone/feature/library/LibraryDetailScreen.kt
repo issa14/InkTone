@@ -146,7 +146,7 @@ fun LibraryDetailScreen(
                     CircularProgressIndicator()
                 }
                 state.displayedPublications.isEmpty() -> InkToneEmptyState(
-                    icon = AppSymbol.LibraryShelf,
+                    icon = AppSymbol.Books,
                     title = "Aucun livre dans cette sélection",
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {

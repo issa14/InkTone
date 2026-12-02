@@ -33,7 +33,7 @@ enum class AppSymbol(
     // changeait presque pas, l'onglet actif se repérait mal.
     // Onglet Lecture : livre en train d'être lu (auto_stories), distinct de [Reading].
     ReadingNow(R.drawable.ic_symbol_reading_now_outlined, R.drawable.ic_symbol_reading_now_filled),
-    // Onglet Livres : pile de livres (library_books).
+    // Onglet Livres et ses écrans vides : étagère InkTone, dessin de BookShelfIllustration en 24 dp.
     Books(R.drawable.ic_symbol_books_outlined, R.drawable.ic_symbol_books_filled),
     // Signets et notes (bookmarks, onglet Notes et bouton du Lecteur) : distinct de [Bookmark],
     // qui en pose un.
@@ -97,18 +97,11 @@ enum class AppSymbol(
      * usages ailleurs.
      *
      * Assez de masse pour tenir la ligne au milieu des glyphes Material
-     * pleins du tiroir, là où [LibraryShelf] se lirait comme une entrée
-     * désactivée.
+     * pleins du tiroir, là où un glyphe au trait fin se lirait comme une
+     * entrée désactivée.
      */
     Library(R.drawable.ic_symbol_library_big),
 
-    /**
-     * Variante au trait fin du précédent — quatre dos de livres alignés, dont
-     * un penché. Réservée à l'ILLUSTRATION de l'état vide de la Bibliothèque,
-     * où le glyphe vit seul, à grande taille, et n'a aucun voisin dont il
-     * devrait épouser le poids.
-     */
-    LibraryShelf(R.drawable.ic_symbol_library),
     ChevronDown(R.drawable.ic_symbol_chevron_down),
     /**
      * Triangle PLEIN d'ouverture de menu — affordance conventionnelle d'un

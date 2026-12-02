@@ -855,13 +855,8 @@ private fun ImportProgressBanner(progress: ImportProgress) {
  * redemander) — cas absent de la cible, conservé et consigné dans
  * UX_FLOW_DESIGN.md comme ajout plutôt que laissé en zone grise.
  *
- * Illustration : [AppSymbol.LibraryShelf], variante au trait fin du glyphe
- * de l'entrée « Bibliothèque » du tiroir — l'écran vide et le chemin qui y
- * mène portent le même signe, dans le poids qui convient à chacun (seul et
- * grand ici, en ligne avec d'autres icônes là-bas). Remplace l'étagère à
- * emplacements pointillés dessinée au lot 10
- * (`EmptyLibraryShelfIllustration`), qui disait la même chose en un tracé
- * propre à ce seul écran.
+ * Illustration : [AppSymbol.Books], le glyphe de l'onglet Livres en grand : l'écran vide
+ * et l'onglet qui y mène portent le même signe.
  */
 @Composable
 private fun EmptyState(
@@ -876,7 +871,7 @@ private fun EmptyState(
     val isSearchNoResult = searchQuery.isNotBlank() && !hasActiveImport
     val isFilterNoResult = isFiltered && !hasActiveImport && !isSearchNoResult
     InkToneEmptyState(
-        icon = AppSymbol.LibraryShelf,
+        icon = AppSymbol.Books,
         title = when {
             hasActiveImport -> "Import en cours…"
             isSearchNoResult -> "Aucun résultat"
