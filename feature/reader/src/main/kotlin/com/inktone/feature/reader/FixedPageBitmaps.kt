@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.geometry.Size
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.CancellationException
@@ -25,7 +26,16 @@ internal class FixedPageBitmaps(
     private val cropsMargins: Boolean,
     private val pageSize: suspend (pageIndex: Int) -> FixedPageSize?,
     private val renderRegion: suspend (pageIndex: Int, region: FixedPageRegion, target: ByteBuffer) -> Boolean,
+    private val pageLinks: suspend (pageIndex: Int) -> List<FixedPageLink> = { emptyList() },
 ) {
+    private val links = mutableMapOf<Int, List<FixedPageLink>>()
+
+    suspend fun links(pageIndex: Int): List<FixedPageLink> =
+        links[pageIndex] ?: (guarded(pageIndex) { pageLinks(pageIndex) } ?: emptyList()).also { links[pageIndex] = it }
+
+    /** Cadre déjà calculé de la page, la page entière sinon. */
+    fun frameOf(pageIndex: Int): PageFrame = frames[pageIndex] ?: PageFrame.FULL
+
     private val rendering = Mutex()
 
     // La page et ses voisines pré-rendues demandent leur cadre en même temps : un seul calcul.

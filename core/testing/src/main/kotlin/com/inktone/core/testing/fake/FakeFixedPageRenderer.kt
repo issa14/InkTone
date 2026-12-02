@@ -1,5 +1,6 @@
 package com.inktone.core.testing.fake
 
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FixedPageDocument
@@ -35,6 +36,8 @@ class FakeFixedPageDocument(
 
     override suspend fun render(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean =
         pageIndex in 0 until pageCount
+
+    override suspend fun links(pageIndex: Int): List<FixedPageLink> = emptyList()
 
     override fun close() {
         closed = true

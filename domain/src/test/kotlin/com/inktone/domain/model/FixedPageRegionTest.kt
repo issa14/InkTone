@@ -24,3 +24,21 @@ class FixedPageRegionTest {
         assertEquals(0.5f, FixedPageSize(100, 200).aspect, 0f)
     }
 }
+
+class FixedPageLinkTest {
+
+    @Test
+    fun `un lien mene a une page ou a une adresse, jamais aux deux ni a rien`() {
+        assertThrows(IllegalArgumentException::class.java) { FixedPageLink(0f, 0f, 1f, 1f) }
+        assertThrows(IllegalArgumentException::class.java) { FixedPageLink(0f, 0f, 1f, 1f, targetPage = 2, uri = "https://a") }
+        assertThrows(IllegalArgumentException::class.java) { FixedPageLink(0.5f, 0f, 0.5f, 1f, targetPage = 2) }
+    }
+
+    @Test
+    fun `la marge rattrape un doigt pose a cote`() {
+        val link = FixedPageLink(0.2f, 0.2f, 0.4f, 0.3f, targetPage = 3)
+        assertEquals(true, link.contains(0.3f, 0.25f))
+        assertEquals(false, link.contains(0.45f, 0.25f))
+        assertEquals(true, link.contains(0.45f, 0.25f, slopX = 0.06f))
+    }
+}

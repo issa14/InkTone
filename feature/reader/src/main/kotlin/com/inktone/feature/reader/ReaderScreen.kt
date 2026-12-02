@@ -1088,6 +1088,16 @@ fun ReaderScreen(
                     cropsMargins = state.cropsPdfMargins,
                     continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
                     spreads = state.showsPdfSpreads,
+                    pageLinks = viewModel::pdfPageLinks,
+                    // Renvoi interne vers sa page ; adresse extérieure ouverte par le système (comme en EPUB).
+                    onLinkTapped = { link ->
+                        val target = link.targetPage
+                        if (target != null) {
+                            viewModel.onIntent(ReaderIntent.JumpToChapter(target))
+                        } else {
+                            link.uri?.let { runCatching { uriHandler.openUri(it) } }
+                        }
+                    },
                     initialPageOffset = state.pageOffsetY,
                     pageColors = { pageIndex ->
                         pdfColors.getValue(

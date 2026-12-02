@@ -39,6 +39,7 @@ import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FixedPageDocument
@@ -646,6 +647,8 @@ class ReaderViewModel @Inject constructor(
      * déjà reflété dans `errorMessage`), aucune page n'est disponible.
      */
     suspend fun pdfPageSize(pageIndex: Int): FixedPageSize? = fixedPageDocument?.pageSize(pageIndex)
+
+    suspend fun pdfPageLinks(pageIndex: Int): List<FixedPageLink> = fixedPageDocument?.links(pageIndex).orEmpty()
 
     suspend fun renderPdfRegion(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean =
         fixedPageDocument?.render(pageIndex, region, target) ?: false

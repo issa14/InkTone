@@ -118,7 +118,8 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
 ## Palier 4 — Interactivité
 
 - [ ] 4.1 Sommaire du PDF, « Aller à la page » en complément.
-- [ ] 4.2 Liens internes et externes.
+- [x] 4.2 Liens internes et externes, en mode Page et Continu, marges rognées comprises.
+      Adresses web et courriel seulement ; pas de liens en mode Texte.
 - [ ] 4.3 Géométrie du texte, sélection et surlignage. Seul adressage : `Locator`.
 - [ ] 4.4 Surlignage de la phrase lue (volet 2b d'ADR-017), jamais le mot
       sans `TtsCapabilities.wordTimestamps`.

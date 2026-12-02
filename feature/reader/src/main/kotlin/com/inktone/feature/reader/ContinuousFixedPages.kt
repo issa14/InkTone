@@ -39,6 +39,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.inktone.domain.model.FixedPageLink
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +66,7 @@ internal fun ContinuousFixedPages(
     onTap: () -> Unit,
     pageTurnRequests: Flow<Int>,
     modifier: Modifier,
+    onLinkTapped: (FixedPageLink) -> Unit = {},
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val gap = with(density) { PAGE_GAP.toPx() }
@@ -77,6 +79,7 @@ internal fun ContinuousFixedPages(
     val pages = remember(bitmaps) { mutableStateMapOf<Int, ImageBitmap>() }
     val failed = remember(bitmaps) { mutableStateMapOf<Int, Boolean>() }
     val details = remember(bitmaps) { mutableStateMapOf<Int, PageDetail>() }
+    val links = remember(bitmaps) { mutableStateMapOf<Int, List<FixedPageLink>>() }
     val scope = rememberCoroutineScope()
     var motion by remember { mutableStateOf<Job?>(null) }
     val currentOnPageIndexChanged by rememberUpdatedState(onPageIndexChanged)
@@ -140,6 +143,7 @@ internal fun ContinuousFixedPages(
                 continue
             }
             aspects[index] = bitmaps.displayAspect(index, size)
+            links[index] = bitmaps.links(index)
             val bitmap = bitmaps.page(index, size, Size(viewport.width, viewport.width * TALL_PAGE_LIMIT))
             if (bitmap != null) pages[index] = bitmap.asImageBitmap() else failed[index] = true
         }
@@ -184,6 +188,8 @@ internal fun ContinuousFixedPages(
     val textMeasurer = rememberTextMeasurer()
     val unreadableStyle = MaterialTheme.typography.bodyMedium
     val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnLinkTapped by rememberUpdatedState(onLinkTapped)
+    val linkSlopPx = with(density) { LINK_SLOP.toPx() }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -191,7 +197,13 @@ internal fun ContinuousFixedPages(
             .onSizeChanged { viewport = it.toSize() }
             .pointerInput(bitmaps, reduceMotion) {
                 detectTapGestures(
-                    onTap = { currentOnTap() },
+                    onTap = { tap ->
+                        val placed = position.visiblePages(currentLayout).firstOrNull { tap in it.rect }
+                        val link = placed?.let {
+                            linkAt(links[it.index].orEmpty(), bitmaps.frameOf(it.index), it.rect, tap, linkSlopPx)
+                        }
+                        if (link != null) currentOnLinkTapped(link) else currentOnTap()
+                    },
                     onDoubleTap = { tap ->
                         motion?.cancel()
                         val start = position

@@ -1,12 +1,14 @@
 package com.inktone.infrastructure.parser
 
 import android.graphics.Bitmap
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.FixedPageDocument
 import com.inktone.domain.service.FixedPageOpenResult
 import com.inktone.domain.service.FixedPageRenderer
+import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfPage
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -91,6 +93,13 @@ private class PdfFixedPageDocument(
             true
         } ?: false
 
+    override suspend fun links(pageIndex: Int): List<FixedPageLink> = onPage(pageIndex) { page ->
+        val width = page.getPageWidthPoint().toFloat()
+        val height = page.getPageHeightPoint().toFloat()
+        if (width <= 0f || height <= 0f) return@onPage emptyList()
+        page.getPageLinks().mapNotNull { link -> link.toFixedPageLink(width, height, pageCount) }
+    } ?: emptyList()
+
     /** PDFium ne sait écrire que dans un bitmap : un seul, réutilisé tant que la taille ne change pas. */
     private fun scratchBitmap(width: Int, height: Int): Bitmap {
         scratch?.let { if (it.width == width && it.height == height) return it }
@@ -124,3 +133,23 @@ private class PdfFixedPageDocument(
         }
     }
 }
+
+/**
+ * Rectangle PDFium en points, origine en bas à gauche (haut > bas), ramené en
+ * fractions de la page. Seules les adresses web et de courriel sont gardées : un
+ * PDF ne doit pas pouvoir faire ouvrir n'importe quel schéma d'URI.
+ */
+internal fun PdfDocument.Link.toFixedPageLink(width: Float, height: Float, pageCount: Int): FixedPageLink? {
+    val rect = bounds
+    val left = (minOf(rect.left, rect.right) / width).coerceIn(0f, 1f)
+    val right = (maxOf(rect.left, rect.right) / width).coerceIn(0f, 1f)
+    val top = (1f - maxOf(rect.top, rect.bottom) / height).coerceIn(0f, 1f)
+    val bottom = (1f - minOf(rect.top, rect.bottom) / height).coerceIn(0f, 1f)
+    if (left >= right || top >= bottom) return null
+    val target = destPageIdx?.takeIf { it in 0 until pageCount }
+    val address = uri?.trim()?.takeIf { target == null && SAFE_LINK_SCHEMES.any { scheme -> it.startsWith(scheme, ignoreCase = true) } }
+    if (target == null && address == null) return null
+    return FixedPageLink(left, top, right, bottom, targetPage = target, uri = address)
+}
+
+private val SAFE_LINK_SCHEMES = listOf("http://", "https://", "mailto:")

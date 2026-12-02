@@ -38,3 +38,27 @@ data class FixedPageRegion(
         fun wholePage(widthPx: Int, heightPx: Int) = FixedPageRegion(widthPx, heightPx, 0, 0, widthPx, heightPx)
     }
 }
+
+/**
+ * Lien d'une page : un rectangle en fractions de la page (origine en haut à
+ * gauche) qui mène à une autre page du document ([targetPage]) ou à une adresse
+ * extérieure ([uri]).
+ */
+data class FixedPageLink(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val targetPage: Int? = null,
+    val uri: String? = null,
+) {
+    init {
+        require(left < right && top < bottom) { "lien vide" }
+        require((targetPage == null) != (uri == null)) { "un lien mène soit à une page, soit à une adresse" }
+        require(targetPage == null || targetPage >= 0) { "page cible négative" }
+    }
+
+    /** Vrai si le point ([x], [y]), en fractions de la page, tombe dans le lien élargi de [slopX], [slopY]. */
+    fun contains(x: Float, y: Float, slopX: Float = 0f, slopY: Float = 0f): Boolean =
+        x >= left - slopX && x <= right + slopX && y >= top - slopY && y <= bottom + slopY
+}

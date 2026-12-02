@@ -119,13 +119,13 @@ internal class FixedPageZoomState(
 internal fun Modifier.fixedPageGestures(
     state: FixedPageZoomState,
     reduceMotion: Boolean,
-    onTap: () -> Unit,
+    onTap: (Offset) -> Unit,
 ): Modifier = this
     // Placé avant (donc au-dessus de) l'autre : un pincement ou un déplacement
     // consommé plus bas annule l'appui.
     .pointerInput(state, reduceMotion, onTap) {
         detectTapGestures(
-            onTap = { onTap() },
+            onTap = { onTap(it) },
             onDoubleTap = { tap -> state.onDoubleTap(tap, reduceMotion) },
         )
     }

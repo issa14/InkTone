@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.delay
@@ -82,17 +83,21 @@ internal fun FixedPageContent(
     initialPageOffset: Float = 0f,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
+    pageLinks: suspend (pageIndex: Int) -> List<FixedPageLink> = { emptyList() },
+    onLinkTapped: (FixedPageLink) -> Unit = {},
 ) {
     if (pageCount <= 0) return
 
     val currentPageSize by rememberUpdatedState(pageSize)
     val currentRenderRegion by rememberUpdatedState(renderRegion)
+    val currentPageLinks by rememberUpdatedState(pageLinks)
     val bitmaps = remember(isRenderReady, cropsMargins, pageCount) {
         FixedPageBitmaps(
             pageCount = pageCount,
             cropsMargins = cropsMargins,
             pageSize = { currentPageSize(it) },
             renderRegion = { page, region, target -> currentRenderRegion(page, region, target) },
+            pageLinks = { currentPageLinks(it) },
         )
     }
 
@@ -110,11 +115,12 @@ internal fun FixedPageContent(
             onTap = onTap,
             pageTurnRequests = pageTurnRequests,
             modifier = modifier,
+            onLinkTapped = onLinkTapped,
         )
     } else {
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
-            reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads,
+            reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads, onLinkTapped,
         )
     }
 }
@@ -137,6 +143,7 @@ private fun PagedFixedPages(
     pageTurnRequests: Flow<Int>,
     modifier: Modifier,
     spreads: Boolean,
+    onLinkTapped: (FixedPageLink) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
@@ -146,7 +153,7 @@ private fun PagedFixedPages(
         key(layout) {
             SpreadPager(
                 layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
-                reduceMotion, isRenderReady, onTap, pageTurnRequests,
+                reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped,
             )
         }
     }
@@ -164,6 +171,7 @@ private fun SpreadPager(
     isRenderReady: Boolean,
     onTap: () -> Unit,
     pageTurnRequests: Flow<Int>,
+    onLinkTapped: (FixedPageLink) -> Unit,
 ) {
     val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
         layout.count
@@ -232,6 +240,7 @@ private fun SpreadPager(
                         // Une seule page porte la position dans la planche : celle de gauche.
                         onPageOffsetChanged = if (position == 0) onPageOffsetChanged else { _ -> },
                         onTap = onTap,
+                        onLinkTapped = onLinkTapped,
                         reduceMotion = reduceMotion,
                         bitmaps = bitmaps,
                         isRenderReady = isRenderReady,
@@ -253,6 +262,7 @@ private fun FixedPage(
     colors: PdfPageColors,
     onPageOffsetChanged: (Float) -> Unit,
     onTap: () -> Unit,
+    onLinkTapped: (FixedPageLink) -> Unit,
     reduceMotion: Boolean,
     bitmaps: FixedPageBitmaps,
     isRenderReady: Boolean,
@@ -269,7 +279,19 @@ private fun FixedPage(
         FixedPageZoomState(scope, bitmaps.viewport, bitmaps.presumedAspect(pageIndex))
     }
     val currentOnTap by rememberUpdatedState(onTap)
-    val tapHandler = remember { { currentOnTap() } }
+    val currentOnLinkTapped by rememberUpdatedState(onLinkTapped)
+    var links by remember(bitmaps, pageIndex) { mutableStateOf(emptyList<FixedPageLink>()) }
+    LaunchedEffect(bitmaps, pageIndex, isRenderReady) {
+        if (isRenderReady) links = bitmaps.links(pageIndex)
+    }
+    val linkSlopPx = with(androidx.compose.ui.platform.LocalDensity.current) { LINK_SLOP.toPx() }
+    val tapHandler: (Offset) -> Unit = remember(bitmaps, pageIndex) {
+        { tap ->
+            val pageRect = zoomState.transform.pageRect(zoomState.fitted, zoomState.viewport)
+            val link = linkAt(links, bitmaps.frameOf(pageIndex), pageRect, tap, linkSlopPx)
+            if (link != null) currentOnLinkTapped(link) else currentOnTap()
+        }
+    }
     val currentOnPageOffsetChanged by rememberUpdatedState(onPageOffsetChanged)
 
     // Une page quittée perd son zoom : la retrouver figée serait surprenant.
@@ -408,6 +430,9 @@ private fun UnreadablePage(colors: PdfPageColors) {
 }
 
 /** Immobilité à attendre avant d'enregistrer la position dans la page. */
+/** Marge autour d'un lien : un doigt posé à côté le suit quand même. */
+internal val LINK_SLOP = 6.dp
+
 internal const val GESTURE_SETTLE_MS = 250L
 
 /** Immobilité à attendre avant de rendre la région visible. */

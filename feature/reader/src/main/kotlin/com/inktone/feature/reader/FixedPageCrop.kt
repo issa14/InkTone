@@ -108,3 +108,23 @@ private const val FIRST_SAMPLED_PAGE = 2
 // Une vignette coûte 14 à 53 ms (PDF réels, Snapdragon 680) : six par parité, plus
 // la page affichée, retardent la première page de 0,2 à 0,7 s.
 private const val MAX_SAMPLES = 6
+
+/**
+ * Lien sous [tap] sur une page affichée en [pageRect], réduite à [frame] ; une
+ * marge de [slopPx] autour de chaque lien rattrape un doigt un peu à côté. Le plus
+ * petit lien gagne quand deux se chevauchent.
+ */
+internal fun linkAt(
+    links: List<com.inktone.domain.model.FixedPageLink>,
+    frame: PageFrame,
+    pageRect: androidx.compose.ui.geometry.Rect,
+    tap: androidx.compose.ui.geometry.Offset,
+    slopPx: Float,
+): com.inktone.domain.model.FixedPageLink? {
+    if (links.isEmpty() || pageRect.width <= 0f || pageRect.height <= 0f) return null
+    val x = frame.left + (tap.x - pageRect.left) / pageRect.width * frame.width
+    val y = frame.top + (tap.y - pageRect.top) / pageRect.height * frame.height
+    val slopX = slopPx / pageRect.width * frame.width
+    val slopY = slopPx / pageRect.height * frame.height
+    return links.filter { it.contains(x, y, slopX, slopY) }.minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
+}

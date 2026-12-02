@@ -202,6 +202,38 @@ class FixedPageGesturesTest {
         assertEquals(region.pageHeightPx, region.pageWidthPx)
     }
 
+    @Test
+    fun un_appui_sur_un_lien_le_suit_ailleurs_il_montre_le_bandeau() {
+        var followed: com.inktone.domain.model.FixedPageLink? = null
+        val link = com.inktone.domain.model.FixedPageLink(0.4f, 0.4f, 0.6f, 0.6f, targetPage = 2)
+        composeTestRule.setContent {
+            Box(modifier = Modifier.requiredSize(300.dp).testTag(TAG)) {
+                FixedPageContent(
+                    pageCount = 3,
+                    currentPageIndex = 0,
+                    onPageIndexChanged = {},
+                    onPageOffsetChanged = {},
+                    pageSize = { FixedPageSize(100, 100) },
+                    renderRegion = { _, _, _ -> true },
+                    pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
+                    reduceMotion = true,
+                    isRenderReady = true,
+                    onTap = { taps++ },
+                    pageLinks = { if (it == 0) listOf(link) else emptyList() },
+                    onLinkTapped = { followed = it },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(TAG).performTouchInput { click(center) }
+        settle()
+        assertEquals(link, followed)
+        assertEquals(0, taps)
+        composeTestRule.onNodeWithTag(TAG).performTouchInput { click(Offset(10f, 10f)) }
+        settle()
+        assertEquals(1, taps)
+    }
+
     private fun centerColor(): Color {
         val image = composeTestRule.onNodeWithTag(TAG).captureToImage()
         return image.toPixelMap()[image.width / 2, image.height / 2]

@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import java.nio.ByteBuffer
@@ -48,6 +49,9 @@ interface FixedPageDocument : AutoCloseable {
      * jamais une exception : l'appelant affiche un état d'erreur par page.
      */
     suspend fun render(pageIndex: Int, region: FixedPageRegion, target: ByteBuffer): Boolean
+
+    /** Liens de la page qui mènent quelque part ; vide si elle n'en a pas ou est illisible. */
+    suspend fun links(pageIndex: Int): List<FixedPageLink>
 
     override fun close()
 }
