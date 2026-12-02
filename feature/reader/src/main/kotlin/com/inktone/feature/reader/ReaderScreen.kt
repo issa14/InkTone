@@ -1602,16 +1602,12 @@ SelectionActionPopup(
                                 }
                             }
                             if (fabAlpha > 0f) {
-                                WithLiveValue({ uiState.value.isAudioActive }) { live ->
-                                    TtsPillBarCollapsed(
-                                        modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer(alpha = fabAlpha),
-                                        isAudioActive = live,
-                                        onExpand = { chrome.expandPill() },
-                                        onSwipeDown = { viewModel.onIntent(ReaderIntent.Pause) },
-                                        accentColor = ThemeColors.accent(state.resolvedTheme),
-                                        onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
-                                    )
-                                }
+                                TtsPillBarCollapsed(
+                                    modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer(alpha = fabAlpha),
+                                    onPause = { viewModel.onIntent(ReaderIntent.Pause) },
+                                    accentColor = ThemeColors.accent(state.resolvedTheme),
+                                    onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
+                                )
                             }
                         }
                     } else {

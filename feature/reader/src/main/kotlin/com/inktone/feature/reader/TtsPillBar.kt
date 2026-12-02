@@ -151,26 +151,16 @@ fun TtsPillBar(
 /**
  * Tâche 3e.2 — état replié de [TtsPillBar] après 4 s d'inactivité (délai
  * porté par `ImmersiveReaderChrome`, voir `ReaderScreen.onAutoHide`, pas
- * un second minuteur). Même signature visuelle que le Play central de la
- * barre déployée — un tap la redéploie, la lecture et le surlignage
- * mot-à-mot ne sont jamais interrompus par le repli.
+ * un second minuteur). Le bouton replié met en pause : le repli survient
+ * sans prévenir, Pause doit rester à un appui. Un appui sur la page
+ * rappelle les contrôles complets.
  *
- * Tâche 3e.3 — **balayage redéfini en pause, pas un arrêt réel.** La
- * cible d'origine (UX_FLOW_DESIGN.md) prévoyait un « stop immédiat » au
- * balayage sur ce FAB ; `ReaderViewModel.pausePlayback()` est le seul
- * comportement disponible aujourd'hui (pas de reprise ni de libération
- * distincte d'une pause, voir le KDoc historique de `ReaderTtsPanel` sur
- * le retrait du bouton Stop en 3d). Décision actée pour ce lot plutôt que
- * de construire un vrai Stop (migration vers `AudioPlaybackService`/
- * Media3, hors périmètre présentation) : le balayage déclenche
- * [onSwipeDown] → `ReaderIntent.Pause`, la cible est corrigée en
- * conséquence (tâche 3e.5).
+ * Tâche 3e.3 — le balayage vers le bas met aussi en pause (pas d'arrêt réel,
+ * décision consignée dans UX_FLOW_DESIGN.md).
  */
 @Composable
 fun TtsPillBarCollapsed(
-    isAudioActive: Boolean,
-    onExpand: () -> Unit,
-    onSwipeDown: () -> Unit,
+    onPause: () -> Unit,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
@@ -180,10 +170,10 @@ fun TtsPillBarCollapsed(
 
     Box(modifier = modifier.testTag("TtsPillBarCollapsed")) {
         FilledIconButton(
-            onClick = onExpand,
+            onClick = onPause,
             modifier = Modifier
                 .size(56.dp)
-                .pointerInput(onSwipeDown) {
+                .pointerInput(onPause) {
                     var accumulatedDrag = 0f
                     detectVerticalDragGestures(
                         onDragStart = { accumulatedDrag = 0f },
@@ -191,7 +181,7 @@ fun TtsPillBarCollapsed(
                             accumulatedDrag += dragAmount
                             if (accumulatedDrag > swipeThresholdPx) {
                                 change.consume()
-                                onSwipeDown()
+                                onPause()
                             }
                         },
                     )
@@ -200,17 +190,8 @@ fun TtsPillBarCollapsed(
             shape = InkToneShapes.large,
         ) {
             AppIcon(
-                AppSymbol.Speaking,
-                contentDescription = "Afficher les contrôles de lecture",
-                tint = onAccentColor,
-            )
-        }
-        Box(
-            modifier = Modifier.align(Alignment.TopEnd).padding(InkToneSpacing.sm),
-            contentAlignment = Alignment.Center,
-        ) {
-            TtsSoundWave(
-                isActive = isAudioActive,
+                AppSymbol.Pause,
+                contentDescription = "Mettre en pause",
                 tint = onAccentColor,
             )
         }

@@ -15,7 +15,7 @@ import org.junit.Test
  * Tâche 3e.4 — les 5 contrôles de la barre pilule (palier A) émettent
  * chacun leur intent (aucun callback vide), les contrôles de chapitre
  * sont désactivés aux extrémités du livre plutôt que masqués (palier A),
- * le repli en bouton émet son intent de redéploiement (palier B), et le
+ * le bouton replié met en pause (palier B, révisé au tour utilisateur), et le
  * balayage vers le bas émet exactement l'intent décidé — une pause, pas
  * un arrêt réel (palier C, voir KDoc de TtsPillBarCollapsed).
  */
@@ -129,36 +129,26 @@ class TtsPillBarTest {
     }
 
     @Test
-    fun le_bouton_replie_emet_l_intent_de_redeploiement() {
-        var expanded = false
+    fun le_bouton_replie_met_en_pause() {
+        var pauseCount = 0
 
         composeTestRule.setContent {
-            TtsPillBarCollapsed(
-                isAudioActive = false,
-                onExpand = { expanded = true },
-                onSwipeDown = {},
-            )
+            TtsPillBarCollapsed(onPause = { pauseCount++ })
         }
 
-        composeTestRule.onNodeWithContentDescription("Afficher les contrôles de lecture").performClick()
-        assertEquals(true, expanded)
+        composeTestRule.onNodeWithContentDescription("Mettre en pause").performClick()
+        assertEquals(1, pauseCount)
     }
 
     @Test
-    fun le_balayage_vers_le_bas_sur_le_bouton_replie_emet_une_pause_pas_un_expand() {
-        var swipeCount = 0
-        var expanded = false
+    fun le_balayage_vers_le_bas_sur_le_bouton_replie_met_aussi_en_pause() {
+        var pauseCount = 0
 
         composeTestRule.setContent {
-            TtsPillBarCollapsed(
-                isAudioActive = true,
-                onExpand = { expanded = true },
-                onSwipeDown = { swipeCount++ },
-            )
+            TtsPillBarCollapsed(onPause = { pauseCount++ })
         }
 
         composeTestRule.onNodeWithTag("TtsPillBarCollapsed").performTouchInput { swipeDown() }
-        assertEquals(1, swipeCount)
-        assertEquals(false, expanded)
+        assertEquals(1, pauseCount)
     }
 }

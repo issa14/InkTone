@@ -145,12 +145,6 @@ internal class ReaderChromeState {
         isPillCollapsed = false
     }
 
-    /** Déploie la barre pilule repliée. */
-    fun expandPill() {
-        isPillCollapsed = false
-        keepHudVisible()
-    }
-
     fun showAnnotationMenu(annotation: Annotation, boundsInWindow: Rect) {
         tappedAnnotation = annotation
         tappedAnnotationBounds = boundsInWindow
