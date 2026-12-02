@@ -362,7 +362,10 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
             AppIcon(
                 if (isNarrating) AppSymbol.Pause else AppSymbol.Play,
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
+                // Plein comme Pause, qui le remplace, et plus grand que l'icône de bouton standard :
+                // le glyphe laisse de la marge, le triangle paraissait chétif à côté du texte.
+                modifier = Modifier.size(22.dp),
+                selected = true,
             )
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(if (isNarrating) "Pause" else "Écouter")

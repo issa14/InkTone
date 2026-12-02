@@ -76,7 +76,7 @@ enum class AppSymbol(
     Edit(R.drawable.ic_symbol_edit),
     Add(R.drawable.ic_symbol_add),
     Remove(R.drawable.ic_symbol_remove),
-    Play(R.drawable.ic_symbol_play),
+    Play(R.drawable.ic_symbol_play, R.drawable.ic_symbol_play_filled),
     Pause(R.drawable.ic_symbol_pause),
     Back(R.drawable.ic_symbol_back),
     Toc(R.drawable.ic_symbol_toc),
