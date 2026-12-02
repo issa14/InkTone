@@ -56,6 +56,7 @@ class RoomPublicationRepository @Inject constructor(
     override suspend fun setFileUri(id: String, fileUri: String) = dao.setFileUri(id, fileUri)
 
     override suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean) = dao.setCropsPdfMargins(id, cropsMargins)
+    override suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean) = dao.setShowsPdfSpreads(id, showsSpreads)
     override suspend fun setPdfLayout(id: String, layout: com.inktone.domain.model.PdfLayout) = dao.setPdfLayout(id, layout.name)
     override suspend fun setLocatorAnchorVersion(id: String, version: Int) = dao.setLocatorAnchorVersion(id, version)
     override suspend fun setSearchIndexVersion(id: String, version: Int) = dao.setSearchIndexVersion(id, version)

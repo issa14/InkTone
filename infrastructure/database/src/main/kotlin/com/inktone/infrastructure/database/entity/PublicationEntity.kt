@@ -53,4 +53,6 @@ data class PublicationEntity(
     val cropsPdfMargins: Boolean = false,
     // Disposition des pages d'un PDF, nom de `PdfLayout` (MIGRATION_48_49).
     val pdfLayout: String = "PAGED",
+    // Double page d'un PDF en paysage (MIGRATION_49_50).
+    val showsPdfSpreads: Boolean = false,
 )

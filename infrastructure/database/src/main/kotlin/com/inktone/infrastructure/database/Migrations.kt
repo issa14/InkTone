@@ -765,3 +765,10 @@ val MIGRATION_48_49 = object : Migration(48, 49) {
         db.execSQL("ALTER TABLE publications ADD COLUMN pdfLayout TEXT NOT NULL DEFAULT 'PAGED'")
     }
 }
+
+/** Double page d'un PDF en paysage, propre à chaque livre (lot PDF premium, 3.6). */
+val MIGRATION_49_50 = object : Migration(49, 50) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE publications ADD COLUMN showsPdfSpreads INTEGER NOT NULL DEFAULT 0")
+    }
+}

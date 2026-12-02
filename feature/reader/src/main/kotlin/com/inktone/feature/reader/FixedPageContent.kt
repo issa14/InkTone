@@ -8,6 +8,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -74,6 +78,7 @@ internal fun FixedPageContent(
     modifier: Modifier = Modifier,
     cropsMargins: Boolean = false,
     continuous: Boolean = false,
+    spreads: Boolean = false,
     initialPageOffset: Float = 0f,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
@@ -109,12 +114,15 @@ internal fun FixedPageContent(
     } else {
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
-            reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier,
+            reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads,
         )
     }
 }
 
-/** Une page à la fois, tournée d'un glissement horizontal. */
+/**
+ * Une page à la fois, tournée d'un glissement horizontal ; avec [spreads] et en
+ * paysage, deux pages côte à côte comme un livre ouvert, couverture seule.
+ */
 @Composable
 private fun PagedFixedPages(
     pageCount: Int,
@@ -128,20 +136,52 @@ private fun PagedFixedPages(
     onTap: () -> Unit,
     pageTurnRequests: Flow<Int>,
     modifier: Modifier,
+    spreads: Boolean,
 ) {
-    val pagerState = rememberPagerState(initialPage = currentPageIndex.coerceIn(0, pageCount - 1)) { pageCount }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
+            PageSpreads(pageCount, spreads && maxWidth > maxHeight)
+        }
+        // Recréé quand la disposition change (rotation) : ses index ne désignent plus les mêmes pages.
+        key(layout) {
+            SpreadPager(
+                layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
+                reduceMotion, isRenderReady, onTap, pageTurnRequests,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpreadPager(
+    layout: PageSpreads,
+    currentPageIndex: Int,
+    onPageIndexChanged: (Int) -> Unit,
+    onPageOffsetChanged: (Float) -> Unit,
+    bitmaps: FixedPageBitmaps,
+    pageColors: (pageIndex: Int) -> PdfPageColors,
+    reduceMotion: Boolean,
+    isRenderReady: Boolean,
+    onTap: () -> Unit,
+    pageTurnRequests: Flow<Int>,
+) {
+    val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
+        layout.count
+    }
 
     // Remonté par la page active ; toutes les pages du pager ont le même viewport.
     var viewport by remember { mutableStateOf(IntSize.Zero) }
 
-    // Pré-rend les voisines de la page établie. `settledPage`, pas `currentPage` :
-    // attendre l'immobilité évite de concurrencer le rendu de la page active.
+    // Pré-rend les pages des planches voisines de la planche établie. `settledPage`,
+    // pas `currentPage` : attendre l'immobilité évite de concurrencer le rendu actif.
     LaunchedEffect(bitmaps, pagerState.settledPage, viewport, isRenderReady) {
         if (!isRenderReady || viewport == IntSize.Zero) return@LaunchedEffect
         val settled = pagerState.settledPage
         for (neighbor in listOf(settled + 1, settled - 1)) {
-            if (neighbor !in 0 until pageCount) continue
-            bitmaps.size(neighbor)?.let { bitmaps.page(neighbor, it, viewport.toSize()) }
+            if (neighbor !in 0 until layout.count) continue
+            for (page in layout.pagesOf(neighbor)) {
+                bitmaps.size(page)?.let { bitmaps.page(page, it, viewport.toSize()) }
+            }
         }
     }
 
@@ -152,47 +192,54 @@ private fun PagedFixedPages(
     var isProgrammaticPageChange by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentPageIndex) {
-        if (pagerState.currentPage != currentPageIndex && currentPageIndex in 0 until pageCount) {
+        val target = layout.spreadOf(currentPageIndex)
+        if (pagerState.currentPage != target && target in 0 until layout.count) {
             isProgrammaticPageChange = true
             try {
-                if (reduceMotion) {
-                    pagerState.scrollToPage(currentPageIndex)
-                } else {
-                    pagerState.animateScrollToPage(currentPageIndex)
-                }
+                if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
             } finally {
                 isProgrammaticPageChange = false
             }
         }
     }
 
+    // La planche qui contient déjà la page du Lecteur ne la lui renvoie pas : la
+    // narration de la page de droite ne repart pas au début de celle de gauche.
     LaunchedEffect(pagerState.currentPage) {
-        if (!isProgrammaticPageChange && pagerState.currentPage != currentPageIndex) {
-            onPageIndexChanged(pagerState.currentPage)
+        if (!isProgrammaticPageChange && currentPageIndex !in layout.pagesOf(pagerState.currentPage)) {
+            onPageIndexChanged(layout.pagesOf(pagerState.currentPage).first())
         }
     }
 
-    // `targetPage` : deux appuis rapprochés avancent de deux pages, même si
-    // l'animation du premier court encore.
+    // `targetPage` : deux appuis rapprochés avancent de deux planches, même si
+    // l'animation de la première court encore.
     LaunchedEffect(pageTurnRequests, reduceMotion) {
         pageTurnRequests.collectLatest { delta ->
-            val target = (pagerState.targetPage + delta).coerceIn(0, pageCount - 1)
+            val target = (pagerState.targetPage + delta).coerceIn(0, layout.count - 1)
             if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
         }
     }
 
-    HorizontalPager(state = pagerState, modifier = modifier.fillMaxSize()) { pageIndex ->
-        FixedPage(
-            pageIndex = pageIndex,
-            isActivePage = pageIndex == pagerState.currentPage,
-            colors = pageColors(pageIndex),
-            onPageOffsetChanged = onPageOffsetChanged,
-            onTap = onTap,
-            reduceMotion = reduceMotion,
-            bitmaps = bitmaps,
-            isRenderReady = isRenderReady,
-            onViewportChanged = { viewport = it },
-        )
+    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { spread ->
+        val pages = layout.pagesOf(spread)
+        Row(modifier = Modifier.fillMaxSize()) {
+            pages.forEachIndexed { position, pageIndex ->
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    FixedPage(
+                        pageIndex = pageIndex,
+                        isActivePage = spread == pagerState.currentPage,
+                        colors = pageColors(pageIndex),
+                        // Une seule page porte la position dans la planche : celle de gauche.
+                        onPageOffsetChanged = if (position == 0) onPageOffsetChanged else { _ -> },
+                        onTap = onTap,
+                        reduceMotion = reduceMotion,
+                        bitmaps = bitmaps,
+                        isRenderReady = isRenderReady,
+                        onViewportChanged = { viewport = it },
+                    )
+                }
+            }
+        }
     }
 }
 

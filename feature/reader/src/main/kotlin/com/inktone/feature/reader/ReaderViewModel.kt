@@ -485,6 +485,7 @@ class ReaderViewModel @Inject constructor(
             )
             is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
             is ReaderIntent.SetPdfLayout -> setPdfLayout(intent.layout)
+            is ReaderIntent.SetPdfSpreads -> setPdfSpreads(intent.shows)
             // Pages voisines du mode Texte : une page illisible y reste vide, sans écran d'erreur.
             is ReaderIntent.LoadPdfPages -> if (_state.value.publicationFormat == PublicationFormat.PDF) {
                 intent.pages.forEach { loadChapterContentIfNeeded(it, reportsFailure = false) }
@@ -496,6 +497,12 @@ class ReaderViewModel @Inject constructor(
         val publicationId = currentPublicationId ?: return
         _state.value = _state.value.copy(cropsPdfMargins = cropped)
         viewModelScope.launch { publicationRepository.setCropsPdfMargins(publicationId, cropped) }
+    }
+
+    private fun setPdfSpreads(shows: Boolean) {
+        val publicationId = currentPublicationId ?: return
+        _state.value = _state.value.copy(showsPdfSpreads = shows)
+        viewModelScope.launch { publicationRepository.setShowsPdfSpreads(publicationId, shows) }
     }
 
     private fun setPdfLayout(layout: PdfLayout) {
@@ -887,6 +894,7 @@ class ReaderViewModel @Inject constructor(
                         publicationFormat = publication.format,
                         cropsPdfMargins = publication.cropsPdfMargins,
                         pdfLayout = publication.pdfLayout,
+                        showsPdfSpreads = publication.showsPdfSpreads,
                         pageOffsetY = restored?.locator?.pageOffsetY ?: 0f,
                         // Plan v3, Palier 3.6 — ID de publication + résolveur images EPUB
                         publicationId = publicationId,

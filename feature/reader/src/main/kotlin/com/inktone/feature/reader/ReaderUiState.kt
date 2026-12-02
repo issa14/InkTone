@@ -205,6 +205,8 @@ data class ReaderUiState(
     val cropsPdfMargins: Boolean = false,
     /** Disposition des pages d'un PDF, enregistrée pour ce livre. */
     val pdfLayout: PdfLayout = PdfLayout.PAGED,
+    /** Double page d'un PDF en paysage, enregistrée pour ce livre. */
+    val showsPdfSpreads: Boolean = false,
     /** Pages PDF chargées et sans texte (images scannées). */
     val textlessPdfPages: Set<Int> = emptySet(),
 ) {
@@ -631,6 +633,9 @@ sealed interface ReaderIntent {
 
     /** Disposition des pages d'un PDF, pour ce livre. */
     data class SetPdfLayout(val layout: PdfLayout) : ReaderIntent
+
+    /** Double page d'un PDF en paysage, pour ce livre. */
+    data class SetPdfSpreads(val shows: Boolean) : ReaderIntent
 
     /** Mode Texte d'un PDF : texte des pages à l'écran et de leurs voisines, à charger. */
     data class LoadPdfPages(val pages: IntRange) : ReaderIntent

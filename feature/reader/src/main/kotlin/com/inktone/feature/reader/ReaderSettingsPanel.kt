@@ -108,6 +108,8 @@ fun ReaderSettingsPanel(
     showPdfMargins: Boolean = false,
     pdfLayout: PdfLayout = PdfLayout.PAGED,
     pdfTextAvailable: Boolean = true,
+    showsPdfSpreads: Boolean = false,
+    onPdfSpreadsChange: (Boolean) -> Unit = {},
     // Taille, police, interligne… : sans effet sur l'image d'une page PDF.
     showTextSettings: Boolean = true,
     onPdfLayoutChange: (PdfLayout) -> Unit = {},
@@ -189,6 +191,16 @@ fun ReaderSettingsPanel(
                             }
                         }
                     }
+                    Spacer(Modifier.height(InkToneSpacing.lg))
+                }
+                // Page à page seulement : en continu ou en mode Texte, les pages ne se tournent pas.
+                if (pdfLayout == PdfLayout.PAGED) {
+                    SettingSwitchRow(
+                        label = "Double page en paysage",
+                        supporting = "Deux pages côte à côte, couverture seule",
+                        checked = showsPdfSpreads,
+                        onCheckedChange = onPdfSpreadsChange,
+                    )
                     Spacer(Modifier.height(InkToneSpacing.lg))
                 }
             }

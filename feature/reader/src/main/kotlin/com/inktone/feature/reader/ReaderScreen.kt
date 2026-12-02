@@ -1087,6 +1087,7 @@ fun ReaderScreen(
                     pageTurnRequests = pageTurnRequests,
                     cropsMargins = state.cropsPdfMargins,
                     continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
+                    spreads = state.showsPdfSpreads,
                     initialPageOffset = state.pageOffsetY,
                     pageColors = { pageIndex ->
                         pdfColors.getValue(
@@ -1774,6 +1775,8 @@ SelectionActionPopup(
                 pdfLayout = state.pdfLayout,
                 // Un PDF sans texte n'a rien à montrer en mode Texte.
                 pdfTextAvailable = state.supportsTts,
+                showsPdfSpreads = state.showsPdfSpreads,
+                onPdfSpreadsChange = { shows -> viewModel.onIntent(ReaderIntent.SetPdfSpreads(shows)) },
                 showTextSettings = !isPdf || state.pdfLayout == PdfLayout.TEXT,
                 onPdfLayoutChange = { layout -> viewModel.onIntent(ReaderIntent.SetPdfLayout(layout)) },
                 cropsPdfMargins = state.cropsPdfMargins,

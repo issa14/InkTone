@@ -79,6 +79,8 @@ data class Publication(
     val cropsPdfMargins: Boolean = false,
     /** PDF : disposition des pages, choix propre à ce livre. */
     val pdfLayout: PdfLayout = PdfLayout.PAGED,
+    /** PDF en mode Page : deux pages côte à côte en paysage, choix propre à ce livre. */
+    val showsPdfSpreads: Boolean = false,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

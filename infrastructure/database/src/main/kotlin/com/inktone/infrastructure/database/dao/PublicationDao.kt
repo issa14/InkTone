@@ -91,6 +91,9 @@ interface PublicationDao {
     @Query("UPDATE publications SET cropsPdfMargins = :cropsMargins WHERE id = :id")
     suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean)
 
+    @Query("UPDATE publications SET showsPdfSpreads = :showsSpreads WHERE id = :id")
+    suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean)
+
     @Query("UPDATE publications SET pdfLayout = :layout WHERE id = :id")
     suspend fun setPdfLayout(id: String, layout: String)
 

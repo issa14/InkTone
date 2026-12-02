@@ -22,7 +22,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
-    cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name,
+    cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -39,6 +39,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     cropsPdfMargins = cropsPdfMargins,
     // Une valeur inconnue (version future rétrogradée) retombe sur la page à page.
     pdfLayout = PdfLayout.entries.firstOrNull { it.name == pdfLayout } ?: PdfLayout.PAGED,
+    showsPdfSpreads = showsPdfSpreads,
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */

@@ -110,8 +110,10 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
 - [x] 3.5 Miniatures. « Aller à une page » ouvre un panneau : bande de vignettes
       centrée sur la page courante (rendues à la demande, aux couleurs du thème,
       60 gardées), curseur qui fait défiler la bande, champ du numéro conservé.
-- [ ] 3.6 Double page, en paysage et en mode Page seulement, couverture seule,
-      désactivée par défaut. En dernier : surtout utile sur tablette.
+- [x] 3.6 Double page (`showsPdfSpreads`, MIGRATION_49_50), en paysage et en mode
+      Page seulement, couverture seule, désactivée par défaut. La page de gauche
+      porte la position ; une page imposée (narration, « Aller à une page ») amène
+      sa planche sans être renvoyée au Lecteur. Chaque page garde son zoom.
 
 ## Palier 4 — Interactivité
 
