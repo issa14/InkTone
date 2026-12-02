@@ -79,6 +79,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneEmptyState
+import com.inktone.core.designsystem.InkToneFirstBookState
 import com.inktone.core.designsystem.InkToneErrorState
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
@@ -855,8 +856,9 @@ private fun ImportProgressBanner(progress: ImportProgress) {
  * redemander) — cas absent de la cible, conservé et consigné dans
  * UX_FLOW_DESIGN.md comme ajout plutôt que laissé en zone grise.
  *
- * Illustration : [AppSymbol.Books], le glyphe de l'onglet Livres en grand : l'écran vide
- * et l'onglet qui y mène portent le même signe.
+ * Bibliothèque réellement vide : [InkToneFirstBookState], le même écran que
+ * l'onglet Lecture. Recherche, filtre ou import en cours : [AppSymbol.Books],
+ * le glyphe de l'onglet Livres en grand.
  */
 @Composable
 private fun EmptyState(
@@ -870,24 +872,30 @@ private fun EmptyState(
     // vide : ni le même titre, ni l'invitation à importer.
     val isSearchNoResult = searchQuery.isNotBlank() && !hasActiveImport
     val isFilterNoResult = isFiltered && !hasActiveImport && !isSearchNoResult
+    if (!hasActiveImport && !isSearchNoResult && !isFilterNoResult) {
+        InkToneFirstBookState(
+            message = "EPUB, PDF ou TXT, depuis votre téléphone.",
+            onImportClick = onImportClick,
+            modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
+        )
+        return
+    }
     InkToneEmptyState(
         icon = AppSymbol.Books,
         title = when {
             hasActiveImport -> "Import en cours…"
             isSearchNoResult -> "Aucun résultat"
-            isFilterNoResult -> "Aucun livre dans ce filtre"
-            else -> "Votre bibliothèque est vide"
+            else -> "Aucun livre dans ce filtre"
         },
         message = when {
             hasActiveImport -> "Vos livres apparaîtront ici une fois l'import terminé."
             isSearchNoResult -> "Aucun livre ne correspond à « $searchQuery »."
-            isFilterNoResult -> null
-            else -> "EPUB, PDF ou TXT, depuis votre téléphone."
-        },
-        action = when {
-            isFilterNoResult -> { { Button(onClick = onShowAllBooks) { Text("Afficher tous les livres") } } }
-            !hasActiveImport && !isSearchNoResult -> { { Button(onClick = onImportClick) { Text("Importer votre premier livre") } } }
             else -> null
+        },
+        action = if (isFilterNoResult) {
+            { Button(onClick = onShowAllBooks) { Text("Afficher tous les livres") } }
+        } else {
+            null
         },
     )
 }

@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -58,8 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -74,7 +69,7 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.BookShelfIllustration
+import com.inktone.core.designsystem.InkToneFirstBookState
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.Motion
@@ -133,7 +128,8 @@ fun ReadingHomeScreen(
             when {
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
                 state.isLoading -> Unit
-                !state.hasBooks -> FirstBookEmptyState(
+                !state.hasBooks -> InkToneFirstBookState(
+                    message = "Importez un livre pour commencer à lire ou à écouter.",
                     onImportClick = onImportClick,
                     modifier = Modifier.padding(bottom = bottomInset),
                 )
@@ -177,45 +173,6 @@ fun ReadingHomeScreen(
 }
 
 /** La carte de l'écran : livre à continuer, dernier livre terminé, ou livre à commencer. */
-/**
- * Premier écran après l'onboarding : même étagère et même titre en serif que
- * sa dernière page, pour que l'arrivée prolonge l'accueil (maquette validée le 2026-12-02).
- */
-@Composable
-private fun FirstBookEmptyState(onImportClick: () -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val minHeight = maxHeight
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = minHeight)
-                .padding(horizontal = 40.dp, vertical = InkToneSpacing.xl),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BookShelfIllustration(width = 96.dp)
-            Spacer(Modifier.height(28.dp))
-            Text(
-                "Aucun livre\npour l’instant",
-                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = NarrativeAccentFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "Importez un livre pour commencer à lire ou à écouter.",
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 300.dp),
-            )
-            Spacer(Modifier.height(28.dp))
-            Button(onClick = onImportClick, modifier = Modifier.heightIn(min = 50.dp)) { Text("Importer un livre") }
-        }
-    }
-}
-
 @Composable
 private fun HomeCard(
     availableHeight: Dp,
