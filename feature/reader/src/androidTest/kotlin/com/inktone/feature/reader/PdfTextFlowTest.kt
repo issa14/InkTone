@@ -37,6 +37,10 @@ class PdfTextFlowTest {
     private var page by mutableIntStateOf(0)
     private val requested = mutableListOf<IntRange>()
 
+    // Hors composition : un état créé pendant la composition serait recréé à chaque passage.
+    private val noBlock = mutableStateOf<Int?>(null)
+    private val noRange = mutableStateOf<IntRange?>(null)
+
     /** Les pages 0 à 2 ont leur texte, les suivantes attendent d'être lues. */
     private var chapters by mutableStateOf(
         List(30) { index ->
@@ -59,12 +63,12 @@ class PdfTextFlowTest {
                     currentPageIndex = page,
                     initialPageOffset = 0f,
                     isPlaying = false,
-                    narratedBlockIndex = mutableStateOf(null),
+                    narratedBlockIndex = noBlock,
                     textStyle = TextStyle(fontSize = 16.sp),
                     margin = 16.dp,
                     markerColor = Color.Gray,
-                    highlightedRange = mutableStateOf(null),
-                    narratedSentenceRange = mutableStateOf(null),
+                    highlightedRange = noRange,
+                    narratedSentenceRange = noRange,
                     wordHighlightColor = Color.Yellow,
                     narrationColors = NarrationColors.None,
                     reduceMotion = true,
