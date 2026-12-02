@@ -7,11 +7,11 @@ import com.inktone.core.designsystem.LocalBottomBarInset
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import com.inktone.core.designsystem.AppIcon
@@ -60,6 +60,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.inktone.core.designsystem.Motion
+import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.ui.AboutScreen
@@ -637,7 +638,7 @@ fun InkToneNavHost(
         }
         if (currentTab != null) {
             InkToneNavigationBar(
-                modifier = Modifier.navigationBarsPadding(),
+                modifier = Modifier.windowInsetsPadding(ReservedInsets.navigationBars),
                 selected = currentTab,
                 onSelect = { tab ->
                     // Onglet déjà actif : retour à sa racine (Statistiques → Plus), comme

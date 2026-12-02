@@ -1,9 +1,10 @@
 package com.inktone.feature.settings
 
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.ReservedInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +49,7 @@ fun PlusScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding()
+                .windowInsetsPadding(ReservedInsets.statusBars)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = InkToneSpacing.lg)
                 .padding(top = InkToneSpacing.xs, bottom = InkToneSpacing.sm)

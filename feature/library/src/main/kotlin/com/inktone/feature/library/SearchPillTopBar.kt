@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
+import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
@@ -64,6 +65,7 @@ internal fun SearchPillTopBar(
     }
     val fieldEndPadding by animateDpAsState(if (isActive) InkToneSpacing.md else 0.dp, label = "searchEnd")
     TopAppBar(
+        windowInsets = ReservedInsets.topAppBar,
         title = {
             val searchColors = InkToneTextField.searchColors()
             val searchShape = InkToneTextField.searchShape
