@@ -61,4 +61,25 @@ class GoToPageSheetTest {
         composeTestRule.onNodeWithText("Aller").performClick()
         assertEquals(86, target)
     }
+
+    /** Des pages de formats différents ne changent pas la hauteur de la bande. */
+    @Test
+    fun la_bande_garde_sa_hauteur_quelles_que_soient_les_pages() {
+        composeTestRule.setContent {
+            GoToPageSheet(
+                currentPageIndex = 0,
+                pageCount = 10,
+                pageSize = { page -> if (page % 2 == 0) FixedPageSize(100, 100) else FixedPageSize(100, 200) },
+                renderRegion = { _, _, _ -> true },
+                pageColors = { PdfPageColors(filter = null, paper = Color.White, ink = Color.Black) },
+                accentColor = Color.Blue,
+                onGo = {},
+                onDismiss = {},
+            )
+        }
+        composeTestRule.waitForIdle()
+        val square = composeTestRule.onNodeWithContentDescription("Page 1").fetchSemanticsNode().size.height
+        val tall = composeTestRule.onNodeWithContentDescription("Page 2").fetchSemanticsNode().size.height
+        assertEquals(square, tall)
+    }
 }

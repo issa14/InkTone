@@ -179,22 +179,30 @@ private fun PageThumbnail(
             .clickable(onClick = onClick)
             .semantics { contentDescription = "Page ${pageIndex + 1}" },
     ) {
+        // Cadre de hauteur fixe : une vignette qui arrive avec son vrai format ne
+        // change pas la hauteur de la bande, donc ne redimensionne pas le panneau.
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(image?.let { it.width.toFloat() / it.height } ?: A4_ASPECT)
-                .clip(shape)
-                .background(colors.paper)
-                .then(if (isCurrent) Modifier.border(BorderStroke(2.dp, accentColor), shape) else Modifier),
+                .width(THUMBNAIL_WIDTH)
+                .height(THUMBNAIL_HEIGHT),
         ) {
-            image?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = null,
-                    colorFilter = colors.filter,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            Box(
+                modifier = Modifier
+                    .aspectRatio(image?.let { it.width.toFloat() / it.height } ?: A4_ASPECT)
+                    .clip(shape)
+                    .background(colors.paper)
+                    .then(if (isCurrent) Modifier.border(BorderStroke(2.dp, accentColor), shape) else Modifier),
+            ) {
+                image?.let {
+                    Image(
+                        bitmap = it,
+                        contentDescription = null,
+                        colorFilter = colors.filter,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
         Text(
@@ -248,6 +256,9 @@ internal fun parsePageInput(input: String, pageCount: Int): Int? {
 }
 
 private val THUMBNAIL_WIDTH = 64.dp
+
+/** Hauteur d'une page A4 à cette largeur ; une page plus haute s'y inscrit, plus étroite. */
+private val THUMBNAIL_HEIGHT = 90.dp
 
 /** Pages laissées à gauche de la page visée, pour qu'elle tombe vers le milieu de la bande. */
 private const val CENTERING_OFFSET = 2
