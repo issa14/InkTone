@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
+import coil.memory.MemoryCache
 import coil.request.ImageRequest
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
@@ -196,6 +197,9 @@ fun BookCover(
                     // mémoire laissait voir le fond une image (≈ 15 ms) à chaque
                     // retour à l'écran. Celle d'une cellule, pas plus.
                     .size(coverDecodeSize.first, coverDecodeSize.second)
+                    // Une clé par taille : Coil 2 n'y met la taille qu'avec une transformation,
+                    // et la petite version d'un livre (grille, teinte) remplaçait la grande en cache.
+                    .memoryCacheKey(coverMemoryCacheKey(coverModel, coverDecodeSize.first, coverDecodeSize.second))
                     // Sans transparence, une couverture tient en RGB 565 : deux
                     // fois plus de couvertures dans le cache mémoire, donc moins
                     // de relectures de fichier au retour d'un défilement.
@@ -428,6 +432,9 @@ private fun CoverStateBadge(
 private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
 
 /** Source Coil de la couverture, `null` sans couverture. */
+internal fun coverMemoryCacheKey(coverModel: Any, width: Int, height: Int): MemoryCache.Key =
+    MemoryCache.Key(coverModel.toString(), mapOf("size" to "${width}x$height"))
+
 internal fun Publication.coverModel(): Any? = coverUri?.let { if (it.startsWith("content://")) Uri.parse(it) else File(it) }
 
 /** Ratio de toutes les couvertures, quelle que soit l'image source (recadrée). */

@@ -32,6 +32,7 @@ internal fun rememberCoverTint(coverModel: Any?): State<Color?> {
         val request = ImageRequest.Builder(context)
             .data(coverModel)
             .size(SAMPLE_SIZE)
+            .memoryCacheKey(coverMemoryCacheKey(coverModel, SAMPLE_SIZE, SAMPLE_SIZE))
             .allowHardware(false)
             .build()
         val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
