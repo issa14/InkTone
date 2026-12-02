@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -148,7 +149,10 @@ class TtsPillBarTest {
             TtsPillBarCollapsed(onPause = { pauseCount++ })
         }
 
-        composeTestRule.onNodeWithTag("TtsPillBarCollapsed").performTouchInput { swipeDown() }
+        // Le doigt dépasse le bouton (56 dp) : borné au bouton, le geste n'atteint pas 48 dp au-delà du seuil de glissement.
+        composeTestRule.onNodeWithTag("TtsPillBarCollapsed").performTouchInput {
+            swipeDown(startY = top, endY = bottom + 100.dp.toPx())
+        }
         assertEquals(1, pauseCount)
     }
 }

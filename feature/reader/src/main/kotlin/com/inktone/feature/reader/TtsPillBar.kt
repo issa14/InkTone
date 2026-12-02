@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -71,27 +70,12 @@ fun TtsPillBar(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val density = LocalDensity.current
-    val swipeThresholdPx = with(density) { 48.dp.toPx() }
-
     Surface(
         modifier = modifier
             .testTag("TtsPillBar")
             // 304 dp en tout : tient sur 320 dp, taille d'affichage agrandie comprise.
             .padding(horizontal = InkToneSpacing.lg)
-            .pointerInput(onSwipeDown) {
-                var accumulatedDrag = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { accumulatedDrag = 0f },
-                    onVerticalDrag = { change, dragAmount ->
-                        accumulatedDrag += dragAmount
-                        if (accumulatedDrag > swipeThresholdPx) {
-                            change.consume()
-                            onSwipeDown()
-                        }
-                    },
-                )
-            },
+            .swipeDownOnce(onSwipeDown),
         color = surfaceColor.copy(alpha = 0.95f),
         shape = CircleShape,
         tonalElevation = 3.dp,
@@ -165,27 +149,12 @@ fun TtsPillBarCollapsed(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val density = LocalDensity.current
-    val swipeThresholdPx = with(density) { 48.dp.toPx() }
-
     Box(modifier = modifier.testTag("TtsPillBarCollapsed")) {
         FilledIconButton(
             onClick = onPause,
             modifier = Modifier
                 .size(56.dp)
-                .pointerInput(onPause) {
-                    var accumulatedDrag = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { accumulatedDrag = 0f },
-                        onVerticalDrag = { change, dragAmount ->
-                            accumulatedDrag += dragAmount
-                            if (accumulatedDrag > swipeThresholdPx) {
-                                change.consume()
-                                onPause()
-                            }
-                        },
-                    )
-                },
+                .swipeDownOnce(onPause),
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = accentColor),
             shape = InkToneShapes.large,
         ) {
@@ -260,4 +229,25 @@ private fun PillAction(
     ) {
         AppIcon(icon, contentDescription = contentDescription)
     }
+}
+
+/**
+ * Balayage vers le bas de 48 dp : [onSwipeDown] une seule fois par geste. Le seuil franchi, chaque
+ * mouvement suivant le redéclenchait (trois pauses pour un balayage).
+ */
+private fun Modifier.swipeDownOnce(onSwipeDown: () -> Unit): Modifier = pointerInput(onSwipeDown) {
+    val thresholdPx = 48.dp.toPx()
+    var accumulatedDrag = 0f
+    var fired = false
+    detectVerticalDragGestures(
+        onDragStart = { accumulatedDrag = 0f; fired = false },
+        onVerticalDrag = { change, dragAmount ->
+            accumulatedDrag += dragAmount
+            if (!fired && accumulatedDrag > thresholdPx) {
+                fired = true
+                change.consume()
+                onSwipeDown()
+            }
+        },
+    )
 }
