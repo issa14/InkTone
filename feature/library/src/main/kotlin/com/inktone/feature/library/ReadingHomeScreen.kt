@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -517,14 +518,19 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, isSta
             showTitle = false,
             showOverlays = false,
         )
-        // L'auteur est déjà dans l'annonce de la couverture.
+        // L'auteur est déjà dans l'annonce de la couverture. Le titre ouvre aussi le livre, sans
+        // second arrêt pour le lecteur d'écran : la couverture l'annonce déjà.
         Text(
             text = publication.title.cleanedForDisplay(),
             style = MaterialTheme.typography.bodySmall,
             fontFamily = NarrativeAccentFamily,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = InkToneSpacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics {}
+                .clickable(onClick = onClick)
+                .padding(top = InkToneSpacing.sm),
         )
     }
 }
