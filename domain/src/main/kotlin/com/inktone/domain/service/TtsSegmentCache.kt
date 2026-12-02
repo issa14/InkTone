@@ -98,7 +98,6 @@ fun sha256Hex(input: String): String =
  * synthétisés par un autre moteur (ex. voix système) étaient servis depuis le
  * cache alors que l'utilisateur avait sélectionné Edge.
  *
- * La hauteur n'en fait pas partie : aucun moteur ne l'applique (audit UX D43), la
- * modifier resynthétisait tout à l'identique. À rétablir le jour où un moteur la lit.
+ * La hauteur en fait partie : Edge (SSML) et la voix système l'appliquent.
  */
-fun VoiceProfile.cacheIdentity(): String = "$id|$engine|$voice|$speed"
+fun VoiceProfile.cacheIdentity(): String = "$id|$engine|$voice|$speed|$pitch"
