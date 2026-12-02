@@ -32,6 +32,14 @@ class DisplayedTableOfContentsTest {
     }
 
     @Test
+    fun `un fichier titre comme le livre garde son numero`() {
+        val entries = displayedTableOfContents(
+            emptyList(), listOf(chapter(0), chapter(1, "La nuit des temps")), isFixedPage = false, bookTitle = "La Nuit des temps",
+        )
+        assertEquals(TableOfContentsEntry("Chapitre 2", chapterIndex = 1), entries[1])
+    }
+
+    @Test
     fun `un pdf sans plan n'en recoit pas un page par page`() {
         assertTrue(displayedTableOfContents(emptyList(), listOf(chapter(0), chapter(1)), isFixedPage = true).isEmpty())
     }

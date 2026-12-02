@@ -194,11 +194,16 @@ internal fun displayedTableOfContents(
     tableOfContents: List<TableOfContentsEntry>,
     chapters: List<Chapter>,
     isFixedPage: Boolean,
+    bookTitle: String? = null,
 ): List<TableOfContentsEntry> =
     if (tableOfContents.isNotEmpty() || isFixedPage) {
         tableOfContents
     } else {
-        chapters.map { TableOfContentsEntry(it.title?.takeIf(String::isNotBlank) ?: "Chapitre ${it.index + 1}", it.index) }
+        chapters.map { chapter ->
+            // Le titre d'un fichier n'est souvent que celui du livre : il ne distingue rien.
+            val title = chapter.title?.trim()?.takeIf { it.isNotEmpty() && !it.equals(bookTitle?.trim(), ignoreCase = true) }
+            TableOfContentsEntry(title ?: "Chapitre ${chapter.index + 1}", chapter.index)
+        }
     }
 
 /**
