@@ -9,7 +9,10 @@ import com.inktone.domain.service.ChapterParser
  * Les tests qui ont besoin d'un contenu spécifique construisent
  * directement les [Chapter] dans leur fixture.
  */
-class FakeChapterParser : ChapterParser {
+class FakeChapterParser(
+    /** Chapitres dont la lecture échoue, comme une page corrompue. */
+    private val failingHrefs: Set<String> = emptySet(),
+) : ChapterParser {
 
     private val registered = mutableMapOf<String, String>()
 
@@ -24,7 +27,9 @@ class FakeChapterParser : ChapterParser {
         publicationId: String,
         chapterHref: String,
         fragment: String?,
-    ): Chapter = Chapter(
+    ): Chapter = if (chapterHref in failingHrefs) {
+        throw IllegalStateException("chapitre illisible : $chapterHref")
+    } else Chapter(
         index = 0,
         href = chapterHref,
         title = null,

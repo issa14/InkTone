@@ -111,6 +111,7 @@ class ReaderViewModelPdfTest {
         publicationRepository: FakePublicationRepository = FakePublicationRepository(),
         bookmarkRepository: FakeBookmarkRepository = FakeBookmarkRepository(),
         chapters: List<Chapter> = pdfChapters(3),
+        chapterParser: FakeChapterParser = FakeChapterParser(),
     ): ReaderViewModel {
         val preferencesRepository = FakePreferencesRepository()
         preferencesRepository.update(UserPreferences(eyeRestReminderEnabled = false))
@@ -152,7 +153,7 @@ class ReaderViewModelPdfTest {
                     com.inktone.core.testing.fake.FakeFixedPageDocument(pageCount = 3),
                 ),
             ),
-            chapterParser = FakeChapterParser(),
+            chapterParser = chapterParser,
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
@@ -511,6 +512,57 @@ class ReaderViewModelPdfTest {
         dispatcher.scheduler.runCurrent()
         assertEquals(false, viewModel.state.value.forcePdfInversion)
 
+        viewModel.cancelCheckpointTimerForTest()
+        dispatcher.scheduler.runCurrent()
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Lot PDF premium, 3.2 — mode Texte
+    // ──────────────────────────────────────────────────────────────
+
+    private suspend fun insertPdf(repository: FakePublicationRepository) = repository.insert(
+        Publication(
+            id = "pdf-1", title = "PDF Test", format = PublicationFormat.PDF,
+            fileUri = "content://pdf", fileHash = "hash", fileSize = 100,
+            chapterCount = 3, pageCount = 3, importDate = 0L,
+        ),
+    )
+
+    @Test
+    fun la_disposition_choisie_est_enregistree_pour_ce_livre() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        insertPdf(publicationRepository)
+        val viewModel = buildPdfViewModel(publicationRepository = publicationRepository)
+        viewModel.onIntent(ReaderIntent.OpenPublication("pdf-1"))
+        dispatcher.scheduler.runCurrent()
+
+        viewModel.onIntent(ReaderIntent.SetPdfLayout(com.inktone.domain.model.PdfLayout.TEXT))
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(com.inktone.domain.model.PdfLayout.TEXT, viewModel.state.value.pdfLayout)
+        assertEquals(com.inktone.domain.model.PdfLayout.TEXT, publicationRepository.getById("pdf-1")?.pdfLayout)
+        viewModel.cancelCheckpointTimerForTest()
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun une_page_voisine_illisible_reste_vide_sans_ecran_d_erreur() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        insertPdf(publicationRepository)
+        val viewModel = buildPdfViewModel(
+            publicationRepository = publicationRepository,
+            chapters = pagesSansTexte(3),
+            chapterParser = FakeChapterParser(failingHrefs = setOf("page-2")),
+        )
+        viewModel.onIntent(ReaderIntent.OpenPublication("pdf-1"))
+        dispatcher.scheduler.runCurrent()
+
+        viewModel.onIntent(ReaderIntent.LoadPdfPages(1..2))
+        dispatcher.scheduler.runCurrent()
+
+        assertNull(viewModel.state.value.errorMessage)
+        assertTrue("la page lue sans texte est connue", 1 in viewModel.state.value.textlessPdfPages)
+        assertTrue("la page illisible n'est pas tenue pour lue", 2 !in viewModel.state.value.textlessPdfPages)
         viewModel.cancelCheckpointTimerForTest()
         dispatcher.scheduler.runCurrent()
     }

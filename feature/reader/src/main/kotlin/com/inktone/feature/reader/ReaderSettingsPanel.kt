@@ -107,6 +107,9 @@ fun ReaderSettingsPanel(
     // Marges blanches d'un PDF : rognées pour grossir le texte, choix propre au livre.
     showPdfMargins: Boolean = false,
     pdfLayout: PdfLayout = PdfLayout.PAGED,
+    pdfTextAvailable: Boolean = true,
+    // Taille, police, interligne… : sans effet sur l'image d'une page PDF.
+    showTextSettings: Boolean = true,
     onPdfLayoutChange: (PdfLayout) -> Unit = {},
     cropsPdfMargins: Boolean = false,
     onPdfMarginsCroppedChange: (Boolean) -> Unit = {},
@@ -158,31 +161,36 @@ fun ReaderSettingsPanel(
                 Text("Affichage", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    listOf(PdfLayout.PAGED to "Page", PdfLayout.CONTINUOUS to "Continu").forEachIndexed { index, (layout, label) ->
+                    val layouts = listOf(PdfLayout.PAGED to "Page", PdfLayout.CONTINUOUS to "Continu", PdfLayout.TEXT to "Texte")
+                    layouts.forEachIndexed { index, (layout, label) ->
                         SegmentedButton(
                             selected = pdfLayout == layout,
                             onClick = { onPdfLayoutChange(layout) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                            enabled = layout != PdfLayout.TEXT || pdfTextAvailable,
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = layouts.size),
                         ) {
                             Text(label)
                         }
                     }
                 }
                 Spacer(Modifier.height(InkToneSpacing.lg))
-                Text("Marges", style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(InkToneSpacing.sm))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    listOf(false to "Originales", true to "Rognées").forEachIndexed { index, (cropped, label) ->
-                        SegmentedButton(
-                            selected = cropsPdfMargins == cropped,
-                            onClick = { onPdfMarginsCroppedChange(cropped) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                        ) {
-                            Text(label)
+                // Le rognage porte sur l'image des pages : sans objet en mode Texte, qui a ses propres marges.
+                if (pdfLayout != PdfLayout.TEXT) {
+                    Text("Marges", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(InkToneSpacing.sm))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        listOf(false to "Originales", true to "Rognées").forEachIndexed { index, (cropped, label) ->
+                            SegmentedButton(
+                                selected = cropsPdfMargins == cropped,
+                                onClick = { onPdfMarginsCroppedChange(cropped) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                            ) {
+                                Text(label)
+                            }
                         }
                     }
+                    Spacer(Modifier.height(InkToneSpacing.lg))
                 }
-                Spacer(Modifier.height(InkToneSpacing.lg))
             }
 
             // ── Aperçu en direct — le vrai texte du chapitre, dans la police de lecture ──
@@ -225,60 +233,62 @@ fun ReaderSettingsPanel(
             Text("Luminosité", style = MaterialTheme.typography.bodyLarge)
             ReaderBrightnessControl(value = brightness, onValueChange = onBrightnessChange)
 
-            // ── Texte ──
-            InkToneSectionHeader("Texte", startPadding = 0.dp)
-            // `onValueChangeFinished` : appliquer chaque valeur intermédiaire
-            // repaginerait le chapitre à chaque pixel du geste.
-            InkToneSlider(
-                label = "Taille du texte",
-                value = fontSizeDraft,
-                range = 12f..32f,
-                onValueChange = { fontSizeDraft = it },
-                onValueChangeFinished = { onFontSizeChange(fontSizeDraft.roundToInt()) },
-            )
-            InkToneSlider(
-                label = "Interligne",
-                value = lineHeightDraft,
-                range = 1.0f..2.0f,
-                onValueChange = { lineHeightDraft = it },
-                onValueChangeFinished = { onLineHeightChange(lineHeightDraft) },
-                displayFormatter = { "${formatDecimal(it.toDouble(), 1)}×" },
-            )
-            SettingsDropdown(
-                label = "Police",
-                current = currentFontFamily,
-                optionLabel = { fontFamilyLabel(it) },
-                // Chaque police s'affiche en elle-même : la comparaison se fait à l'œil.
-                optionFontFamily = { if (it == DomainFontFamily.DEFAULT) null else ThemeColors.toComposeFontFamily(it) },
-                options = FONT_FAMILY_CHOICES,
-                onSelect = onFontFamilyChange,
-            )
-            // Le segment coché dit déjà la valeur : le libellé ne la répète pas.
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            Text("Marges", style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                UserPreferences.MARGIN_STEP_RANGE.forEachIndexed { index, step ->
-                    SegmentedButton(
-                        selected = currentMarginStep == step,
-                        onClick = { onMarginStepChange(step) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = UserPreferences.MARGIN_STEP_RANGE.count(),
-                        ),
-                    ) {
-                        Text(readerMarginLabel(step))
+            if (showTextSettings) {
+                // ── Texte ──
+                InkToneSectionHeader("Texte", startPadding = 0.dp)
+                // `onValueChangeFinished` : appliquer chaque valeur intermédiaire
+                // repaginerait le chapitre à chaque pixel du geste.
+                InkToneSlider(
+                    label = "Taille du texte",
+                    value = fontSizeDraft,
+                    range = 12f..32f,
+                    onValueChange = { fontSizeDraft = it },
+                    onValueChangeFinished = { onFontSizeChange(fontSizeDraft.roundToInt()) },
+                )
+                InkToneSlider(
+                    label = "Interligne",
+                    value = lineHeightDraft,
+                    range = 1.0f..2.0f,
+                    onValueChange = { lineHeightDraft = it },
+                    onValueChangeFinished = { onLineHeightChange(lineHeightDraft) },
+                    displayFormatter = { "${formatDecimal(it.toDouble(), 1)}×" },
+                )
+                SettingsDropdown(
+                    label = "Police",
+                    current = currentFontFamily,
+                    optionLabel = { fontFamilyLabel(it) },
+                    // Chaque police s'affiche en elle-même : la comparaison se fait à l'œil.
+                    optionFontFamily = { if (it == DomainFontFamily.DEFAULT) null else ThemeColors.toComposeFontFamily(it) },
+                    options = FONT_FAMILY_CHOICES,
+                    onSelect = onFontFamilyChange,
+                )
+                // Le segment coché dit déjà la valeur : le libellé ne la répète pas.
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                Text("Marges", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    UserPreferences.MARGIN_STEP_RANGE.forEachIndexed { index, step ->
+                        SegmentedButton(
+                            selected = currentMarginStep == step,
+                            onClick = { onMarginStepChange(step) },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = UserPreferences.MARGIN_STEP_RANGE.count(),
+                            ),
+                        ) {
+                            Text(readerMarginLabel(step))
+                        }
                     }
                 }
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                // La césure vient avec la justification, jamais séparément.
+                SettingSwitchRow(
+                    label = "Texte justifié",
+                    supporting = "Aligne les deux bords, avec césure",
+                    checked = isTextJustified,
+                    onCheckedChange = onTextJustifiedChange,
+                )
             }
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            // La césure vient avec la justification, jamais séparément.
-            SettingSwitchRow(
-                label = "Texte justifié",
-                supporting = "Aligne les deux bords, avec césure",
-                checked = isTextJustified,
-                onCheckedChange = onTextJustifiedChange,
-            )
 
             // ── Confort ──
             InkToneSectionHeader("Confort", startPadding = 0.dp)

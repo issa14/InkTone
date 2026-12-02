@@ -9,6 +9,9 @@ enum class PdfLayout {
 
     /** Les pages les unes sous les autres, défilées verticalement. */
     CONTINUOUS,
+
+    /** Le texte extrait des pages, mis en forme comme un EPUB, en défilement. */
+    TEXT,
 }
 
 /**

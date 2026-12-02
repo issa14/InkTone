@@ -485,6 +485,10 @@ class ReaderViewModel @Inject constructor(
             )
             is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
             is ReaderIntent.SetPdfLayout -> setPdfLayout(intent.layout)
+            // Pages voisines du mode Texte : une page illisible y reste vide, sans écran d'erreur.
+            is ReaderIntent.LoadPdfPages -> if (_state.value.publicationFormat == PublicationFormat.PDF) {
+                intent.pages.forEach { loadChapterContentIfNeeded(it, reportsFailure = false) }
+            }
         }
     }
 
@@ -1429,7 +1433,7 @@ class ReaderViewModel @Inject constructor(
      * position à l'ouverture), sans bloquer les autres appelants qui
      * l'utilisent en tir-et-oublie (changement de chapitre manuel).
      */
-    private fun loadChapterContentIfNeeded(chapterIndex: Int): Job? {
+    private fun loadChapterContentIfNeeded(chapterIndex: Int, reportsFailure: Boolean = true): Job? {
         val chapter = _state.value.chapters.getOrNull(chapterIndex) ?: return null
         val rich = chapter.content as? ChapterContent.Rich ?: return null
         if (rich.blocks.isNotEmpty()) return null // déjà chargé
@@ -1445,7 +1449,7 @@ class ReaderViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.w("ReaderViewModel", "loadChapterContentIfNeeded: echec chapitre ${chapter.href}", e)
-                _state.value = _state.value.copy(errorMessage = "Impossible de charger ce chapitre.")
+                if (reportsFailure) _state.value = _state.value.copy(errorMessage = "Impossible de charger ce chapitre.")
                 return@launch
             }
             val chapters = _state.value.chapters.toMutableList()

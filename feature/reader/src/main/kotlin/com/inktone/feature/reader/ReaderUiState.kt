@@ -631,4 +631,7 @@ sealed interface ReaderIntent {
 
     /** Disposition des pages d'un PDF, pour ce livre. */
     data class SetPdfLayout(val layout: PdfLayout) : ReaderIntent
+
+    /** Mode Texte d'un PDF : texte des pages à l'écran et de leurs voisines, à charger. */
+    data class LoadPdfPages(val pages: IntRange) : ReaderIntent
 }

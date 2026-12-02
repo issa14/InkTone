@@ -981,7 +981,8 @@ fun ReaderScreen(
         // Colonne bornée et centrée sur écran large (audit UI P1-5). La borne
         // s'applique à la zone mesurée elle-même : pagination et rendu en
         // déduisent la même largeur. Une page PDF garde toute la largeur.
-        val maxAreaWidth = if (isPdf) Dp.Unspecified else ReaderMaxMeasure + readerMargin * 2
+        val isPdfImage = isPdf && state.pdfLayout != PdfLayout.TEXT
+        val maxAreaWidth = if (isPdfImage) Dp.Unspecified else ReaderMaxMeasure + readerMargin * 2
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1017,7 +1018,56 @@ fun ReaderScreen(
                 )
             }
 
-            if (isPdf) {
+            if (isPdf && state.pdfLayout == PdfLayout.TEXT) {
+                val textStyle = remember(
+                    state.effectiveSettings.fontSize,
+                    lineHeightSp,
+                    state.resolvedTheme,
+                    effectiveFontFamily,
+                    state.isTextJustified,
+                ) {
+                    scrollTextStyle(state, lineHeightSp, effectiveFontFamily)
+                }
+                // Mot lu, en offsets de la page lue ; nul hors de sa phrase (même règle qu'en défilement EPUB).
+                val pdfHighlightedRange = remember(uiState, highlightedWordRangeState, narratedSentenceRange) {
+                    derivedStateOf {
+                        val live = uiState.value
+                        val word = highlightedWordRangeState.value ?: return@derivedStateOf null
+                        val sentence = live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)
+                            ?: return@derivedStateOf null
+                        val sentenceEnd = narratedSentenceRange.value?.last
+                        val range = (sentence.startOffset + word.first)..(sentence.startOffset + word.last)
+                        if (word.first < 0 || (sentenceEnd != null && range.last > sentenceEnd)) null else range
+                    }
+                }
+                val narratedBlockIndex = remember(uiState) {
+                    derivedStateOf {
+                        val live = uiState.value
+                        live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)?.blockIndex?.takeIf { it >= 0 }
+                    }
+                }
+                PdfTextFlow(
+                    chapters = state.chapters,
+                    textlessPages = state.textlessPdfPages,
+                    currentPageIndex = state.currentChapterIndex,
+                    initialPageOffset = state.pageOffsetY,
+                    isPlaying = state.isPlaying,
+                    narratedBlockIndex = narratedBlockIndex,
+                    textStyle = textStyle,
+                    margin = readerMargin,
+                    markerColor = ThemeColors.text(state.resolvedTheme).copy(alpha = 0.45f),
+                    highlightedRange = pdfHighlightedRange,
+                    narratedSentenceRange = narratedSentenceRange,
+                    wordHighlightColor = wordHighlightColor,
+                    narrationColors = narrationColors,
+                    reduceMotion = state.reduceMotion,
+                    onPageIndexChanged = { pageIndex -> viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex)) },
+                    onPageOffsetChanged = { offset -> viewModel.onIntent(ReaderIntent.UpdatePageOffset(offset)) },
+                    onPagesVisible = { pages -> viewModel.onIntent(ReaderIntent.LoadPdfPages(pages)) },
+                    onTap = { onReadingAreaTap() },
+                    pageTurnRequests = pageTurnRequests,
+                )
+            } else if (isPdf) {
                 // Lot 12, tache 12.9 — branchement par format, jamais de
                 // reflow (ADR-017). Le chrome (TopBar, panneaux, ligne de
                 // statut) reste commun aux deux formats, defini plus bas
@@ -1064,34 +1114,7 @@ fun ReaderScreen(
                         effectiveFontFamily,
                         state.isTextJustified,
                     ) {
-                        TextStyle(
-                            fontSize = state.effectiveSettings.fontSize.sp,
-                            // Bug réel signalé à la vérification device : le
-                            // réglage d'interligne n'avait AUCUN effet en mode
-                            // défilement. `lineHeightSp` n'alimentait que la mesure
-                            // de pagination (mode paginé) ; le style de rendu du
-                            // défilement ne le posait nulle part, et le commentaire
-                            // de sa déclaration affirmait pourtant le contraire —
-                            // resté vrai à l'époque de `ParagraphText`, faux depuis
-                            // la migration vers LazyColumn/BookBlockItem.
-                            lineHeight = lineHeightSp.sp,
-                            color = ThemeColors.text(state.resolvedTheme),
-                            fontFamily = effectiveFontFamily,
-                            // P4 — mêmes règles qu'en mode paginé (où elles
-                            // viennent de `pagination.baseTextStyle`) : un réglage
-                            // de lecture ne doit jamais dépendre du mode choisi.
-                            textAlign = if (state.isTextJustified) TextAlign.Justify else TextAlign.Unspecified,
-                            hyphens = if (state.isTextJustified) Hyphens.Auto else Hyphens.None,
-                            lineBreak = if (state.isTextJustified) LineBreak.Paragraph else LineBreak.Unspecified,
-                            // Lot 21 (correctif) — même locale que le style de
-                            // MESURE (`pagination.baseTextStyle`), y compris la
-                            // condition `justified` : une divergence ferait
-                            // césurer le rendu différemment de la mesure, donc
-                            // déborder les pages calculées. Voir le commentaire
-                            // de `ChapterPaginationState.kt` pour le choix de
-                            // ne pas l'appliquer hors justification.
-                            localeList = if (state.isTextJustified) LocaleList("fr") else null,
-                        )
+                        scrollTextStyle(state, lineHeightSp, effectiveFontFamily)
                     }
 
                     // Parité avec le mode PAGED (absoluteHighlightedRange dans
@@ -1739,6 +1762,9 @@ SelectionActionPopup(
                 showPdfInversion = isPdf,
                 showPdfMargins = isPdf,
                 pdfLayout = state.pdfLayout,
+                // Un PDF sans texte n'a rien à montrer en mode Texte.
+                pdfTextAvailable = state.supportsTts,
+                showTextSettings = !isPdf || state.pdfLayout == PdfLayout.TEXT,
                 onPdfLayoutChange = { layout -> viewModel.onIntent(ReaderIntent.SetPdfLayout(layout)) },
                 cropsPdfMargins = state.cropsPdfMargins,
                 onPdfMarginsCroppedChange = { cropped -> viewModel.onIntent(ReaderIntent.SetPdfMarginsCropped(cropped)) },
@@ -2195,3 +2221,40 @@ private fun readingRulerY(
         item?.let { with(density) { (it.offset - scrollLayout.viewportStartOffset).toDp() } + lineYInParagraph }
     }
 }
+
+/**
+ * Style du texte en défilement, EPUB comme PDF en mode Texte : un réglage de
+ * lecture s'applique de la même façon partout.
+ */
+internal fun scrollTextStyle(
+    state: ReaderUiState,
+    lineHeightSp: Int,
+    effectiveFontFamily: androidx.compose.ui.text.font.FontFamily?,
+): TextStyle = TextStyle(
+    fontSize = state.effectiveSettings.fontSize.sp,
+    // Bug réel signalé à la vérification device : le
+    // réglage d'interligne n'avait AUCUN effet en mode
+    // défilement. `lineHeightSp` n'alimentait que la mesure
+    // de pagination (mode paginé) ; le style de rendu du
+    // défilement ne le posait nulle part, et le commentaire
+    // de sa déclaration affirmait pourtant le contraire —
+    // resté vrai à l'époque de `ParagraphText`, faux depuis
+    // la migration vers LazyColumn/BookBlockItem.
+    lineHeight = lineHeightSp.sp,
+    color = ThemeColors.text(state.resolvedTheme),
+    fontFamily = effectiveFontFamily,
+    // P4 — mêmes règles qu'en mode paginé (où elles
+    // viennent de `pagination.baseTextStyle`) : un réglage
+    // de lecture ne doit jamais dépendre du mode choisi.
+    textAlign = if (state.isTextJustified) TextAlign.Justify else TextAlign.Unspecified,
+    hyphens = if (state.isTextJustified) Hyphens.Auto else Hyphens.None,
+    lineBreak = if (state.isTextJustified) LineBreak.Paragraph else LineBreak.Unspecified,
+    // Lot 21 (correctif) — même locale que le style de
+    // MESURE (`pagination.baseTextStyle`), y compris la
+    // condition `justified` : une divergence ferait
+    // césurer le rendu différemment de la mesure, donc
+    // déborder les pages calculées. Voir le commentaire
+    // de `ChapterPaginationState.kt` pour le choix de
+    // ne pas l'appliquer hors justification.
+    localeList = if (state.isTextJustified) LocaleList("fr") else null,
+)

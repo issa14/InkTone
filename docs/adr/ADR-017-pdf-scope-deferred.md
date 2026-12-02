@@ -54,6 +54,12 @@ un zoom qui vaut pour tout le document : c'est toujours le rendu de la page,
 jamais un reflow. La bascule SCROLL/PAGED des EPUB reste sans objet pour un
 PDF ; ce choix est propre au PDF et se règle dans son panneau Apparence.
 
+Le mode **Texte** est le seul écart au « jamais de reflow » : il affiche le
+texte extrait des pages (paragraphes reconstitués, `PDF_TEXT_VERSION`), mis en
+forme par les réglages de lecture comme un EPUB, en défilement continu. Il est
+proposé, jamais imposé, et grisé pour un PDF sans texte. L'adressage ne change
+pas : une page reste un chapitre, et la position est celle de la page lue.
+
 ## Rationale
 
 Mieux vaut exceller sur un périmètre maîtrisé que de moyenner la qualité

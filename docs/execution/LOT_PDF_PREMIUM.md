@@ -99,11 +99,14 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
       les pages, zoom conservé d'une page à l'autre. Position ancrée sur une page :
       la hauteur d'une page plus haut, connue tard, ne déplace pas la vue. Page
       lue : celle du tiers haut de l'écran. Amende ADR-017 (volet 3).
-- [ ] 3.2 Mode Texte : le PDF se lit comme un EPUB (police, taille, interligne,
-      surlignage de la narration), une page du PDF par chapitre. Toujours en
-      défilement : une page courte laisserait du vide en lecture par pages.
-      Réglages de texte visibles dans ce mode seul ; mode grisé pour un PDF sans
-      texte. Amende ADR-017.
+- [x] 3.2 Mode Texte (`PdfLayout.TEXT`, même colonne) : le PDF se lit comme un
+      EPUB (police, taille, interligne, surlignage de la narration). Flux continu
+      sur toutes les pages, et non le défilement EPUB, qui fait tirer d'un
+      chapitre au suivant : une page par chapitre l'aurait exigé à chaque page.
+      Repère « Page N » entre les pages ; texte des pages visibles chargé à la
+      demande. Réglages de texte visibles dans ce mode seul, rognage masqué ; mode
+      grisé pour un PDF sans texte. Amende ADR-017.
+      Écart déclaré : pas de sélection ni d'annotation dans ce mode (palier 4).
 - [ ] 3.5 Miniatures. « Aller à une page » ouvre un panneau : bande de vignettes
       centrée sur la page courante, curseur, champ du numéro conservé.
 - [ ] 3.6 Double page, en paysage et en mode Page seulement, couverture seule,
