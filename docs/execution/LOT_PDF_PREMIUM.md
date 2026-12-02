@@ -107,8 +107,9 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
       demande. Réglages de texte visibles dans ce mode seul, rognage masqué ; mode
       grisé pour un PDF sans texte. Amende ADR-017.
       Écart déclaré : pas de sélection ni d'annotation dans ce mode (palier 4).
-- [ ] 3.5 Miniatures. « Aller à une page » ouvre un panneau : bande de vignettes
-      centrée sur la page courante, curseur, champ du numéro conservé.
+- [x] 3.5 Miniatures. « Aller à une page » ouvre un panneau : bande de vignettes
+      centrée sur la page courante (rendues à la demande, aux couleurs du thème,
+      60 gardées), curseur qui fait défiler la bande, champ du numéro conservé.
 - [ ] 3.6 Double page, en paysage et en mode Page seulement, couverture seule,
       désactivée par défaut. En dernier : surtout utile sur tablette.
 

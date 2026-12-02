@@ -1695,9 +1695,19 @@ SelectionActionPopup(
 
         ReadingThemeScope(state.resolvedTheme) {
         if (showGoToPage) {
-            GoToPageDialog(
-                currentPage = state.currentChapterIndex + 1,
+            val isDarkTheme = isDarkBackground(state.resolvedTheme.backgroundColorHex)
+            val pdfColors = remember(state.resolvedTheme) {
+                PdfPageRendition.entries.associateWith { pdfPageColors(it, state.resolvedTheme) }
+            }
+            GoToPageSheet(
+                currentPageIndex = state.currentChapterIndex,
                 pageCount = state.chapters.size,
+                pageSize = viewModel::pdfPageSize,
+                renderRegion = viewModel::renderPdfRegion,
+                pageColors = { pageIndex ->
+                    pdfColors.getValue(pdfPageRendition(isDarkTheme, state.pdfPageHasText(pageIndex), state.forcePdfInversion))
+                },
+                accentColor = ThemeColors.accent(state.resolvedTheme),
                 onGo = { pageIndex ->
                     showGoToPage = false
                     viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex))
