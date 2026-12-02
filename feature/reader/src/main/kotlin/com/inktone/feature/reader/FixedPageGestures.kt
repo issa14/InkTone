@@ -213,6 +213,10 @@ internal class PageHandleDrag(
 ) {
     var isDragging by mutableStateOf(false)
         private set
+
+    /** Point visé pendant un glissement, où se centre la loupe ; `null` au repos. */
+    var target by mutableStateOf<Offset?>(null)
+        private set
     private var dragged: SelectionHandle? = null
     private var lookup: Job? = null
 
@@ -220,6 +224,7 @@ internal class PageHandleDrag(
         if (position == null) {
             isDragging = false
             dragged = null
+            target = null
             return
         }
         if (!isDragging) {
@@ -229,7 +234,9 @@ internal class PageHandleDrag(
         lookup?.cancel()
         lookup = scope.launch {
             val inward = if (dragged == SelectionHandle.END) -handleRadius else handleRadius
-            val offset = textOffsetAt(position + Offset(inward, -handleRadius * 3)) ?: return@launch
+            val aimed = position + Offset(inward, -handleRadius * 3)
+            target = aimed
+            val offset = textOffsetAt(aimed) ?: return@launch
             val range = currentSelection() ?: return@launch
             val current = dragged ?: return@launch
             val caret = if (current == SelectionHandle.END) offset + 1 else offset

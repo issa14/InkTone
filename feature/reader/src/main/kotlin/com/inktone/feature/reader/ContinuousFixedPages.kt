@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.magnifier
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -242,6 +243,8 @@ internal fun ContinuousFixedPages(
             .clipToBounds()
             .onSizeChanged { viewport = it.toSize() }
             .onGloballyPositioned { coordinates = it }
+            // Loupe sur le texte visé pendant le glissement d'une poignée, comme en EPUB.
+            .magnifier(sourceCenter = { handleDrag.target ?: Offset.Unspecified })
             .pointerInput(bitmaps, reduceMotion) {
                 detectTapGestures(
                     onTap = { tap ->

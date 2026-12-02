@@ -5,6 +5,7 @@ import com.inktone.core.designsystem.InkToneSpacing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.magnifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -444,6 +445,8 @@ private fun FixedPage(
                 zoomState.updateViewport(it.toSize())
             }
             .onGloballyPositioned { coordinates = it }
+            // Loupe sur le texte visé pendant le glissement d'une poignée, comme en EPUB.
+            .magnifier(sourceCenter = { handleDrag.target ?: Offset.Unspecified })
             .fixedPageGestures(zoomState, reduceMotion, tapHandler, longPressHandler, handleAt, onHandleDrag),
         contentAlignment = Alignment.Center,
     ) {
