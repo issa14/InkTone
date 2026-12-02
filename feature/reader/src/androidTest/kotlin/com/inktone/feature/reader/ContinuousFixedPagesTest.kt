@@ -112,7 +112,7 @@ class ContinuousFixedPagesTest {
         composeTestRule.runOnUiThread { page = 12 }
         settle()
         assertEquals(12, page)
-        assertTrue("pas de retour en arrière : $reported", reported.none { it < 12 })
+        assertTrue("la page imposée n'est pas renvoyée au Lecteur : $reported", reported.isEmpty())
     }
 
     private companion object {

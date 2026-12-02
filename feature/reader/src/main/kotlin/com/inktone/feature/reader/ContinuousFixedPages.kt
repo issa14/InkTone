@@ -80,6 +80,7 @@ internal fun ContinuousFixedPages(
     val scope = rememberCoroutineScope()
     var motion by remember { mutableStateOf<Job?>(null) }
     val currentOnPageIndexChanged by rememberUpdatedState(onPageIndexChanged)
+    val latestPageIndex by rememberUpdatedState(currentPageIndex)
     val currentOnPageOffsetChanged by rememberUpdatedState(onPageOffsetChanged)
 
     fun update(transform: (ContinuousPosition) -> ContinuousPosition) {
@@ -108,6 +109,9 @@ internal fun ContinuousFixedPages(
     }
     LaunchedEffect(bitmaps) {
         snapshotFlow { position.readingPage(currentLayout) }.drop(1).distinctUntilChanged().collect { page ->
+            // La page où le Lecteur est déjà (la vue l'a suivie) : la lui renvoyer
+            // relancerait la narration au début de la page.
+            if (page == latestPageIndex) return@collect
             reported.addLast(page)
             if (reported.size > MAX_PENDING_REPORTS) reported.removeFirst()
             currentOnPageIndexChanged(page)
