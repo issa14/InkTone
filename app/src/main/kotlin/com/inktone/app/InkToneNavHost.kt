@@ -18,6 +18,8 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -211,6 +214,16 @@ fun InkToneNavHost(
     val density = LocalDensity.current
     var bottomOverlayHeight by remember { mutableStateOf(0.dp) }
     val reservedBottom = if (currentTab == null) bottomOverlayHeight else 0.dp
+    // Au retour du Lecteur, l'onglet devient la destination courante dès l'appui : sans cela,
+    // la barre d'onglets se posait sur la page du livre encore affichée. Elle reste en place
+    // (rien ne bouge dessous) mais transparente tant que le Lecteur est à l'écran.
+    val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
+    val readerOnScreen = visibleEntries.any { it.destination.hasRoute<ReaderRoute>() }
+    val tabBarAlpha by animateFloatAsState(
+        targetValue = if (readerOnScreen) 0f else 1f,
+        animationSpec = if (readerOnScreen) snap() else tween(screenDurationMs, easing = Motion.EnterEasing),
+        label = "tabBarAlpha",
+    )
     Box(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp) {
         NavHost(
@@ -638,7 +651,9 @@ fun InkToneNavHost(
         }
         if (currentTab != null) {
             InkToneNavigationBar(
-                modifier = Modifier.windowInsetsPadding(ReservedInsets.navigationBars),
+                modifier = Modifier
+                    .windowInsetsPadding(ReservedInsets.navigationBars)
+                    .graphicsLayer { alpha = tabBarAlpha },
                 selected = currentTab,
                 onSelect = { tab ->
                     // Onglet déjà actif : retour à sa racine (Statistiques → Plus), comme
