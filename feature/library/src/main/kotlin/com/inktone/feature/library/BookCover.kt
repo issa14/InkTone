@@ -105,6 +105,9 @@ fun BookCover(
     // Largeur affichée de la couverture, connue d'avance par la grille.
     decodeWidth: Dp = CoverDecodeWidth,
     elevation: Dp = CoverDefaultElevation,
+    // Coupé dans les longues listes : pendant un défilement rapide, toute la rangée entrante
+    // apparaissait délavée, en plein fondu, et le défilement paraissait en retard.
+    crossfade: Boolean = true,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -112,7 +115,7 @@ fun BookCover(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val crossfadeMs = reducedMotionDuration(Motion.DURATION_FAST_MS)
+    val crossfadeMs = if (crossfade) reducedMotionDuration(Motion.DURATION_FAST_MS) else 0
     val density = LocalDensity.current
     val coverDecodeSize = remember(density, decodeWidth) {
         val width = with(density) { decodeWidth.roundToPx() }

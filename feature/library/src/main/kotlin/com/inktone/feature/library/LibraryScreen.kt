@@ -438,6 +438,7 @@ private fun LibraryContent(
                     val progressPercent = state.progressMap[publication.id] ?: 0
                     Column(Modifier.padding(InkToneSpacing.sm)) {
                         BookCover(
+                            crossfade = false,
                             publication = publication,
                             onClick = { onOpen(publication.id) },
                             onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
@@ -595,6 +596,7 @@ private fun BookGridCell(
 ) {
     Column(modifier = modifier) {
         BookCover(
+            crossfade = false,
             publication = publication,
             onClick = onClick,
             onToggleFavorite = onToggleFavorite,
@@ -689,6 +691,7 @@ internal fun PublicationListRow(
             // livre jugé trop étroit en vérification device, lot 2b)
             Box(modifier = Modifier.size(width = 72.dp, height = 102.dp)) {
                 BookCover(
+                    crossfade = false,
                     publication = publication,
                     onClick = null,
                     onToggleFavorite = {},
