@@ -15,6 +15,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +70,9 @@ fun TableOfContentsSheet(
     onClose: () -> Unit,
     currentOffset: Int = 0,
     anchors: Map<String, Int> = emptyMap(),
+    // PDF : une entrée vise une page, dont le numéro s'affiche ; le panneau des vignettes reste à portée.
+    isFixedPage: Boolean = false,
+    onGoToPage: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -78,6 +83,8 @@ fun TableOfContentsSheet(
             currentOffset = currentOffset,
             anchors = anchors,
             onEntryClick = onEntryClick,
+            isFixedPage = isFixedPage,
+            onGoToPage = onGoToPage,
         )
     }
 }
@@ -89,11 +96,15 @@ private fun TableOfContentsSheetContent(
     currentOffset: Int,
     anchors: Map<String, Int>,
     onEntryClick: (TableOfContentsEntry) -> Unit,
+    isFixedPage: Boolean,
+    onGoToPage: (() -> Unit)?,
 ) {
     val listState = rememberLazyListState()
     val flatEntries = remember(entries) { flattenWithDepth(entries) }
     val currentFlatIndex = remember(flatEntries, currentChapterIndex, currentOffset, anchors) {
-        currentTocEntryIndex(flatEntries.map { it.entry }, currentChapterIndex, currentOffset, anchors)
+        val flat = flatEntries.map { it.entry }
+        if (isFixedPage) currentPageTocEntryIndex(flat, currentChapterIndex)
+        else currentTocEntryIndex(flat, currentChapterIndex, currentOffset, anchors)
     }
 
     // Ouvre sur le chapitre courant (Blueprint §7.6), précédé de deux
@@ -103,11 +114,17 @@ private fun TableOfContentsSheetContent(
     }
 
     // Pas de flèche de retour : la feuille se ferme par sa poignée ou hors d'elle, comme les autres panneaux.
-    Text(
-        "Sommaire",
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = InkToneSpacing.xl, end = InkToneSpacing.md),
+    ) {
+        Text(
+            "Sommaire",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f).padding(vertical = InkToneSpacing.lg),
+        )
+        onGoToPage?.let { TextButton(onClick = it) { Text("Aller à une page") } }
+    }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
         // Bug reel trouve en Tache 4.11 (crash IllegalArgumentException
@@ -149,9 +166,19 @@ private fun TableOfContentsSheetContent(
                             start = InkToneSpacing.xl - 3.dp + (flat.depth * 16).dp,
                             top = InkToneSpacing.md + 2.dp,
                             bottom = InkToneSpacing.md + 2.dp,
-                            end = InkToneSpacing.xl,
+                            end = if (isFixedPage) InkToneSpacing.md else InkToneSpacing.xl,
                         ),
                 )
+                if (isFixedPage) {
+                    Text(
+                        text = "${flat.entry.chapterIndex + 1}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(end = InkToneSpacing.xl),
+                    )
+                }
             }
         }
     }
@@ -178,4 +205,21 @@ internal fun currentTocEntryIndex(
         if (offset <= currentOffset) best = position
     }
     return best ?: first
+}
+
+/**
+ * Entrée « en cours » d'un sommaire de PDF : la dernière, dans l'ordre du sommaire,
+ * qui commence au plus tard à la page lue. Une section couvre les pages jusqu'à la
+ * suivante. Null avant la première entrée.
+ */
+internal fun currentPageTocEntryIndex(entries: List<TableOfContentsEntry>, currentPage: Int): Int? {
+    var best: Int? = null
+    var bestPage = -1
+    entries.forEachIndexed { position, entry ->
+        if (entry.chapterIndex in bestPage..currentPage) {
+            best = position
+            bestPage = entry.chapterIndex
+        }
+    }
+    return best
 }

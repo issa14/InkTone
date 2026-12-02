@@ -117,7 +117,9 @@ Ordre d'implantation : 3.4, 3.3, 3.2, 3.5, 3.6.
 
 ## Palier 4 — Interactivité
 
-- [ ] 4.1 Sommaire du PDF, « Aller à la page » en complément.
+- [x] 4.1 Sommaire intégré du PDF dans le panneau Sommaire (option A, validée le
+      2026-12-02) : numéro de page à droite, section en cours, « Aller à une page »
+      en tête. Sans sommaire, le bouton ouvre directement les vignettes.
 - [x] 4.2 Liens internes et externes, en mode Page et Continu, marges rognées comprises.
       Adresses web et courriel seulement ; pas de liens en mode Texte.
 - [ ] 4.3 Géométrie du texte, sélection et surlignage. Seul adressage : `Locator`.

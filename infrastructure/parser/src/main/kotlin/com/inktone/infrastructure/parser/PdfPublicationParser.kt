@@ -4,12 +4,14 @@ import android.graphics.Bitmap
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.TableOfContentsEntry
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.service.CoverExtractionResult
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.PublicationParser
+import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +96,7 @@ class PdfPublicationParser @Inject constructor(
             val coverUri = if (extractCover) extractAndSaveCover(document, fileUri) else null
 
             ParseResult.Success(
-                documentModel = DocumentModel(chapters = chapters, tableOfContents = emptyList(), resources = emptyList()),
+                documentModel = DocumentModel(chapters = chapters, tableOfContents = document.outline(pageCount), resources = emptyList()),
                 isDrmProtected = false,
                 metadata = PublicationMetadata(
                     title = meta?.title?.takeIf { it.isNotBlank() },
@@ -183,3 +185,20 @@ class PdfPublicationParser @Inject constructor(
         const val PROBE_PAGES = 5
     }
 }
+
+/**
+ * Sommaire intégré au PDF, page = chapitre (décision actée 4 du Lot 12). Une entrée
+ * sans titre ou qui vise une page hors du document disparaît, ses sous-entrées
+ * remontant à sa place ; illisible, le sommaire est simplement vide.
+ */
+internal fun PdfDocument.outline(pageCount: Int): List<TableOfContentsEntry> =
+    runCatching { getTableOfContents().toEntries(pageCount, depth = 0) }.getOrDefault(emptyList())
+
+internal fun List<PdfDocument.Bookmark>.toEntries(pageCount: Int, depth: Int): List<TableOfContentsEntry> = flatMap { bookmark ->
+    val children = if (depth < MAX_OUTLINE_DEPTH) bookmark.children.toEntries(pageCount, depth + 1) else emptyList()
+    val title = bookmark.title?.trim().orEmpty()
+    val page = bookmark.pageIdx.toInt()
+    if (title.isEmpty() || page !in 0 until pageCount) children else listOf(TableOfContentsEntry(title, page, children))
+}
+
+private const val MAX_OUTLINE_DEPTH = 6

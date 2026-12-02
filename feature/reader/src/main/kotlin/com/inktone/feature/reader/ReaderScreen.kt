@@ -1588,7 +1588,9 @@ SelectionActionPopup(
                             onBookmarksClick = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.ToggleBookmarkList) },
                             onTocClick = {
                                 chrome.keepHudVisible()
-                                if (isPdf) showGoToPage = true else viewModel.onIntent(ReaderIntent.ToggleToc)
+                                // PDF sans sommaire intégré : les vignettes directement.
+                                if (isPdf && state.tableOfContents.isEmpty()) showGoToPage = true
+                                else viewModel.onIntent(ReaderIntent.ToggleToc)
                             },
                             onAaClick = { chrome.keepHudVisible(); chrome.showSettingsPanel = true },
                             onTtsClick = { chrome.keepHudVisible(); chrome.showTtsPanel = true },
@@ -1598,7 +1600,7 @@ SelectionActionPopup(
                             showReadingModeToggle = !isPdf,
                             // Audit v1.0.0 (M6) : pas de sommaire pour PDF/TXT.
                             showToc = state.publicationFormat == PublicationFormat.EPUB || isPdf,
-                            tocContentDescription = if (isPdf) "Aller à une page" else "Sommaire",
+                            tocContentDescription = if (isPdf && state.tableOfContents.isEmpty()) "Aller à une page" else "Sommaire",
                             surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
                             accentColor = ThemeColors.accent(state.resolvedTheme),
                             contentColor = ThemeColors.barContent(state.resolvedTheme),
@@ -1870,6 +1872,13 @@ SelectionActionPopup(
                 anchors = state.currentChapter?.anchors.orEmpty(),
                 onEntryClick = { entry -> viewModel.onIntent(ReaderIntent.OpenTocEntry(entry.chapterIndex, entry.fragment)) },
                 onClose = { viewModel.onIntent(ReaderIntent.ToggleToc) },
+                isFixedPage = isPdf,
+                onGoToPage = if (isPdf) {
+                    {
+                        viewModel.onIntent(ReaderIntent.ToggleToc)
+                        showGoToPage = true
+                    }
+                } else null,
             )
         }
         }
