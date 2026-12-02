@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -179,10 +178,11 @@ fun InkToneNavHost(
     //   opaque jusqu'à la fin (`screenHoldSpec` : aucune variation d'alpha
     //   avant le terme du fondu d'entrée — `ExitTransition
     //   .KeepUntilTransitionsFinished` est interne à compose-animation 1.8) ;
-    // - retour : l'écran quitté s'efface PAR-DESSUS celui d'arrivée, affiché
-    //   d'emblée. NavHost place lui-même la cible d'un dépilement SOUS
-    //   l'écran quitté (z-index − 1, vérifié dans navigation-compose 2.8.0).
-    // Le fond de fenêtre n'est donc jamais visible pendant une transition.
+    // - retour : fondu enchaîné, les deux écrans animés. Filmé sur appareil,
+    //   l'écran d'arrivée d'un retour est dessiné PAR-DESSUS celui qui part :
+    //   affiché d'emblée, il masquait tout le fondu de sortie (coupe nette en
+    //   quittant le Lecteur). Le fondu enchaîné tient quel que soit l'ordre.
+    // Le fond de fenêtre ne transparaît qu'un instant, au milieu d'un retour.
     // `reducedMotionDuration` respecte l'échelle d'animation système.
     val screenDurationMs = reducedMotionDuration(Motion.DURATION_STANDARD_MS)
     val screenEnterSpec = tween<Float>(screenDurationMs, easing = Motion.EnterEasing)
@@ -241,7 +241,7 @@ fun InkToneNavHost(
                 if (from != null && to != null && from != to) tabEnter else detailEnter
             },
             exitTransition = { fadeOut(animationSpec = screenHoldSpec) },
-            popEnterTransition = { EnterTransition.None },
+            popEnterTransition = { fadeIn(animationSpec = screenEnterSpec) },
             popExitTransition = { detailPopExit },
         ) {
         composable<OnboardingRoute> {
