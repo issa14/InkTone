@@ -13,9 +13,11 @@ import com.inktone.infrastructure.database.dao.PublicationDao
 import com.inktone.infrastructure.database.dao.ReadingStateDao
 import com.inktone.infrastructure.database.entity.PublicationEntity
 import com.inktone.infrastructure.database.entity.ReadingStateEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -23,8 +25,10 @@ class RoomPublicationRepository @Inject constructor(
     private val dao: PublicationDao,
     private val readingStateDao: ReadingStateDao,
 ) : PublicationRepository {
+    // Conversion hors du fil principal : désérialiser les sommaires de toute la bibliothèque
+    // y prenait jusqu'à une seconde (profil du retour du Lecteur), figeant les transitions.
     override fun observeAll(): Flow<List<Publication>> =
-        dao.observeAll().map { list -> list.map { it.toDomain() } }
+        dao.observeAll().map { list -> list.map { it.toDomain() } }.flowOn(Dispatchers.Default)
 
     override fun observeFiltered(mode: FilterMode, value: String?): Flow<List<Publication>> = when (mode) {
         FilterMode.ALL -> observeAll()
@@ -32,14 +36,16 @@ class RoomPublicationRepository @Inject constructor(
         // separateur non imprimable) - pas fiables a matcher en SQL brut. Une
         // seule requete (observeAll) filtree cote Kotlin, pas de N+1 (K8).
         FilterMode.GENRE -> observeAll().map { list -> list.filter { it.isInGenre(value) } }
-        FilterMode.BY_AUTHOR -> dao.observeAll().map { list -> list.filter { value in it.authors }.map { it.toDomain() } }
+        FilterMode.BY_AUTHOR -> dao.observeAll()
+            .map { list -> list.filter { value in it.authors }.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
         // Terminé / En cours suivent la progression affichée, plus l'index de
         // chapitre (audit UX B2, D31) : deux requêtes, filtrées côté Kotlin (K8).
         FilterMode.READ, FilterMode.IN_PROGRESS ->
             combine(dao.observeAll(), readingStateDao.observeAll()) { publications, states ->
                 filterByReadingStatus(publications, states, finished = mode == FilterMode.READ)
-            }
-        else -> dao.observeFiltered(mode.name, value).map { list -> list.map { it.toDomain() } }
+            }.flowOn(Dispatchers.Default)
+        else -> dao.observeFiltered(mode.name, value).map { list -> list.map { it.toDomain() } }.flowOn(Dispatchers.Default)
     }
 
     override suspend fun getById(id: String): Publication? = dao.getById(id)?.toDomain()
