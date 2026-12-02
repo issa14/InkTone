@@ -405,6 +405,10 @@ class PlaybackOrchestrator @Inject constructor(
         }
     }
 
+    override fun pauseForOtherAudio() {
+        if (isSessionEngaged()) pauseDiscardingPipeline()
+    }
+
     /** Arrête la lecture, vide la file du lecteur et invalide la génération courante. */
     override fun stop() {
         stateLock.lock()

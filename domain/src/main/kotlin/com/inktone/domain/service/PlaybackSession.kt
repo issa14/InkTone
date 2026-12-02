@@ -108,6 +108,14 @@ interface PlaybackSession {
     /** Reprend après [pause]. Sans effet si la session n'est pas en pause. */
     fun resume()
 
+    /**
+     * Cède le lecteur audio à une autre écoute (extrait des Réglages) : pause
+     * réelle si la session est engagée, file audio abandonnée. Le lecteur est
+     * partagé, et l'extrait mis en file derrière la narration faisait d'abord
+     * entendre l'ancienne voix. La reprise repart de la phrase courante.
+     */
+    fun pauseForOtherAudio()
+
     /** Recule (`delta < 0`) ou avance (`delta > 0`) d'une phrase. */
     fun skip(delta: Int)
 

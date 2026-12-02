@@ -40,6 +40,7 @@ class NarrationSessionContinuationTest {
         override fun togglePlayPause() = Unit
         override fun startNarration(publicationId: String) = Unit
         override fun pause() = Unit
+        override fun pauseForOtherAudio() = Unit
         override fun resume() = Unit
         override fun skip(delta: Int) = Unit
         override fun stop() = Unit

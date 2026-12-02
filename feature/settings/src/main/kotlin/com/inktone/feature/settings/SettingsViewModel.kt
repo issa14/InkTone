@@ -19,6 +19,7 @@ import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PronunciationRuleRepository
 import com.inktone.domain.repository.VoiceProfileRepository
 import com.inktone.domain.service.AudioPlayer
+import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PlayerState
 import com.inktone.domain.service.TtsCapabilityCatalog
 import com.inktone.domain.service.TtsEngine
@@ -82,6 +83,8 @@ class SettingsViewModel @Inject constructor(
     private val voiceModelDownloadScheduler: VoiceModelDownloadScheduler,
     private val regenerateCovers: RegenerateCoversUseCase,
     private val publicationRepository: PublicationRepository,
+    // Le lecteur audio est partagé avec la narration : l'extrait doit d'abord la suspendre.
+    private val playbackSession: PlaybackSession,
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -267,6 +270,7 @@ class SettingsViewModel @Inject constructor(
                 )
                 // La synthèse peut être longue (moteur local) : jamais sur Main.
                 val segment = withContext(ioDispatcher) { ttsEngine.synthesize(sample, profile) }
+                playbackSession.pauseForOtherAudio()
                 audioPlayer.sampleRate = segment.sampleRate
                 audioPlayer.enqueue(segment)
                 audioPlayer.play()

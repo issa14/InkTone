@@ -145,6 +145,30 @@ class PlaybackOrchestratorPauseTest {
         }
     }
 
+    /** L'extrait des Réglages partage le lecteur : la narration lui cède la file, sans s'arrêter. */
+    @Test
+    fun ceder_le_lecteur_vide_la_file_et_la_reprise_relance_la_phrase_courante() = runBlocking<Unit> {
+        val audioPlayer = FakeAudioPlayer()
+        val orchestrator = orchestrator(TimedTtsEngine(durationMs = 300), audioPlayer)
+        try {
+            orchestrator.playThree()
+            withTimeout(5_000) { orchestrator.state.first { it == PlaybackOrchestrator.PlaybackStatus.Playing } }
+
+            orchestrator.pauseForOtherAudio()
+
+            assertEquals(PlaybackOrchestrator.PlaybackStatus.Paused, orchestrator.state.value)
+            assertTrue("la session reste engagée", orchestrator.isSessionEngaged())
+            assertEquals("stop", audioPlayer.events.last())
+
+            orchestrator.resume()
+            val afterYield = audioPlayer.events.dropWhile { it != "stop" }
+            assertTrue("le lecteur n'a pas repris l'ancienne file : $afterYield", "resume" !in afterYield)
+            withTimeout(5_000) { orchestrator.state.first { it == PlaybackOrchestrator.PlaybackStatus.Playing } }
+        } finally {
+            orchestrator.stop()
+        }
+    }
+
     private fun sentence(index: Int, text: String) =
         Sentence(index = index, text = text, startOffset = index * 10, endOffset = index * 10 + text.length)
 

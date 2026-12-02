@@ -6,6 +6,7 @@ import com.inktone.domain.model.Publication
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakePublicationParser
 import androidx.test.core.app.ApplicationProvider
+import com.inktone.core.testing.fake.FakePlaybackSession
 import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.core.testing.fake.FakePronunciationRuleRepository
 import com.inktone.core.testing.fake.FakeTtsCapabilityCatalog
@@ -85,6 +86,7 @@ class SettingsViewModelTest {
         voiceModelDownloadScheduler: FakeVoiceModelDownloadScheduler = FakeVoiceModelDownloadScheduler(),
         publicationRepository: FakePublicationRepository = FakePublicationRepository(),
         publicationParser: FakePublicationParser = FakePublicationParser(),
+        playbackSession: FakePlaybackSession = FakePlaybackSession(),
     ) = SettingsViewModel(
         preferencesRepository,
         ApplyAccessibilityPresetUseCase(preferencesRepository),
@@ -105,6 +107,7 @@ class SettingsViewModelTest {
         voiceModelDownloadScheduler,
         RegenerateCoversUseCase(publicationRepository, publicationParser),
         publicationRepository,
+        playbackSession,
     )
 
     @Test
@@ -569,6 +572,20 @@ class SettingsViewModelTest {
         assertEquals(1, audioPlayer.stopCount)
         assertEquals(false, vm.state.value.isPreviewing)
         assertEquals(null, vm.state.value.previewError)
+    }
+
+    @Test
+    fun `PlayPreview suspend la narration avant de jouer l extrait`() = runTest {
+        // Lecteur audio partagé : mis en file derrière la narration, l'extrait
+        // faisait d'abord entendre l'ancienne voix.
+        val playbackSession = FakePlaybackSession()
+        val vm = viewModel(playbackSession = playbackSession)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(SettingsIntent.PlayPreview)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(1, playbackSession.pauseForOtherAudioCount)
     }
 
     @Test

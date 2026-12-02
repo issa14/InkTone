@@ -50,6 +50,13 @@ class FakePlaybackSession : PlaybackSession {
         togglePlayPauseCount++
     }
 
+    var pauseForOtherAudioCount = 0
+        private set
+
+    override fun pauseForOtherAudio() {
+        pauseForOtherAudioCount++
+    }
+
     override fun pause() = Unit
     override fun resume() = Unit
     override fun skip(delta: Int) = Unit
