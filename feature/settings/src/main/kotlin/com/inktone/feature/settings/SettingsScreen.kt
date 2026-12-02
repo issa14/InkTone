@@ -402,10 +402,10 @@ internal fun SettingsContent(
             ListItem(
                 headlineContent = { Text("Vider le cache") },
                 supportingContent = { Text("${formatFileSize(cacheSizeBytes)} occupés") },
+                // Icône en tête comme les autres lignes de la section, pas dans le bouton.
+                leadingContent = { AppIcon(AppSymbol.DeleteSweep, contentDescription = null) },
                 trailingContent = {
                     TextButton(onClick = { showClearCacheConfirm = true }, enabled = cacheSizeBytes > 0) {
-                        AppIcon(AppSymbol.DeleteSweep, contentDescription = null)
-                        Spacer(Modifier.width(InkToneSpacing.xs))
                         Text("Vider")
                     }
                 },
@@ -418,16 +418,16 @@ internal fun SettingsContent(
             // qu'au même rang qu'« Importer » dans la Bibliothèque (P1-17).
             ActionRow(
                 icon = AppSymbol.Refresh,
-                title = "Régénérer les couvertures",
+                title = "Réextraire les couvertures",
                 subtitle = coverRegeneration?.let { "En cours… ${it.processed} sur ${it.total}" }
                     ?: coverStatus
-                    ?: "Extrait de nouveau la couverture de chaque livre.",
+                    ?: "Relit la couverture dans le fichier de chaque livre.",
                 onClick = { if (coverRegeneration == null) onIntent(SettingsIntent.RegenerateCovers) },
             )
             ActionRow(
                 icon = AppSymbol.CoverOnly,
-                title = "Rétablir les couvertures d'origine",
-                subtitle = "Remplace les couvertures par leur version par défaut.",
+                title = "Remplacer par des dégradés",
+                subtitle = "Chaque livre affiche un dégradé de couleur au lieu de sa couverture.",
                 onClick = { showRestoreCoversConfirm = true },
             )
 
@@ -540,9 +540,10 @@ internal fun SettingsContent(
         }
         if (showRestoreCoversConfirm) {
             ConfirmDialog(
-                title = "Rétablir les couvertures d'origine ?",
-                message = "Chaque livre reprend sa couverture par défaut. Vous pourrez les régénérer à tout moment.",
-                confirmLabel = "Rétablir",
+                title = "Remplacer toutes les couvertures ?",
+                message = "Chaque livre affiche un dégradé de couleur au lieu de sa couverture. " +
+                    "« Réextraire les couvertures » les rétablit.",
+                confirmLabel = "Remplacer",
                 destructive = true,
                 onConfirm = { showRestoreCoversConfirm = false; onIntent(SettingsIntent.RestoreDefaultCovers) },
                 onDismiss = { showRestoreCoversConfirm = false },

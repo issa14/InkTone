@@ -114,7 +114,7 @@ Onboarding câblé au premier lancement (`OnboardingRoute`, `startDestination` d
 
 **Bottom sheet du menu 3-points (icône a4) :**
 - Importer des livres — **en tête du menu, plus en bouton flottant** (finition navigation basse, 2026-11-23) : on importe rarement et par lots, alors que l'action fréquente de la Bibliothèque est d'ouvrir un livre ; le bouton flottant (audit UI P1-11) s'empilait en outre sur la barre d'onglets flottante et cachait un coin de couverture. Bibliothèque vide : le bouton de l'état vide reste.
-- ~~Couverture par défaut~~ / ~~Reconstruire les couvertures~~ — **déplacées dans Réglages › Données** (« Rétablir les couvertures d'origine », « Régénérer les couvertures ») : opérations de maintenance rares, pas au rang de l'import (audit UI 2026-11-16, P1-17)
+- ~~Couverture par défaut~~ / ~~Reconstruire les couvertures~~ — **déplacées dans Réglages › Données** (« Remplacer par des dégradés », « Réextraire les couvertures » ; renommées au tour utilisateur du 2026-12-02 : « d'origine » désignait en fait le dégradé de repli) : opérations de maintenance rares, pas au rang de l'import (audit UI 2026-11-16, P1-17)
 - Ouvrir un livre au hasard
 - Synchroniser avec le cloud — **action ponctuelle, fonctionne uniquement si un service de sync est déjà configuré** — **tranché plus loin** (§ Bottom sheet du menu 3-points) : si non configuré, le tap déclenche directement l'écran de configuration, pas un bouton désactivé.
 

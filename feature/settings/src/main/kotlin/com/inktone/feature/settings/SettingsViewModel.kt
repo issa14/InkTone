@@ -211,7 +211,7 @@ class SettingsViewModel @Inject constructor(
                 is SettingsIntent.RegenerateCovers -> regenerateAllCovers()
                 is SettingsIntent.RestoreDefaultCovers -> {
                     publicationRepository.resetAllCoversToDefault()
-                    _state.value = _state.value.copy(coverStatus = "Couvertures d'origine rétablies.")
+                    _state.value = _state.value.copy(coverStatus = "Couvertures remplacées par des dégradés.")
                 }
 
                 // Lot 6, Palier B — carte Prononciation inline

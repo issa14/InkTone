@@ -53,7 +53,7 @@ class LibraryTopBarActionsSheetTest {
         // Maintenance des couvertures : dans les Réglages, plus ici.
         composeTestRule.onNodeWithText("Couverture par défaut").assertDoesNotExist()
         composeTestRule.onNodeWithText("Reconstruire les couvertures").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Régénérer les couvertures").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Réextraire les couvertures").assertDoesNotExist()
         // « Actualiser » n'est pas dans les actions de la cible.
         composeTestRule.onNodeWithText("Actualiser").assertDoesNotExist()
         // Réglages : seulement dans l'onglet Plus (Lot Navigation basse, C.4).

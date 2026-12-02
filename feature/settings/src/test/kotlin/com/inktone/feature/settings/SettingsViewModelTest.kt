@@ -711,7 +711,7 @@ class SettingsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(null, repository.getById("pub-1")?.coverUri)
-        assertEquals("Couvertures d'origine rétablies.", vm.state.value.coverStatus)
+        assertEquals("Couvertures remplacées par des dégradés.", vm.state.value.coverStatus)
     }
 
     @Test
