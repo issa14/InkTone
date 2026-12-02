@@ -80,10 +80,32 @@ class ChapterTextMeasurerTest {
 
         val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 2000)
 
-        // Un séparateur ("\n") est inséré entre deux blocs de texte
-        // consécutifs (correctif : le texte de deux paragraphes ne doit
-        // jamais fusionner sans espace dans le rendu/la mesure).
-        assertEquals("Titre.\nPremière phrase. Deuxième phrase.", result.annotatedString.text)
+        // Un séparateur d'un caractère suit chaque bloc qui en précède un autre : le texte de
+        // deux paragraphes ne fusionne jamais. Après un titre (style de paragraphe propre), il
+        // est sans chasse.
+        assertEquals("Titre.\u200BPremière phrase. Deuxième phrase.", result.annotatedString.text)
+    }
+
+    @Test
+    fun `des paragraphes en retrait ne laissent aucune ligne vide entre eux`() {
+        val texts = listOf("Premier paragraphe.", "Deuxième paragraphe.", "Troisième paragraphe.")
+        var offset = 0
+        val blocks = texts.map { text ->
+            BookBlock.ParagraphBlock(
+                richText = StyledText.plain(text),
+                globalOffsetRange = offset until offset + text.length,
+                firstLineIndentEm = 1.5f,
+            ).also { offset += text.length + 1 }
+        }
+        val chapter = Chapter(index = 0, href = "c.xhtml", title = null, content = ChapterContent.Rich(blocks))
+
+        val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 2000)
+
+        assertEquals("Premier paragraphe.\nDeuxième paragraphe.\nTroisième paragraphe.".length, result.annotatedString.length)
+        assertEquals("une ligne par paragraphe", 3, result.lines.size)
+        // Chaque ligne s'arrête sur son séparateur, comme sur un « \n » : une page bornée par
+        // cette fin ne déborde pas sur le paragraphe suivant.
+        assertEquals(listOf('\u200B', '\u200B'), result.lines.dropLast(1).map { result.annotatedString[it.endOffset] })
     }
 
     /**
@@ -132,9 +154,10 @@ class ChapterTextMeasurerTest {
 
         val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp, lineHeight = 24.sp), maxWidthPx = 2000)
 
-        assertEquals("Titre\nCorps.", result.annotatedString.text)
+        assertEquals("Titre\u200BCorps.", result.annotatedString.text)
         val heading = result.annotatedString.paragraphStyles.single()
-        assertEquals(0 until 5, heading.start until heading.end)
+        // Le séparateur sans chasse reste dans le paragraphe du titre : seul, il formait une ligne vide.
+        assertEquals(0 until 6, heading.start until heading.end)
         assertEquals(36f, heading.item.lineHeight.value, 0.01f)
         assertTrue(result.annotatedString.spanStyles.any { it.start == 0 && it.end == 5 && it.item.fontSize == 1.5.em })
     }

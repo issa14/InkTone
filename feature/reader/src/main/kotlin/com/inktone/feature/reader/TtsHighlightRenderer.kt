@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.pagination.ChapterTextMeasurer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -271,7 +272,7 @@ internal class NarrationDrawState(
     private fun CharSequence.hasSpaceIn(absolute: IntRange): Boolean {
         val start = (absolute.first - offsetRange.first).coerceIn(0, length)
         val end = (absolute.last + 1 - offsetRange.first).coerceIn(start, length)
-        return (start until end).any { this[it] == ' ' || this[it] == '\n' }
+        return (start until end).any { this[it] == ' ' || this[it] == '\n' || this[it] == ChapterTextMeasurer.PARAGRAPH_SEPARATOR_INVISIBLE }
     }
 }
 

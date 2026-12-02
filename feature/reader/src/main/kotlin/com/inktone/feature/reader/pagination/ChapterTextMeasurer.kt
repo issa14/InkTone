@@ -102,11 +102,15 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
         )
 
         val lines = (0 until layoutResult.lineCount).map { lineIndex ->
+            val start = layoutResult.getLineStart(lineIndex)
+            val visibleEnd = layoutResult.getLineEnd(lineIndex, visibleEnd = true)
             LineGeometry(
                 top = layoutResult.getLineTop(lineIndex),
                 bottom = layoutResult.getLineBottom(lineIndex),
-                startOffset = layoutResult.getLineStart(lineIndex),
-                endOffset = layoutResult.getLineEnd(lineIndex, visibleEnd = true),
+                startOffset = start,
+                // Le séparateur sans chasse est écarté comme un « \n » : sinon la page, bornée
+                // inclusivement par cette fin, gardait le 1er caractère du paragraphe suivant.
+                endOffset = if (visibleEnd > start && annotatedString[visibleEnd - 1] == PARAGRAPH_SEPARATOR_INVISIBLE) visibleEnd - 1 else visibleEnd,
             )
         }
 
@@ -203,8 +207,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                 sentencesByBlock = sentencesByBlock,
                 onBlockStart = { originalIndex, start -> textBlockStarts[originalIndex] = start + globalOffset },
                 baseStyle = baseStyle,
-                // Un "\n" doit séparer TOUT couple de blocs de texte
-                // consécutifs, y compris à une frontière de lot — sinon
+                // Un séparateur d'un caractère doit suivre TOUT bloc de texte
+                // suivi d'un autre, y compris à une frontière de lot — sinon
                 // l'espace d'offsets global dérive de 1 caractère par
                 // frontière face à celui de JsoupChapterParser (même
                 // convention de séparateur, voir Chapter.sentences), et
@@ -212,7 +216,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                 // mode SCROLL (qui utilise ce même Chapter.sentences)
                 // désynchronisent du rendu pagé pour tout chapitre
                 // dépassant MAX_BATCH_CHARS.
-                leadingSeparator = batchIndex > 0,
+                nextBlockAfterBatch = batches.getOrNull(batchIndex + 1)?.first()?.value,
             )
             batchAnnotatedStrings.add(annotatedString)
             val measurement = measureBuilt(annotatedString, localOffsets, baseStyle, maxWidthPx)
@@ -256,7 +260,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
         // caractères, la tranche tombait hors du texte stocké et rendait
         // une page vide. Le rendu doit disposer du texte INTÉGRAL : on
         // concatène donc tous les lots. Chaque lot porte déjà son
-        // séparateur "\n" de tête (`leadingSeparator`), et `globalOffset`
+        // séparateur de fin (`nextBlockAfterBatch`), et `globalOffset`
         // en tient compte — la concaténation directe préserve exactement
         // l'espace d'offsets global de `allLines`/`allSentenceOffsets`.
         // La mesure, elle, reste bien par lots (protection texture GPU) :
@@ -341,9 +345,9 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
      * Construit un [AnnotatedString] et les offsets de DÉBUT DE PHRASE
      * (pas de bloc) locaux pour un lot de blocs, à partir de [sentences]
      * (`chapter.sentences`, filtrées par [Sentence.blockIndex] pour
-     * retrouver celles de chaque bloc). Un séparateur (retour à la ligne)
-     * est inséré entre deux blocs consécutifs du même lot, pour ne pas
-     * fusionner visuellement deux paragraphes.
+     * retrouver celles de chaque bloc). Un séparateur d'un caractère suit
+     * chaque bloc qui en précède un autre ([separatorBetween]), dans ce lot
+     * ou en tête du suivant ([nextBlockAfterBatch]).
      *
      * Repli sur UN offset = le début du bloc lui-même quand aucune
      * [Sentence] n'a de [Sentence.blockIndex] pointant vers ce bloc —
@@ -358,7 +362,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
     private fun buildBatchAnnotatedString(
         blocks: List<IndexedValue<BookBlock>>,
         sentencesByBlock: Map<Int, List<Sentence>>,
-        leadingSeparator: Boolean,
+        nextBlockAfterBatch: BookBlock?,
         onBlockStart: (originalIndex: Int, startInBatch: Int) -> Unit,
         baseStyle: TextStyle,
     ): Pair<AnnotatedString, List<Int>> {
@@ -371,7 +375,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                     else -> null
                 } ?: return@forEachIndexed
 
-                if (position > 0 || leadingSeparator) append('\n')
+                val nextBlock = blocks.getOrNull(position + 1)?.value ?: nextBlockAfterBatch
+                val appendSeparator = { if (nextBlock != null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)
                 val blockGlobalStart = block.globalOffsetRange?.first ?: 0
@@ -411,17 +416,34 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                     val lineHeight = if (baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
                     withStyle(ParagraphStyle(lineHeight = lineHeight, textAlign = block.alignment.toTextAlign())) {
                         withStyle(SpanStyle(fontSize = scale.em, fontWeight = FontWeight.Bold)) { appendRichText() }
+                        appendSeparator()
                     }
-                } else if (block.alignment != BlockAlignment.START || block.firstLineIndentEm > 0f) {
+                } else if (hasOwnParagraphStyle(block)) {
                     val indent = if (block.firstLineIndentEm > 0f) TextIndent(firstLine = block.firstLineIndentEm.em) else null
-                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent)) { appendRichText() }
+                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent)) {
+                        appendRichText()
+                        appendSeparator()
+                    }
                 } else {
                     appendRichText()
+                    appendSeparator()
                 }
             }
         }
         return annotatedString to sentenceStartOffsets
     }
+
+    private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
+        block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START || block.firstLineIndentEm > 0f
+
+    /**
+     * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`
+     * coupe déjà le paragraphe : un « \n » de plus y formait un paragraphe vide, soit deux
+     * lignes blanches entre deux paragraphes en retrait. Elle reçoit donc un caractère sans
+     * chasse, qui garde l'offset du parseur sans rien dessiner.
+     */
+    private fun separatorBetween(block: BookBlock, next: BookBlock): Char =
+        if (hasOwnParagraphStyle(block) || hasOwnParagraphStyle(next)) PARAGRAPH_SEPARATOR_INVISIBLE else '\n'
 
     private fun BlockAlignment.toTextAlign(): TextAlign = when (this) {
         BlockAlignment.CENTER -> TextAlign.Center
@@ -429,9 +451,11 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
         BlockAlignment.START -> TextAlign.Unspecified
     }
 
-    private companion object {
-        const val DEFAULT_PREFIX_CHAR_BUDGET = 6000
+    internal companion object {
+        /** Séparateur entre deux blocs déjà coupés par leur style de paragraphe (U+200B). */
+        const val PARAGRAPH_SEPARATOR_INVISIBLE = '\u200B'
+        private const val DEFAULT_PREFIX_CHAR_BUDGET = 6000
         /** Taille max d'un lot en caractères (Plan v3, Palier 3.5). */
-        const val MAX_BATCH_CHARS = 10_000
+        private const val MAX_BATCH_CHARS = 10_000
     }
 }

@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -67,6 +69,7 @@ import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Chapter
 import com.inktone.feature.reader.pagination.ChapterPaginationState
+import com.inktone.feature.reader.pagination.ChapterTextMeasurer
 import com.inktone.feature.reader.rendering.EpubImageKey
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.linkAt
@@ -1008,7 +1011,7 @@ internal fun buildPageAnnotatedString(
     val startInclusive = pageOffsetRange.first.coerceIn(0, full.length)
     val endExclusive = (pageOffsetRange.last + 1).coerceIn(startInclusive, full.length)
     if (startInclusive >= endExclusive) return AnnotatedString("")
-    val base = full.subSequence(startInclusive, endExclusive)
+    val base = full.subSequence(startInclusive, endExclusive).withoutContinuationIndent(full, startInclusive)
 
     // Correctif diagnostic 3f.2 — l'ancienne version parcourait les
     // PHRASES de la page et peignait le fond sur la phrase ENTIÈRE dès
@@ -1035,6 +1038,22 @@ internal fun buildPageAnnotatedString(
                 addStyle(annotationSpanStyle(annotation.kind, annotation.color), localStart, localEndExclusive)
             }
         }
+    }
+}
+
+/**
+ * Une page qui commence au milieu d'un paragraphe n'en reprend pas le retrait de première ligne :
+ * tranché, le paragraphe recommençait en retrait, comme un nouveau paragraphe. La mesure, elle,
+ * n'avait pas mis cette ligne en retrait.
+ */
+private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, startInFull: Int): AnnotatedString {
+    if (startInFull == 0) return this
+    val previous = full[startInFull - 1]
+    if (previous == '\n' || previous == ChapterTextMeasurer.PARAGRAPH_SEPARATOR_INVISIBLE) return this
+    val first = paragraphStyles.firstOrNull { it.start == 0 && it.item.textIndent != null } ?: return this
+    return buildAnnotatedString {
+        append(this@withoutContinuationIndent)
+        addStyle(ParagraphStyle(textIndent = TextIndent.None), first.start, first.end)
     }
 }
 

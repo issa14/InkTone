@@ -1,6 +1,10 @@
 package com.inktone.feature.reader
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.unit.em
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
@@ -108,5 +112,30 @@ class PagedChapterContentBuildPageAnnotatedStringTest {
         assertEquals(18, span.start)
         assertEquals(22, span.end)
         assertEquals(annotationSpanStyle(AnnotationKind.HIGHLIGHT, AnnotationColor.YELLOW).background, span.item.background)
+    }
+
+    private val indented = buildAnnotatedString {
+        pushStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 1.5.em)))
+        append("Premier paragraphe coupé entre deux pages.\u200B")
+        pop()
+        pushStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 1.5.em)))
+        append("Second paragraphe.")
+        pop()
+    }
+
+    private fun firstIndent(page: AnnotatedString): TextIndent? =
+        page.paragraphStyles.filter { it.start == 0 }.fold(ParagraphStyle()) { acc, it -> acc.merge(it.item) }.textIndent
+
+    @Test
+    fun une_page_ouverte_au_milieu_d_un_paragraphe_n_en_reprend_pas_le_retrait() {
+        val page = buildPageAnnotatedString(indented, 18 until indented.length, chapterIndex = 0, annotations = emptyList())
+        assertEquals(TextIndent.None, firstIndent(page))
+    }
+
+    @Test
+    fun une_page_ouverte_sur_un_paragraphe_garde_son_retrait() {
+        val start = indented.text.indexOf("Second")
+        val page = buildPageAnnotatedString(indented, start until indented.length, chapterIndex = 0, annotations = emptyList())
+        assertEquals(TextIndent(firstLine = 1.5.em), firstIndent(page))
     }
 }
