@@ -35,9 +35,9 @@ import com.inktone.core.designsystem.rememberAppHaptics
  * ne se voit pas. L'appelant gère les encarts système et la place qu'elle occupe
  * ([com.inktone.core.designsystem.LocalBottomBarInset]).
  *
- * L'onglet actif se repère à trois signes, jamais à la couleur seule : la pastille
- * `primaryContainer` (violet de la marque, à la place du `secondaryContainer` gris-violet
- * par défaut, peu distinct en clair), le glyphe plein, et le libellé en `primary` et en gras.
+ * L'onglet actif se repère au glyphe plein et au libellé en gras, jamais à la couleur
+ * seule. Pas de pastille derrière l'icône (choix d'Issa, 2026-12-02) : elle alourdissait
+ * la pilule, déjà détachée du fond.
  */
 @Composable
 fun InkToneNavigationBar(
@@ -48,9 +48,9 @@ fun InkToneNavigationBar(
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberAppHaptics()
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = scheme.onPrimaryContainer,
+        selectedIconColor = scheme.primary,
         selectedTextColor = scheme.primary,
-        indicatorColor = scheme.primaryContainer,
+        indicatorColor = Color.Transparent,
         unselectedIconColor = scheme.onSurfaceVariant,
         unselectedTextColor = scheme.onSurfaceVariant,
     )
