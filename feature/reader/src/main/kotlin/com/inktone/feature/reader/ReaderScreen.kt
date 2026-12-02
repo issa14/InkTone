@@ -1904,7 +1904,7 @@ SelectionActionPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (state.isTocVisible) {
             TableOfContentsSheet(
-                entries = state.tableOfContents,
+                entries = displayedTableOfContents(state.tableOfContents, state.chapters, isFixedPage = isPdf),
                 currentChapterIndex = state.currentChapterIndex,
                 currentOffset = state.currentChapter?.sentences?.getOrNull(state.currentSentenceIndex)?.startOffset ?: 0,
                 anchors = state.currentChapter?.anchors.orEmpty(),

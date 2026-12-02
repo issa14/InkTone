@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
+import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.TableOfContentsEntry
 
 /**
@@ -183,6 +184,22 @@ private fun TableOfContentsSheetContent(
         }
     }
 }
+
+/**
+ * Sommaire affiché : celui du livre, ou à défaut un par fichier, libellé comme la ligne de statut
+ * (« Chapitre N ») ; sans lui, un EPUB sans sommaire exploitable ouvrait un panneau vide. Un PDF
+ * garde son plan, même vide : « Aller à une page » y supplée.
+ */
+internal fun displayedTableOfContents(
+    tableOfContents: List<TableOfContentsEntry>,
+    chapters: List<Chapter>,
+    isFixedPage: Boolean,
+): List<TableOfContentsEntry> =
+    if (tableOfContents.isNotEmpty() || isFixedPage) {
+        tableOfContents
+    } else {
+        chapters.map { TableOfContentsEntry(it.title?.takeIf(String::isNotBlank) ?: "Chapitre ${it.index + 1}", it.index) }
+    }
 
 /**
  * Rang, dans la liste aplatie, de l'entrée « en cours » (audit UX B5) : parmi les entrées du chapitre
