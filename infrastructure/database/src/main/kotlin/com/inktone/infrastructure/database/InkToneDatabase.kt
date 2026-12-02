@@ -44,7 +44,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 50, // Double page d'un PDF en paysage, par livre (MIGRATION_49_50)
+    version = 51, // Voix Edge France ramenées à Denise et Rémy (MIGRATION_50_51)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

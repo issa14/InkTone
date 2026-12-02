@@ -772,3 +772,21 @@ val MIGRATION_49_50 = object : Migration(49, 50) {
         db.execSQL("ALTER TABLE publications ADD COLUMN showsPdfSpreads INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * Voix Edge France : le point d'accès ne rend plus que Denise et Rémy, et lit Vivienne et
+ * Henri avec elles. Les profils prennent le nom de la voix réellement entendue ; vitesse
+ * et hauteur conservées. Yvette et Yves : noms publiés, posés par une version de test.
+ */
+val MIGRATION_50_51 = object : Migration(50, 51) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE voice_profiles SET voice = 'fr-FR-DeniseNeural' WHERE voice IN " +
+                "('fr-FR-VivienneNeural', 'fr-FR-VivienneMultilingualNeural', 'fr-FR-EloiseNeural', 'fr-FR-YvetteNeural')",
+        )
+        db.execSQL(
+            "UPDATE voice_profiles SET voice = 'fr-FR-RemyMultilingualNeural' WHERE voice IN " +
+                "('fr-FR-HenriNeural', 'fr-FR-YvesNeural')",
+        )
+    }
+}

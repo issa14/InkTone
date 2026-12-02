@@ -479,8 +479,7 @@ internal fun SettingsContent(
             )
         }
         if (showVoicePicker) {
-            // Lot 14 — liste les VOIX du moteur sélectionné (pas les profils) :
-            // Edge expose Vivienne et Henri, le legacy les avait toutes deux.
+            // Lot 14 — liste les VOIX du moteur sélectionné (pas les profils).
             val engineVoices = availableVoicesFor(preferences.defaultTtsEngine)
             PickerDialog(
                 title = "Voix",

@@ -1976,6 +1976,61 @@ class DatabaseMigrationTest {
         v50.close()
     }
 
+    // Voix Edge France ramenées à celles que le service lit (MIGRATION_50_51) :
+    // seul le nom de voix change ; vitesse, hauteur et autres voix intactes.
+    @Test
+    fun migration_50_vers_51_renomme_les_voix_edge_france_et_conserve_le_reste() {
+        val v50 = helper.createDatabase(TEST_DB_NAME, 50)
+        listOf(
+            "vp-vivienne" to "fr-FR-VivienneMultilingualNeural",
+            "vp-denise" to "fr-FR-DeniseNeural",
+            "vp-henri" to "fr-FR-HenriNeural",
+            "vp-remy" to "fr-FR-RemyMultilingualNeural",
+            "vp-yves" to "fr-FR-YvesNeural",
+            "vp-ariane" to "fr-CH-ArianeNeural",
+        ).forEach { (id, voice) ->
+            v50.execSQL(
+                "INSERT INTO voice_profiles (id, engine, voice, language, speed, pitch, volume, style) " +
+                    "VALUES ('$id', 'EDGE_TTS', '$voice', 'fr', 1.25, 0.9, 1.0, NULL)",
+            )
+        }
+        v50.close()
+
+        val v51 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 51, true,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+            MIGRATION_49_50, MIGRATION_50_51,
+        )
+
+        val voices = mutableMapOf<String, String>()
+        v51.query("SELECT id, voice, speed, pitch FROM voice_profiles").use { c ->
+            while (c.moveToNext()) {
+                voices[c.getString(0)] = c.getString(1)
+                assertEquals(1.25, c.getDouble(2), 0.0001)
+                assertEquals(0.9, c.getDouble(3), 0.0001)
+            }
+        }
+        assertEquals(
+            mapOf(
+                "vp-vivienne" to "fr-FR-DeniseNeural",
+                "vp-denise" to "fr-FR-DeniseNeural",
+                "vp-henri" to "fr-FR-RemyMultilingualNeural",
+                "vp-remy" to "fr-FR-RemyMultilingualNeural",
+                "vp-yves" to "fr-FR-RemyMultilingualNeural",
+                "vp-ariane" to "fr-CH-ArianeNeural",
+            ),
+            voices,
+        )
+        v51.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

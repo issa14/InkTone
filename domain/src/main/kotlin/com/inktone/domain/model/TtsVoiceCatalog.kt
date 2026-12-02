@@ -17,10 +17,10 @@ package com.inktone.domain.model
 fun availableVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.SHERPA_ONNX -> listOf("jessica", "pierre")
     TtsEngineId.ANDROID_NATIVE -> listOf("fr-fr-default")
+    // Le point d'accès Edge ne rend plus, pour la France, que Denise et Rémy (décembre 2026) :
+    // Vivienne et Henri y sont lus par ces deux voix, alors que le navigateur Edge les distingue.
     TtsEngineId.EDGE_TTS -> listOf(
-        "fr-FR-VivienneMultilingualNeural",
         "fr-FR-DeniseNeural",
-        "fr-FR-HenriNeural",
         "fr-FR-RemyMultilingualNeural",
         "fr-CH-ArianeNeural",
         "fr-BE-CharlineNeural",
@@ -30,9 +30,7 @@ fun availableVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
 
 /** Libellé lisible d'une voix technique (jamais le nom brut — K12). */
 fun voiceLabel(voice: String): String = when (voice) {
-    "fr-FR-VivienneMultilingualNeural", "fr-FR-VivienneNeural" -> "Vivienne (FR)"
     "fr-FR-DeniseNeural" -> "Denise (FR)"
-    "fr-FR-HenriNeural" -> "Henri (FR)"
     "fr-FR-RemyMultilingualNeural" -> "Rémy (FR)"
     "fr-CH-ArianeNeural" -> "Ariane (CH)"
     "fr-BE-CharlineNeural" -> "Charline (BE)"

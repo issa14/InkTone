@@ -151,11 +151,11 @@ class SettingsViewModelTest {
         val activeProfile = voiceProfileRepository.getById(prefs.activeVoiceProfileId!!)
         assertTrue("un profil actif doit être créé", activeProfile != null)
         assertEquals(TtsEngineId.EDGE_TTS, activeProfile!!.engine)
-        assertEquals("fr-FR-VivienneMultilingualNeural", activeProfile.voice)
+        assertEquals("fr-FR-DeniseNeural", activeProfile.voice)
     }
 
     @Test
-    fun `choisir une voix met a jour le profil actif - Henri et Vivienne`() = runTest {
+    fun `choisir une voix met a jour le profil actif`() = runTest {
         val preferencesRepository = FakePreferencesRepository()
         val voiceProfileRepository = FakeVoiceProfileRepository()
         val vm = viewModel(preferencesRepository, voiceProfileRepository)
@@ -163,12 +163,12 @@ class SettingsViewModelTest {
 
         vm.onIntent(SettingsIntent.SetDefaultTtsEngine(TtsEngineId.EDGE_TTS))
         dispatcher.scheduler.advanceUntilIdle()
-        vm.onIntent(SettingsIntent.SetActiveVoiceProfileVoice("fr-FR-HenriNeural"))
+        vm.onIntent(SettingsIntent.SetActiveVoiceProfileVoice("fr-FR-RemyMultilingualNeural"))
         dispatcher.scheduler.advanceUntilIdle()
 
         val prefs = preferencesRepository.get()
         val activeProfile = voiceProfileRepository.getById(prefs.activeVoiceProfileId!!)
-        assertEquals("fr-FR-HenriNeural", activeProfile!!.voice)
+        assertEquals("fr-FR-RemyMultilingualNeural", activeProfile!!.voice)
     }
 
     @Test

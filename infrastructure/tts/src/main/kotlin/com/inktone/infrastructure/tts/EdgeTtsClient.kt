@@ -111,22 +111,24 @@ class EdgeTtsClient internal constructor(
          * remplacée par la voix par défaut.
          */
         val VOICES = listOf(
-            "fr-FR-VivienneMultilingualNeural",
             "fr-FR-DeniseNeural",
-            "fr-FR-HenriNeural",
             "fr-FR-RemyMultilingualNeural",
             "fr-CH-ArianeNeural",
             "fr-BE-CharlineNeural",
         )
-        const val DEFAULT_VOICE = "fr-FR-VivienneMultilingualNeural"
+        const val DEFAULT_VOICE = "fr-FR-DeniseNeural"
 
         /**
-         * Ancien nom -> nom officiel. Le service tolère encore l'ancien comme
-         * alias, mais le retirera sans préavis ; un profil restauré d'une
-         * sauvegarde antérieure à la migration 31->32 est ainsi redirigé.
+         * Voix France que le point d'accès lit avec une autre -> celle réellement entendue.
+         * Couvre un profil restauré d'une sauvegarde antérieure aux migrations 31->32 et 50->51.
          */
         private val LEGACY_VOICE_ALIASES = mapOf(
-            "fr-FR-VivienneNeural" to "fr-FR-VivienneMultilingualNeural",
+            "fr-FR-VivienneNeural" to "fr-FR-DeniseNeural",
+            "fr-FR-VivienneMultilingualNeural" to "fr-FR-DeniseNeural",
+            "fr-FR-EloiseNeural" to "fr-FR-DeniseNeural",
+            "fr-FR-YvetteNeural" to "fr-FR-DeniseNeural",
+            "fr-FR-HenriNeural" to "fr-FR-RemyMultilingualNeural",
+            "fr-FR-YvesNeural" to "fr-FR-RemyMultilingualNeural",
         )
 
         /** Voix réellement envoyée au service pour [voiceName] (jamais une voix inconnue). */

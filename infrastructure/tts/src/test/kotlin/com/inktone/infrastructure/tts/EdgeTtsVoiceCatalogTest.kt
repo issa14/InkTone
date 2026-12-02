@@ -35,13 +35,16 @@ class EdgeTtsVoiceCatalogTest {
 
     @Test
     fun les_voix_ajoutees_sont_presentes() {
-        listOf("fr-FR-RemyMultilingualNeural", "fr-CH-ArianeNeural", "fr-BE-CharlineNeural")
+        listOf("fr-FR-DeniseNeural", "fr-FR-RemyMultilingualNeural", "fr-CH-ArianeNeural", "fr-BE-CharlineNeural")
             .forEach { assertTrue("$it absente", it in EdgeTtsClient.VOICES) }
     }
 
     @Test
-    fun l_ancien_nom_de_vivienne_est_redirige_vers_le_nom_officiel() {
-        assertEquals("fr-FR-VivienneMultilingualNeural", EdgeTtsClient.resolveVoice("fr-FR-VivienneNeural"))
+    fun les_voix_retirees_sont_redirigees_vers_la_voix_entendue() {
+        listOf("fr-FR-VivienneNeural", "fr-FR-VivienneMultilingualNeural", "fr-FR-EloiseNeural", "fr-FR-YvetteNeural")
+            .forEach { assertEquals(it, "fr-FR-DeniseNeural", EdgeTtsClient.resolveVoice(it)) }
+        listOf("fr-FR-HenriNeural", "fr-FR-YvesNeural")
+            .forEach { assertEquals(it, "fr-FR-RemyMultilingualNeural", EdgeTtsClient.resolveVoice(it)) }
     }
 
     @Test
