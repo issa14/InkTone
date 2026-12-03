@@ -57,4 +57,18 @@ class StatusLineSectionTest {
         assertEquals("Le départ", chapterCounterText(2, 3, 5, showPageCounter = false, sectionTitle = "Le départ"))
         assertEquals("Chapitre 2 (3/5)", chapterCounterText(2, 3, 5, showPageCounter = true))
     }
+
+    @Test
+    fun un_chapitre_numerote_dans_une_partie_est_situe_par_sa_partie() {
+        val parts = listOf(
+            TableOfContentsEntry("Première partie", 0, listOf(TableOfContentsEntry("Chapitre 1", 1))),
+            TableOfContentsEntry("Deuxième partie", 2, listOf(TableOfContentsEntry("Chapitre 1", 3), TableOfContentsEntry("Le retour", 4))),
+        )
+        val flat = flattenTableOfContents(parts)
+        val parents = tableOfContentsParentTitles(parts)
+        assertEquals(listOf(null, "Première partie", null, "Deuxième partie", "Deuxième partie"), parents)
+        assertEquals("Deuxième partie · Chapitre 1", currentTocSection(flat, 3, 0, emptyMap(), parents)?.title)
+        assertEquals("Le retour", currentTocSection(flat, 4, 0, emptyMap(), parents)?.title)
+        assertEquals("Deuxième partie", currentTocSection(flat, 2, 0, emptyMap(), parents)?.title)
+    }
 }

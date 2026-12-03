@@ -1,6 +1,7 @@
 package com.inktone.domain.service
 
 import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterOpening
 
 /**
  * Parseur de contenu de chapitre — contrat de domaine.
@@ -60,6 +61,13 @@ interface ChapterParser {
         chapterHref: String,
         scope: kotlinx.coroutines.CoroutineScope,
     ): kotlinx.coroutines.Job
+
+    /**
+     * Début de chaque chapitre de [chapterHrefs] (premier titre, début du texte), dans le même
+     * ordre, sans analyse complète. Un chapitre illisible vaut [ChapterOpening.EMPTY]. Vide pour un
+     * format dont les chapitres ne sont pas des documents balisés (PDF).
+     */
+    suspend fun readOpenings(publicationId: String, chapterHrefs: List<String>): List<ChapterOpening> = emptyList()
 
     /**
      * Vide le cache pour une publication donnée.

@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.parser
 
 import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterOpening
 import com.inktone.domain.service.ChapterParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,6 +49,9 @@ class CompositeChapterParser @Inject constructor(
         chapterHref: String,
         scope: CoroutineScope,
     ): Job = delegateFor(chapterHref).preload(publicationId, chapterHref, scope)
+
+    override suspend fun readOpenings(publicationId: String, chapterHrefs: List<String>): List<ChapterOpening> =
+        if (chapterHrefs.any { pageIndexOf(it) != null }) emptyList() else epubChapterParser.readOpenings(publicationId, chapterHrefs)
 
     override fun invalidate(publicationId: String) {
         if (registered.remove(publicationId) == null) return

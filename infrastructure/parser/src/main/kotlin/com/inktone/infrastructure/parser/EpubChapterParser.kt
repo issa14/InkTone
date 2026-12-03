@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.parser
 
 import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterOpening
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.PreAnalysisStore
@@ -30,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
+import org.jsoup.Jsoup
 
 /**
  * Implémente [ChapterParser] pour les EPUB via Readium (accès aux
@@ -186,6 +188,29 @@ class EpubChapterParser @Inject constructor(
             sentences = emptyList(),
         )
     }
+
+    // Hors de `analysisDispatcher` : une pré-analyse en cours ne doit pas retarder le sommaire.
+    override suspend fun readOpenings(publicationId: String, chapterHrefs: List<String>): List<ChapterOpening> =
+        withContext(Dispatchers.Default) {
+            val publication = registry.getOrOpen(publicationId)
+            chapterHrefs.map { href ->
+                try {
+                    val link = resolveChapterLink(publication, href)
+                    if (link.mediaType?.type?.equals("image", ignoreCase = true) == true) return@map ChapterOpening.EMPTY
+                    val body = Jsoup.parse(openResourceStream(publication, link, href), null, href).body()
+                    val text = body.text()
+                    ChapterOpening(
+                        heading = body.selectFirst("h1, h2, h3, h4, h5, h6")?.text()?.takeIf { it.isNotBlank() },
+                        leadText = text.take(OPENING_LEAD_LENGTH),
+                        textLength = text.length,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ChapterOpening.EMPTY
+                }
+            }
+        }
 
     override fun preload(
         publicationId: String,
@@ -376,5 +401,8 @@ class EpubChapterParser @Inject constructor(
     private companion object {
         /** 5 MB en octets. */
         const val MAX_CACHE_BYTES = 5 * 1024 * 1024
+
+        /** Début de texte gardé par chapitre : de quoi titrer une entrée de sommaire. */
+        private const val OPENING_LEAD_LENGTH = 80
     }
 }

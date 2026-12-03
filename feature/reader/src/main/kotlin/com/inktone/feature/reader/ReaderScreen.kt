@@ -1681,6 +1681,7 @@ SelectionActionPopup(
                     // recompose quand elles changent, jamais l'écran.
                     val readingMode = state.readingMode
                     val tocFlat = remember(state.tableOfContents) { flattenTableOfContents(state.tableOfContents) }
+                    val tocParents = remember(state.tableOfContents) { tableOfContentsParentTitles(state.tableOfContents) }
                     WithLiveValue({
                         val live = uiState.value
                         val complete = pagination.isMeasurementComplete(chapter)
@@ -1691,6 +1692,7 @@ SelectionActionPopup(
                             state.currentChapterIndex,
                             chapter.sentences.getOrNull(live.currentSentenceIndex)?.startOffset ?: 0,
                             chapter.anchors,
+                            tocParents,
                         )
                         val pageIndexInChapter = if (complete) {
                             when (readingMode) {

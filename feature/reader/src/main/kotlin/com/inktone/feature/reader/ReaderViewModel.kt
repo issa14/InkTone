@@ -7,6 +7,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.Annotation
+import com.inktone.domain.model.replacementTableOfContents
+import com.inktone.domain.model.isTableOfContentsSuspect
+import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.model.BookBlock
@@ -1098,6 +1101,9 @@ class ReaderViewModel @Inject constructor(
                     preloadAdjacentChapters(_state.value.currentChapterIndex)
                     observeAnnotations(publicationId)
                     observeBookmarks(publicationId)
+                    if (publication.format == PublicationFormat.EPUB) {
+                        replaceUnusableTableOfContents(publicationId, publication.title, result.documentModel)
+                    }
                     if (prefs.eyeRestReminderEnabled) scheduleEyeRestReminder(prefs.eyeRestReminderIntervalMinutes)
                     // Restauration de position : si aucun locator externe n'est fourni
                     // (ouverture depuis la bibliothèque), on utilise le locator sauvegardé
@@ -1179,6 +1185,26 @@ class ReaderViewModel @Inject constructor(
      * sélectionné à l'origine à la réouverture — observation continue,
      * pas un chargement ponctuel figé au moment de l'ouverture.
      */
+    /**
+     * Remplace un sommaire qui ne guide pas (Zombie Story : trois renvois de notes) par celui tiré
+     * des titres des fichiers, lus en arrière-plan sans retarder l'ouverture.
+     */
+    private fun replaceUnusableTableOfContents(publicationId: String, bookTitle: String, model: DocumentModel) {
+        if (!isTableOfContentsSuspect(model.tableOfContents, model.chapters.size)) return
+        viewModelScope.launch {
+            val openings = try {
+                chapterParser.readOpenings(publicationId, model.chapters.map { it.href })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("ReaderViewModel", "sommaire de remplacement : lecture des chapitres impossible", e)
+                return@launch
+            }
+            val replacement = replacementTableOfContents(model.tableOfContents, openings, bookTitle) ?: return@launch
+            if (_state.value.publicationId == publicationId) _state.value = _state.value.copy(tableOfContents = replacement)
+        }
+    }
+
     private fun observeAnnotations(publicationId: String) {
         viewModelScope.launch {
             annotationRepository.observeForPublication(publicationId).collect { annotations ->

@@ -9,21 +9,32 @@ internal data class TocSection(val title: String, val startOffset: Int, val endO
 internal fun flattenTableOfContents(entries: List<TableOfContentsEntry>): List<TableOfContentsEntry> =
     entries.flatMap { listOf(it) + flattenTableOfContents(it.children) }
 
+/** Titre du parent de chaque entrée de [flattenTableOfContents], ou null au premier niveau. */
+internal fun tableOfContentsParentTitles(entries: List<TableOfContentsEntry>, parent: String? = null): List<String?> =
+    entries.flatMap { listOf(parent) + tableOfContentsParentTitles(it.children, it.title.trim()) }
+
+private val NUMBERED_CHAPTER = Regex("""Chapitre \S+""")
+
 /**
  * Section du sommaire où se trouve [currentOffset] dans le chapitre [chapterIndex], ou null si le
  * sommaire n'a aucune entrée titrée pour ce chapitre. Même règle que l'entrée « en cours » du
  * sommaire ([currentTocEntryIndex]). La fin est l'ancre de la section suivante du même chapitre,
- * ou null jusqu'à la fin du chapitre.
+ * ou null jusqu'à la fin du chapitre. Un titre réduit à « Chapitre N » est précédé de celui de
+ * son parent ([parentTitles], aligné sur [flatEntries]).
  */
 internal fun currentTocSection(
     flatEntries: List<TableOfContentsEntry>,
     chapterIndex: Int,
     currentOffset: Int,
     anchors: Map<String, Int>,
+    parentTitles: List<String?> = emptyList(),
 ): TocSection? {
     val index = currentTocEntryIndex(flatEntries, chapterIndex, currentOffset, anchors) ?: return null
     val entry = flatEntries[index]
-    val title = entry.title.trim().ifEmpty { return null }
+    val own = entry.title.trim().ifEmpty { return null }
+    // « Chapitre 1 » revient dans chaque partie : seul, il ne situe pas la lecture.
+    val parent = parentTitles.getOrNull(index)?.takeIf { it.isNotEmpty() && NUMBERED_CHAPTER.matches(own) }
+    val title = parent?.let { "$it · $own" } ?: own
     val start = entry.fragment?.let { anchors[it] } ?: 0
     val end = flatEntries
         .filter { it.chapterIndex == chapterIndex }
