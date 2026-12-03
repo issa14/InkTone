@@ -125,8 +125,9 @@ fun BookBlockItem(
     when (block) {
         is BookBlock.ParagraphBlock -> {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
-            val blockText = remember(block.richText, annotations, chapterIndex) {
-                buildBlockAnnotatedString(block, chapterIndex, annotations)
+            val linkColor = LocalLinkColor.current
+            val blockText = remember(block.richText, annotations, chapterIndex, linkColor) {
+                buildBlockAnnotatedString(block, chapterIndex, annotations).withLinkColor(linkColor)
             }
             ParagraphBlockText(
                 blockText = blockText,

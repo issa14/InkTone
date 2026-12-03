@@ -72,7 +72,9 @@ import com.inktone.feature.reader.pagination.ChapterPaginationState
 import com.inktone.feature.reader.pagination.ChapterTextMeasurer
 import com.inktone.feature.reader.rendering.EpubImageKey
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
+import com.inktone.feature.reader.rendering.LocalLinkColor
 import com.inktone.feature.reader.rendering.linkAt
+import com.inktone.feature.reader.rendering.withLinkColor
 import com.inktone.domain.model.BookBlock
 import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -517,13 +519,14 @@ fun PagedChapterContent(
                 if (pageImage != null) {
                     PagedImage(image = pageImage, publicationId = publicationId, onClick = onClick)
                 } else if (!pageOffsetRange.isEmpty()) {
-                    val pageText = remember(currentMeasurement, pageOffsetRange, annotations) {
+                    val linkColor = LocalLinkColor.current
+                    val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor) {
                         buildPageAnnotatedString(
                             full = currentMeasurement.annotatedString,
                             pageOffsetRange = pageOffsetRange,
                             chapterIndex = currentChapterIndex,
                             annotations = annotations,
-                        )
+                        ).withLinkColor(linkColor)
                     }
                     PageBlock(
                         pageText = pageText,

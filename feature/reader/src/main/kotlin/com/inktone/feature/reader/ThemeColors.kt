@@ -104,6 +104,8 @@ object ThemeColors {
     private const val READ_SCRIM_ALPHA = 0.4f
 
     internal const val WORD_HIGHLIGHT_MIN_CONTRAST = 7.0
+    private const val LINK_MIN_CONTRAST = 4.5
+    private const val LINK_STEP = 0.1f
     private const val WORD_HIGHLIGHT_ALPHA_STEP = 0.05f
     private const val MIN_WORD_HIGHLIGHT_ALPHA = 0.2f
 
@@ -136,6 +138,22 @@ object ThemeColors {
         androidx.compose.ui.graphics.lerp(barSurface(theme), accent(theme), SELECTED_CONTAINER_ACCENT)
 
     internal const val SELECTED_CONTAINER_ACCENT = 0.22f
+
+    /**
+     * Couleur des liens et appels de note : l'accent du thème, rapproché du texte tant
+     * qu'il ne se lit pas sur le fond (4,5:1), comme sur un thème sombre à accent foncé.
+     */
+    fun link(theme: ReadingTheme): Color {
+        val background = background(theme)
+        val text = text(theme)
+        var fraction = 0f
+        var color = accent(theme)
+        while (fraction < 1f && calculateContrastRatio(background, color) < LINK_MIN_CONTRAST) {
+            fraction += LINK_STEP
+            color = lerp(accent(theme), text, fraction.coerceAtMost(1f))
+        }
+        return color
+    }
 
     /**
      * Fond de la sélection de texte : l'accent du thème, translucide. Un cyan

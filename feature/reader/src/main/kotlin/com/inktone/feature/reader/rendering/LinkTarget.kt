@@ -1,8 +1,11 @@
 package com.inktone.feature.reader.rendering
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.AnnotatedString.Builder
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 
 /** Étiquette de l'annotation portant l'adresse d'un lien dans un [AnnotatedString] (audit UX D15). */
 internal const val LINK_ANNOTATION_TAG = "href"
@@ -10,6 +13,20 @@ internal const val LINK_ANNOTATION_TAG = "href"
 /** Adresse du lien posé au caractère [offset] du texte, ou null. */
 internal fun AnnotatedString.linkAt(offset: Int): String? =
     getStringAnnotations(LINK_ANNOTATION_TAG, offset, offset).firstOrNull()?.item
+
+/** Colore les liens en [color] ; posé à l'affichage, la mesure des pages n'en dépend pas. */
+internal fun AnnotatedString.withLinkColor(color: Color): AnnotatedString {
+    if (color == Color.Unspecified) return this
+    val links = getStringAnnotations(LINK_ANNOTATION_TAG, 0, length)
+    if (links.isEmpty()) return this
+    return buildAnnotatedString {
+        append(this@withLinkColor)
+        links.forEach { addStyle(SpanStyle(color = color), it.start, it.end) }
+    }
+}
+
+/** Couleur des liens du texte, fournie par l'écran du Lecteur selon son thème. */
+val LocalLinkColor = staticCompositionLocalOf { Color.Unspecified }
 
 /** Ajoute [text] en l'annotant de l'adresse [href] quand elle existe. */
 internal inline fun Builder.appendLinkable(href: String?, block: () -> Unit) {

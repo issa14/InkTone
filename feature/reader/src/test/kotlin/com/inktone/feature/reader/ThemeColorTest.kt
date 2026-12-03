@@ -47,6 +47,21 @@ class ThemeColorTest {
         assertNotEquals(ThemeColors.accent(theme), ThemeColors.highlight(theme))
     }
 
+    @Test
+    fun la_couleur_des_liens_se_lit_sur_le_fond_de_chaque_theme_integre() {
+        ReadingTheme.BUILT_IN.forEach { theme ->
+            val ratio = calculateContrastRatio(ThemeColors.background(theme), ThemeColors.link(theme))
+            assertTrue("${theme.id} : $ratio", ratio >= 4.5)
+            assertNotEquals("${theme.id} : lien confondu avec le texte", ThemeColors.text(theme), ThemeColors.link(theme))
+        }
+    }
+
+    @Test
+    fun un_accent_illisible_sur_le_fond_est_rapproche_du_texte() {
+        val theme = ReadingTheme.OBSIDIENNE.copy(accentColorHex = "#101010")
+        assertTrue(calculateContrastRatio(ThemeColors.background(theme), ThemeColors.link(theme)) >= 4.5)
+    }
+
     // ───── Lot 9 — effectiveFontFamily (Tâche 9.2, piège pagination) ─────
 
     @Test

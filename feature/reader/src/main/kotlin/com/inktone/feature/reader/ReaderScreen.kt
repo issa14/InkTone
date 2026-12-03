@@ -139,6 +139,7 @@ import coil.ImageLoader
 import coil.compose.LocalImageLoader
 import coil.memory.MemoryCache
 import com.inktone.feature.reader.rendering.LinkTarget
+import com.inktone.feature.reader.rendering.LocalLinkColor
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.resolveLinkTarget
 import com.inktone.feature.reader.rendering.BookBlockItem
@@ -987,6 +988,7 @@ fun ReaderScreen(
         CompositionLocalProvider(
             LocalImageLoader provides (epubImageLoader ?: LocalImageLoader.current),
             LocalLinkTapHandler provides onLinkTapped,
+            LocalLinkColor provides ThemeColors.link(state.resolvedTheme),
             // Sélection et poignées à l'accent du thème de LECTURE, pas de l'app.
             LocalTextSelectionColors provides TextSelectionColors(
                 handleColor = ThemeColors.accent(state.resolvedTheme),
