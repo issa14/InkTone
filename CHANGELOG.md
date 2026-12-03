@@ -3,6 +3,104 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.0] — 2026-12-03
+
+Près de six cents commits depuis la 1.0.0 : nouvelle navigation, PDF de premier
+plan, voix en ligne, statistiques refaites. La mise à jour depuis la 1.0.0
+garde bibliothèque, positions et notes : chaque migration de la base a son
+test ; l'index de recherche se reconstruit en arrière-plan.
+
+### Navigation et écrans
+
+- **Barre d'onglets** Lecture, Livres, Notes et Plus, en pilule flottante, à la
+  place du tiroir de navigation. L'app s'ouvre sur l'onglet **Lecture** : livre
+  en cours, objectif du jour, série et livres récemment ouverts.
+- Onglet **Notes** : notes et surlignages regroupés par livre, avec le vrai
+  titre du chapitre.
+- Onglet **Plus** : Statistiques, calendrier et journal de lecture,
+  catalogues, synchronisation, Réglages.
+- **Onboarding** refait, avec une démonstration de la narration ; nouvelle
+  icône du lanceur et nouvel écran de démarrage.
+- Identité visuelle revue : palette violette, fond crème et cartes claires,
+  typographie hiérarchisée, interface entièrement en français quelle que soit
+  la langue du téléphone.
+
+### Lecture
+
+- **Détour** : un renvoi interne, une note ou un signet ouvert depuis le texte
+  ou l'onglet Notes s'affiche sans perdre la position de lecture, avec une
+  puce pour y revenir. Les liens et appels de note sont colorés et plus faciles
+  à toucher.
+- Notes de bas de page hors lecture linéaire affichées en fenêtre.
+- Sommaire mené jusqu'aux ancres ; ligne de statut au titre de la section en
+  cours. Un EPUB au sommaire vide ou inutilisable reçoit un sommaire tiré des
+  titres de ses fichiers, parties comprises.
+- Mise en forme du livre mieux respectée : italique, gras, centrage, retraits,
+  listes, tableaux et citations.
+- Page tournée d'un tap sur les bords ou aux touches de volume, en option.
+- Sélection de texte avec poignées et loupe, y compris à cheval sur deux pages.
+- Positions de lecture ré-ancrées sur le texte : elles survivent à une
+  nouvelle analyse du livre ([ADR-027](docs/adr/ADR-027-locator-contexte-textuel-reancrage.md)).
+- Recherche dans le texte, dans les notes et dans la bibliothèque insensible
+  aux accents.
+
+### PDF
+
+- Défilement continu, double page en paysage, rognage des marges, au choix
+  pour chaque livre.
+- **Mode Texte** : le texte du PDF reconstitué en paragraphes, lu comme un
+  EPUB.
+- Sélection, surlignage et narration sur l'image des pages, avec surlignage
+  de la phrase et du mot lus.
+- Sommaire intégré, liens, annotations contenues dans le PDF, miniatures dans
+  « Aller à une page ».
+- Pages rendues par région, nettes jusqu'à un zoom ×8, aux couleurs du thème
+  de lecture ; fichiers lus sans être chargés en mémoire.
+
+### Narration
+
+- **Voix Edge** en ligne (Denise et Rémy), optionnelles : en cas de perte de
+  réseau, la narration bascule sur la voix hors ligne.
+- Surlignage du mot prononcé animé, sur fond de la phrase narrée, calé sur le
+  texte justifié.
+- Notification avec le chapitre et la progression du livre.
+- Narration lancée depuis l'onglet Lecture sans ouvrir le livre ; les pages
+  sans texte sont traversées.
+- Règles de prononciation refaites : mot entier, nom de règle, écoute avant
+  enregistrement.
+
+### Bibliothèque
+
+- Écran **Genres**, déduits des étiquettes des livres.
+- Filtres en pilule glissante, recherche en tête de l'onglet Livres.
+- Couvertures prises sur la première page quand le livre n'en déclare aucune.
+- Traducteurs et préfaciers écartés des auteurs d'un EPUB.
+- Fiche d'un livre OPDS avec sa description ; PDF acceptés au téléchargement.
+
+### Statistiques
+
+- Statistiques par semaine, mois ou année, avec les livres lus dans la période.
+- **Calendrier** des jours de lecture et **journal** des séances.
+- Date de fin de lecture d'un livre ; un livre terminé n'est plus proposé comme
+  livre en cours.
+
+### Données et performances
+
+- Stockage de l'app divisé par trois : index de recherche allégé, analyse des
+  livres limitée à un cache plafonné des livres ouverts.
+- Synchronisation des suppressions et des modifications entre appareils.
+- Code optimisé (R8) et Baseline Profile en release.
+
+### Limites connues de cette version
+
+- **`arm64-v8a` uniquement.**
+- **Les tests instrumentés ne s'exécutent pas en intégration continue** : ils
+  y sont compilés et restent vérifiés manuellement sur appareil.
+- **L'écran de consentement OAuth Google Drive est en état « Test »** : les
+  jetons de rafraîchissement expirent au bout de 7 jours.
+- **Les voix Edge s'appuient sur une API Microsoft non officielle** et peuvent
+  cesser de fonctionner sans préavis.
+
 ## [1.0.0] — 2026-09-12
 
 Première version. Le dépôt a été réécrit intégralement le 26 juillet 2026

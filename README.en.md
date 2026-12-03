@@ -67,9 +67,7 @@ The project is built French-first — voices, interface, sentence segmentation.
 
 ## Installation
 
-**Version 1.0.0 is available: [1.0.0](https://github.com/issa14/InkTone/releases/tag/v1.0.0)** — a signed APK. No Play Store listing yet.
-
-That version predates much of what is described above: tab navigation, most of the PDF work, the Edge voices, the Genres screen, the reading calendar and log are for now only on the `main` branch, to build yourself.
+**Version 1.1.0 is available: [1.1.0](https://github.com/issa14/InkTone/releases/tag/v1.1.0)** — a signed APK that installs over 1.0.0 without losing the library. No Play Store listing yet.
 
 Two things to know about this version: Google Drive sync unlinks itself after 7 days (the OAuth consent screen is still in "Testing" state on Google's side; this will be lifted before publication), and the APK only runs on `arm64-v8a`.
 
@@ -110,7 +108,7 @@ A full account of what is collected, sent and stored is in the [privacy policy](
 
 ## Project status
 
-Version `1.0.0` was published on 12 September 2026 ([v1.0.0 release](https://github.com/issa14/InkTone/releases/tag/v1.0.0)). The `main` branch has moved on a lot since — more than 500 commits — with no new release yet. The features listed above describe `main`.
+Version `1.1.0` was published on 3 December 2026 ([v1.1.0 release](https://github.com/issa14/InkTone/releases/tag/v1.1.0)), after `1.0.0` on 12 September 2026. The full list of changes is in the [changelog](CHANGELOG.md) (in French).
 
 Known and accepted open points:
 

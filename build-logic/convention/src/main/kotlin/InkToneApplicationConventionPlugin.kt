@@ -49,8 +49,8 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                     // transparentes et leur couleur vient du contenu dessiné
                     // derrière (voir `SystemBarIconsEffect`).
                     targetSdk = 36
-                    versionCode = 3
-                    versionName = "1.0.0"
+                    versionCode = 4
+                    versionName = "1.1.0"
                 }
 
                 // ── Signature release (audit v1.0.0) ────────────────────────────
