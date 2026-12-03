@@ -1,11 +1,14 @@
 package com.inktone.feature.reader.rendering
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.AnnotatedString.Builder
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.dp
 
 /** Étiquette de l'annotation portant l'adresse d'un lien dans un [AnnotatedString] (audit UX D15). */
 internal const val LINK_ANNOTATION_TAG = "href"
@@ -13,6 +16,29 @@ internal const val LINK_ANNOTATION_TAG = "href"
 /** Adresse du lien posé au caractère [offset] du texte, ou null. */
 internal fun AnnotatedString.linkAt(offset: Int): String? =
     getStringAnnotations(LINK_ANNOTATION_TAG, offset, offset).firstOrNull()?.item
+
+/**
+ * Lien le plus proche de [position] (coordonnées de [layout]), à [slopX] et [slopY] près de
+ * ses glyphes : un appel de note en exposant fait quelques millimètres, plus étroit qu'un doigt.
+ */
+internal fun AnnotatedString.linkNear(layout: TextLayoutResult, position: Offset, slopX: Float, slopY: Float): String? {
+    val laidOut = layout.layoutInput.text.length
+    var best: String? = null
+    var bestDistance = Float.MAX_VALUE
+    for (link in getStringAnnotations(LINK_ANNOTATION_TAG, 0, length)) {
+        for (offset in link.start until minOf(link.end, laidOut)) {
+            val box = layout.getBoundingBox(offset)
+            val dx = maxOf(box.left - position.x, 0f, position.x - box.right)
+            val dy = maxOf(box.top - position.y, 0f, position.y - box.bottom)
+            if (dx > slopX || dy > slopY) continue
+            if (dx + dy < bestDistance) {
+                bestDistance = dx + dy
+                best = link.item
+            }
+        }
+    }
+    return best
+}
 
 /** Colore les liens en [color] ; posé à l'affichage, la mesure des pages n'en dépend pas. */
 internal fun AnnotatedString.withLinkColor(color: Color): AnnotatedString {
@@ -24,6 +50,10 @@ internal fun AnnotatedString.withLinkColor(color: Color): AnnotatedString {
         links.forEach { addStyle(SpanStyle(color = color), it.start, it.end) }
     }
 }
+
+/** Marge d'appui autour d'un lien : avec un exposant de 12 dp, une cible d'environ 44 dp de large. */
+internal val LINK_SLOP_X = 16.dp
+internal val LINK_SLOP_Y = 12.dp
 
 /** Couleur des liens du texte, fournie par l'écran du Lecteur selon son thème. */
 val LocalLinkColor = staticCompositionLocalOf { Color.Unspecified }

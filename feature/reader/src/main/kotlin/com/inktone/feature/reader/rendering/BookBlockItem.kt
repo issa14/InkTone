@@ -381,7 +381,7 @@ private fun ParagraphBlockText(
                             return@detectTapGestures
                         }
                         val localOffset = layout.getOffsetForPosition(position)
-                        val link = blockText.linkAt(localOffset)
+                        val link = blockText.linkNear(layout, position, LINK_SLOP_X.toPx(), LINK_SLOP_Y.toPx())
                         if (link != null) {
                             onLinkTapped(link)
                             return@detectTapGestures

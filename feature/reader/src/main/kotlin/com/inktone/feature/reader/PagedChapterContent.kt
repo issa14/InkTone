@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -72,8 +74,11 @@ import com.inktone.feature.reader.pagination.ChapterPaginationState
 import com.inktone.feature.reader.pagination.ChapterTextMeasurer
 import com.inktone.feature.reader.rendering.EpubImageKey
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
+import com.inktone.feature.reader.rendering.LINK_SLOP_X
+import com.inktone.feature.reader.rendering.LINK_SLOP_Y
 import com.inktone.feature.reader.rendering.LocalLinkColor
 import com.inktone.feature.reader.rendering.linkAt
+import com.inktone.feature.reader.rendering.linkNear
 import com.inktone.feature.reader.rendering.withLinkColor
 import com.inktone.domain.model.BookBlock
 import coil.compose.AsyncImage
@@ -654,6 +659,11 @@ private fun PageBlock(
     var textLayoutResult by remember(pageOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     var textCoordinates by remember(pageOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
+    // Point du dernier appui, lu sans le consommer : le tap lui-même n'arrive que par
+    // `onValueChange`, qui ne donne qu'un curseur, trop imprécis pour un appel de note.
+    val lastDown = remember(pageOffsetRange) { arrayOfNulls<Offset>(1) }
+    val linkSlopX = with(density) { LINK_SLOP_X.toPx() }
+    val linkSlopY = with(density) { LINK_SLOP_Y.toPx() }
     val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
         narratedSentenceRange = narratedSentenceRange,
@@ -864,7 +874,13 @@ private fun PageBlock(
                         return@BasicTextField
                     }
                     // Un tap sur un lien le suit ; ailleurs, il bascule le HUD (audit UX D15).
-                    val link = pageText.linkAt(newValue.selection.start)
+                    val layout = textLayoutResult
+                    val down = lastDown[0]
+                    val link = if (layout != null && down != null) {
+                        pageText.linkNear(layout, down, linkSlopX, linkSlopY)
+                    } else {
+                        pageText.linkAt(newValue.selection.start)
+                    }
                     if (link != null) onLinkTapped(link) else onClick()
                 } else {
                     // Phase 2, phase « glissement » — mesuré sur appareil
@@ -903,6 +919,11 @@ private fun PageBlock(
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { textCoordinates = it }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        lastDown[0] = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                    }
+                }
                 // Palier 3f.4 (première passe, pas de spike TalkBack
                 // dédié — voir CHIFFRAGE_LOT_3F_SELECTION_MOT.md) : le tap
                 // tactile réel passe uniquement par `onValueChange`
