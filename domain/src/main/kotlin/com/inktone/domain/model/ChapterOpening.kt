@@ -91,6 +91,26 @@ fun replacementTableOfContents(
     return top.takeIf { it.isNotEmpty() }
 }
 
+private val NUMBERED_CHAPTER = Regex("""Chapitre \S+""")
+
+/**
+ * Titre qui situe [title] dans le livre : « Chapitre 1 » revient dans chaque partie et, seul, ne dit
+ * pas où l'on est ; il est alors précédé du titre de son parent (« Deuxième partie · Chapitre 1 »).
+ */
+fun situatedChapterTitle(parentTitle: String?, title: String): String {
+    val parent = parentTitle?.trim()?.takeIf { it.isNotEmpty() && NUMBERED_CHAPTER.matches(title) }
+    return parent?.let { "$it · $title" } ?: title
+}
+
+/** Sommaire dont chaque titre est situé par [situatedChapterTitle], pour un titre lu hors du sommaire. */
+fun List<TableOfContentsEntry>.withSituatedTitles(parentTitle: String? = null): List<TableOfContentsEntry> =
+    map { entry ->
+        entry.copy(
+            title = situatedChapterTitle(parentTitle, entry.title.trim()),
+            children = entry.children.withSituatedTitles(entry.title),
+        )
+    }
+
 private class PartBuilder(val title: String, val chapterIndex: Int) {
     /** Entrées de la partie, avec vrai pour celles titrées par le livre. */
     val children = mutableListOf<Pair<TableOfContentsEntry, Boolean>>()

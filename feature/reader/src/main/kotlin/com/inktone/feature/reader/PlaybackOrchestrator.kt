@@ -609,6 +609,20 @@ class PlaybackOrchestrator @Inject constructor(
     }
 
     /**
+     * Relit le livre [publicationId] s'il est celui de la narration : ses repères de chapitre
+     * viennent d'être réécrits (sommaire de remplacement) et la notification doit les suivre.
+     */
+    fun reloadNarratedPublication(publicationId: String) {
+        if (narratedPublication?.id != publicationId) return
+        scope.launch {
+            val publication = publicationRepository.getById(publicationId) ?: return@launch
+            if (narratedPublication?.id != publicationId) return@launch
+            narratedPublication = publication
+            refreshNarrationProgress()
+        }
+    }
+
+    /**
      * Démarrage à froid d'une narration (contrat [PlaybackSession]) — depuis
      * le bouton « Écouter » de l'écran Lecture, sans ouvrir le Lecteur.
      *

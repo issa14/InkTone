@@ -114,4 +114,14 @@ class ChapterOpeningTest {
         val toc = replacementTableOfContents(emptyList(), openings, bookTitle = null)!!
         assertEquals(listOf("Chapitre 1", "Chapitre 2", "15 heures sonnaient quand…"), toc.take(3).map { it.title })
     }
+
+    @Test
+    fun les_reperes_lus_hors_du_sommaire_situent_un_chapitre_numerote_par_sa_partie() {
+        val toc = listOf(
+            TableOfContentsEntry("Deuxième partie", 2, listOf(TableOfContentsEntry("Chapitre 1", 3), TableOfContentsEntry("Le retour", 4))),
+            TableOfContentsEntry("Notes", 5),
+        ).withSituatedTitles()
+        assertEquals(listOf("Deuxième partie", "Notes"), toc.map { it.title })
+        assertEquals(listOf("Deuxième partie · Chapitre 1", "Le retour"), toc[0].children.map { it.title })
+    }
 }

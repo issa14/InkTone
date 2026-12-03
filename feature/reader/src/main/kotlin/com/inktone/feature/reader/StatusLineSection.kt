@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import com.inktone.domain.model.TableOfContentsEntry
+import com.inktone.domain.model.situatedChapterTitle
 
 /** Section du sommaire en cours de lecture, et ses bornes dans le chapitre (audit UX, ligne de statut). */
 internal data class TocSection(val title: String, val startOffset: Int, val endOffset: Int?)
@@ -12,8 +13,6 @@ internal fun flattenTableOfContents(entries: List<TableOfContentsEntry>): List<T
 /** Titre du parent de chaque entrée de [flattenTableOfContents], ou null au premier niveau. */
 internal fun tableOfContentsParentTitles(entries: List<TableOfContentsEntry>, parent: String? = null): List<String?> =
     entries.flatMap { listOf(parent) + tableOfContentsParentTitles(it.children, it.title.trim()) }
-
-private val NUMBERED_CHAPTER = Regex("""Chapitre \S+""")
 
 /**
  * Section du sommaire où se trouve [currentOffset] dans le chapitre [chapterIndex], ou null si le
@@ -32,9 +31,7 @@ internal fun currentTocSection(
     val index = currentTocEntryIndex(flatEntries, chapterIndex, currentOffset, anchors) ?: return null
     val entry = flatEntries[index]
     val own = entry.title.trim().ifEmpty { return null }
-    // « Chapitre 1 » revient dans chaque partie : seul, il ne situe pas la lecture.
-    val parent = parentTitles.getOrNull(index)?.takeIf { it.isNotEmpty() && NUMBERED_CHAPTER.matches(own) }
-    val title = parent?.let { "$it · $own" } ?: own
+    val title = situatedChapterTitle(parentTitles.getOrNull(index), own)
     val start = entry.fragment?.let { anchors[it] } ?: 0
     val end = flatEntries
         .filter { it.chapterIndex == chapterIndex }

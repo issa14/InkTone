@@ -7,6 +7,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.Annotation
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.withSituatedTitles
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.replacementTableOfContents
 import com.inktone.domain.model.isTableOfContentsSuspect
 import com.inktone.domain.model.DocumentModel
@@ -1102,7 +1105,7 @@ class ReaderViewModel @Inject constructor(
                     observeAnnotations(publicationId)
                     observeBookmarks(publicationId)
                     if (publication.format == PublicationFormat.EPUB) {
-                        replaceUnusableTableOfContents(publicationId, publication.title, result.documentModel)
+                        replaceUnusableTableOfContents(publication, result.documentModel)
                     }
                     if (prefs.eyeRestReminderEnabled) scheduleEyeRestReminder(prefs.eyeRestReminderIntervalMinutes)
                     // Restauration de position : si aucun locator externe n'est fourni
@@ -1187,9 +1190,11 @@ class ReaderViewModel @Inject constructor(
      */
     /**
      * Remplace un sommaire qui ne guide pas (Zombie Story : trois renvois de notes) par celui tiré
-     * des titres des fichiers, lus en arrière-plan sans retarder l'ouverture.
+     * des titres des fichiers, lus en arrière-plan sans retarder l'ouverture. Ses repères sont
+     * enregistrés : la notification de narration et les cartes de reprise titrent avec eux.
      */
-    private fun replaceUnusableTableOfContents(publicationId: String, bookTitle: String, model: DocumentModel) {
+    private fun replaceUnusableTableOfContents(publication: Publication, model: DocumentModel) {
+        val publicationId = publication.id
         if (!isTableOfContentsSuspect(model.tableOfContents, model.chapters.size)) return
         viewModelScope.launch {
             val openings = try {
@@ -1200,8 +1205,13 @@ class ReaderViewModel @Inject constructor(
                 Log.w("ReaderViewModel", "sommaire de remplacement : lecture des chapitres impossible", e)
                 return@launch
             }
-            val replacement = replacementTableOfContents(model.tableOfContents, openings, bookTitle) ?: return@launch
+            val replacement = replacementTableOfContents(model.tableOfContents, openings, publication.title) ?: return@launch
             if (_state.value.publicationId == publicationId) _state.value = _state.value.copy(tableOfContents = replacement)
+            val headings = ChapterHeadings.of(replacement.withSituatedTitles(), model.chapters)
+            if (headings != publication.chapterHeadings) {
+                publicationRepository.setChapterHeadings(publicationId, headings)
+                playbackOrchestrator.reloadNarratedPublication(publicationId)
+            }
         }
     }
 
