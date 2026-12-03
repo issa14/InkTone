@@ -185,7 +185,6 @@ private fun PageTitle(text: String, fontSize: Int = 30) {
         text,
         style = MaterialTheme.typography.headlineMedium.copy(
             fontFamily = NarrativeAccentFamily,
-            fontWeight = FontWeight.SemiBold,
             fontSize = fontSize.sp,
             lineHeight = (fontSize * 1.15f).sp,
         ),
@@ -220,7 +219,7 @@ private fun WelcomePage(accent: Color) {
         Spacer(Modifier.height(InkToneSpacing.md))
         Text(
             "Lisez. Écoutez.\nSans jamais perdre le fil.",
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = NarrativeAccentFamily, fontWeight = FontWeight.Normal, lineHeight = 29.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = NarrativeAccentFamily, fontSize = 22.sp, lineHeight = 29.sp, letterSpacing = 0.sp),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -250,7 +249,7 @@ private fun ListenPage(accent: Color) {
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .padding(horizontal = InkToneSpacing.md, vertical = 7.dp),
                 )
             }
         }
@@ -275,7 +274,7 @@ private fun NarrationDemo(accent: Color) {
     val wordEnd = wordStart + DEMO_WORD.length
     val text = buildAnnotatedString {
         withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.6f))) { append(DEMO_READ) }
-        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(DEMO_WORD) }
+        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(DEMO_WORD) } // texte du livre
         withStyle(SpanStyle(color = accent.copy(alpha = 0.8f))) { append(DEMO_NEXT) }
         append(DEMO_REST)
         append(DEMO_AFTER)
@@ -339,7 +338,7 @@ private fun NarrationDemo(accent: Color) {
         Spacer(Modifier.height(InkToneSpacing.md))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(CircleShape).background(InkToneBrand.violet), contentAlignment = Alignment.Center) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
                     repeat(2) { Box(Modifier.size(width = 3.5.dp, height = 13.dp).clip(CircleShape).background(Color.White)) }
                 }
             }
