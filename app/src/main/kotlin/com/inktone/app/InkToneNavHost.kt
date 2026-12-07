@@ -374,7 +374,7 @@ fun InkToneNavHost(
         composable<SearchRoute> { entry ->
             val route = entry.toRoute<SearchRoute>()
             BackScaffold(
-                title = if (route.publicationId != null) "Rechercher dans ce livre" else "Rechercher dans les livres",
+                title = stringResource(if (route.publicationId != null) R.string.search_title_this_book else R.string.search_title_books),
                 onBack = navController::popBackStack,
             ) {
                 SearchScreen(

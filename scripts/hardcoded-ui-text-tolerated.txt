@@ -8,7 +8,6 @@ feature/library/src/main/kotlin/com/inktone/feature/library/LibraryFilterDialog.
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryItemsScreen.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryScreen.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/SearchPillTopBar.kt
-feature/onboarding/src/main/kotlin/com/inktone/feature/onboarding/OnboardingScreen.kt
 feature/opds/src/main/kotlin/com/inktone/feature/opds/CatalogDashboardScreen.kt
 feature/opds/src/main/kotlin/com/inktone/feature/opds/OpdsFeedScreen.kt
 feature/player/src/main/kotlin/com/inktone/feature/player/MiniPlayerBar.kt
@@ -28,7 +27,6 @@ feature/reader/src/main/kotlin/com/inktone/feature/reader/TableOfContentsSheet.k
 feature/reader/src/main/kotlin/com/inktone/feature/reader/TtsPillBar.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/UnifiedControlPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/rendering/BookBlockItem.kt
-feature/search/src/main/kotlin/com/inktone/feature/search/SearchScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/PronunciationRulesScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/SettingsScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/ThemeGalleryScreen.kt

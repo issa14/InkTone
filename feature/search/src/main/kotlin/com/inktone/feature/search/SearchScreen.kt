@@ -1,7 +1,6 @@
 package com.inktone.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
@@ -35,6 +34,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.service.SearchResult
 import java.text.Normalizer
 import java.util.Locale
@@ -92,16 +95,16 @@ fun SearchScreen(
                 value = state.query,
                 onValueChange = { viewModel.onIntent(SearchIntent.QueryChanged(it)) },
                 // Le titre de la barre dit déjà où l'on cherche : pas d'étiquette qui le répète.
-                placeholder = { Text("Mot ou expression") },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 supportingText = if (state.query.length == 1) {
-                    { Text("Au moins 2 caractères") }
+                    { Text(stringResource(R.string.search_min_length)) }
                 } else {
                     null
                 },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onIntent(SearchIntent.QueryChanged("")) }) {
-                            AppIcon(AppSymbol.Close, contentDescription = "Effacer")
+                            AppIcon(AppSymbol.Close, contentDescription = stringResource(R.string.search_clear))
                         }
                     }
                 },
@@ -120,8 +123,7 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs),
                 ) {
                     Text(
-                        "Mise à jour de l'index de recherche : ${formatPercent((progress * 100).toInt())}. " +
-                            "Les résultats sont incomplets d'ici là.",
+                        stringResource(R.string.search_index_updating, percentText((progress * 100).toInt()).resolve()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -143,7 +145,7 @@ fun SearchScreen(
                     AppIcon(AppSymbol.SearchOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                     Spacer(Modifier.height(InkToneSpacing.md))
                     Text(
-                        "Aucun résultat pour « ${state.query} »",
+                        stringResource(R.string.search_no_results, state.query),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -152,7 +154,7 @@ fun SearchScreen(
 
             if (!state.isSearching && state.results.isNotEmpty()) {
                 Text(
-                    resultCountLabel(state.results.size),
+                    pluralStringResource(R.plurals.search_result_count, state.results.size, state.results.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -182,7 +184,7 @@ fun SearchScreen(
 private fun SearchResultItem(result: SearchResult, bookTitle: String?, query: String, onClick: () -> Unit) {
     // La position distingue des résultats dont les extraits se ressemblent.
     ListItem(
-        overlineContent = { Text("Chapitre ${result.locator.chapterIndex + 1}") },
+        overlineContent = { Text(stringResource(R.string.search_result_chapter, result.locator.chapterIndex + 1)) },
         headlineContent = {
             Text(
                 // Couleur du schéma : un jaune fixe tombait à 4,3:1 sous le texte en thème sombre.
@@ -208,9 +210,6 @@ private fun SearchResultItem(result: SearchResult, bookTitle: String?, query: St
     )
     HorizontalDivider(Modifier.padding(horizontal = InkToneSpacing.lg))
 }
-
-/** En-tête de la liste, annoncé par TalkBack quand il change. */
-internal fun resultCountLabel(count: Int): String = if (count == 1) "1 résultat" else "$count résultats"
 
 /**
  * Surligne dans [snippet] chaque occurrence de [query], sans tenir compte

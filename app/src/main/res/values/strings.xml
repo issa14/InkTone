@@ -22,4 +22,7 @@
     <!-- Titres des écrans hébergés par la navigation -->
     <string name="pronunciation_title">Pronunciation</string>
     <string name="about_title">About</string>
+    <!-- Recherche (glossaire) -->
+    <string name="search_title_books">Search books</string>
+    <string name="search_title_this_book">Search this book</string>
 </resources>

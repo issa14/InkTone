@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recherche dans les livres -->
+    <string name="search_placeholder">Word or phrase</string>
+    <string name="search_min_length">At least 2 characters</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_index_updating">Updating the search index: %1$s. Results are incomplete until then.</string>
+    <string name="search_no_results">No results for “%1$s”</string>
+    <string name="search_result_chapter">Chapter %1$d</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+</resources>
