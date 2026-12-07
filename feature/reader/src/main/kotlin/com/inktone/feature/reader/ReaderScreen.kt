@@ -2083,7 +2083,7 @@ AnnotationTapPopup(
         // Lot 10 (restauré au Lot 20) — proposition proactive de la voix
         // neuronale au premier usage réel du TTS. « Télécharger » ouvre
         // les Réglages (carte Lecture) où le téléchargement réel
-        // (voix upmc + modèle CTC, ~183 Mo) se confirme et se suit —
+        // (voix + modèle CTC si absent) se confirme et se suit —
         // pas de logique de téléchargement dupliquée ici.
         ReadingThemeScope(state.resolvedTheme) {
         state.footnote?.let { note ->
@@ -2100,15 +2100,27 @@ AnnotationTapPopup(
         }
         if (state.showVoiceDownloadPrompt) {
             val english = state.voiceDownloadPromptLanguage == ContentLanguage.ENGLISH
+            val replaces = state.voiceDownloadPromptReplacesVoice
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt) },
-                title = { Text(if (english) "Voix anglaise disponible" else "Voix naturelle disponible") },
+                title = {
+                    Text(
+                        when {
+                            english -> "Voix anglaise disponible"
+                            replaces -> "La voix française change"
+                            else -> "Voix naturelle disponible"
+                        },
+                    )
+                },
                 text = {
                     Text(
-                        if (english) {
-                            "Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois."
-                        } else {
-                            "Jessica et Pierre, deux voix françaises qui surlignent chaque mot prononcé. 183 Mo, une seule fois."
+                        when {
+                            english ->
+                                "Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois."
+                            replaces ->
+                                "Siwis remplace Jessica et Pierre. Elle se télécharge une fois (67 Mo) ; l'ancienne voix est ensuite supprimée."
+                            else ->
+                                "Siwis, une voix française qui surligne chaque mot prononcé. 169 Mo, une seule fois."
                         },
                     )
                 },

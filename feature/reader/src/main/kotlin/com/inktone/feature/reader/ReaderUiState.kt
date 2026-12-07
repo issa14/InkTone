@@ -171,6 +171,8 @@ data class ReaderUiState(
     val showVoiceDownloadPrompt: Boolean = false,
     // Lot Lecture anglaise — langue de la voix proposée.
     val voiceDownloadPromptLanguage: ContentLanguage = ContentLanguage.FRENCH,
+    // ADR-031 — la voix proposée remplace une ancienne voix encore sur le disque.
+    val voiceDownloadPromptReplacesVoice: Boolean = false,
     // Lot 12, Palier 2 (tache 12.9) — format de la publication ouverte,
     // jamais reporte dans l'etat avant ce lot. EPUB par defaut : c'est le
     // seul format ouvert avant que ce champ n'existe, aucune valeur

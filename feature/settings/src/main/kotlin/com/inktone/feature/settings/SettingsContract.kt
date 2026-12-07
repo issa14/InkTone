@@ -25,6 +25,8 @@ data class SettingsUiState(
     // (Tâche 10.3), retiré de l'onboarding : accessible ici, dans la
     // carte Lecture, à côté du sélecteur de voix.
     val voiceDownloads: Map<ContentLanguage, VoiceDownloadProgress> = emptyMap(),
+    // Modèle d'alignement déjà sur le disque : la voix à télécharger ne pèse que son modèle.
+    val alignmentInstalled: Boolean = false,
     // Lot Lecture anglaise — langue dont la carte Narration règle la voix.
     val narrationLanguage: ContentLanguage = ContentLanguage.FRENCH,
     // Audit v1.0.0 (B1) — lecture d'extrait : vrai pendant la synthèse +

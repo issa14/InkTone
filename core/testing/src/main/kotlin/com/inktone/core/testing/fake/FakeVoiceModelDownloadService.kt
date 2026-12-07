@@ -12,8 +12,12 @@ class FakeVoiceModelDownloadService(
     // vrai par défaut pour ne pas casser les tests existants qui ne
     // testent pas l'état initial.
     private val installed: Boolean = true,
+    private val replacedVoice: Boolean = false,
+    private val alignmentInstalled: Boolean = installed,
 ) : VoiceModelDownloadService {
     override fun downloadVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> =
         flowOf(*progressSequence.toTypedArray())
     override fun isVoiceInstalled(language: ContentLanguage): Boolean = installed
+    override fun hasReplacedVoice(language: ContentLanguage): Boolean = replacedVoice
+    override fun isAlignmentInstalled(): Boolean = alignmentInstalled
 }

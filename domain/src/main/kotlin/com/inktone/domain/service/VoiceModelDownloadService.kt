@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
  * §12.4, matrice de dependances) — cette interface est le point de
  * passage.
  */
-interface VoiceModelDownloadService {
+interface VoiceModelDownloadService : ReplacedVoiceSource {
     /** Télécharge et installe la voix neuronale de [language] et le modèle d'alignement. */
     fun downloadVoiceModel(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress>
 
@@ -23,6 +23,18 @@ interface VoiceModelDownloadService {
      * sur disque, non.
      */
     fun isVoiceInstalled(language: ContentLanguage = ContentLanguage.FRENCH): Boolean
+
+    /** Vrai si le modèle d'alignement, commun à toutes les voix, est prêt : il n'est plus à télécharger. */
+    fun isAlignmentInstalled(): Boolean
+}
+
+/**
+ * ADR-031 — vrai si une voix que la voix actuelle de [language] remplace est encore
+ * sur le disque, alors que la voix actuelle n'est pas installée : la proposition de
+ * téléchargement annonce alors un changement de voix, pas une nouveauté.
+ */
+fun interface ReplacedVoiceSource {
+    fun hasReplacedVoice(language: ContentLanguage): Boolean
 }
 
 sealed interface VoiceDownloadProgress {

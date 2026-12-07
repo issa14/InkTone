@@ -111,6 +111,13 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
         modelPaths.replacedDirsOf(voice).forEach { it.deleteRecursively() }
     }
 
+    override fun hasReplacedVoice(language: ContentLanguage): Boolean {
+        val voice = SherpaVoice.forLanguage(language) ?: return false
+        return !modelPaths.filesFor(voice).isReady && modelPaths.replacedDirsOf(voice).any { it.exists() }
+    }
+
+    override fun isAlignmentInstalled(): Boolean = ctcModelPaths.isReady
+
     override fun isVoiceInstalled(language: ContentLanguage): Boolean {
         val voice = SherpaVoice.forLanguage(language) ?: return false
         return modelPaths.filesFor(voice).isReady && ctcModelPaths.isReady

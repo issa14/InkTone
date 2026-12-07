@@ -127,6 +127,7 @@ class SettingsViewModel @Inject constructor(
         // (perdu à la navigation) ; au retour sur l'écran, l'installation
         // réelle sur disque fait foi : « installée » si les modèles sont
         // prêts, sans quoi le bouton de téléchargement reste proposé.
+        _state.value = _state.value.copy(alignmentInstalled = voiceModelDownloadService.isAlignmentInstalled())
         ContentLanguage.SUPPORTED.filter { voiceModelDownloadService.isVoiceInstalled(it) }.forEach { language ->
             setVoiceDownload(language, com.inktone.domain.service.VoiceDownloadProgress.Complete)
         }
@@ -157,6 +158,7 @@ class SettingsViewModel @Inject constructor(
         val downloads = _state.value.voiceDownloads
         _state.value = _state.value.copy(
             voiceDownloads = if (progress == null) downloads - language else downloads + (language to progress),
+            alignmentInstalled = voiceModelDownloadService.isAlignmentInstalled(),
         )
     }
 

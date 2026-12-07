@@ -551,6 +551,18 @@ class SettingsViewModelTest {
         assertEquals(null, vm.state.value.voiceDownloadProgress)
     }
 
+    // ADR-031 : un ancien utilisateur d'upmc a l'alignement mais pas siwis ; seule la voix reste à télécharger.
+    @Test
+    fun `l alignement deja installe est signale meme sans voix installee`() = runTest {
+        val vm = viewModel(
+            voiceModelDownloadService = FakeVoiceModelDownloadService(emptyList(), installed = false, alignmentInstalled = true),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(true, vm.state.value.alignmentInstalled)
+        assertEquals(null, vm.state.value.voiceDownloadProgress)
+    }
+
     // ───── Audit v1.0.0 (B1) — « Écouter un extrait » ré-implémenté ─────
 
     @Test

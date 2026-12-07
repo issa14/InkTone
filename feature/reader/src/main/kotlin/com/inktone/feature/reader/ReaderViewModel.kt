@@ -50,6 +50,7 @@ import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
+import com.inktone.domain.service.ReplacedVoiceSource
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
@@ -151,6 +152,7 @@ class ReaderViewModel @Inject constructor(
     private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     // État du service Edge publié à distance (ADR-024) ; disponible par défaut dans les tests.
     private val edgeServiceStatus: EdgeServiceStatusSource = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE },
+    private val replacedVoice: ReplacedVoiceSource = ReplacedVoiceSource { false },
     // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
@@ -2045,7 +2047,11 @@ class ReaderViewModel @Inject constructor(
                 ContentLanguage.ofBook(bookLanguage),
                 resolveVoiceProfile(prefs).engine,
             ) ?: return@launch
-            _state.value = _state.value.copy(showVoiceDownloadPrompt = true, voiceDownloadPromptLanguage = language)
+            _state.value = _state.value.copy(
+                showVoiceDownloadPrompt = true,
+                voiceDownloadPromptLanguage = language,
+                voiceDownloadPromptReplacesVoice = replacedVoice.hasReplacedVoice(language),
+            )
             preferencesRepository.update {
                 if (language == ContentLanguage.ENGLISH) {
                     it.copy(hasPromptedEnglishVoiceDownload = true)

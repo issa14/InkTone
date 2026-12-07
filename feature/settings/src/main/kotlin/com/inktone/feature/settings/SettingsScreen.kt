@@ -140,8 +140,7 @@ fun SettingsScreen(
                 cacheSizeBytes = state.cacheSizeBytes,
                 voiceDownloadProgress = state.voiceDownloadProgress,
                 narrationLanguage = state.narrationLanguage,
-                // L'alignement CTC vient avec la voix française : la voix anglaise ne pèse alors que son modèle.
-                alignmentInstalled = state.voiceDownloads[ContentLanguage.FRENCH] == com.inktone.domain.service.VoiceDownloadProgress.Complete,
+                alignmentInstalled = state.alignmentInstalled,
                 isPreviewing = state.isPreviewing,
                 previewError = state.previewError,
                 pitchEngines = state.pitchEngines,
@@ -679,8 +678,8 @@ private fun ActionRow(
 }
 
 /**
- * Lot 10 / Lot 20 — téléchargement de la voix neuronale (voix upmc-medium
- * + modèle CTC d'alignement). RESTAURÉ au Lot 20 : le téléchargement est
+ * Lot 10 / Lot 20 — téléchargement de la voix neuronale (siwis ou kristin,
+ * ADR-031 et ADR-030, + modèle CTC d'alignement). RESTAURÉ au Lot 20 : le téléchargement est
  * désormais réellement exploitable (extraction tar.bz2 + modèle CTC
  * câblés — AUDIT_CONSOLIDATION_V1.md B2 corrigé), l'état « installée »
  * n'est affiché que si les modèles sont réellement prêts.
@@ -700,8 +699,8 @@ private fun VoiceDownloadRow(
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
     val english = language == ContentLanguage.ENGLISH
-    // Kristin seule (67 Mo) si l'alignement est déjà là, sinon avec lui (102 Mo).
-    val size = if (english) (if (alignmentInstalled) "67${NARROW_NBSP}Mo" else "169${NARROW_NBSP}Mo") else "183${NARROW_NBSP}Mo"
+    // La voix seule (67 Mo, siwis comme kristin) si l'alignement est déjà là, sinon avec lui (102 Mo).
+    val size = if (alignmentInstalled) "67${NARROW_NBSP}Mo" else "169${NARROW_NBSP}Mo"
 
     Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm)) {
         Text(
@@ -711,7 +710,7 @@ private fun VoiceDownloadRow(
                 is com.inktone.domain.service.VoiceDownloadProgress.Failed -> "Le téléchargement a échoué. Vérifiez la connexion et réessayez."
                 com.inktone.domain.service.VoiceDownloadProgress.Complete ->
                     if (english) "Voix naturelle anglaise installée" else "Voix naturelle installée"
-                null -> if (english) "Voix naturelle anglaise (Kristin) · $size" else "Voix naturelle (Jessica et Pierre) · $size"
+                null -> if (english) "Voix naturelle anglaise (Kristin) · $size" else "Voix naturelle (Siwis) · $size"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -819,7 +818,6 @@ private fun ConfirmDialog(
 
 /** Lot 14 — libellé lisible du moteur TTS (jamais `enum.name` brut, K12 : pas d'emoji). */
 private fun ttsEngineLabel(engine: TtsEngineId): String = when (engine) {
-    // Lot 20 — upmc-medium remplace Kokoro.
     TtsEngineId.SHERPA_ONNX -> "Voix naturelle"
     TtsEngineId.ANDROID_NATIVE -> "Voix du téléphone"
     TtsEngineId.EDGE_TTS -> "Voix en ligne"
