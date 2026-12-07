@@ -133,7 +133,21 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                         isDebuggable = false
                         matchingFallbacks += listOf("release")
                         signingConfig = signingConfigs.getByName("debug")
+                        // Lot Interface anglaise : en-XA révèle tout texte resté en dur.
+                        isPseudoLocalesEnabled = true
                     }
+                    getByName("debug") { isPseudoLocalesEnabled = true }
+                }
+
+                // Lot Interface anglaise : la liste des langues de l'app (réglage
+                // « Langue de l'application » d'Android 13) suit les dossiers values-xx/.
+                androidResources { generateLocaleConfig = true }
+
+                // Une chaîne sans traduction, ou sans valeur par défaut (anglais), fait
+                // planter l'app dans la langue où elle manque : jamais un simple avertissement.
+                lint {
+                    checkDependencies = true
+                    error += setOf("MissingTranslation", "MissingDefaultResource", "ExtraTranslation")
                 }
 
                 // buildConfig : expose BuildConfig.VERSION_NAME, lu par
