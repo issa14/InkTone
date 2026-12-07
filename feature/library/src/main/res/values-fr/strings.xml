@@ -55,4 +55,13 @@
     <string name="library_search">Rechercher</string>
     <string name="library_filter">Filtrer</string>
     <string name="library_detail_empty">Aucun livre dans cette sélection</string>
+    <!-- Couvertures et rangées de livres -->
+    <string name="library_book_actions">Actions</string>
+    <string name="library_book_actions_for">Actions sur « %1$s »</string>
+    <string name="library_book_favorite">Favori</string>
+    <string name="library_book_pinned_badge">Épinglé</string>
+    <string name="library_book_progress_read">%1$s lu</string>
+    <string name="library_book_started">Commencé</string>
+    <string name="library_book_not_started">Non commencé</string>
+    <string name="library_book_pinned">épinglé</string>
 </resources>

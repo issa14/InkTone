@@ -1,6 +1,5 @@
 # Fichiers pas encore extraits (Lot Interface anglaise, palier 2). La liste ne fait que diminuer.
 feature/library/src/main/kotlin/com/inktone/feature/library/BookActionsSheet.kt
-feature/library/src/main/kotlin/com/inktone/feature/library/BookCover.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/ImportResultComponents.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryItemsScreen.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryScreen.kt

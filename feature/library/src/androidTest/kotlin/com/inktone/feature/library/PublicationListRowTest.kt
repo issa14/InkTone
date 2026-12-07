@@ -9,11 +9,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Lot 2b.5 — mode liste (UX §Bibliothèque état peuplé, disposition
@@ -39,7 +46,7 @@ class PublicationListRowTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Favori", useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_favorite), useUnmergedTree = true).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Ajouter aux favoris").assertDoesNotExist()
     }
 
@@ -51,7 +58,7 @@ class PublicationListRowTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Favori", useUnmergedTree = true)
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_favorite), useUnmergedTree = true)
             .assertExists()
             .assertHasNoClickAction()
     }
@@ -65,7 +72,7 @@ class PublicationListRowTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Germinal »").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions_for, "Germinal")).performClick()
         composeTestRule.onNodeWithText("Épingler").assertExists()
         composeTestRule.onNodeWithText("Ajouter aux favoris").performClick()
         composeTestRule.waitForIdle()
@@ -99,7 +106,7 @@ class PublicationListRowTest {
             }
         }
 
-        composeTestRule.onNodeWithText("42\u202F%").assertExists()
+        composeTestRule.onNodeWithText(percentText(42).resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)).assertExists()
     }
 
     @Test
@@ -115,7 +122,7 @@ class PublicationListRowTest {
             }
         }
 
-        composeTestRule.onNodeWithText("0\u202F%").assertDoesNotExist()
+        composeTestRule.onNodeWithText(percentText(0).resolve(InstrumentationRegistry.getInstrumentation().targetContext.resources)).assertDoesNotExist()
     }
 
     /** Audit UI P0-3 : la miniature ne doit pas consommer l'appui destiné à la ligne. */
@@ -133,7 +140,7 @@ class PublicationListRowTest {
         }
 
         composeTestRule
-            .onNodeWithContentDescription("Germinal, Émile Zola, Non commencé", useUnmergedTree = true)
+            .onNodeWithContentDescription("Germinal, Émile Zola, ${text(R.string.library_book_not_started)}", useUnmergedTree = true)
             .performClick()
         assertEquals(true, opened)
     }

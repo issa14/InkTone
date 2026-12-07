@@ -8,11 +8,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Lot 2b.5 — popup d'actions par livre (UX §Bibliothèque état peuplé), ouvert par
@@ -89,7 +94,7 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur « Les Misérables »").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions_for, "Les Misérables")).performClick()
 
         composeTestRule.onNodeWithText("Détails du livre").assertExists()
     }
@@ -101,7 +106,7 @@ class BookCoverActionsTest {
                 BookCover(publication = publication(), onClick = {}, onToggleFavorite = {})
             }
         }
-        composeTestRule.onNodeWithContentDescription("Favori").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_favorite)).assertDoesNotExist()
     }
 
     @Test
@@ -111,7 +116,7 @@ class BookCoverActionsTest {
                 BookCover(publication = publication(isFavorite = true), onClick = {}, onToggleFavorite = {})
             }
         }
-        composeTestRule.onNodeWithContentDescription("Favori").assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_favorite)).assertExists()
     }
 
     @Test

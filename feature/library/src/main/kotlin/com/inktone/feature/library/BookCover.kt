@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,7 +61,8 @@ import coil.memory.MemoryCache
 import coil.request.ImageRequest
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.formatPercent
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import java.io.File
@@ -135,19 +137,20 @@ fun BookCover(
 
     // E.2 — contentDescription global pour TalkBack. Seule annonce du livre :
     // badge et légende de la grille détaillée n'en ajoutent pas une seconde.
-    val a11yLabel = buildString {
-        append(publication.title)
-        if (publication.authors.isNotEmpty()) append(", ").append(publication.authors.cleanedAuthorsForDisplay())
-        append(", ")
-        append(
-            when {
-                progressPercent > 0 -> "${formatPercent(progressPercent)} lu"
-                isStarted -> "Commencé"
-                else -> "Non commencé"
-            },
-        )
-        if (publication.isPinned) append(", épinglé")
+    val progressLabel = when {
+        progressPercent > 0 -> stringResource(R.string.library_book_progress_read, percentText(progressPercent).resolve())
+        isStarted -> stringResource(R.string.library_book_started)
+        else -> stringResource(R.string.library_book_not_started)
     }
+    val pinnedLabel = stringResource(R.string.library_book_pinned)
+    // Énumération séparée par des virgules, comme TalkBack la lit dans les deux langues.
+    val a11yLabel = buildList {
+        add(publication.title)
+        if (publication.authors.isNotEmpty()) add(publication.authors.cleanedAuthorsForDisplay())
+        add(progressLabel)
+        if (publication.isPinned) add(pinnedLabel)
+    }.joinToString(", ")
+    val actionsLabel = stringResource(R.string.library_book_actions)
 
     // Aucune transition partagée couverture ↔ Lecteur (retirée) : la
     // couverture et l'écran de lecture ne sont pas le même contenu, le
@@ -175,7 +178,7 @@ fun BookCover(
                         } else {
                             null
                         },
-                        onLongClickLabel = if (showOverlays) "Actions" else null,
+                        onLongClickLabel = if (showOverlays) actionsLabel else null,
                     )
                 } else {
                     Modifier
@@ -246,7 +249,7 @@ fun BookCover(
                 ) {
                     AppIcon(
                         AppSymbol.MoreActions,
-                        contentDescription = "Actions sur « ${publication.title} »",
+                        contentDescription = stringResource(R.string.library_book_actions_for, publication.title),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )
@@ -271,7 +274,7 @@ fun BookCover(
         if (showOverlays && publication.isFavorite) {
             CoverStateBadge(
                 symbol = AppSymbol.Favorite,
-                contentDescription = "Favori",
+                contentDescription = stringResource(R.string.library_book_favorite),
                 modifier = Modifier.align(Alignment.TopEnd),
             )
         }

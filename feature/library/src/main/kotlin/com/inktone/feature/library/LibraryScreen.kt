@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -78,10 +79,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneFirstBookState
 import com.inktone.core.designsystem.InkToneErrorState
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
@@ -674,7 +676,7 @@ internal fun PublicationListRow(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = { haptics.longPress(); showActionsSheet = true },
-                onLongClickLabel = "Actions",
+                onLongClickLabel = stringResource(R.string.library_book_actions),
             )
             // Avec la marge de la liste (`sm`), le contenu est à 16 dp du bord.
             .padding(InkToneSpacing.sm),
@@ -707,7 +709,7 @@ internal fun PublicationListRow(
                     if (publication.isPinned) {
                         AppIcon(
                             AppSymbol.Pin,
-                            contentDescription = "Épinglé",
+                            contentDescription = stringResource(R.string.library_book_pinned_badge),
                             selected = true,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 2.dp, end = InkToneSpacing.xs).size(16.dp),
@@ -727,7 +729,7 @@ internal fun PublicationListRow(
                         if (publication.isFavorite) {
                             AppIcon(
                                 AppSymbol.Favorite,
-                                contentDescription = "Favori",
+                                contentDescription = stringResource(R.string.library_book_favorite),
                                 selected = true,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(end = InkToneSpacing.xs).size(16.dp),
@@ -744,7 +746,7 @@ internal fun PublicationListRow(
                 }
             }
             IconButton(onClick = { showActionsSheet = true }) {
-                AppIcon(AppSymbol.MoreActions,  contentDescription = "Actions sur « ${publication.title} »", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.library_book_actions_for, publication.title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (progressPercent > 0) {
@@ -757,7 +759,7 @@ internal fun PublicationListRow(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    formatPercent(progressPercent),
+                    percentText(progressPercent).resolve(),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = InkToneSpacing.sm),
