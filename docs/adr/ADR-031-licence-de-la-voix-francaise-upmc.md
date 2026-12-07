@@ -66,7 +66,11 @@ Elles portent sur la condition de l'option 1.
 - **Vitesse** : la synthèse est environ 15 % plus lente sur l'ordinateur
   (RTF 0,13 à 0,16 contre 0,115 à 0,13).
 
-Restent à faire : la mesure sur le V2206 et l'écoute par Issa.
+- **Écoute** (Issa, 2026-12-07, quatre paires d'extraits) : on remarque à
+  peine une différence avec l'ancienne voix. Le changement règle la licence,
+  pas la qualité.
+
+Reste à faire : la mesure sur le V2206.
 
 ## Recommandation
 
