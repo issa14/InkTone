@@ -174,4 +174,5 @@ Commit : `Césure les livres selon leur langue`.
       verts, contrôle sur appareil sans déplacer la lecture en cours). Contrôle
       sur le V2206 par Issa le 2026-12-07 ; tests unitaires des modules touchés
       verts avant chaque commit. La suite complète relève de la case suivante.
-- [ ] `./gradlew build` vert sur `HEAD`.
+- [x] `./gradlew build` vert sur `HEAD` (837a2cd3, 2026-12-07, 6 min, aucune
+      tâche en échec). Ce commit ne touche que ce document.
