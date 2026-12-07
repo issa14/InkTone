@@ -16,11 +16,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.core.designsystem.InkToneTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
+
+// Libellé lu dans les ressources : le test suit la langue du téléphone.
+private fun label(tab: TopLevelDestination): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(tab.labelRes)
 
 class InkToneNavigationBarTest {
 
@@ -34,7 +39,7 @@ class InkToneNavigationBarTest {
         }
 
         TopLevelDestination.entries.forEach { tab ->
-            val node = composeTestRule.onNodeWithText(tab.label)
+            val node = composeTestRule.onNodeWithText(label(tab))
             if (tab == TopLevelDestination.LIBRARY) node.assertIsSelected() else node.assertIsNotSelected()
         }
     }
@@ -49,10 +54,10 @@ class InkToneNavigationBarTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Plus").performClick()
+        composeTestRule.onNodeWithText(label(TopLevelDestination.MORE)).performClick()
 
         assertEquals(TopLevelDestination.MORE, selected)
-        composeTestRule.onNodeWithText("Plus").assertIsSelected()
+        composeTestRule.onNodeWithText(label(TopLevelDestination.MORE)).assertIsSelected()
     }
 
     @Test
@@ -70,11 +75,11 @@ class InkToneNavigationBarTest {
 
         TopLevelDestination.entries.forEach { tab ->
             val layouts = mutableListOf<TextLayoutResult>()
-            composeTestRule.onNodeWithText(tab.label, useUnmergedTree = true)
+            composeTestRule.onNodeWithText(label(tab), useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             // Un mot plus large que l'onglet passe à la ligne en son milieu, et
             // `maxLines = 1` n'en garde que le début (« Lectur »).
-            assertFalse(tab.label, layouts.single().multiParagraph.didExceedMaxLines)
+            assertFalse(label(tab), layouts.single().multiParagraph.didExceedMaxLines)
         }
     }
 }

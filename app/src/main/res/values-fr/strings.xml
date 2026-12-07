@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onglets (glossaire) -->
+    <string name="tab_reading">Lecture</string>
+    <string name="tab_books">Livres</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_more">Plus</string>
+    <!-- Sauvegarde -->
+    <string name="backup_password">Mot de passe</string>
+    <string name="backup_password_show">Afficher le mot de passe</string>
+    <string name="backup_password_hide">Masquer le mot de passe</string>
+    <string name="backup_password_loss_warning">Ce mot de passe ne peut pas être récupéré. S\'il est perdu, votre sauvegarde sera illisible.</string>
+    <string name="backup_export_password_title">Mot de passe de la sauvegarde</string>
+    <string name="backup_export_choose_location">Choisir l\'emplacement</string>
+    <string name="backup_import_password_title">Mot de passe (si la sauvegarde est chiffrée)</string>
+    <string name="backup_import">Importer</string>
+    <!-- Connexion de la synchronisation -->
+    <string name="sync_connection_failed_title">Échec de la connexion</string>
+    <string name="sync_webdav_connection_failed_title">Échec de la connexion WebDAV</string>
+    <string name="sync_google_connection_failed">La connexion à Google a échoué. Réessayez.</string>
+    <string name="sync_webdav_connection_failed">La connexion au serveur WebDAV a échoué. Vérifiez l\'adresse et les identifiants.</string>
+    <!-- Titres des écrans hébergés par la navigation -->
+    <string name="pronunciation_title">Prononciation</string>
+    <string name="about_title">À propos</string>
+</resources>

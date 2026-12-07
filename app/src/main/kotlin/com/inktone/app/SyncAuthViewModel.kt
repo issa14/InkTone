@@ -3,6 +3,7 @@ package com.inktone.app
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
 import com.inktone.data.sync.GoogleSyncLinker
 import com.inktone.data.sync.WebDavSyncLinker
 import com.inktone.data.sync.WebDavSyncLinkResult
@@ -38,14 +39,14 @@ class SyncAuthViewModel @Inject constructor(
     private val _isAuthenticating = MutableStateFlow(false)
     val isAuthenticating: StateFlow<Boolean> = _isAuthenticating.asStateFlow()
 
-    private val _authError = MutableStateFlow<String?>(null)
-    val authError: StateFlow<String?> = _authError.asStateFlow()
+    private val _authError = MutableStateFlow<UiText?>(null)
+    val authError: StateFlow<UiText?> = _authError.asStateFlow()
 
     private val _isWebDavConnecting = MutableStateFlow(false)
     val isWebDavConnecting: StateFlow<Boolean> = _isWebDavConnecting.asStateFlow()
 
-    private val _webDavError = MutableStateFlow<String?>(null)
-    val webDavError: StateFlow<String?> = _webDavError.asStateFlow()
+    private val _webDavError = MutableStateFlow<UiText?>(null)
+    val webDavError: StateFlow<UiText?> = _webDavError.asStateFlow()
 
     val isGoogleConfigured: Boolean get() = GoogleAuthConfig.isConfigured
 
@@ -60,7 +61,7 @@ class SyncAuthViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = googleAuthRepository.handleAuthorizationResponse(intent)) {
                 is GoogleAuthResult.Success -> googleSyncLinker.link(accountLabel = "Compte Google connecté")
-                is GoogleAuthResult.Failed -> _authError.value = "La connexion à Google a échoué. Réessayez."
+                is GoogleAuthResult.Failed -> _authError.value = UiText(R.string.sync_google_connection_failed)
             }
             _isAuthenticating.value = false
         }
@@ -79,7 +80,7 @@ class SyncAuthViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = webDavSyncLinker.connect(url, username, password)) {
                 is WebDavSyncLinkResult.Success -> _webDavError.value = null
-                is WebDavSyncLinkResult.Failed -> _webDavError.value = "La connexion au serveur WebDAV a échoué. Vérifiez l'adresse et les identifiants."
+                is WebDavSyncLinkResult.Failed -> _webDavError.value = UiText(R.string.sync_webdav_connection_failed)
             }
             _isWebDavConnecting.value = false
         }

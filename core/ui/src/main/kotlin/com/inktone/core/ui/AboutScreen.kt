@@ -1,5 +1,6 @@
 package com.inktone.core.ui
 
+import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
@@ -48,6 +49,7 @@ import com.inktone.core.designsystem.InkToneEntryRow
 import com.inktone.core.designsystem.InkToneIconBadge
 import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.NarrativeAccentFamily
+import com.inktone.core.designsystem.R as DesignR
 import kotlinx.coroutines.launch
 
 private const val SUPPORT_EMAIL = "issadotnet@gmail.com"
@@ -71,6 +73,9 @@ fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reportTitle = stringResource(R.string.about_report_problem)
+    val reportSubject = stringResource(R.string.about_report_problem_subject)
+    val noEmailApp = stringResource(R.string.about_no_email_app)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -97,14 +102,13 @@ fun AboutScreen(
             // Pas de copie du diagnostic : « Signaler un problème » le joint
             // déjà à l'e-mail, seul usage qu'on en ait (retour Issa, P2-15).
             Text(
-                "Version $versionName",
+                stringResource(R.string.about_version, versionName),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(InkToneSpacing.md))
             Text(
-                "Lisez et écoutez vos livres sur votre téléphone, sans compte. " +
-                    "La synchronisation, les catalogues en ligne et la voix en ligne sont facultatifs.",
+                stringResource(R.string.about_tagline),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
                 textAlign = TextAlign.Center,
@@ -114,38 +118,38 @@ fun AboutScreen(
             Spacer(Modifier.height(InkToneSpacing.xl))
             EngagementsGrid()
 
-            InkToneSectionHeader("Aide et ressources", modifier = Modifier.fillMaxWidth())
+            InkToneSectionHeader(stringResource(R.string.about_help_section), modifier = Modifier.fillMaxWidth())
             InkToneCard(modifier = Modifier.fillMaxWidth()) {
                 // Dans l'application, pas seulement sur la fiche du store : exigence de publication.
                 // `main` du dépôt public, donc jamais une copie qui se désynchroniserait.
                 InkToneEntryRow(
                     AppSymbol.Lock,
-                    "Politique de confidentialité",
-                    "Ce qui reste sur l'appareil ou en sort",
+                    stringResource(R.string.about_privacy_policy),
+                    stringResource(R.string.about_privacy_policy_subtitle),
                     onClick = { uriHandler.openUri("https://github.com/issa14/InkTone/blob/main/PRIVACY.md") },
                 )
                 InkToneEntryDivider()
                 InkToneEntryRow(
                     AppSymbol.Article,
-                    "Dépôt GitHub officiel",
+                    stringResource(R.string.about_repository),
                     "github.com/issa14/InkTone",
                     onClick = { uriHandler.openUri("https://github.com/issa14/InkTone") },
                 )
                 InkToneEntryDivider()
                 InkToneEntryRow(
                     AppSymbol.WarningAmber,
-                    "Signaler un problème",
-                    "E-mail prérempli avec le diagnostic",
+                    reportTitle,
+                    stringResource(R.string.about_report_problem_subtitle),
                     onClick = {
                         val intent = Intent(Intent.ACTION_SENDTO).apply {
                             data = Uri.parse("mailto:")
                             putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-                            putExtra(Intent.EXTRA_SUBJECT, "Problème InkTone")
+                            putExtra(Intent.EXTRA_SUBJECT, reportSubject)
                             putExtra(Intent.EXTRA_TEXT, buildDiagnostics(versionName, ttsEngineLabel))
                         }
-                        runCatching { context.startActivity(Intent.createChooser(intent, "Signaler un problème")) }
+                        runCatching { context.startActivity(Intent.createChooser(intent, reportTitle)) }
                             .onFailure {
-                                scope.launch { snackbarHostState.showSnackbar("Aucune application de messagerie disponible") }
+                                scope.launch { snackbarHostState.showSnackbar(noEmailApp) }
                             }
                     },
                 )
@@ -154,7 +158,7 @@ fun AboutScreen(
             }
 
             Spacer(Modifier.height(InkToneSpacing.lg))
-            Text("© ${java.time.Year.now().value} InkTone.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.about_copyright, java.time.Year.now().value), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Spacer(Modifier.height(InkToneSpacing.xxl))
         }
 
@@ -165,7 +169,7 @@ fun AboutScreen(
     }
 }
 
-/** Diagnostics système joints à l'e-mail de signalement d'un problème. */
+/** Diagnostics système joints à l'e-mail de signalement d'un problème. Non traduits : lus par le support (glossaire). */
 private fun buildDiagnostics(versionName: String, ttsEngineLabel: String): String = buildString {
     appendLine("Version : $versionName")
     appendLine("Modèle : ${android.os.Build.MODEL}")
@@ -181,20 +185,20 @@ private fun EngagementsGrid() {
     ) {
         EngagementPillar(
             icon = AppSymbol.Device,
-            title = "Sans compte",
-            subtitle = "Aucune inscription",
+            title = stringResource(R.string.about_no_account),
+            subtitle = stringResource(R.string.about_no_account_subtitle),
             modifier = Modifier.weight(1f),
         )
         EngagementPillar(
             icon = AppSymbol.Lock,
-            title = "Vie privée",
-            subtitle = "Par défaut, rien n'est envoyé",
+            title = stringResource(R.string.about_privacy),
+            subtitle = stringResource(R.string.about_privacy_subtitle),
             modifier = Modifier.weight(1f),
         )
         EngagementPillar(
             icon = AppSymbol.CloudDisconnected,
-            title = "Hors ligne",
-            subtitle = "Aucune connexion requise",
+            title = stringResource(R.string.about_offline),
+            subtitle = stringResource(R.string.about_offline_subtitle),
             modifier = Modifier.weight(1f),
         )
     }
@@ -216,32 +220,32 @@ private fun LicensesEntry() {
     var expanded by rememberSaveable { mutableStateOf(false) }
     InkToneEntryRow(
         AppSymbol.Article,
-        "Licences",
-        "Bibliothèques, voix et polices",
+        stringResource(R.string.about_licenses),
+        stringResource(R.string.about_licenses_subtitle),
         onClick = { expanded = !expanded },
         trailing = {
             EntryRowGlyph(
                 if (expanded) AppSymbol.KeyboardArrowUp else AppSymbol.KeyboardArrowDown,
-                contentDescription = if (expanded) "Replier" else "Déplier",
+                contentDescription = stringResource(if (expanded) DesignR.string.common_collapse else DesignR.string.common_expand),
             )
         },
     )
     if (expanded) {
         Column(Modifier.padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md)) {
-            LicenseRow("InkTone (code source)", "MIT")
-            LicenseRow("Readium (parseur EPUB)", "BSD-3-Clause")
-            LicenseRow("Pdfium (rendu PDF)", "BSD-3-Clause")
+            LicenseRow(stringResource(R.string.about_license_inktone), "MIT")
+            LicenseRow(stringResource(R.string.about_license_readium), "BSD-3-Clause")
+            LicenseRow(stringResource(R.string.about_license_pdfium), "BSD-3-Clause")
             // Attribution obligatoire : la voix siwis et le modele d'alignement
             // force sont sous CC-BY-4.0, qui impose de crediter l'auteur dans
             // l'application distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
-            LicenseRow("Voix Siwis, Piper VITS (données SIWIS, base Hi-Fi TTS 92)", "CC-BY-4.0")
-            LicenseRow("NeMo FastConformer CTC, NVIDIA (alignement mot à mot)", "CC-BY-4.0")
-            LicenseRow("ONNX Runtime (inférence)", "MIT")
-            LicenseRow("sherpa-onnx (synthèse vocale)", "Apache-2.0")
+            LicenseRow(stringResource(R.string.about_license_siwis), "CC-BY-4.0")
+            LicenseRow(stringResource(R.string.about_license_nemo), "CC-BY-4.0")
+            LicenseRow(stringResource(R.string.about_license_onnxruntime), "MIT")
+            LicenseRow(stringResource(R.string.about_license_sherpa), "Apache-2.0")
             // Compilé dans la bibliothèque de sherpa-onnx et livré avec chaque voix (THIRD_PARTY_NOTICES.md).
-            LicenseRow("espeak-ng (phonétisation)", "GPL-3.0")
+            LicenseRow(stringResource(R.string.about_license_espeak), "GPL-3.0")
             LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
-            LicenseRow("Polices Literata, Work Sans, OpenDyslexic, Source Serif 4", "SIL Open Font License 1.1")
+            LicenseRow(stringResource(R.string.about_license_fonts), "SIL Open Font License 1.1")
         }
     }
 }

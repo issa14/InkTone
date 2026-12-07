@@ -7,4 +7,11 @@
     <string name="common_pause">Pause</string>
     <!-- Description TalkBack d'un curseur : son nom, puis sa valeur affichée. -->
     <string name="common_slider_value">%1$s, value %2$s</string>
+
+    <!-- Verbes communs (glossaire) -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_back">Back</string>
+    <string name="common_expand">Expand</string>
+    <string name="common_collapse">Collapse</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.cardContainer
@@ -71,7 +72,7 @@ fun InkToneNavigationBar(
                         onSelect(tab)
                     },
                     icon = { TabIcon(tab.symbol, isSelected) },
-                    label = { TabLabel(tab.label, isSelected) },
+                    label = { TabLabel(stringResource(tab.labelRes), isSelected) },
                     alwaysShowLabel = true,
                     colors = itemColors,
                 )

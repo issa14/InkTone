@@ -1,5 +1,6 @@
 package com.inktone.app
 
+import androidx.annotation.StringRes
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.inktone.core.designsystem.AppSymbol
@@ -15,19 +16,19 @@ import kotlin.reflect.KClass
  * masque la barre.
  */
 enum class TopLevelDestination(
-    val label: String,
+    @StringRes val labelRes: Int,
     val symbol: AppSymbol,
     val route: Any,
     val routes: List<KClass<*>>,
 ) {
-    READING("Lecture", AppSymbol.ReadingNow, ReadingRoute, listOf(ReadingRoute::class)),
-    LIBRARY("Livres", AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, GenresRoute::class, LibraryDetailRoute::class)),
-    NOTES("Notes", AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
+    READING(R.string.tab_reading, AppSymbol.ReadingNow, ReadingRoute, listOf(ReadingRoute::class)),
+    LIBRARY(R.string.tab_books, AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, GenresRoute::class, LibraryDetailRoute::class)),
+    NOTES(R.string.tab_notes, AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
     // D8 révisé : seuls les écrans que l'on consulte gardent la barre. Réglages, thèmes,
     // synchronisation, catalogues et À propos sont des écrans de tâche, quittés par la flèche ;
     // le journal de lecture, contenu plein format, n'en a pas non plus.
     MORE(
-        "Plus",
+        R.string.tab_more,
         AppSymbol.More,
         PlusRoute,
         listOf(PlusRoute::class, StatisticsRoute::class, BookStatisticsRoute::class),

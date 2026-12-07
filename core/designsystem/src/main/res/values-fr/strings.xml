@@ -6,4 +6,11 @@
     <string name="common_listen">Écouter</string>
     <string name="common_pause">Mettre en pause</string>
     <string name="common_slider_value">%1$s, valeur %2$s</string>
+
+    <!-- Verbes communs (glossaire) -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_back">Retour</string>
+    <string name="common_expand">Déplier</string>
+    <string name="common_collapse">Replier</string>
 </resources>

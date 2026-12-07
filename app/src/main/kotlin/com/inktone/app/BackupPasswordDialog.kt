@@ -1,5 +1,6 @@
 package com.inktone.app
 
+import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Invite de mot de passe pour l'export/import chiffré du fichier local
@@ -48,14 +50,16 @@ fun BackupPasswordDialog(
                     shape = InkToneTextField.shape,
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Mot de passe") },
+                    label = { Text(stringResource(R.string.backup_password)) },
                     singleLine = true,
                     visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                             AppIcon(
                                 if (isPasswordVisible) AppSymbol.VisibilityOff else AppSymbol.Visibility,
-                                contentDescription = if (isPasswordVisible) "Masquer le mot de passe" else "Afficher le mot de passe",
+                                contentDescription = stringResource(
+                                    if (isPasswordVisible) R.string.backup_password_hide else R.string.backup_password_show,
+                                ),
                             )
                         }
                     },
@@ -63,7 +67,7 @@ fun BackupPasswordDialog(
                 )
                 if (showLossWarning) {
                     Text(
-                        "Ce mot de passe ne peut pas être récupéré. S'il est perdu, votre sauvegarde sera illisible.",
+                        stringResource(R.string.backup_password_loss_warning),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -75,6 +79,6 @@ fun BackupPasswordDialog(
                 Text(confirmLabel)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }

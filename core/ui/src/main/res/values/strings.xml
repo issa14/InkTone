@@ -22,4 +22,34 @@
         <item quantity="other">%1$d days ago</item>
     </plurals>
     <string name="format_time_on_date">on %1$s</string>
+
+    <!-- À propos -->
+    <string name="about_copyright" translatable="false">© %1$d InkTone.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_tagline">Read and listen to your books on your phone, no account needed. Sync, online catalogs and the online voice are optional.</string>
+    <string name="about_help_section">Help and resources</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_privacy_policy_subtitle">What stays on your device and what leaves it</string>
+    <string name="about_repository">Official GitHub repository</string>
+    <string name="about_report_problem">Report a problem</string>
+    <string name="about_report_problem_subtitle">Pre-filled email with diagnostics</string>
+    <string name="about_report_problem_subject">InkTone problem</string>
+    <string name="about_no_email_app">No email app available</string>
+    <string name="about_no_account">No account</string>
+    <string name="about_no_account_subtitle">No sign-up</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_subtitle">Nothing is sent by default</string>
+    <string name="about_offline">Offline</string>
+    <string name="about_offline_subtitle">No connection needed</string>
+    <string name="about_licenses">Licenses</string>
+    <string name="about_licenses_subtitle">Libraries, voices and fonts</string>
+    <string name="about_license_inktone">InkTone (source code)</string>
+    <string name="about_license_readium">Readium (EPUB parser)</string>
+    <string name="about_license_pdfium">Pdfium (PDF rendering)</string>
+    <string name="about_license_siwis">Siwis voice, Piper VITS (SIWIS data, Hi-Fi TTS 92 dataset)</string>
+    <string name="about_license_nemo">NeMo FastConformer CTC, NVIDIA (word-by-word alignment)</string>
+    <string name="about_license_onnxruntime">ONNX Runtime (inference)</string>
+    <string name="about_license_sherpa">sherpa-onnx (speech synthesis)</string>
+    <string name="about_license_espeak">espeak-ng (phonemization)</string>
+    <string name="about_license_fonts">Literata, Work Sans, OpenDyslexic, Source Serif 4 fonts</string>
 </resources>

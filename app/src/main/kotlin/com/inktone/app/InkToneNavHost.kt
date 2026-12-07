@@ -1,5 +1,7 @@
 package com.inktone.app
 
+import androidx.compose.ui.res.stringResource
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.InkToneSpacing
@@ -66,6 +68,7 @@ import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.core.ui.AboutScreen
+import com.inktone.core.ui.resolve
 import com.inktone.feature.importer.ImportViewModel
 import com.inktone.feature.library.GenresScreen
 import com.inktone.feature.library.LibraryDetailCategory
@@ -450,8 +453,8 @@ fun InkToneNavHost(
 
             if (isExportPasswordDialogVisible) {
                 BackupPasswordDialog(
-                    title = "Mot de passe de la sauvegarde",
-                    confirmLabel = "Choisir l'emplacement",
+                    title = stringResource(R.string.backup_export_password_title),
+                    confirmLabel = stringResource(R.string.backup_export_choose_location),
                     showLossWarning = true,
                     onConfirm = { password ->
                         isExportPasswordDialogVisible = false
@@ -463,8 +466,8 @@ fun InkToneNavHost(
             }
             pendingImportUri?.let { uri ->
                 BackupPasswordDialog(
-                    title = "Mot de passe (si la sauvegarde est chiffrée)",
-                    confirmLabel = "Importer",
+                    title = stringResource(R.string.backup_import_password_title),
+                    confirmLabel = stringResource(R.string.backup_import),
                     showLossWarning = false,
                     onConfirm = { password ->
                         backupViewModel.importFrom(uri.toString(), password.ifBlank { null })
@@ -510,22 +513,26 @@ fun InkToneNavHost(
             authError?.let { message ->
                 AlertDialog(
                     onDismissRequest = syncAuthViewModel::dismissError,
-                    title = { Text("Échec de la connexion") },
-                    text = { Text(message) },
-                    confirmButton = { TextButton(onClick = syncAuthViewModel::dismissError) { Text("OK") } },
+                    title = { Text(stringResource(R.string.sync_connection_failed_title)) },
+                    text = { Text(message.resolve()) },
+                    confirmButton = {
+                        TextButton(onClick = syncAuthViewModel::dismissError) { Text(stringResource(DesignR.string.common_ok)) }
+                    },
                 )
             }
             webDavError?.let { message ->
                 AlertDialog(
                     onDismissRequest = syncAuthViewModel::dismissWebDavError,
-                    title = { Text("Échec de la connexion WebDAV") },
-                    text = { Text(message) },
-                    confirmButton = { TextButton(onClick = syncAuthViewModel::dismissWebDavError) { Text("OK") } },
+                    title = { Text(stringResource(R.string.sync_webdav_connection_failed_title)) },
+                    text = { Text(message.resolve()) },
+                    confirmButton = {
+                        TextButton(onClick = syncAuthViewModel::dismissWebDavError) { Text(stringResource(DesignR.string.common_ok)) }
+                    },
                 )
             }
         }
         composable<PronunciationRulesRoute> {
-            BackScaffold(title = "Prononciation", onBack = navController::popBackStack) {
+            BackScaffold(title = stringResource(R.string.pronunciation_title), onBack = navController::popBackStack) {
                 PronunciationRulesScreen()
             }
         }
@@ -584,7 +591,7 @@ fun InkToneNavHost(
         composable<AboutRoute> {
             val aboutViewModel: AboutViewModel = hiltViewModel()
             val ttsEngineLabel by aboutViewModel.ttsEngineLabel.collectAsStateWithLifecycle()
-            BackScaffold(title = "À propos", onBack = navController::popBackStack) {
+            BackScaffold(title = stringResource(R.string.about_title), onBack = navController::popBackStack) {
                 AboutScreen(
                     versionName = BuildConfig.VERSION_NAME,
                     ttsEngineLabel = ttsEngineLabel,
@@ -691,7 +698,7 @@ private fun BackScaffold(title: String, onBack: () -> Unit, content: @Composable
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
