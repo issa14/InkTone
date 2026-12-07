@@ -134,16 +134,35 @@ Vérification : app inchangée ; `set-app-locales` bascule bien l'app seule.
 
 ### Palier 1 — Textes transverses
 
-- `core/designsystem` : formateurs de `FrenchTypography.kt` réécrits à partir
-  des ressources (`plurals`), testés en français et en anglais ; puis
-  `core/ui`, `app` (navigation basse, dialogues communs).
-- Domaine : `voiceLabel` et `Genre.label` quittent le domaine. La présentation
-  associe à chaque voix et à chaque genre sa chaîne.
-- Infrastructure : erreurs affichées en valeurs typées (téléchargement de
-  voix, synchronisation) ; noms des canaux de notification et notification de
-  téléchargement en ressources.
-- `BookActionsSheet` : le nom de la langue d'un livre suit la langue de
-  l'interface.
+- Formats communs (durée, pourcentage, taille, moment passé, date) en
+  ressources dans `core/ui` (`LocalizedFormats.kt`), testés en français et en
+  anglais ; ceux de `FrenchTypography.kt` restent jusqu'au passage de leurs
+  appelants, au palier 2.
+- `core/designsystem`, `core/ui` (À propos), `app` (onglets, dialogues de la
+  sauvegarde, erreurs de connexion de la synchronisation).
+- `MainActivity` ne force plus le français (f7e3a4a7) : l'app suit la langue
+  du téléphone ou celle choisie pour InkTone dans Android. Le téléphone d'Issa
+  étant en anglais d'abord, la langue d'InkTone y est réglée sur le français.
+- Notifications de narration et de téléchargement de la voix.
+
+**Rattaché au palier 2 (écart au premier plan).** Chacun de ces textes n'a
+qu'un groupe d'écrans pour consommateur, et sa traduction en dépend :
+
+- `Genre.label` → groupe A : la bibliothèque trie et cherche par nom de genre,
+  ce qui doit se faire dans la langue de l'interface ;
+- `voiceLabel` → groupes B et C (seule « Voix système » se traduit) ;
+- erreurs de l'infrastructure, déjà typées par un motif (`OpdsFailureReason`,
+  `SyncFailureReason`, `ImportResult`) : leur message est choisi par l'écran
+  qui l'affiche. Import (`RoomImportResultsStore` enregistre le message en
+  base, parseurs) → A ; sauvegarde (`DataOperationResult.ExportFailed`) → C ;
+  catalogues (`DefaultOpdsHttpClient`, `OpdsDownloadWorker.causeOf`) et
+  synchronisation (`GoogleDriveSyncProvider`, libellé de compte « Compte
+  Google connecté » enregistré en base) → D ;
+- nom de la langue d'un livre (`BookActionsSheet`) → A.
+
+**Tests instrumentés.** Ils tournent dans la langue du téléphone : un test qui
+cherche un texte extrait le lit dans les ressources (`getString`), jamais en
+dur.
 
 ### Palier 2 — Écrans, module par module
 
