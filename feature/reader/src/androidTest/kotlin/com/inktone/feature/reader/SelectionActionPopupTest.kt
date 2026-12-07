@@ -9,12 +9,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Tâche 3c.6, test 6 — les 3 actions (Copier · Surligner · Note) émettent
@@ -42,9 +47,9 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Copier").assertExists()
-        composeTestRule.onNodeWithText("Surligner").assertExists()
-        composeTestRule.onNodeWithText("Note").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.selection_copy)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.selection_note)).assertExists()
         // Signet retiré (cible confirmée : une sélection n'est pas le bon
         // geste pour créer un signet, qui marque une position).
         composeTestRule.onNodeWithText("Signet").assertDoesNotExist()
@@ -63,7 +68,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Copier").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_copy)).performClick()
         assertTrue(dismissed)
     }
 
@@ -86,8 +91,8 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surligner").performClick()
-        composeTestRule.onNodeWithContentDescription("Couleur Jaune").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_yellow))).performClick()
 
         assertEquals(AnnotationColor.YELLOW, highlightedColor) // couleur par défaut
     }
@@ -110,9 +115,9 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surligner").performClick()
-        composeTestRule.onNodeWithContentDescription("Couleur Jaune").performClick()
-        composeTestRule.onNodeWithContentDescription("Couleur Vert").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_yellow))).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_green))).performClick()
 
         assertEquals(listOf(AnnotationColor.YELLOW, AnnotationColor.GREEN), highlightedColors)
     }
@@ -131,8 +136,8 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surligner").performClick()
-        composeTestRule.onNodeWithContentDescription("Couleur Vert").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_green))).performClick()
 
         assertEquals(AnnotationColor.GREEN, highlightedColor)
     }
@@ -155,10 +160,10 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surligner").performClick()
-        composeTestRule.onNodeWithContentDescription("Personnaliser la couleur").performClick()
-        composeTestRule.onNodeWithText("Ou saisir un code hexadécimal").performTextInput("#123456")
-        composeTestRule.onNodeWithText("Appliquer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_customize_color)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.annotation_hex_label)).performTextInput("#123456")
+        composeTestRule.onNodeWithText(text(R.string.annotation_apply)).performClick()
 
         assertEquals(hexRgbToAnnotationColor("#123456"), highlightedColor)
     }
@@ -184,8 +189,8 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surligner").performClick()
-        composeTestRule.onNodeWithText("Souligné").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.annotation_kind_underline)).performClick()
 
         assertEquals(AnnotationKind.UNDERLINE, highlightedKind)
     }
@@ -203,9 +208,9 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Note").performClick()
-        composeTestRule.onNodeWithText("Note").performTextInput("Ma note de lecture")
-        composeTestRule.onNodeWithText("Enregistrer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_note)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_note)).performTextInput("Ma note de lecture")
+        composeTestRule.onNodeWithText(text(R.string.selection_save)).performClick()
 
         assertEquals("Ma note de lecture", savedContent)
     }
@@ -225,10 +230,10 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Note").performClick()
-        composeTestRule.onNodeWithContentDescription("Couleur Bleu").performClick()
-        composeTestRule.onNodeWithText("Note").performTextInput("Ma note de lecture")
-        composeTestRule.onNodeWithText("Enregistrer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_note)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_blue))).performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_note)).performTextInput("Ma note de lecture")
+        composeTestRule.onNodeWithText(text(R.string.selection_save)).performClick()
 
         assertEquals(false, highlighted)
         assertEquals(AnnotationColor.BLUE, savedColor)
@@ -249,10 +254,10 @@ class SelectionActionPopupTest {
                 onExtend = onExtend,
             )
         }
-        composeTestRule.onNodeWithText("Étendre la sélection jusqu'ici").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.selection_extend)).assertDoesNotExist()
 
         onExtend = { extended = true }
-        composeTestRule.onNodeWithText("Étendre la sélection jusqu'ici").performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_extend)).performClick()
 
         assertTrue(extended)
     }
@@ -269,6 +274,6 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Copier").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.selection_copy)).assertDoesNotExist()
     }
 }

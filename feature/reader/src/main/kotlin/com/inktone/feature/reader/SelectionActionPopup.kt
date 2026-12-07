@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
@@ -45,6 +46,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 
@@ -173,18 +175,18 @@ fun SelectionActionPopup(
             when (mode) {
                 SelectionPopupMode.ACTIONS -> Column {
                     if (onExtend != null) {
-                        PopupActionButton(icon = AppSymbol.Highlight, label = "Étendre la sélection jusqu'ici", onClick = onExtend)
+                        PopupActionButton(icon = AppSymbol.Highlight, label = stringResource(R.string.selection_extend), onClick = onExtend)
                     }
                     Row(modifier = Modifier.padding(InkToneSpacing.xs)) {
-                        PopupActionButton(icon = AppSymbol.Copy, label = "Copier") {
+                        PopupActionButton(icon = AppSymbol.Copy, label = stringResource(R.string.selection_copy)) {
                             clipboardManager.setText(AnnotatedString(selectedText))
-                            Toast.makeText(context, "Texte copié", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.selection_copied), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         }
-                        PopupActionButton(icon = AppSymbol.Highlight, label = "Surligner") {
+                        PopupActionButton(icon = AppSymbol.Highlight, label = stringResource(R.string.selection_highlight)) {
                             mode = SelectionPopupMode.COLOR_PICKER
                         }
-                        PopupActionButton(icon = AppSymbol.Note, label = "Note") {
+                        PopupActionButton(icon = AppSymbol.Note, label = stringResource(R.string.selection_note)) {
                             mode = SelectionPopupMode.NOTE_INPUT
                         }
                         // Lot 21, tâche 7 — « Partager » derrière un overflow
@@ -192,7 +194,7 @@ fun SelectionActionPopup(
                         // la barre au-delà du raisonnable. L'action secondaire
                         // reste à un geste (un tap), jamais « Tout sélectionner ».
                         TextButton(onClick = { mode = SelectionPopupMode.MORE }) {
-                            AppIcon(AppSymbol.MoreActions, contentDescription = "Plus d'actions")
+                            AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.selection_more))
                         }
                     }
                 }
@@ -221,9 +223,9 @@ fun SelectionActionPopup(
                     Row(modifier = Modifier.padding(horizontal = InkToneSpacing.xs)) {
                         TextButton(onClick = { mode = SelectionPopupMode.ACTIONS }) {
                             AppIcon(AppSymbol.Back, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
-                            Text("Retour")
+                            Text(stringResource(DesignR.string.common_back))
                         }
-                        TextButton(onClick = onDismiss) { Text("Terminé") }
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.selection_done)) }
                     }
                 }
 
@@ -233,13 +235,13 @@ fun SelectionActionPopup(
                 // conditionnelle de `focusable` est INCHANGÉE (bug device
                 // documenté : ne pas voler le focus à la zone de lecture).
                 SelectionPopupMode.MORE -> Column(modifier = Modifier.padding(InkToneSpacing.xs)) {
-                    PopupActionButton(icon = AppSymbol.Share, label = "Partager") {
+                    PopupActionButton(icon = AppSymbol.Share, label = stringResource(R.string.selection_share)) {
                         shareSelection(context, selectedText, shareContext)
                         onDismiss()
                     }
                     TextButton(onClick = { mode = SelectionPopupMode.ACTIONS }) {
                         AppIcon(AppSymbol.Back, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
-                        Text("Retour")
+                        Text(stringResource(DesignR.string.common_back))
                     }
                 }
 
@@ -257,7 +259,7 @@ fun SelectionActionPopup(
                         shape = InkToneTextField.shape,
                         value = noteText,
                         onValueChange = { noteText = it },
-                        label = { Text("Note") },
+                        label = { Text(stringResource(R.string.selection_note)) },
                         modifier = Modifier.focusRequester(noteFocusRequester),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
@@ -265,11 +267,11 @@ fun SelectionActionPopup(
                         }),
                     )
                     Row(modifier = Modifier.padding(top = InkToneSpacing.sm)) {
-                        TextButton(onClick = onDismiss) { Text("Annuler") }
+                        TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) }
                         Button(
                             onClick = { if (noteText.isNotBlank()) onSaveNote(noteText, pendingColor, pendingKind) },
                             enabled = noteText.isNotBlank(),
-                        ) { Text("Enregistrer") }
+                        ) { Text(stringResource(R.string.selection_save)) }
                     }
                 }
             }

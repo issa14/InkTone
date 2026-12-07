@@ -50,20 +50,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Bookmark
+import com.inktone.domain.valueobject.Locator
+import com.inktone.domain.valueobject.isFixedPage
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
-import com.inktone.domain.valueobject.positionLabel
 
 /**
  * Tâche 3c.3 — remplace `BookmarkListSheet` (liste de signets plein
@@ -78,12 +83,12 @@ import com.inktone.domain.valueobject.positionLabel
  * du Lecteur ; le bouton qui le doublait ici est retiré (retour Issa,
  * vérification P2-9).
  */
-private enum class BookmarkPanelTab(val label: String) {
+private enum class BookmarkPanelTab(@StringRes val label: Int) {
     // Dans l'ordre du bouton qui ouvre le panneau (« Signets ») ; les notes
     // sont des surlignages annotés, elles viennent après eux.
-    BOOKMARKS("Signets"),
-    HIGHLIGHTS("Surlignages"),
-    NOTES("Notes"),
+    BOOKMARKS(R.string.notes_tab_bookmarks),
+    HIGHLIGHTS(R.string.notes_tab_highlights),
+    NOTES(R.string.notes_tab_notes),
 }
 
 @Composable
@@ -123,7 +128,7 @@ fun BookmarkPanel(
     var pendingDeletion by remember { mutableStateOf<PendingDeletion?>(null) }
     pendingDeletion?.let { pending ->
         DeleteItemDialog(
-            label = pending.label,
+            title = pending.title,
             onConfirm = {
                 pendingDeletion = null
                 when (pending) {
@@ -183,9 +188,9 @@ fun BookmarkPanel(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onClose) {
-                            AppIcon(AppSymbol.Back,  contentDescription = "Fermer les signets")
+                            AppIcon(AppSymbol.Back,  contentDescription = stringResource(R.string.notes_close))
                         }
-                        Text("Signets et notes", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.notes_title), style = MaterialTheme.typography.titleLarge)
                     }
 
                     TabRow(selectedTabIndex = pagerState.currentPage) {
@@ -201,7 +206,7 @@ fun BookmarkPanel(
                                     // tenaient pas sur une ligne : force une
                                     // seule ligne, police réduite d'un cran.
                                     Text(
-                                        tab.label,
+                                        stringResource(tab.label),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.labelMedium,
@@ -237,7 +242,7 @@ private fun NotesTab(
     onEdit: (Annotation) -> Unit,
 ) {
     if (notes.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Note, "Aucune note pour ce livre", "Sélectionnez un passage, puis touchez « Note ».")
+        EmptyTabMessage(AppSymbol.Note, R.string.notes_empty_notes, R.string.notes_empty_notes_hint)
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -266,14 +271,14 @@ private fun NotesTab(
                     }
                     Spacer(Modifier.height(InkToneSpacing.xs))
                     Text(
-                        "${annotation.startLocator.positionLabel()} · ${formatAnnotationDate(annotation.createdAt)}",
+                        entryPositionAndDate(annotation.startLocator, annotation.createdAt),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 RowActionsMenu(
-                    contentDescription = "Actions sur la note",
-                    editLabel = "Modifier la note",
+                    contentDescription = stringResource(R.string.notes_note_actions),
+                    editLabel = stringResource(R.string.notes_edit_note),
                     onEdit = { onEdit(annotation) },
                     copyText = annotation.excerpt,
                     onDelete = { onDelete(annotation) },
@@ -291,7 +296,7 @@ private fun HighlightsTab(
     onEdit: (Annotation) -> Unit,
 ) {
     if (highlights.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Highlight, "Aucun surlignage pour ce livre", "Sélectionnez un passage, puis touchez « Surligner ».")
+        EmptyTabMessage(AppSymbol.Highlight, R.string.notes_empty_highlights, R.string.notes_empty_highlights_hint)
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -319,22 +324,22 @@ private fun HighlightsTab(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         annotation.excerpt?.takeIf { it.isNotBlank() }?.excerptForDisplay()
-                            ?: annotation.startLocator.positionLabel(),
+                            ?: annotation.startLocator.positionText().resolve(),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(InkToneSpacing.xs))
                     Text(
-                        "${annotation.startLocator.positionLabel()} · ${formatAnnotationDate(annotation.createdAt)}",
+                        entryPositionAndDate(annotation.startLocator, annotation.createdAt),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 RowActionsMenu(
-                    contentDescription = "Actions sur le surlignage",
+                    contentDescription = stringResource(R.string.notes_highlight_actions),
                     // Un surlignage sans note en reçoit une : il rejoint alors l'onglet Notes.
-                    editLabel = if (annotation.content.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                    editLabel = stringResource(if (annotation.content.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
                     onEdit = { onEdit(annotation) },
                     copyText = annotation.excerpt,
                     onDelete = { onDelete(annotation) },
@@ -352,7 +357,7 @@ private fun BookmarksTab(
     onEdit: (Bookmark) -> Unit,
 ) {
     if (bookmarks.isEmpty()) {
-        EmptyTabMessage(AppSymbol.Bookmark, "Aucun signet pour ce livre", "Touchez l'icône signet en haut de la page.")
+        EmptyTabMessage(AppSymbol.Bookmark, R.string.notes_empty_bookmarks, R.string.notes_empty_bookmarks_hint)
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -368,14 +373,14 @@ private fun BookmarksTab(
                 Spacer(Modifier.width(InkToneSpacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        bookmark.title?.takeIf { it.isNotBlank() }?.excerptForDisplay() ?: bookmark.locator.positionLabel(),
+                        bookmark.title?.takeIf { it.isNotBlank() }?.excerptForDisplay() ?: bookmark.locator.positionText().resolve(),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     // Position toujours affichée : le titre est un extrait, pas un repère.
                     Text(
-                        "${bookmark.locator.positionLabel()} · ${formatAnnotationDate(bookmark.createdAt)}",
+                        entryPositionAndDate(bookmark.locator, bookmark.createdAt),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -393,8 +398,8 @@ private fun BookmarksTab(
                     }
                 }
                 RowActionsMenu(
-                    contentDescription = "Actions sur le signet",
-                    editLabel = if (bookmark.note.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                    contentDescription = stringResource(R.string.notes_bookmark_actions),
+                    editLabel = stringResource(if (bookmark.note.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
                     onEdit = { onEdit(bookmark) },
                     copyText = bookmark.title,
                     onDelete = { onDelete(bookmark) },
@@ -405,38 +410,39 @@ private fun BookmarksTab(
 }
 
 private sealed interface PendingDeletion {
-    val label: String
+    @get:StringRes
+    val title: Int
 
     data class OfAnnotation(val annotation: Annotation) : PendingDeletion {
-        override val label: String
-            get() = if (annotation.content.isNullOrBlank()) "ce surlignage" else "cette note"
+        override val title: Int
+            get() = if (annotation.content.isNullOrBlank()) R.string.notes_delete_highlight_title else R.string.notes_delete_note_title
     }
 
     data class OfBookmark(val bookmark: Bookmark) : PendingDeletion {
-        override val label: String get() = "ce signet"
+        override val title: Int get() = R.string.notes_delete_bookmark_title
     }
 }
 
 /** Même texte que la vue globale (`LibraryItemsScreen.DeleteLibraryItemDialog`). */
 @Composable
-internal fun DeleteItemDialog(label: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeleteItemDialog(@StringRes title: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Supprimer $label ?") },
-        text = { Text("Cette action est irréversible.") },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(R.string.notes_delete_message)) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Supprimer") }
+            ) { Text(stringResource(R.string.notes_delete)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
 @Composable
-private fun EmptyTabMessage(icon: AppSymbol, title: String, hint: String) {
-    InkToneEmptyState(icon = icon, title = title, message = hint)
+private fun EmptyTabMessage(icon: AppSymbol, @StringRes title: Int, @StringRes hint: Int) {
+    InkToneEmptyState(icon = icon, title = stringResource(title), message = stringResource(hint))
 }
 
 /**
@@ -468,18 +474,18 @@ private fun RowActionsMenu(
             val passage = copyText?.takeIf { it.isNotBlank() }?.excerptForDisplay()
             if (passage != null) {
                 DropdownMenuItem(
-                    text = { Text("Copier le passage") },
+                    text = { Text(stringResource(R.string.notes_copy_passage)) },
                     leadingIcon = { AppIcon(AppSymbol.Copy, contentDescription = null) },
                     onClick = {
                         expanded = false
                         clipboardManager.setText(AnnotatedString(passage))
                         // Même retour que « Copier » dans la sélection du texte.
-                        Toast.makeText(context, "Passage copié", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.notes_passage_copied), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
             DropdownMenuItem(
-                text = { Text("Supprimer") },
+                text = { Text(stringResource(R.string.notes_delete)) },
                 leadingIcon = { AppIcon(AppSymbol.Delete, contentDescription = null) },
                 onClick = { expanded = false; onDelete() },
             )
@@ -487,7 +493,9 @@ private fun RowActionsMenu(
     }
 }
 
-/** Format cible confirmé (`UX_FLOW_DESIGN.md` § Surlignages) : `25 déc. 2025`. */
-private val annotationDateFormatter = SimpleDateFormat("d MMM yyyy", Locale.FRANCE)
+/** Position et date d'une entrée ; date au format cible (`UX_FLOW_DESIGN.md` § Surlignages) : `25 déc. 2025`. */
+@Composable
+private fun entryPositionAndDate(locator: Locator, createdAt: Long): String =
+    stringResource(R.string.notes_entry_position_date, locator.positionText().resolve(), UiText.Date(createdAt, "yMMMd").resolve())
 
-private fun formatAnnotationDate(epochMillis: Long): String = annotationDateFormatter.format(epochMillis)
+private fun Locator.positionText(): UiText = positionText(isFixedPage, chapterIndex)

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Lot 23, tâche 12 — menu contextuel d'une annotation déjà posée dans le
@@ -65,23 +67,23 @@ fun AnnotationTapPopup(
             Row(modifier = Modifier.padding(InkToneSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 if (confirmingDeletion) {
                     Text(
-                        "Supprimer ?",
+                        stringResource(R.string.annotation_delete_question),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(horizontal = InkToneSpacing.md),
                     )
-                    TextButton(onClick = { confirmingDeletion = false }) { Text("Annuler") }
+                    TextButton(onClick = { confirmingDeletion = false }) { Text(stringResource(DesignR.string.common_cancel)) }
                     TextButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Supprimer") }
+                    ) { Text(stringResource(R.string.notes_delete)) }
                 } else {
                     TextButton(onClick = onEdit) {
                         AppIcon(AppSymbol.Edit, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
-                        Text("Modifier")
+                        Text(stringResource(R.string.annotation_edit))
                     }
                     TextButton(onClick = { confirmingDeletion = true }) {
                         AppIcon(AppSymbol.Delete, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
-                        Text("Supprimer")
+                        Text(stringResource(R.string.notes_delete))
                     }
                 }
             }

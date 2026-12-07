@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.background
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 
@@ -130,9 +133,9 @@ fun AnnotationColorPicker(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs, Alignment.CenterHorizontally),
         ) {
-            AnnotationKindOption(AnnotationKind.HIGHLIGHT, AppSymbol.Highlight, "Surlignage", selectedKind, onSelectKind)
-            AnnotationKindOption(AnnotationKind.UNDERLINE, AppSymbol.Underline, "Souligné", selectedKind, onSelectKind)
-            AnnotationKindOption(AnnotationKind.STRIKETHROUGH, AppSymbol.Strikethrough, "Barré", selectedKind, onSelectKind)
+            AnnotationKindOption(AnnotationKind.HIGHLIGHT, AppSymbol.Highlight, stringResource(R.string.annotation_kind_highlight), selectedKind, onSelectKind)
+            AnnotationKindOption(AnnotationKind.UNDERLINE, AppSymbol.Underline, stringResource(R.string.annotation_kind_underline), selectedKind, onSelectKind)
+            AnnotationKindOption(AnnotationKind.STRIKETHROUGH, AppSymbol.Strikethrough, stringResource(R.string.annotation_kind_strikethrough), selectedKind, onSelectKind)
         }
         // Lot 24 (retour device) — le retrait des boutons Surligner/Annuler
         // (décision 1) laissait un vide à droite : `fillMaxWidth` + un
@@ -174,11 +177,12 @@ fun AnnotationColorPicker(
  */
 @Composable
 private fun CustomColorSwatch(onClick: () -> Unit) {
+    val customizeLabel = stringResource(R.string.annotation_customize_color)
     Box(
         modifier = Modifier
             .size(48.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Personnaliser la couleur" },
+            .semantics { contentDescription = customizeLabel },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -213,6 +217,7 @@ private fun CustomColorDialog(onConfirm: (AnnotationColor) -> Unit, onDismiss: (
     var green by remember { mutableFloatStateOf(235f) }
     var blue by remember { mutableFloatStateOf(59f) }
     var hex by remember { mutableStateOf("") }
+    val previewLabel = stringResource(R.string.annotation_color_preview)
 
     val previewColor = remember(red, green, blue) {
         Color(red = red / 255f, green = green / 255f, blue = blue / 255f)
@@ -220,7 +225,7 @@ private fun CustomColorDialog(onConfirm: (AnnotationColor) -> Unit, onDismiss: (
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Couleur personnalisée") },
+        title = { Text(stringResource(R.string.annotation_custom_color_title)) },
         text = {
             Column {
                 Box(
@@ -229,17 +234,17 @@ private fun CustomColorDialog(onConfirm: (AnnotationColor) -> Unit, onDismiss: (
                         .height(48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(previewColor)
-                        .semantics { contentDescription = "Aperçu de la couleur" },
+                        .semantics { contentDescription = previewLabel },
                 )
                 InkToneSlider(
-                    label = "Rouge",
+                    label = stringResource(R.string.annotation_red),
                     value = red,
                     range = 0f..255f,
                     onValueChange = { red = it },
                     modifier = Modifier.padding(top = InkToneSpacing.md),
                 )
-                InkToneSlider(label = "Vert", value = green, range = 0f..255f, onValueChange = { green = it })
-                InkToneSlider(label = "Bleu", value = blue, range = 0f..255f, onValueChange = { blue = it })
+                InkToneSlider(label = stringResource(R.string.annotation_green), value = green, range = 0f..255f, onValueChange = { green = it })
+                InkToneSlider(label = stringResource(R.string.annotation_blue), value = blue, range = 0f..255f, onValueChange = { blue = it })
                 // Lot 23 (corrigé) — chemin avancé optionnel : une saisie
                 // hex valide met à jour les curseurs, jamais l'inverse (les
                 // curseurs restent la seule source de vérité affichée).
@@ -255,8 +260,8 @@ private fun CustomColorDialog(onConfirm: (AnnotationColor) -> Unit, onDismiss: (
                             blue = (argb and 0xFF).toFloat()
                         }
                     },
-                    label = { Text("Ou saisir un code hexadécimal") },
-                    placeholder = { Text("#RRGGBB") },
+                    label = { Text(stringResource(R.string.annotation_hex_label)) },
+                    placeholder = { Text(stringResource(R.string.annotation_hex_placeholder)) },
                     singleLine = true,
                     modifier = Modifier.padding(top = InkToneSpacing.md),
                 )
@@ -268,9 +273,9 @@ private fun CustomColorDialog(onConfirm: (AnnotationColor) -> Unit, onDismiss: (
                     val argb = 0xFF000000.toInt() or (red.toInt() shl 16) or (green.toInt() shl 8) or blue.toInt()
                     onConfirm(AnnotationColor(argb))
                 },
-            ) { Text("Appliquer") }
+            ) { Text(stringResource(R.string.annotation_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
@@ -293,14 +298,14 @@ internal fun hexRgbToAnnotationColor(hex: String): AnnotationColor =
  */
 @Composable
 private fun ColorSwatch(color: AnnotationColor, isSelected: Boolean, onClick: () -> Unit) {
-    val label = color.label()
+    val label = stringResource(R.string.annotation_color_named, stringResource(color.label()))
     // Zone tactile de 48 dp autour d'un disque de 36 dp, annoncée comme un
     // choix sélectionné ou non (audit UI P2-13).
     Box(
         modifier = Modifier
             .size(48.dp)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = "Couleur $label" },
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -328,12 +333,13 @@ private fun AnnotationKindOption(
     selectedKind: AnnotationKind,
     onSelectKind: (AnnotationKind) -> Unit,
 ) {
+    val kindLabel = stringResource(R.string.annotation_kind_named, label)
     FilterChip(
         selected = kind == selectedKind,
         onClick = { onSelectKind(kind) },
         label = { Text(label) },
         leadingIcon = { AppIcon(icon, contentDescription = null) },
-        modifier = Modifier.semantics { contentDescription = "Type $label" },
+        modifier = Modifier.semantics { contentDescription = kindLabel },
     )
 }
 
@@ -343,11 +349,12 @@ private fun AnnotationKindOption(
  * couleur personnalisée) : aucun nom dédié n'a de sens pour une teinte
  * arbitraire.
  */
-private fun AnnotationColor.label(): String = when (this) {
-    AnnotationColor.YELLOW -> "Jaune"
-    AnnotationColor.GREEN -> "Vert"
-    AnnotationColor.BLUE -> "Bleu"
-    AnnotationColor.PINK -> "Rose"
-    AnnotationColor.ORANGE -> "Orange"
-    else -> "Personnalisée"
+@StringRes
+private fun AnnotationColor.label(): Int = when (this) {
+    AnnotationColor.YELLOW -> R.string.annotation_color_yellow
+    AnnotationColor.GREEN -> R.string.annotation_color_green
+    AnnotationColor.BLUE -> R.string.annotation_color_blue
+    AnnotationColor.PINK -> R.string.annotation_color_pink
+    AnnotationColor.ORANGE -> R.string.annotation_color_orange
+    else -> R.string.annotation_color_custom
 }

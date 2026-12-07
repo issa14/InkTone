@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.R as UiR
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Bookmark
@@ -13,6 +16,10 @@ import com.inktone.domain.valueobject.Locator
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Tâche 3c.6, test 5 — les 3 onglets affichent chacun leur source
@@ -66,11 +73,11 @@ class BookmarkPanelTest {
         // Onglet Signets, premier onglet non vide.
         composeTestRule.onNodeWithText("Chapitre 3").assertExists()
 
-        composeTestRule.onNodeWithText("Surlignages").performClick()
-        composeTestRule.onNodeWithText("Chapitre 2").assertExists() // startLocator.chapterIndex 1 + 1
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_highlights)).performClick()
+        composeTestRule.onNodeWithText(text(UiR.string.format_position_chapter, 2)).assertExists() // startLocator.chapterIndex 1 + 1
 
         // Onglet Notes : seule l'annotation avec content non vide y apparaît.
-        composeTestRule.onNodeWithText("Notes").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_notes)).performClick()
         composeTestRule.onNodeWithText("Une vraie note").assertExists()
     }
 
@@ -98,7 +105,7 @@ class BookmarkPanelTest {
         // Dans le contenu du panneau : sa partie droite de l'écran est le voile qui le ferme.
         composeTestRule.onNodeWithText("Chapitre 3").performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Chapitre 2").assertExists() // startLocator.chapterIndex 1 + 1
+        composeTestRule.onNodeWithText(text(UiR.string.format_position_chapter, 2)).assertExists() // startLocator.chapterIndex 1 + 1
     }
 
     /**
@@ -125,9 +132,9 @@ class BookmarkPanelTest {
         // Dans le contenu du panneau : sa partie droite de l'écran est le voile qui le ferme.
         composeTestRule.onNodeWithText("Chapitre 3").performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Chapitre 2").assertExists() // Surlignages, après swipe
+        composeTestRule.onNodeWithText(text(UiR.string.format_position_chapter, 2)).assertExists() // Surlignages, après swipe
 
-        composeTestRule.onNodeWithText("Notes").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_notes)).performClick()
         composeTestRule.onNodeWithText("Une vraie note").assertExists()
     }
 
@@ -148,8 +155,8 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Signets et notes").assertExists()
-        composeTestRule.onNodeWithContentDescription("Fermer les signets").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_title)).assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_close)).performClick()
         assertEquals(true, closed)
     }
 
@@ -170,13 +177,13 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Notes").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur la note").performClick()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_notes)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_note_actions)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         // Suppression confirmée : rien n'est supprimé avant la validation.
         assertEquals(null, deletedId)
-        composeTestRule.onNodeWithText("Supprimer cette note ?").assertExists()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete_note_title)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         assertEquals("note-1", deletedId)
     }
 
@@ -197,9 +204,9 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Notes").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur la note").performClick()
-        composeTestRule.onNodeWithText("Modifier la note").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_notes)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_note_actions)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_edit_note)).performClick()
         assertEquals("note-1", editedId)
     }
 
@@ -220,12 +227,12 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Surlignages").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur le surlignage").performClick()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_highlights)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_highlight_actions)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         assertEquals(null, deletedId)
-        composeTestRule.onNodeWithText("Supprimer ce surlignage ?").assertExists()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete_highlight_title)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         assertEquals("highlight-1", deletedId)
     }
 
@@ -246,12 +253,12 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Signets").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur le signet").performClick()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_bookmarks)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_bookmark_actions)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         assertEquals(null, deletedId)
-        composeTestRule.onNodeWithText("Supprimer ce signet ?").assertExists()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete_bookmark_title)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
         assertEquals("bookmark-1", deletedId)
     }
 
@@ -272,10 +279,10 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Signets").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur le signet").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_bookmarks)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_bookmark_actions)).performClick()
         // Signet sans note : l'entrée propose d'en ajouter une.
-        composeTestRule.onNodeWithText("Ajouter une note").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_add_note)).performClick()
         assertEquals("bookmark-1", editedId)
     }
 
@@ -296,13 +303,13 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Notes").performClick()
-        composeTestRule.onNodeWithContentDescription("Actions sur la note").performClick()
-        composeTestRule.onNodeWithText("Supprimer").performClick()
-        composeTestRule.onNodeWithText("Annuler").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_tab_notes)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_note_actions)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete)).performClick()
+        composeTestRule.onNodeWithText(text(DesignR.string.common_cancel)).performClick()
 
         assertEquals(null, deletedId)
-        composeTestRule.onNodeWithText("Supprimer cette note ?").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.notes_delete_note_title)).assertDoesNotExist()
     }
 
     @Test
@@ -322,10 +329,10 @@ class BookmarkPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions sur le surlignage").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_highlight_actions)).performClick()
         // Sans extrait, rien à copier : l'entrée n'est pas proposée.
-        composeTestRule.onNodeWithText("Copier le passage").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Ajouter une note").performClick()
+        composeTestRule.onNodeWithText(text(R.string.notes_copy_passage)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.notes_add_note)).performClick()
         assertEquals("highlight-1", editedId)
     }
 }
