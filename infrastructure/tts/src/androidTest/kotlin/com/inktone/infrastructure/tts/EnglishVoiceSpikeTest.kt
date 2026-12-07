@@ -47,6 +47,8 @@ class EnglishVoiceSpikeTest {
             Triple("vits-piper-en_US-ljspeech-medium", "en_US-ljspeech-medium.onnx", ENGLISH),
             Triple("vits-piper-en_US-kristin-medium-int8", "en_US-kristin-medium.onnx", ENGLISH),
             Triple("vits-piper-en_US-ljspeech-medium-int8", "en_US-ljspeech-medium.onnx", ENGLISH),
+            // Spike des voix françaises (ADR-031) : siwis medium, convertie pour sherpa.
+            Triple("vits-piper-fr_FR-siwis-medium", "fr_FR-siwis-medium.onnx", FRENCH),
         )
         // Une voix par processus (argument « voice ») : enchaîner plusieurs
         // moteurs sherpa-onnx dans un même processus le fait planter au 3e.

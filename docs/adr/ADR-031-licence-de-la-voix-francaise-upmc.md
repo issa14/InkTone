@@ -72,11 +72,26 @@ Elles portent sur la condition de l'option 1.
 
 Reste à faire : la mesure sur le V2206.
 
+## Option 4 : remplacer `upmc` par `siwis` (spike du 2026-12-07)
+
+L'écoute montre que l'option 1 règle la licence, mais pas la qualité. Un spike
+des voix Piper françaises a donc suivi (`docs/execution/SPIKE_VOIX_FRANCAISE.md`).
+
+- **Licence** : `siwis` medium (données SIWIS, CC BY 4.0, affinée depuis
+  `hifi_tts_92`, CC BY 4.0).
+- **Écoute** : Issa la juge « la meilleure d'entre toutes et la plus
+  supportable pour une longue lecture ».
+- **Sur le V2206** : elle coûte autant qu'`upmc` (premier son 5,9 s, RTF de
+  synthèse 0,33 à 0,34, 70/74 mots alignés).
+- **Conversion** : la même que pour l'option 1.
+- **Coût** : un seul locuteur, féminin ; la voix d'homme disparaît.
+
 ## Recommandation
 
-**Option 1**, conditionnée aux vérifications ci-dessus. Si sherpa-onnx ne
-charge pas le modèle réentraîné, la question revient ici avec ce constat,
-sans repli silencieux sur l'option 3.
+**Option 4.** Elle règle la licence et améliore la qualité au même coût, ce
+que l'option 1 ne fait pas. Elle demande le même travail technique :
+conversion, hébergement par nous, retéléchargement pour les installations
+existantes.
 
 ## Decision
 
