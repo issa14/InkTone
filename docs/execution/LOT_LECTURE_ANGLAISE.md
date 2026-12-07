@@ -69,6 +69,9 @@ ce lot ne prépare rien pour eux (Blueprint §16.7).
 
 Aucun code de production dans ce palier.
 
+**Fait le 2026-12-07** : voix retenue `kristin` medium fp32 (ADR-030) ; l'aligneur
+anglais fonctionne sans modification (`SPIKE_VOIX_ANGLAISE.md` §3).
+
 ### Palier 1 — Langue du livre dans le domaine
 
 1. Un value object `ContentLanguage` dans `domain/valueobject`. Il porte la
@@ -118,9 +121,12 @@ Commit : `Découpe les phrases selon la langue du livre`.
 4. Edge : voix `en-US` et `en-GB` (vérifier lesquelles le point d'accès rend
    encore, comme pour Denise et Rémy) ; `xml:lang` et `lang` pris dans
    `VoiceProfile.language`.
-5. Sherpa : le modèle anglais retenu au palier 0, téléchargé à la demande (à la
+5. Sherpa : `kristin` medium fp32 (ADR-030), téléchargée à la demande (à la
    première ouverture d'un livre anglais, ou depuis les Réglages). Chemins et
-   SHA séparés du modèle français.
+   SHA séparés du modèle français. Si plusieurs moteurs sherpa-onnx sont
+   chargés puis libérés dans un même processus, le 3e plante (spike §2.2) : un
+   seul `OfflineTts` vivant à la fois, et le passage du français à l'anglais
+   doit être testé plusieurs fois de suite sur appareil.
 6. Réglages : une section « Voix anglaise » à côté de la voix française. La
    maquette est proposée avant d'être implantée.
 
@@ -128,12 +134,12 @@ Commits : un par moteur, puis un pour les Réglages.
 
 ### Palier 4 — Surlignage mot à mot en anglais
 
-1. Normaliser le texte de référence CTC pour l'anglais (apostrophes,
-   contractions), d'après les mesures du palier 0.
-2. Si l'alignement anglais est insuffisant, `wordTimestamps` devient une
-   capacité par langue, et le surlignage reste désactivé en anglais pour ce
-   moteur. Il n'est jamais simulé.
-3. Test de remappage sur le texte affiché, avec des contractions.
+Réduit par le palier 0 : l'aligneur actuel aligne l'anglais sans modification
+(110 mots sur 112 ; seuls les nombres en chiffres sont manqués, comme en
+français).
+
+1. Test de remappage sur le texte affiché, avec des contractions (`don’t`,
+   `I’m`) et des guillemets typographiques.
 
 Commit : `Aligne les mots des phrases anglaises`.
 
