@@ -170,6 +170,8 @@ Commit : `Césure les livres selon leur langue`.
       honnêtement (ADR-030). Actif : `SherpaOnnxLanguageSwitchTest`
       (e822ff7a) sur le V2206, et narration de Pride and Prejudice avec
       kristin validée sur appareil (2026-12-07).
-- [ ] Les livres français se comportent exactement comme avant (tests existants
-      verts, contrôle sur appareil sans déplacer la lecture en cours).
+- [x] Les livres français se comportent exactement comme avant (tests existants
+      verts, contrôle sur appareil sans déplacer la lecture en cours). Contrôle
+      sur le V2206 par Issa le 2026-12-07 ; tests unitaires des modules touchés
+      verts avant chaque commit. La suite complète relève de la case suivante.
 - [ ] `./gradlew build` vert sur `HEAD`.
