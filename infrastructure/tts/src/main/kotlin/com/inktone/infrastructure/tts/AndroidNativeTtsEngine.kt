@@ -55,12 +55,19 @@ class AndroidNativeTtsEngine @Inject constructor(
 
     override val id = TtsEngineId.ANDROID_NATIVE
 
-    override val capabilities = TtsCapabilities(
+    // Langues installées sur l'appareil, connues une fois le moteur initialisé (Lot Lecture anglaise).
+    @Volatile
+    private var installedLanguages: List<String> = emptyList()
+
+    override val capabilities: TtsCapabilities
+        get() = baseCapabilities.copy(languages = installedLanguages)
+
+    private val baseCapabilities = TtsCapabilities(
         offline = true,
         // Vrai si le moteur installé émet onRangeStart ; sinon la liste est vide et la lecture surligne la phrase (D45, D65).
         wordTimestamps = true,
         sentenceTimestamps = true,
-        languages = listOf("fr"),
+        languages = emptyList(),
         streamingSynthesis = false,
         speedControl = true,
         pitchControl = true, // TextToSpeech.setPitch, appliqué dans synthesize()
@@ -77,6 +84,8 @@ class AndroidNativeTtsEngine @Inject constructor(
             instance = TextToSpeech(context) { status ->
                 if (status == TextToSpeech.SUCCESS) {
                     tts = instance
+                    installedLanguages = runCatching { instance.availableLanguages.orEmpty() }.getOrDefault(emptySet())
+                        .map { it.language }.filter { it.isNotBlank() }.distinct().sorted()
                     cont.resume(instance)
                 } else {
                     cont.resumeWithException(IllegalStateException("Echec d'initialisation TextToSpeech: $status"))

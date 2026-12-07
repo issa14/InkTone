@@ -1,5 +1,8 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
+import com.inktone.domain.model.voiceProfileIdFor
+import com.inktone.domain.repository.profileFor
 import android.util.Log
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.Publication
@@ -424,12 +427,13 @@ class PlaybackOrchestrator @Inject constructor(
         }
     }
 
-    /** Profil vocal actif tel qu'enregistré, adapté à la langue du livre ; `null` si aucun n'est enregistré. */
+    /** Profil vocal enregistré pour la langue du livre, adapté à elle ; `null` si aucun n'est enregistré. */
     private suspend fun storedVoiceProfile(publicationId: String): VoiceProfile? {
-        val stored = preferencesRepository.get().activeVoiceProfileId
+        val bookLanguage = publicationRepository.getById(publicationId)?.language
+        val stored = preferencesRepository.get().voiceProfileIdFor(ContentLanguage.ofBook(bookLanguage))
             ?.let { voiceProfileRepository.getById(it) }
             ?: return null
-        return stored.withBookLanguage(publicationRepository.getById(publicationId)?.language)
+        return stored.withBookLanguage(bookLanguage)
     }
 
     /** Suspend la lecture sans vider la file ni perdre la position. */
@@ -674,11 +678,8 @@ class PlaybackOrchestrator @Inject constructor(
                 .coerceAtLeast(0)
 
             val prefs = preferencesRepository.get()
-            val voiceProfile = (
-                prefs.activeVoiceProfileId
-                    ?.let { voiceProfileRepository.getById(it) }
-                    ?: VoiceProfile.defaultFor(prefs)
-                ).withBookLanguage(publication.language)
+            val voiceProfile = voiceProfileRepository.profileFor(prefs, publication.contentLanguage)
+                .withBookLanguage(publication.language)
 
             setMetadata(
                 publicationId = publication.id,
@@ -1404,12 +1405,6 @@ class PlaybackOrchestrator @Inject constructor(
         const val SLEEP_TIMER_TICK_MS = 1_000L
     }
 }
-
-/**
- * Repli de voix pour un démarrage à froid ([PlaybackOrchestrator.startNarration])
- * quand `UserPreferences.activeVoiceProfileId` est nul — même profil que le
- * repli du Lecteur (`ReaderViewModel.resolveVoiceProfile`).
- */
 
 /** Position narrée, chapitre et phrase indissociables (voir [PlaybackOrchestrator.narrationPosition]). */
 data class NarrationPosition(val chapterIndex: Int, val sentenceIndex: Int)

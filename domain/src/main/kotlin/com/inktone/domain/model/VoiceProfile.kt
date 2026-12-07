@@ -66,17 +66,25 @@ data class VoiceProfile(
         const val DEFAULT_ID = "vp-default"
 
         /**
-         * Profil utilisé tant qu'aucun n'est enregistré : le moteur des
-         * préférences — celui qu'affichent les Réglages — avec sa voix par
-         * défaut. Seule définition (audit UX D73 : le Lecteur et la narration
-         * sans écran retombaient sur la voix système, les Réglages créaient
-         * un autre profil avec le moteur des préférences).
+         * Profil utilisé pour [language] tant qu'aucun n'est enregistré : le moteur des
+         * préférences — celui qu'affichent les Réglages — avec sa voix par défaut dans
+         * cette langue, ou la voix système si ce moteur n'en a aucune. Seule définition
+         * (audit UX D73 : le Lecteur et la narration sans écran retombaient sur la voix
+         * système, les Réglages créaient un autre profil avec le moteur des préférences).
          */
-        fun defaultFor(preferences: UserPreferences): VoiceProfile = VoiceProfile(
-            id = DEFAULT_ID,
-            engine = preferences.defaultTtsEngine,
-            voice = defaultVoiceFor(preferences.defaultTtsEngine),
-            language = "fr-FR",
-        )
+        fun defaultFor(
+            preferences: UserPreferences,
+            language: ContentLanguage = ContentLanguage.FRENCH,
+        ): VoiceProfile {
+            val engine = preferences.defaultTtsEngine
+                .takeIf { availableVoicesFor(it, language).isNotEmpty() }
+                ?: TtsEngineId.ANDROID_NATIVE
+            return VoiceProfile(
+                id = if (language == ContentLanguage.FRENCH) DEFAULT_ID else "$DEFAULT_ID-${language.code}",
+                engine = engine,
+                voice = defaultVoiceFor(engine, language),
+                language = if (language == ContentLanguage.ENGLISH) "en-US" else "fr-FR",
+            )
+        }
     }
 }

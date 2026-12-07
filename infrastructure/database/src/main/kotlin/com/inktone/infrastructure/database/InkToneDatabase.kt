@@ -45,7 +45,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 52, // Plages de docid de l'index de recherche (MIGRATION_51_52)
+    version = 53, // Profil vocal des livres anglais (MIGRATION_52_53)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

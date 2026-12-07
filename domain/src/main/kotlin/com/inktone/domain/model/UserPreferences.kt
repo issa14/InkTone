@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.valueobject.ContentLanguage
+
 /**
  * Préférences globales — une seule instance par application. Toute
  * surcharge par publication vit dans [ReadingOverrides] et prime sur ces
@@ -35,6 +37,9 @@ data class UserPreferences(
     // A.5 — profil vocal actif. null = utiliser la voix par defaut
     // correspondant au moteur TTS selectionne.
     val activeVoiceProfileId: String? = null,
+    // Lot Lecture anglaise — profil vocal des livres anglais ; activeVoiceProfileId reste
+    // celui des livres français et des langues non prises en charge.
+    val englishVoiceProfileId: String? = null,
     // B.1 — mode de lecture (SCROLL ou PAGED), persisté pour reprise
     val readingMode: String = "SCROLL",
     // D.3 — gain audio (1.0× = normal, jusqu'à 4.0×)
@@ -210,3 +215,11 @@ data class UserPreferences(
  * empattements (Lot 21, tâche 10).
  */
 enum class FontFamily { DEFAULT, OPEN_DYSLEXIC, SERIF, SANS_SERIF, SOURCE_SERIF }
+
+/** Profil vocal enregistré pour lire un livre en [language] ; `null` : profil par défaut de cette langue. */
+fun UserPreferences.voiceProfileIdFor(language: ContentLanguage): String? =
+    if (language == ContentLanguage.ENGLISH) englishVoiceProfileId else activeVoiceProfileId
+
+/** Ces préférences, avec [id] comme profil vocal des livres en [language]. */
+fun UserPreferences.withVoiceProfileId(language: ContentLanguage, id: String): UserPreferences =
+    if (language == ContentLanguage.ENGLISH) copy(englishVoiceProfileId = id) else copy(activeVoiceProfileId = id)

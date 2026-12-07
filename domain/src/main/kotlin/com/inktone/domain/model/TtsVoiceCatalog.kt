@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.valueobject.ContentLanguage
+
 /**
  * Catalogue des voix disponibles par moteur (Lot 14, Lot 20). Source de
  * vérité du DOMAINE pour le sélecteur de voix ; l'infrastructure valide à
@@ -14,7 +16,16 @@ package com.inktone.domain.model
  * les métadonnées ONNX, pas supposé) : `jessica` (sid 0) et `pierre`
  * (sid 1) — mêmes noms que le legacy.
  */
-fun availableVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
+fun availableVoicesFor(
+    engine: TtsEngineId,
+    language: ContentLanguage = ContentLanguage.FRENCH,
+): List<String> = if (language == ContentLanguage.FRENCH) frenchVoicesFor(engine) else when (engine) {
+    // La voix système lit toute langue installée sur l'appareil (withBookLanguage).
+    TtsEngineId.ANDROID_NATIVE -> listOf("${language.code}-default")
+    else -> emptyList()
+}
+
+private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.SHERPA_ONNX -> listOf("jessica", "pierre")
     TtsEngineId.ANDROID_NATIVE -> listOf("fr-fr-default")
     // Le point d'accès Edge ne rend plus, pour la France, que Denise et Rémy (décembre 2026) :
@@ -36,9 +47,10 @@ fun voiceLabel(voice: String): String = when (voice) {
     "fr-BE-CharlineNeural" -> "Charline (BE)"
     "jessica" -> "Jessica (FR)"
     "pierre" -> "Pierre (FR)"
-    "fr-fr-default" -> "Voix système"
+    "fr-fr-default", "en-default" -> "Voix système"
     else -> voice
 }
 
-/** Voix proposée par défaut pour [engine] : la première de son catalogue. */
-fun defaultVoiceFor(engine: TtsEngineId): String = availableVoicesFor(engine).firstOrNull() ?: "default"
+/** Voix proposée par défaut pour [engine] en [language] : la première de son catalogue. */
+fun defaultVoiceFor(engine: TtsEngineId, language: ContentLanguage = ContentLanguage.FRENCH): String =
+    availableVoicesFor(engine, language).firstOrNull() ?: "default"

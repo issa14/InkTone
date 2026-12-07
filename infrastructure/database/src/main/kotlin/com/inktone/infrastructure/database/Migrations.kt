@@ -808,3 +808,10 @@ val MIGRATION_51_52 = object : Migration(51, 52) {
         SentenceIndexRanges.recordAfter(db, 0)
     }
 }
+
+/** Profil vocal des livres anglais (Lot Lecture anglaise) ; le profil actif reste celui du français. */
+val MIGRATION_52_53 = object : Migration(52, 53) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE user_preferences ADD COLUMN englishVoiceProfileId TEXT DEFAULT NULL")
+    }
+}

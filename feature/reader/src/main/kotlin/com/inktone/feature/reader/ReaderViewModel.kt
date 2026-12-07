@@ -1,5 +1,9 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.withVoiceProfileId
+import com.inktone.domain.valueobject.ContentLanguage
+import com.inktone.domain.model.voiceProfileIdFor
+import com.inktone.domain.repository.profileFor
 import com.inktone.feature.reader.selection.expandToWordBoundaries
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -903,9 +907,7 @@ class ReaderViewModel @Inject constructor(
     private var edgeNoticeShown = false
 
     private suspend fun resolveVoiceProfile(prefs: UserPreferences): VoiceProfile =
-        prefs.activeVoiceProfileId
-            ?.let { voiceProfileRepository.getById(it) }
-            ?: VoiceProfile.defaultFor(prefs)
+        voiceProfileRepository.profileFor(prefs, ContentLanguage.ofBook(bookLanguage))
 
     /**
      * Ouvre une publication déjà importée : récupère son `fileUri` via
@@ -2124,8 +2126,9 @@ class ReaderViewModel @Inject constructor(
                 val prefs = preferencesRepository.get()
                 val profile = resolveVoiceProfile(prefs).copy(speed = speed)
                 voiceProfileRepository.save(profile)
-                if (prefs.activeVoiceProfileId != profile.id) {
-                    preferencesRepository.update { it.copy(activeVoiceProfileId = profile.id) }
+                val language = ContentLanguage.ofBook(bookLanguage)
+                if (prefs.voiceProfileIdFor(language) != profile.id) {
+                    preferencesRepository.update { it.withVoiceProfileId(language, profile.id) }
                 }
                 profile
             }
@@ -2604,5 +2607,3 @@ private const val EYE_REST_REMINDER_SNOOZE_MINUTES = 10
  */
 private fun String.truncateWithEllipsis(maxLength: Int): String =
     if (length <= maxLength) this else take((maxLength - 1).coerceAtLeast(0)) + "…"
-
-/** A.5 — repli quand `UserPreferences.activeVoiceProfileId` est `null`. */
