@@ -57,4 +57,12 @@
     <!-- Position dans un livre -->
     <string name="format_position_page">Page %1$d</string>
     <string name="format_position_chapter">Chapitre %1$d</string>
+    <!-- Voix, communes au lecteur et aux Réglages -->
+    <string name="voice_system">Voix système</string>
+    <string name="voice_type_natural">Voix naturelle</string>
+    <string name="voice_type_device">Voix du téléphone</string>
+    <string name="voice_type_online">Voix en ligne</string>
+    <string name="voice_language_fr_ch">Français de Suisse</string>
+    <string name="voice_language_fr_be">Français de Belgique</string>
+    <string name="voice_language_fr_ca">Français du Canada</string>
 </resources>

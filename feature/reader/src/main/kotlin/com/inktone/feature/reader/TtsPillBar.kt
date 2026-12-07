@@ -27,12 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.NarrationPlayButton
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneShapes
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Tâche 3e.1 — barre pilule flottante affichée à la place du panneau
@@ -88,14 +90,14 @@ fun TtsPillBar(
         ) {
             PillAction(
                 icon = AppSymbol.ChapterPrevious,
-                contentDescription = "Chapitre précédent",
+                contentDescription = stringResource(DesignR.string.common_previous_chapter),
                 enabled = hasPreviousChapter,
                 tint = contentColor,
                 onClick = onPreviousChapter,
             )
             PillAction(
                 icon = AppSymbol.SentencePrevious,
-                contentDescription = "Phrase précédente",
+                contentDescription = stringResource(DesignR.string.common_previous_sentence),
                 enabled = true,
                 tint = contentColor,
                 onClick = onPreviousSentence,
@@ -116,14 +118,14 @@ fun TtsPillBar(
             }
             PillAction(
                 icon = AppSymbol.SentenceNext,
-                contentDescription = "Phrase suivante",
+                contentDescription = stringResource(DesignR.string.common_next_sentence),
                 enabled = true,
                 tint = contentColor,
                 onClick = onNextSentence,
             )
             PillAction(
                 icon = AppSymbol.ChapterNext,
-                contentDescription = "Chapitre suivant",
+                contentDescription = stringResource(DesignR.string.common_next_chapter),
                 enabled = hasNextChapter,
                 tint = contentColor,
                 onClick = onNextChapter,
@@ -160,7 +162,7 @@ fun TtsPillBarCollapsed(
         ) {
             AppIcon(
                 AppSymbol.Pause,
-                contentDescription = "Mettre en pause",
+                contentDescription = stringResource(DesignR.string.common_pause),
                 tint = onAccentColor,
             )
         }

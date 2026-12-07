@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Commandes de lecture et de narration -->
+    <string name="reader_contents">Sommaire</string>
+    <string name="reader_bookmarks">Signets</string>
+    <string name="reader_appearance">Apparence</string>
+    <string name="reader_more_options">Plus d\'options</string>
+    <string name="reader_more_options_timer_on">Plus d\'options, minuteur actif</string>
+    <string name="reader_sleep_timer">Minuteur</string>
+    <string name="reader_sleep_timer_on">Minuteur (actif)</string>
+    <string name="reader_voice_and_speed">Voix et vitesse</string>
+    <string name="reader_switch_to_scroll">Passer en mode défilement</string>
+    <string name="reader_switch_to_pages">Passer en mode pages</string>
+    <string name="reader_default_voice">Voix par défaut</string>
+    <string name="reader_change_voice">Changer de voix dans les Réglages</string>
+    <string name="reader_speed">Vitesse</string>
+    <string name="reader_pronunciation">Prononciation</string>
+    <string name="reader_pronunciation_supporting">Corriger la lecture d\'un mot</string>
+    <string name="reader_open_pronunciation_rules">Ouvrir les règles de prononciation</string>
+    <string name="reader_voice_details">%1$s · %2$s</string>
+</resources>

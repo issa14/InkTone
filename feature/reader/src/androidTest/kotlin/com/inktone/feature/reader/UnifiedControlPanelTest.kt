@@ -14,6 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
 // Libellé du bouton de narration lu dans les ressources : le test suit la langue du téléphone.
 private val listenLabel: String
     get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
@@ -49,12 +52,12 @@ class UnifiedControlPanelTest {
             )
         }
 
-        for (action in listOf("Sommaire", "Signets", listenLabel, "Apparence")) {
+        for (action in listOf(text(R.string.reader_contents), text(R.string.reader_bookmarks), listenLabel, text(R.string.reader_appearance))) {
             composeTestRule.onNodeWithContentDescription(action).performClick()
         }
         // Chaque entrée du menu le referme : on le rouvre avant chacune.
-        for (entry in listOf("Minuteur", "Voix et vitesse", "Passer en mode défilement")) {
-            composeTestRule.onNodeWithContentDescription("Plus d'options").performClick()
+        for (entry in listOf(R.string.reader_sleep_timer, R.string.reader_voice_and_speed, R.string.reader_switch_to_scroll).map(::text)) {
+            composeTestRule.onNodeWithContentDescription(text(R.string.reader_more_options)).performClick()
             composeTestRule.onNodeWithText(entry).performClick()
         }
 
@@ -77,8 +80,8 @@ class UnifiedControlPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Plus d'options, minuteur actif").performClick()
-        composeTestRule.onNodeWithText("Minuteur (actif)").assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.reader_more_options_timer_on)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.reader_sleep_timer_on)).assertExists()
     }
 
     @Test
@@ -95,10 +98,8 @@ class UnifiedControlPanelTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Luminosité").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Chapitre precedent").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Chapitre suivant").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Pas de chapitre precedent").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Pas de chapitre suivant").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_chapter)).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_chapter)).assertDoesNotExist()
     }
 
     /** Audit UI P0-8 : TalkBack annonce les icônes du panneau comme des boutons. */
@@ -115,7 +116,7 @@ class UnifiedControlPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Signets")
+        composeTestRule.onNodeWithContentDescription(text(R.string.reader_bookmarks))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 }

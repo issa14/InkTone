@@ -48,6 +48,9 @@ private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.PIPER -> emptyList()
 }
 
+/** Vrai pour la voix par défaut du téléphone : son nom se traduit, l'écran le choisit. */
+fun isSystemVoice(voice: String): Boolean = voice == "fr-fr-default" || voice == "en-default"
+
 /** Libellé lisible d'une voix technique (jamais le nom brut — K12). */
 fun voiceLabel(voice: String): String = when (voice) {
     "fr-FR-DeniseNeural" -> "Denise (FR)"

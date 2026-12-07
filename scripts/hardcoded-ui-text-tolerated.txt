@@ -10,12 +10,9 @@ feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderBrightnessBar.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderScreen.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderSettingsPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderTopBar.kt
-feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderTtsPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/SelectionActionPopup.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/SleepTimerPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/TableOfContentsSheet.kt
-feature/reader/src/main/kotlin/com/inktone/feature/reader/TtsPillBar.kt
-feature/reader/src/main/kotlin/com/inktone/feature/reader/UnifiedControlPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/rendering/BookBlockItem.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/PronunciationRulesScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/SettingsScreen.kt

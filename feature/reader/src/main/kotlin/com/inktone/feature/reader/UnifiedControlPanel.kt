@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
 import com.inktone.core.designsystem.AppIcon
@@ -66,7 +67,7 @@ fun UnifiedControlPanel(
     // PDF et TXT n'ont aucune table des matières (audit v1.0.0, M6).
     showToc: Boolean = true,
     // PDF : le même bouton ouvre « Aller à la page », il n'y a pas de sommaire (audit UX B4).
-    tocContentDescription: String = "Sommaire",
+    tocContentDescription: String = stringResource(R.string.reader_contents),
     // Contraste garanti avec la page de lecture par défaut (voir
     // ThemeColors.barSurface/barContent) — les défauts au thème chrome ne
     // servent qu'aux previews/tests qui n'ont pas de ReadingTheme.
@@ -118,7 +119,7 @@ fun UnifiedControlPanel(
                 }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                SecondaryAction(symbol = AppSymbol.Bookmarks, contentDescription = "Signets", tint = iconTint, onClick = onBookmarksClick)
+                SecondaryAction(symbol = AppSymbol.Bookmarks, contentDescription = stringResource(R.string.reader_bookmarks), tint = iconTint, onClick = onBookmarksClick)
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (showTtsControls) {
@@ -131,13 +132,13 @@ fun UnifiedControlPanel(
                 }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                SecondaryAction(symbol = AppSymbol.FormatSize, contentDescription = "Apparence", tint = iconTint, onClick = onAaClick)
+                SecondaryAction(symbol = AppSymbol.FormatSize, contentDescription = stringResource(R.string.reader_appearance), tint = iconTint, onClick = onAaClick)
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Box {
                     SecondaryAction(
                         symbol = AppSymbol.MoreActions,
-                        contentDescription = if (sleepTimerActive) "Plus d'options, minuteur actif" else "Plus d'options",
+                        contentDescription = stringResource(if (sleepTimerActive) R.string.reader_more_options_timer_on else R.string.reader_more_options),
                         // Le minuteur armé ne doit pas disparaître dans le menu : le bouton en garde la teinte.
                         tint = if (sleepTimerActive) accentColor else iconTint,
                         onClick = { setMoreMenuOpen(true) },
@@ -151,12 +152,12 @@ fun UnifiedControlPanel(
                         // ouvre aussi le repos oculaire, indépendant du TTS.
                         MoreMenuItem(
                             symbol = AppSymbol.Timer,
-                            label = if (sleepTimerActive) "Minuteur (actif)" else "Minuteur",
+                            label = stringResource(if (sleepTimerActive) R.string.reader_sleep_timer_on else R.string.reader_sleep_timer),
                             tint = if (sleepTimerActive) accentColor else iconTint,
                             textColor = contentColor,
                         ) { setMoreMenuOpen(false); onSleepTimerClick() }
                         if (showTtsControls) {
-                            MoreMenuItem(AppSymbol.Speaking, "Voix et vitesse", iconTint, contentColor) {
+                            MoreMenuItem(AppSymbol.Speaking, stringResource(R.string.reader_voice_and_speed), iconTint, contentColor) {
                                 setMoreMenuOpen(false)
                                 onTtsClick()
                             }
@@ -165,7 +166,7 @@ fun UnifiedControlPanel(
                             // Le glyphe montre le mode actif ; le libellé dit ce que fait l'appui.
                             MoreMenuItem(
                                 symbol = if (readingMode == ReadingMode.PAGED) AppSymbol.ReadingModePaged else AppSymbol.ReadingModeScroll,
-                                label = if (readingMode == ReadingMode.PAGED) "Passer en mode défilement" else "Passer en mode pages",
+                                label = stringResource(if (readingMode == ReadingMode.PAGED) R.string.reader_switch_to_scroll else R.string.reader_switch_to_pages),
                                 tint = iconTint,
                                 textColor = contentColor,
                             ) { setMoreMenuOpen(false); onReadingModeClick() }

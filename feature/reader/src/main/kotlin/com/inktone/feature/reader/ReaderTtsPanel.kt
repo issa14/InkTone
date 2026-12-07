@@ -21,15 +21,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.designsystem.InkToneSpacing
-import com.inktone.core.designsystem.formatMultiplier
+import com.inktone.core.ui.R as UiR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.multiplierText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
+import com.inktone.domain.model.isSystemVoice
 import com.inktone.domain.model.voiceLabel
+import java.util.Locale
 
 /**
  * Panneau Voix et vitesse du Lecteur : la voix active (choisie dans les
@@ -47,6 +55,7 @@ fun ReaderTtsPanel(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val resources = LocalContext.current.resources
     val speed = activeVoiceProfile?.speed ?: 1.0f
     // Valeur suivie pendant le geste, transmise à la fin seulement : la
     // narration en cours est relancée à chaque changement (audit UX A6).
@@ -60,34 +69,34 @@ fun ReaderTtsPanel(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
-            Text("Voix et vitesse", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.reader_voice_and_speed), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(InkToneSpacing.sm))
 
             NavigationRow(
-                title = activeVoiceProfile?.let { voiceName(it.voice) } ?: "Voix par défaut",
-                supporting = activeVoiceProfile?.let(::voiceDetails),
-                clickLabel = "Changer de voix dans les Réglages",
+                title = activeVoiceProfile?.let { voiceName(it.voice).resolve() } ?: stringResource(R.string.reader_default_voice),
+                supporting = activeVoiceProfile?.let { voiceDetails(it, LocalConfiguration.current.locales[0]).resolve() },
+                clickLabel = stringResource(R.string.reader_change_voice),
                 onClick = onOpenVoiceSettings,
             )
 
             Spacer(Modifier.height(InkToneSpacing.md))
 
             InkToneSlider(
-                label = "Vitesse",
+                label = stringResource(R.string.reader_speed),
                 value = speedDraft.coerceIn(VoiceProfile.SPEED_RANGE),
                 range = VoiceProfile.SPEED_RANGE,
                 onValueChange = { speedDraft = it },
                 onValueChangeFinished = { onSpeedChange(speedDraft) },
                 steps = 5, // crans de 0,25
-                displayFormatter = ::formatMultiplier,
+                displayFormatter = { multiplierText(it).resolve(resources) },
             )
 
             Spacer(Modifier.height(InkToneSpacing.sm))
 
             NavigationRow(
-                title = "Prononciation",
-                supporting = "Corriger la lecture d'un mot",
-                clickLabel = "Ouvrir les règles de prononciation",
+                title = stringResource(R.string.reader_pronunciation),
+                supporting = stringResource(R.string.reader_pronunciation_supporting),
+                clickLabel = stringResource(R.string.reader_open_pronunciation_rules),
                 onClick = onOpenPronunciationRules,
             )
 
@@ -121,31 +130,32 @@ private fun NavigationRow(title: String, supporting: String?, clickLabel: String
 }
 
 /** Prénom seul : la langue, précisée dessous, rendait le suffixe « (FR) » redondant. */
-internal fun voiceName(voice: String): String = voiceLabel(voice).replace(REGION_SUFFIX, "")
+internal fun voiceName(voice: String): UiText =
+    if (isSystemVoice(voice)) UiText(UiR.string.voice_system) else UiText.Verbatim(voiceLabel(voice).replace(REGION_SUFFIX, ""))
 
 /** Moteur et langue de la voix : « Voix en ligne · Français de Suisse ». */
-internal fun voiceDetails(profile: VoiceProfile): String =
-    "${engineDisplayName(profile.engine)} · ${languageDisplayName(profile.language)}"
+internal fun voiceDetails(profile: VoiceProfile, locale: Locale): UiText =
+    UiText(R.string.reader_voice_details, engineDisplayName(profile.engine), languageDisplayName(profile.language, locale))
 
 private val REGION_SUFFIX = Regex("""\s*\([A-Z]{2}\)$""")
 
-private fun engineDisplayName(engine: TtsEngineId): String = when (engine) {
-    TtsEngineId.SHERPA_ONNX -> "Voix naturelle"
-    TtsEngineId.ANDROID_NATIVE -> "Voix du téléphone"
-    TtsEngineId.PIPER -> "Piper"
-    TtsEngineId.EDGE_TTS -> "Voix en ligne"
+private fun engineDisplayName(engine: TtsEngineId): UiText = when (engine) {
+    TtsEngineId.SHERPA_ONNX -> UiText(UiR.string.voice_type_natural)
+    TtsEngineId.ANDROID_NATIVE -> UiText(UiR.string.voice_type_device)
+    TtsEngineId.PIPER -> UiText.Verbatim("Piper")
+    TtsEngineId.EDGE_TTS -> UiText(UiR.string.voice_type_online)
 }
 
-private fun languageDisplayName(languageCode: String): String {
+/** Les variantes régionales du français ont leur nom ; les autres langues, celui de la plateforme. */
+private fun languageDisplayName(languageCode: String, locale: Locale): UiText {
     val code = languageCode.replace('_', '-')
     return when {
-        code.equals("fr-CH", ignoreCase = true) -> "Français de Suisse"
-        code.equals("fr-BE", ignoreCase = true) -> "Français de Belgique"
-        code.equals("fr-CA", ignoreCase = true) -> "Français du Canada"
-        code.startsWith("fr", ignoreCase = true) -> "Français"
-        code.startsWith("en", ignoreCase = true) -> "English"
-        code.startsWith("es", ignoreCase = true) -> "Español"
-        code.startsWith("de", ignoreCase = true) -> "Deutsch"
-        else -> languageCode
+        code.equals("fr-CH", ignoreCase = true) -> UiText(UiR.string.voice_language_fr_ch)
+        code.equals("fr-BE", ignoreCase = true) -> UiText(UiR.string.voice_language_fr_be)
+        code.equals("fr-CA", ignoreCase = true) -> UiText(UiR.string.voice_language_fr_ca)
+        else -> {
+            val name = Locale.forLanguageTag(code).getDisplayLanguage(locale)
+            UiText.Verbatim(if (name.isBlank()) languageCode else name.replaceFirstChar { it.titlecase(locale) })
+        }
     }
 }

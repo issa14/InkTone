@@ -8,10 +8,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.R as UiR
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
 // Libellé du bouton de narration lu dans les ressources : le test suit la langue du téléphone.
 private val listenLabel: String
@@ -62,7 +67,7 @@ class ReaderTtsPanelTest {
         // Antipattern d'origine : le curseur affichait 1.0x en dur, quel
         // que soit le profil actif. Le profil de ce test a speed=1.6f.
         composeTestRule.onNode(hasText("1.0", substring = true)).assertDoesNotExist()
-        composeTestRule.onNode(hasText("Vitesse", substring = true)).assertIsDisplayed()
+        composeTestRule.onNode(hasText(text(R.string.reader_speed), substring = true)).assertIsDisplayed()
     }
 
     @Test
@@ -79,7 +84,9 @@ class ReaderTtsPanelTest {
 
         // Prénom seul, moteur et langue dessous : le suffixe « (FR) » doublait la langue.
         composeTestRule.onNodeWithText("Siwis").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Voix naturelle · Français").assertIsDisplayed()
+        val locale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.locales[0]
+        val french = Locale.FRENCH.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+        composeTestRule.onNodeWithText("${text(UiR.string.voice_type_natural)} · $french").assertIsDisplayed()
     }
 
     @Test
@@ -115,7 +122,7 @@ class ReaderTtsPanelTest {
         }
 
         composeTestRule.onNodeWithContentDescription(listenLabel).assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Phrase précédente").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Phrase suivante").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_sentence)).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_sentence)).assertDoesNotExist()
     }
 }

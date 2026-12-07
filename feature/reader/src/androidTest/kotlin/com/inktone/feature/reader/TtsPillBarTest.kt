@@ -14,6 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
 // Libellés du bouton de narration lus dans les ressources : le test suit la langue du téléphone.
 private val listenLabel: String
     get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
@@ -53,7 +56,8 @@ class TtsPillBarTest {
         }
 
         val expectedActions = listOf(
-            "Chapitre précédent", "Phrase précédente", listenLabel, "Phrase suivante", "Chapitre suivant",
+            text(DesignR.string.common_previous_chapter), text(DesignR.string.common_previous_sentence), listenLabel,
+            text(DesignR.string.common_next_sentence), text(DesignR.string.common_next_chapter),
         )
         for (action in expectedActions) {
             composeTestRule.onNodeWithContentDescription(action).performClick()
@@ -106,10 +110,10 @@ class TtsPillBarTest {
         }
 
         // Présents (pas masqués) mais désactivés : un clic ne déclenche rien.
-        composeTestRule.onNodeWithContentDescription("Chapitre précédent").assertExists().assertIsNotEnabled()
-        composeTestRule.onNodeWithContentDescription("Chapitre suivant").assertExists().assertIsNotEnabled()
-        composeTestRule.onNodeWithContentDescription("Chapitre précédent").performClick()
-        composeTestRule.onNodeWithContentDescription("Chapitre suivant").performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_chapter)).assertExists().assertIsNotEnabled()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_chapter)).assertExists().assertIsNotEnabled()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_chapter)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_chapter)).performClick()
 
         assertEquals(emptySet<String>(), clicked)
     }
@@ -145,7 +149,7 @@ class TtsPillBarTest {
             TtsPillBarCollapsed(onPause = { pauseCount++ })
         }
 
-        composeTestRule.onNodeWithContentDescription("Mettre en pause").performClick()
+        composeTestRule.onNodeWithContentDescription(pauseLabel).performClick()
         assertEquals(1, pauseCount)
     }
 

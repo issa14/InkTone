@@ -25,7 +25,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Le duo « texte statique + cercle dynamique » décrit dans l'UX : le
@@ -44,8 +46,8 @@ fun ChapterTransitionIndicator(
     modifier: Modifier = Modifier,
 ) {
     val text = when (direction) {
-        ChapterTransitionDirection.PREVIOUS -> "Chapitre précédent"
-        ChapterTransitionDirection.NEXT -> "Chapitre suivant"
+        ChapterTransitionDirection.PREVIOUS -> stringResource(DesignR.string.common_previous_chapter)
+        ChapterTransitionDirection.NEXT -> stringResource(DesignR.string.common_next_chapter)
         null -> return
     }
 
