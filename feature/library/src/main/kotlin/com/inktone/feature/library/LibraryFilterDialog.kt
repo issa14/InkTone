@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,13 +51,6 @@ import com.inktone.domain.model.PublicationFormat
  */
 private val StatusFilterOptions = listOf(FilterMode.ALL, FilterMode.UNREAD, FilterMode.IN_PROGRESS, FilterMode.READ)
 
-private fun FilterMode.statusLabel() = when (this) {
-    FilterMode.ALL -> "Tous"
-    FilterMode.UNREAD -> "Non lus"
-    FilterMode.IN_PROGRESS -> "En cours"
-    FilterMode.READ -> "Terminés"
-    else -> name
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -99,11 +93,11 @@ fun LibraryFilterDialog(
                 // ── Ligne 1 : deux colonnes (memes 4 options chacune) ──
                 Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
                     Column(Modifier.weight(1f)) {
-                        FilterSectionTitle("Trier par")
+                        FilterSectionTitle(stringResource(R.string.library_sort_by))
                         Column(Modifier.selectableGroup()) {
                             LibrarySortOrder.entries.forEach { order ->
                                 FilterRadioRow(
-                                    label = order.label(),
+                                    label = stringResource(order.labelRes()),
                                     selected = sortOrder == order,
                                     onClick = { onSortOrderChange(order) },
                                 )
@@ -112,11 +106,11 @@ fun LibraryFilterDialog(
                     }
                     if (showStatusFilter) {
                         Column(Modifier.weight(1f)) {
-                            FilterSectionTitle("Filtrer par")
+                            FilterSectionTitle(stringResource(R.string.library_filter_by))
                             Column(Modifier.selectableGroup()) {
                                 StatusFilterOptions.forEach { mode ->
                                     FilterRadioRow(
-                                        label = mode.statusLabel(),
+                                        label = stringResource(mode.labelRes()),
                                         selected = statusFilter == mode,
                                         onClick = { onStatusFilterChange(mode) },
                                     )
@@ -127,7 +121,7 @@ fun LibraryFilterDialog(
                 }
 
                 // ── Ligne 2 : type de fichier, en puces horizontales ──
-                FilterSectionTitle("Type de fichier")
+                FilterSectionTitle(stringResource(R.string.library_file_type))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
                     // « Tous » n'est pas un format : c'est l'absence de
                     // filtre, donc l'ensemble vide — d'ou un clic qui efface
@@ -135,7 +129,7 @@ fun LibraryFilterDialog(
                     FilterChip(
                         selected = selectedFormats.isEmpty(),
                         onClick = onClearFormats,
-                        label = { Text("Tous") },
+                        label = { Text(stringResource(R.string.library_filter_all)) },
                     )
                     // PDF etait absent de ce dialogue alors que
                     // PublicationFormat le porte depuis le Lot 12 : les PDF
@@ -151,7 +145,7 @@ fun LibraryFilterDialog(
 
                 // ── Ligne 3 : mise en page, icone + libelle ──
                 if (showLayoutSection) {
-                    FilterSectionTitle("Mise en page")
+                    FilterSectionTitle(stringResource(R.string.library_layout))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
                         modifier = Modifier.fillMaxWidth(),
@@ -225,7 +219,7 @@ private fun LayoutModeCell(
             },
         )
         Text(
-            text = mode.label(),
+            text = stringResource(mode.labelRes()),
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
             // Deux lignes réservées même pour « Liste » : sinon sa cellule est

@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Écran de détail Séries/Genres (UX §Menu déroulant du titre, écran de
@@ -95,13 +96,13 @@ fun LibraryDetailScreen(
                             value = state.searchQuery,
                             onValueChange = { viewModel.onIntent(LibraryDetailIntent.SetSearchQuery(it)) },
                             modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
-                            placeholder = { Text("Titre, auteur, série, genre…") },
+                            placeholder = { Text(stringResource(R.string.library_detail_search_placeholder)) },
                             singleLine = true,
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.onIntent(LibraryDetailIntent.SetSearchActive(false)) }) {
-                            AppIcon(AppSymbol.Back, contentDescription = "Fermer")
+                            AppIcon(AppSymbol.Back, contentDescription = stringResource(R.string.library_detail_close))
                         }
                     },
                 )
@@ -110,7 +111,7 @@ fun LibraryDetailScreen(
                     title = {
                         Column {
                             Text(
-                                if (category == LibraryDetailCategory.SERIES) "Série" else "Genre",
+                                stringResource(if (category == LibraryDetailCategory.SERIES) R.string.library_detail_series else R.string.library_detail_genre),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -124,15 +125,15 @@ fun LibraryDetailScreen(
                     },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                            AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                         }
                     },
                     actions = {
                         IconButton(onClick = { viewModel.onIntent(LibraryDetailIntent.SetSearchActive(true)) }) {
-                            AppIcon(AppSymbol.Search, contentDescription = "Rechercher")
+                            AppIcon(AppSymbol.Search, contentDescription = stringResource(R.string.library_search))
                         }
                         IconButton(onClick = { showFilterDialog = true }) {
-                            AppIcon(AppSymbol.Filter,  contentDescription = "Filtrer")
+                            AppIcon(AppSymbol.Filter, contentDescription = stringResource(R.string.library_filter))
                         }
                     },
                     colors = inkToneTopAppBarColors(),
@@ -150,7 +151,7 @@ fun LibraryDetailScreen(
                 }
                 displayedPublications.isEmpty() -> InkToneEmptyState(
                     icon = AppSymbol.Books,
-                    title = "Aucun livre dans cette sélection",
+                    title = stringResource(R.string.library_detail_empty),
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
                     items(displayedPublications, key = { it.id }) { publication ->

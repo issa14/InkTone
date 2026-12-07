@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,7 +105,7 @@ internal fun SearchPillTopBar(
                         Crossfade(targetState = isActive, label = "searchLeading") { active ->
                             if (active) {
                                 IconButton(onClick = { onActiveChange(false) }) {
-                                    AppIcon(AppSymbol.Back, contentDescription = "Fermer la recherche")
+                                    AppIcon(AppSymbol.Back, contentDescription = stringResource(R.string.library_search_close))
                                 }
                             } else {
                                 AppIcon(AppSymbol.Search, contentDescription = null)
@@ -114,7 +115,7 @@ internal fun SearchPillTopBar(
                     trailingIcon = if (isActive && query.isNotEmpty()) {
                         {
                             IconButton(onClick = { onQueryChange("") }) {
-                                AppIcon(AppSymbol.Close, contentDescription = "Effacer")
+                                AppIcon(AppSymbol.Close, contentDescription = stringResource(R.string.library_search_clear))
                             }
                         }
                     } else {

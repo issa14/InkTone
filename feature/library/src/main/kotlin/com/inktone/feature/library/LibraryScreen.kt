@@ -382,19 +382,6 @@ internal fun LibraryLayoutMode.icon() = when (this) {
     LibraryLayoutMode.LIST -> AppSymbol.ViewList
 }
 
-internal fun LibraryLayoutMode.label() = when (this) {
-    LibraryLayoutMode.GRID_COVERS -> "Couvertures seules"
-    LibraryLayoutMode.GRID_DETAILED -> "Grille détaillée"
-    LibraryLayoutMode.LIST -> "Liste"
-}
-
-internal fun LibrarySortOrder.label() = when (this) {
-    LibrarySortOrder.RECENTLY_ADDED -> "Date d'import"
-    LibrarySortOrder.TITLE -> "Titre"
-    LibrarySortOrder.AUTHOR -> "Auteur"
-    LibrarySortOrder.RECENTLY_OPENED -> "Récents"
-}
-
 /** Largeur minimale d'une cellule de grille, marges comprises. */
 private val GridCellMinWidth = 120.dp
 
@@ -801,14 +788,7 @@ internal fun PublicationListRow(
     }
 }
 
-private fun FilterMode.label() = when (this) {
-    FilterMode.ALL -> "Tous"
-    FilterMode.FAVORITES -> "Favoris"
-    FilterMode.UNREAD -> "Non lus"
-    FilterMode.IN_PROGRESS -> "En cours"
-    FilterMode.READ -> "Terminés"
-    FilterMode.SERIES, FilterMode.GENRE, FilterMode.BY_AUTHOR -> name
-}
+
 
 /**
  * Cachée par défaut (`total == 0 && !hasQueuedChunks`, l'état initial de

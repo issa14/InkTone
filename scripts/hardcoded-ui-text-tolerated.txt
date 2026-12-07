@@ -2,11 +2,8 @@
 feature/library/src/main/kotlin/com/inktone/feature/library/BookActionsSheet.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/BookCover.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/ImportResultComponents.kt
-feature/library/src/main/kotlin/com/inktone/feature/library/LibraryDetailScreen.kt
-feature/library/src/main/kotlin/com/inktone/feature/library/LibraryFilterDialog.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryItemsScreen.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/LibraryScreen.kt
-feature/library/src/main/kotlin/com/inktone/feature/library/SearchPillTopBar.kt
 feature/opds/src/main/kotlin/com/inktone/feature/opds/CatalogDashboardScreen.kt
 feature/opds/src/main/kotlin/com/inktone/feature/opds/OpdsFeedScreen.kt
 feature/player/src/main/kotlin/com/inktone/feature/player/MiniPlayerBar.kt

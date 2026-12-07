@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 
 /**
  * Filtres directs, par fréquence d'usage : un geste, et le filtre actif reste
@@ -38,11 +39,11 @@ import androidx.compose.ui.draw.clip
  * liste au lieu de filtrer, viennent après.
  */
 private val DirectFilters = listOf(
-    FilterMode.ALL to "Tous",
-    FilterMode.IN_PROGRESS to "En cours",
-    FilterMode.FAVORITES to "Favoris",
-    FilterMode.UNREAD to "Non lus",
-    FilterMode.READ to "Terminés",
+    FilterMode.ALL,
+    FilterMode.IN_PROGRESS,
+    FilterMode.FAVORITES,
+    FilterMode.UNREAD,
+    FilterMode.READ,
 )
 
 /**
@@ -63,7 +64,7 @@ internal fun LibraryFilterChips(
     var isSeriesSheetOpen by remember { mutableStateOf(false) }
 
     SlidingFilterRow(
-        options = DirectFilters,
+        options = DirectFilters.map { it to stringResource(it.labelRes()) },
         selected = activeFilter,
         onSelect = onSelectFilter,
     ) {
@@ -74,22 +75,22 @@ internal fun LibraryFilterChips(
                 .size(width = 1.dp, height = 20.dp)
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
-        if (series.isNotEmpty()) GroupPill("Séries", AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
+        if (series.isNotEmpty()) GroupPill(stringResource(R.string.library_series), AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
         // Toujours là : l'écran Genres porte sur toute la bibliothèque, quel que soit le filtre.
-        GroupPill("Genres", AppSymbol.ChevronRight, onNavigateToGenres)
+        GroupPill(stringResource(R.string.genres_title), AppSymbol.ChevronRight, onNavigateToGenres)
     }
 
     if (isSeriesSheetOpen) {
         ModalBottomSheet(onDismissRequest = { isSeriesSheetOpen = false }) {
             Text(
-                "Séries",
+                stringResource(R.string.library_series),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
             )
             LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
                 items(series, key = { it }) { name ->
                     Text(
-                        "$name (${seriesCounts[name] ?: 0})",
+                        stringResource(R.string.library_series_entry, name, seriesCounts[name] ?: 0),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier
                             .fillMaxWidth()

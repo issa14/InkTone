@@ -9,11 +9,15 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Libellés lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
 /**
  * Lot 2a.7 — popup de filtrage (UX §Popup de filtrage). Garde-fou du
@@ -41,7 +45,7 @@ class LibraryFilterDialogTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Titre").performClick()
+        composeTestRule.onNodeWithText(text(R.string.library_sort_title)).performClick()
 
         assertEquals(LibrarySortOrder.TITLE, received)
     }
@@ -65,7 +69,7 @@ class LibraryFilterDialogTest {
         }
 
         // Le libellé porte le choix ; l'icône voisine n'a pas de description.
-        composeTestRule.onNodeWithText("Liste").performClick()
+        composeTestRule.onNodeWithText(text(R.string.library_layout_list)).performClick()
 
         assertEquals(LibraryLayoutMode.LIST, received)
     }
@@ -111,7 +115,7 @@ class LibraryFilterDialogTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Filtrer par").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Mise en page").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.library_filter_by)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.library_layout)).assertDoesNotExist()
     }
 }
