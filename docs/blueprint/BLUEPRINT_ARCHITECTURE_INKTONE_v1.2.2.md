@@ -78,7 +78,13 @@ InkTone doit permettre de :
 
 InkTone est un produit **francophone-first** : l'interface, les voix de référence et le traitement du texte (découpage en phrases, abréviations, ponctuation) sont conçus et validés pour le français en priorité.
 
-L'architecture reste internationalisable : toutes les chaînes passent par les ressources Android, le pipeline TTS est paramétré par locale, et l'ajout d'une langue est une extension, jamais une refonte. Aucune langue supplémentaire n'est promise pour la v1.
+L'internationalisation est un objectif, pas un acquis. État constaté le 2026-12-07 :
+
+* les chaînes de l'interface sont écrites en français directement dans le code Compose : aucun `strings.xml`, aucun appel à `stringResource` ;
+* le découpage en phrases est français (`domain/service/FrenchSentenceSplitter.kt`), et les trois moteurs TTS déclarent `languages = listOf("fr")` ;
+* la langue du livre (`Publication.language`, remplie à l'import) ne sert qu'à la voix système et à l'avertissement de langue (`VoiceProfile.withBookLanguage`, `readsOtherLanguageThan`).
+
+Ordre retenu le 2026-12-07 : la lecture des livres en anglais d'abord (`docs/execution/LOT_LECTURE_ANGLAISE.md`), l'interface en anglais ensuite. Ces deux lots doivent faire de l'ajout d'une langue une extension, jamais une refonte.
 
 ## 1.4 Philosophy
 
@@ -1378,7 +1384,7 @@ Résumés, explication de passages, recherche sémantique, recommandations local
 
 ## 16.7 Version 4.x — Multi-Platform
 
-Desktop, tablette (mode double page), autres cibles selon besoin. Le domaine étant indépendant d'Android, une part importante du cœur est réutilisable.
+Desktop, tablette (mode double page), iOS : des possibilités, sans échéance (décision du 2026-12-07). Le domaine est indépendant d'Android mais pas encore multiplateforme : il compile en Kotlin/JVM et utilise `java.time`, `java.io.File` et `java.text.BreakIterator`. Sur une autre plateforme, le gros du travail serait le lecteur, le TTS natif, la base et l'interface. Aucune préparation n'est faite avant qu'une cible ait une échéance ; elle passera alors par un ADR.
 
 ## 16.8 Evolution Principles
 
