@@ -1,12 +1,16 @@
 package com.inktone.core.ui
 
 import android.content.res.Resources
+import android.text.format.DateFormat
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
  * Texte à afficher, résolu dans la langue de l'interface au moment de l'affichage.
@@ -26,6 +30,17 @@ sealed interface UiText {
     /** Texte qui ne se traduit pas : titre d'un livre, saisie de l'utilisateur, nom propre. */
     data class Verbatim(val text: String) : UiText
 
+    /**
+     * Date dans l'ordre et les noms de la langue : [skeleton] dit quels champs afficher
+     * (`"dMMMy"` → « 24 nov. 2026 », “Nov 24, 2026”), jamais leur ordre.
+     */
+    data class Date(
+        val epochMillis: Long,
+        val skeleton: String,
+        val zone: ZoneId = ZoneId.systemDefault(),
+        val capitalized: Boolean = false,
+    ) : UiText
+
     companion object {
         operator fun invoke(@StringRes id: Int, vararg args: Any): UiText = Resource(id, args.toList())
     }
@@ -36,6 +51,12 @@ fun UiText.resolve(resources: Resources): String = when (this) {
     is UiText.Resource -> resources.getString(id, *args.resolved(resources))
     is UiText.Plural -> resources.getQuantityString(id, count, *args.resolved(resources))
     is UiText.Verbatim -> text
+    is UiText.Date -> {
+        val locale = resources.configuration.locales[0]
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        val text = Instant.ofEpochMilli(epochMillis).atZone(zone).format(DateTimeFormatter.ofPattern(pattern, locale))
+        if (capitalized) text.replaceFirstChar { it.titlecase(locale) } else text
+    }
 }
 
 /** Texte dans la langue de l'interface ; recomposé quand elle change. */

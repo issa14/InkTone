@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Espace fine insécable (U+202F) avant les unités et %, règle du glossaire. -->
+    <string name="format_duration_minutes">%1$d min</string>
+    <string name="format_duration_hours_minutes">%1$d h %2$02d</string>
+    <string name="format_percent">%1$d %%</string>
+    <string name="format_size_bytes">%1$d o</string>
+    <string name="format_size_kilobytes">%1$.0f Ko</string>
+    <string name="format_size_megabytes">%1$.1f Mo</string>
+    <string name="format_size_gigabytes">%1$.2f Go</string>
+    <string name="format_time_just_now">à l\'instant</string>
+    <plurals name="format_time_minutes_ago">
+        <item quantity="one">il y a %1$d min</item>
+        <item quantity="many">il y a %1$d min</item>
+        <item quantity="other">il y a %1$d min</item>
+    </plurals>
+    <plurals name="format_time_hours_ago">
+        <item quantity="one">il y a %1$d h</item>
+        <item quantity="many">il y a %1$d h</item>
+        <item quantity="other">il y a %1$d h</item>
+    </plurals>
+    <plurals name="format_time_days_ago">
+        <item quantity="one">il y a %1$d jour</item>
+        <item quantity="many">il y a %1$d jours</item>
+        <item quantity="other">il y a %1$d jours</item>
+    </plurals>
+    <string name="format_time_on_date">le %1$s</string>
+</resources>

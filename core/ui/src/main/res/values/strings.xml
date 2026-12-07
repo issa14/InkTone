@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Formats communs (LocalizedFormats.kt) -->
+    <string name="format_duration_minutes">%1$d min</string>
+    <string name="format_duration_hours_minutes">%1$d h %2$02d min</string>
+    <string name="format_percent">%1$d%%</string>
+    <string name="format_size_bytes">%1$d B</string>
+    <string name="format_size_kilobytes">%1$.0f KB</string>
+    <string name="format_size_megabytes">%1$.1f MB</string>
+    <string name="format_size_gigabytes">%1$.2f GB</string>
+    <string name="format_time_just_now">just now</string>
+    <plurals name="format_time_minutes_ago">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d min ago</item>
+    </plurals>
+    <plurals name="format_time_hours_ago">
+        <item quantity="one">%1$d h ago</item>
+        <item quantity="other">%1$d h ago</item>
+    </plurals>
+    <plurals name="format_time_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="format_time_on_date">on %1$s</string>
+</resources>
