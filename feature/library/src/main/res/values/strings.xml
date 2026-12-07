@@ -63,4 +63,28 @@
     <string name="library_book_started">Started</string>
     <string name="library_book_not_started">Not started</string>
     <string name="library_book_pinned">pinned</string>
+    <!-- Menu d'un livre, retrait et fiche du livre -->
+    <string name="book_favorite_remove">Remove from favorites</string>
+    <string name="book_favorite_add">Add to favorites</string>
+    <string name="book_unpin">Unpin</string>
+    <string name="book_pin">Pin</string>
+    <string name="book_details">Book details</string>
+    <string name="book_remove">Remove from library</string>
+    <string name="book_remove_title">Remove “%1$s”?</string>
+    <string name="book_remove_message">Its bookmarks and notes will be deleted too. The original file stays on your phone.</string>
+    <string name="book_remove_confirm">Remove</string>
+    <string name="book_detail_authors">Authors</string>
+    <string name="book_detail_publisher">Publisher</string>
+    <string name="book_detail_language">Language</string>
+    <string name="book_detail_format">Format</string>
+    <string name="book_detail_size">Size</string>
+    <string name="book_detail_pages">Pages</string>
+    <string name="book_detail_chapters">Chapters</string>
+    <string name="book_detail_imported">Imported on</string>
+    <string name="book_detail_change">Change</string>
+    <string name="book_language_title">Book language</string>
+    <string name="book_language_explanation">Used to split sentences, choose the voice and hyphenate words at the end of lines.</string>
+    <string name="book_language_confirm">OK</string>
+    <string name="book_language_default">%1$s (default)</string>
+    <string name="book_language_read_in">%1$s, read in %2$s</string>
 </resources>

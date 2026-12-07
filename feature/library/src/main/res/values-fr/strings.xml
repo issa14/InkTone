@@ -64,4 +64,28 @@
     <string name="library_book_started">Commencé</string>
     <string name="library_book_not_started">Non commencé</string>
     <string name="library_book_pinned">épinglé</string>
+    <!-- Menu d'un livre, retrait et fiche du livre -->
+    <string name="book_favorite_remove">Retirer des favoris</string>
+    <string name="book_favorite_add">Ajouter aux favoris</string>
+    <string name="book_unpin">Détacher</string>
+    <string name="book_pin">Épingler</string>
+    <string name="book_details">Détails du livre</string>
+    <string name="book_remove">Retirer de la bibliothèque</string>
+    <string name="book_remove_title">Retirer « %1$s » ?</string>
+    <string name="book_remove_message">Ses signets et ses notes seront aussi supprimés. Le fichier d\'origine reste sur votre téléphone.</string>
+    <string name="book_remove_confirm">Retirer</string>
+    <string name="book_detail_authors">Auteurs</string>
+    <string name="book_detail_publisher">Éditeur</string>
+    <string name="book_detail_language">Langue</string>
+    <string name="book_detail_format">Format</string>
+    <string name="book_detail_size">Taille</string>
+    <string name="book_detail_pages">Pages</string>
+    <string name="book_detail_chapters">Chapitres</string>
+    <string name="book_detail_imported">Importé le</string>
+    <string name="book_detail_change">Changer</string>
+    <string name="book_language_title">Langue du livre</string>
+    <string name="book_language_explanation">Sert à découper les phrases, choisir la voix et couper les mots en fin de ligne.</string>
+    <string name="book_language_confirm">Valider</string>
+    <string name="book_language_default">%1$s (par défaut)</string>
+    <string name="book_language_read_in">%1$s, lu en %2$s</string>
 </resources>

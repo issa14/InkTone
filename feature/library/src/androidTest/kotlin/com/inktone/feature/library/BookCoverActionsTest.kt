@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,9 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -58,11 +62,11 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText("Épingler").assertExists()
-        composeTestRule.onNodeWithText("Détails du livre").assertExists()
-        composeTestRule.onNodeWithText("Retirer de la bibliothèque").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_pin)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_details)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_remove)).assertExists()
 
-        composeTestRule.onNodeWithText("Épingler").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_pin)).performClick()
 
         assertEquals(true, pinned)
     }
@@ -81,7 +85,7 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText("Ajouter aux favoris").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_favorite_add)).performClick()
 
         assertEquals(true, favorited)
     }
@@ -96,7 +100,7 @@ class BookCoverActionsTest {
 
         composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions_for, "Les Misérables")).performClick()
 
-        composeTestRule.onNodeWithText("Détails du livre").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_details)).assertExists()
     }
 
     @Test
@@ -133,7 +137,7 @@ class BookCoverActionsTest {
 
         openActionsByLongPress()
 
-        composeTestRule.onNodeWithText("Détacher").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_unpin)).assertExists()
     }
 
     @Test
@@ -145,7 +149,7 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText("Détails du livre").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_details)).performClick()
 
         composeTestRule.onNodeWithText("Victor Hugo").assertExists()
     }
@@ -165,8 +169,8 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText("Retirer de la bibliothèque").performClick()
-        composeTestRule.onNodeWithText("Annuler").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_remove)).performClick()
+        composeTestRule.onNodeWithText(text(DesignR.string.common_cancel)).performClick()
 
         assertEquals(false, deleted)
     }
@@ -186,8 +190,8 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText("Retirer de la bibliothèque").performClick()
-        composeTestRule.onNodeWithText("Retirer").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_remove)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_remove_confirm)).performClick()
 
         assertEquals(1, deleteCount)
     }
@@ -200,8 +204,13 @@ class BookCoverActionsTest {
             }
         }
 
-        composeTestRule.onNodeWithText(
-            "Ses signets et ses notes seront aussi supprimés. Le fichier d'origine reste sur votre téléphone.",
-        ).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_remove_message)).assertExists()
+        // Texte obligatoire (UX §Bibliothèque) : dans chaque langue, il nomme signets et notes.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        fun message(tag: String) = context.createConfigurationContext(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) },
+        ).getString(R.string.book_remove_message)
+        assertTrue(message("fr").contains("signets") && message("fr").contains("notes"))
+        assertTrue(message("en").contains("bookmarks") && message("en").contains("notes"))
     }
 }

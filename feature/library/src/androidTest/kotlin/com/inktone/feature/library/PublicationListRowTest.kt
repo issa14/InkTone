@@ -47,7 +47,7 @@ class PublicationListRowTest {
         }
 
         composeTestRule.onNodeWithContentDescription(text(R.string.library_book_favorite), useUnmergedTree = true).assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Ajouter aux favoris").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(R.string.book_favorite_add)).assertDoesNotExist()
     }
 
     @Test
@@ -73,8 +73,8 @@ class PublicationListRowTest {
         }
 
         composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions_for, "Germinal")).performClick()
-        composeTestRule.onNodeWithText("Épingler").assertExists()
-        composeTestRule.onNodeWithText("Ajouter aux favoris").performClick()
+        composeTestRule.onNodeWithText(text(R.string.book_pin)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_favorite_add)).performClick()
         composeTestRule.waitForIdle()
         assertEquals(true, favToggled)
     }
@@ -89,7 +89,7 @@ class PublicationListRowTest {
         }
 
         composeTestRule.onNodeWithText("Germinal").performTouchInput { longClick() }
-        composeTestRule.onNodeWithText("Épingler").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.book_pin)).assertExists()
         assertEquals(false, opened)
     }
 
