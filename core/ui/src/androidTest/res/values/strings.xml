@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="test_uitext_greeting">Hello %1$s</string>
+    <string name="test_uitext_noun">book</string>
+    <plurals name="test_uitext_books">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+</resources>
