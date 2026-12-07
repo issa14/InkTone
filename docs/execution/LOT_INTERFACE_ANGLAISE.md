@@ -208,6 +208,21 @@ dans ce livre. Non relevés (fenêtres absentes de l'arbre d'accessibilité) :
 menu de sélection et menu d'un surlignage, couverts par leurs tests
 instrumentés.
 
+Retour d'Issa et décisions (2026-12-07) :
+- « Strikethrough » coupé en deux lignes : faute de place pour les trois noms,
+  les puces de type d'annotation n'affichent que leur icône (01640785) ;
+- « Rappel de repos oculaire » devient « Rappel de pause », terme du glossaire
+  (2263c232) ;
+- le nom de la langue d'une voix suit la langue de l'interface (« Anglais » en
+  français) : voulu ;
+- les signets PDF déjà créés et le message publié à distance de la voix en
+  ligne restent tels quels : données, pas textes de l'interface ;
+- lint et `assembleBenchmark` se lancent en deux commandes : lancés ensemble,
+  lint lit des fichiers KSP que la build benchmark régénère ;
+- hors lot : les résultats de « Rechercher dans ce livre » nomment le fichier
+  du livre (« Chapitre 2 ») et non la section du sommaire ; défaut antérieur,
+  à traiter après le lot.
+
 ### Palier 3 — Nettoyage et vérification complète
 
 1. Liste tolérée vide ; relevé `en-XA` de tous les écrans sans un texte en dur.
