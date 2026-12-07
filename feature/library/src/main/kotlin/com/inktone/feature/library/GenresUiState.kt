@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.annotation.StringRes
 import com.inktone.domain.model.Genre
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.genres
@@ -38,13 +39,13 @@ internal fun genresUiState(publications: List<Publication>): GenresUiState {
         if (genres.isEmpty()) noGenreCount++
         genres.forEach { byGenre.getOrPut(it) { mutableListOf() } += publication }
     }
-    val collator = Collator.getInstance(Locale.FRENCH)
     return GenresUiState(
         isLoading = false,
         genres = byGenre
             .filterKeys { it != Genre.ROMANS }
             .map { (genre, books) -> GenreSummary(genre, books.size, books.sortedWith(CoverOrder).take(GENRE_COVER_COUNT)) }
-            .sortedWith(compareByDescending<GenreSummary> { it.count }.thenBy(collator) { it.genre.label }),
+            // Départage par nom dans l'écran, dans la langue de l'interface (sortedForDisplay).
+            .sortedByDescending { it.count },
         novelCount = byGenre[Genre.ROMANS]?.size ?: 0,
         noGenreCount = noGenreCount,
     )
@@ -58,7 +59,12 @@ private val CoverOrder = compareBy<Publication> { it.coverUri == null }
 /** Valeur de route des livres sans genre : un argument vide ne s'apparie pas. */
 internal const val NO_GENRE_VALUE = "NONE"
 
-internal const val NO_GENRE_LABEL = "Sans genre"
-
 /** Titre de l'écran de détail pour la valeur portée par la route. */
-internal fun genreLabel(value: String): String = Genre.entries.firstOrNull { it.name == value }?.label ?: NO_GENRE_LABEL
+@StringRes
+internal fun genreLabelRes(value: String): Int = Genre.entries.firstOrNull { it.name == value }?.labelRes ?: R.string.genre_none
+
+/** Du plus fourni au moins fourni, puis par nom dans l'ordre alphabétique de la langue. */
+internal fun List<GenreSummary>.sortedForDisplay(names: GenreNames, locale: Locale): List<GenreSummary> {
+    val collator = Collator.getInstance(locale)
+    return sortedWith(compareByDescending<GenreSummary> { it.count }.thenBy(collator) { names.nameOf(it.genre) })
+}

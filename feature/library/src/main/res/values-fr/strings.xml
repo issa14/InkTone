@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Genres (noms affichés ; la correspondance avec les étiquettes des EPUB est dans le domaine) -->
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_science_fiction">Science-fiction</string>
+    <string name="genre_fantastique">Fantastique</string>
+    <string name="genre_horreur">Horreur</string>
+    <string name="genre_policier">Policier</string>
+    <string name="genre_thriller">Thriller</string>
+    <string name="genre_aventures">Aventures</string>
+    <string name="genre_historique">Historique</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_jeunesse">Jeunesse</string>
+    <string name="genre_nouvelles">Nouvelles et contes</string>
+    <string name="genre_theatre">Théâtre</string>
+    <string name="genre_poesie">Poésie</string>
+    <string name="genre_classiques">Classiques</string>
+    <string name="genre_essais">Essais et documents</string>
+    <string name="genre_pratique">Pratique</string>
+    <string name="genre_romans">Romans</string>
+    <string name="genre_none">Sans genre</string>
+    <string name="genres_title">Genres</string>
+    <string name="genres_library_empty">Votre bibliothèque est vide</string>
+    <plurals name="genres_book_count">
+        <item quantity="one">%1$d livre</item>
+        <item quantity="many">%1$d livres</item>
+        <item quantity="other">%1$d livres</item>
+    </plurals>
+    <string name="genres_card_description">%1$s, %2$s</string>
+</resources>

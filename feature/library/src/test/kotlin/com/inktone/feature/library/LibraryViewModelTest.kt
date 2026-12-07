@@ -88,6 +88,7 @@ class LibraryViewModelTest {
         SynchronizeNowUseCase(syncNowService),
         syncAccountRepository,
         defaultDispatcher,
+        TestGenreNames,
     )
 
     @Test

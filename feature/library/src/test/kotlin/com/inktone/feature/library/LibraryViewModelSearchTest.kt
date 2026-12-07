@@ -73,6 +73,7 @@ class LibraryViewModelSearchTest {
         SynchronizeNowUseCase(FakeSyncNowService()),
         FakeSyncAccountRepository(),
         dispatcher,
+        TestGenreNames,
     )
 
     @Test

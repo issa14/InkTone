@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Genres (noms affichés ; la correspondance avec les étiquettes des EPUB est dans le domaine) -->
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_science_fiction">Science fiction</string>
+    <string name="genre_fantastique">Supernatural</string>
+    <string name="genre_horreur">Horror</string>
+    <string name="genre_policier">Crime</string>
+    <string name="genre_thriller">Thriller</string>
+    <string name="genre_aventures">Adventure</string>
+    <string name="genre_historique">Historical</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_jeunesse">Children’s</string>
+    <string name="genre_nouvelles">Short stories and tales</string>
+    <string name="genre_theatre">Plays</string>
+    <string name="genre_poesie">Poetry</string>
+    <string name="genre_classiques">Classics</string>
+    <string name="genre_essais">Essays and nonfiction</string>
+    <string name="genre_pratique">How-to</string>
+    <string name="genre_romans">Novels</string>
+    <string name="genre_none">No genre</string>
+    <string name="genres_title">Genres</string>
+    <string name="genres_library_empty">Your library is empty</string>
+    <plurals name="genres_book_count">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+    <string name="genres_card_description">%1$s, %2$s</string>
+</resources>

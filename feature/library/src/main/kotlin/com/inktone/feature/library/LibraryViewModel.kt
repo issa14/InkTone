@@ -53,6 +53,7 @@ class LibraryViewModel @Inject constructor(
     // Audit v1.0.0 (P5) — calcul de progression hors Main (injectable
     // pour les tests, voir di/IoDispatcher.kt).
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val genreNames: GenreNames,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryUiState())
@@ -144,7 +145,7 @@ class LibraryViewModel @Inject constructor(
                 searchDebounceJob?.cancel()
                 searchDebounceJob = viewModelScope.launch {
                     delay(SEARCH_DEBOUNCE_MS)
-                    _state.value = _state.value.withDerivedFields()
+                    _state.value = _state.value.withDerivedFields(genreNames)
                 }
             }
             is LibraryIntent.SetSearchActive -> {
@@ -154,10 +155,10 @@ class LibraryViewModel @Inject constructor(
                     // Fermer la recherche rend toute la bibliothèque tout de
                     // suite, sans attendre le délai de frappe.
                     searchDebounceJob?.cancel()
-                    _state.value = _state.value.copy(isSearchActive = false, searchQuery = "").withDerivedFields()
+                    _state.value = _state.value.copy(isSearchActive = false, searchQuery = "").withDerivedFields(genreNames)
                 }
             }
-            is LibraryIntent.SetSortOrder -> _state.value = _state.value.copy(sortOrder = intent.order).withDerivedFields()
+            is LibraryIntent.SetSortOrder -> _state.value = _state.value.copy(sortOrder = intent.order).withDerivedFields(genreNames)
             is LibraryIntent.SetLayoutMode -> {
                 _state.value = _state.value.copy(layoutMode = intent.mode)
                 viewModelScope.launch {
@@ -168,8 +169,8 @@ class LibraryViewModel @Inject constructor(
                 selectedFormats = _state.value.selectedFormats.let {
                     if (intent.format in it) it - intent.format else it + intent.format
                 },
-            ).withDerivedFields()
-            is LibraryIntent.ClearFileFormats -> _state.value = _state.value.copy(selectedFormats = emptySet()).withDerivedFields()
+            ).withDerivedFields(genreNames)
+            is LibraryIntent.ClearFileFormats -> _state.value = _state.value.copy(selectedFormats = emptySet()).withDerivedFields(genreNames)
             is LibraryIntent.Refresh -> observePublications(
                 _state.value.activeFilter,
                 _state.value.filterValue,
@@ -280,7 +281,7 @@ class LibraryViewModel @Inject constructor(
                                 progressMap = progressMap,
                                 startedPublicationIds = startedPublicationIds(readingStates),
                                 isLoading = false,
-                            ).withDerivedFields()
+                            ).withDerivedFields(genreNames)
                         }
                         if (_state.compareAndSet(base, next)) break
                     }

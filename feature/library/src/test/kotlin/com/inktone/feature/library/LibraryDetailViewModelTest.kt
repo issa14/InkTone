@@ -56,7 +56,7 @@ class LibraryDetailViewModelTest {
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "Trilogie du Vide"))
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("1", "2"), viewModel.state.value.displayedPublications.map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.state.value.displayedPublications(TestGenreNames).map { it.id })
     }
 
     @Test
@@ -69,7 +69,7 @@ class LibraryDetailViewModelTest {
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("1"), viewModel.state.value.displayedPublications.map { it.id })
+        assertEquals(listOf("1"), viewModel.state.value.displayedPublications(TestGenreNames).map { it.id })
     }
 
     @Test

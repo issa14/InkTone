@@ -26,7 +26,7 @@ class LibraryUiStateTest {
                 publication("2", "Germinal", "Émile Zola", importDate = 0L),
             ),
             searchQuery = "hugo",
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("1"), state.displayedPublications.map { it.id })
     }
@@ -40,7 +40,7 @@ class LibraryUiStateTest {
                 publication("3", "C", "X", importDate = 0L, lastOpened = 200L),
             ),
             sortOrder = LibrarySortOrder.RECENTLY_OPENED,
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("3", "1", "2"), state.displayedPublications.map { it.id })
     }
@@ -54,7 +54,7 @@ class LibraryUiStateTest {
                 publication("3", "C", "", importDate = 0L).copy(authors = emptyList()),
             ),
             sortOrder = LibrarySortOrder.AUTHOR,
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("2", "1", "3"), state.displayedPublications.map { it.id })
     }
@@ -63,7 +63,7 @@ class LibraryUiStateTest {
     fun filtre_par_format_vide_n_exclut_rien() {
         val epub = publication("1", "A", "X", importDate = 0L)
         val txt = publication("2", "B", "X", importDate = 0L).copy(format = PublicationFormat.TXT)
-        val state = LibraryUiState(publications = listOf(epub, txt)).withDerivedFields()
+        val state = LibraryUiState(publications = listOf(epub, txt)).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("1", "2"), state.displayedPublications.map { it.id })
     }
@@ -75,7 +75,7 @@ class LibraryUiStateTest {
         val state = LibraryUiState(
             publications = listOf(epub, txt),
             selectedFormats = setOf(PublicationFormat.EPUB),
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("1"), state.displayedPublications.map { it.id })
     }
@@ -89,7 +89,7 @@ class LibraryUiStateTest {
                 publication("3", "C", "X", importDate = 100L),
             ),
             sortOrder = LibrarySortOrder.RECENTLY_ADDED,
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("2", "1", "3"), state.displayedPublications.map { it.id })
     }
@@ -106,7 +106,7 @@ class LibraryUiStateTest {
                 publication("4", "Bel-Ami", "X", importDate = 0L),
             ),
             sortOrder = LibrarySortOrder.TITLE,
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("3", "4", "2", "1"), state.displayedPublications.map { it.id })
     }
@@ -120,7 +120,7 @@ class LibraryUiStateTest {
                 publication("3", "C", "Balzac", importDate = 0L),
             ),
             sortOrder = LibrarySortOrder.AUTHOR,
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("3", "2", "1"), state.displayedPublications.map { it.id })
     }
@@ -134,10 +134,10 @@ class LibraryUiStateTest {
                 publication("3", "Autre", "Y", importDate = 0L),
             ),
             searchQuery = "ele",
-        ).withDerivedFields()
+        ).withDerivedFields(TestGenreNames)
 
         assertEquals(listOf("1"), state.displayedPublications.map { it.id })
-        val byAuthor = state.copy(searchQuery = "emile").withDerivedFields()
+        val byAuthor = state.copy(searchQuery = "emile").withDerivedFields(TestGenreNames)
         assertEquals(listOf("2"), byAuthor.displayedPublications.map { it.id })
     }
 
@@ -159,7 +159,7 @@ class LibraryUiStateTest {
             publication("4", "D", "X", importDate = 0L).copy(description = "<p>Une <i>baleine</i> blanche.</p>"),
         )
         fun found(query: String) = LibraryUiState(publications = publications, searchQuery = query)
-            .withDerivedFields().displayedPublications.map { it.id }
+            .withDerivedFields(TestGenreNames).displayedPublications.map { it.id }
 
         assertEquals(listOf("1"), found("fondation"))
         assertEquals(listOf("2"), found("uchronie"))

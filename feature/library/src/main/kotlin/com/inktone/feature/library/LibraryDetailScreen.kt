@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -57,6 +58,8 @@ fun LibraryDetailScreen(
     viewModel: LibraryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val genreNames = rememberGenreNames()
+    val displayedPublications = state.displayedPublications(genreNames)
 
     LaunchedEffect(category, value) {
         viewModel.onIntent(LibraryDetailIntent.Load(category, value))
@@ -112,7 +115,7 @@ fun LibraryDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                if (category == LibraryDetailCategory.GENRE) genreLabel(value) else value,
+                                if (category == LibraryDetailCategory.GENRE) stringResource(genreLabelRes(value)) else value,
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -145,12 +148,12 @@ fun LibraryDetailScreen(
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                state.displayedPublications.isEmpty() -> InkToneEmptyState(
+                displayedPublications.isEmpty() -> InkToneEmptyState(
                     icon = AppSymbol.Books,
                     title = "Aucun livre dans cette sélection",
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
-                    items(state.displayedPublications, key = { it.id }) { publication ->
+                    items(displayedPublications, key = { it.id }) { publication ->
                         PublicationListRow(
                             publication = publication,
                             onClick = { viewModel.onIntent(LibraryDetailIntent.OpenPublication(publication.id)) },

@@ -72,6 +72,7 @@ internal fun List<Publication>.filterAndSort(
     searchQuery: String,
     selectedFormats: Set<PublicationFormat>,
     sortOrder: LibrarySortOrder,
+    genreNames: GenreNames,
 ): List<Publication> {
     val searched = if (searchQuery.isBlank()) {
         this
@@ -79,7 +80,7 @@ internal fun List<Publication>.filterAndSort(
         // Insensible aux accents comme à la casse : « eleve » trouve
         // « Élève », « emile » trouve « Émile Zola ».
         val needle = searchQuery.foldedForSearch()
-        filter { it.matchesSearch(needle) }
+        filter { it.matchesSearch(needle, genreNames) }
     }
     val filtered = if (selectedFormats.isEmpty()) {
         searched
@@ -122,8 +123,8 @@ internal fun List<Publication>.filterAndSort(
  * Appelée dans LibraryViewModel à chaque émission où ces champs changent (et
  * après le debounce de la recherche), jamais dans la composition.
  */
-internal fun LibraryUiState.withDerivedFields(): LibraryUiState = copy(
-    displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder),
+internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUiState = copy(
+    displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames),
 )
 
 /** [seriesNames] : le nom de série de chaque livre qui en porte une, dans toute la bibliothèque. */
@@ -148,9 +149,9 @@ private val HTML_TAG = Regex("<[^>]*>")
  * l'auteur, audit UX) — jamais le texte des livres, réservé à la recherche
  * plein texte. Les balises de la description ne sont pas cherchées.
  */
-private fun Publication.matchesSearch(needle: String): Boolean =
+private fun Publication.matchesSearch(needle: String, genreNames: GenreNames): Boolean =
     (sequenceOf(title, seriesName, publisher, description?.replace(HTML_TAG, " ")) + authors.asSequence() + subjects.asSequence() +
-        sequence { genres.forEach { yield(it.label) } })
+        sequence { genres.forEach { yield(genreNames.nameOf(it)) } })
         .any { it != null && it.foldedForSearch().contains(needle) }
 
 /** Forme de comparaison pour la recherche : minuscules, sans accents. */

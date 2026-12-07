@@ -41,6 +41,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
@@ -206,7 +207,7 @@ fun BookDetailsSheet(
                 DetailRow("Chapitres", publication.chapterCount.toString())
             }
             val genres = remember(publication.subjects) { publication.genres }
-            if (genres.isNotEmpty()) DetailRow("Genres", genres.joinToString { it.label })
+            if (genres.isNotEmpty()) DetailRow("Genres", genres.map { stringResource(it.labelRes) }.joinToString())
             DetailRow("Importé le", DateFormat.getDateInstance().format(Date(publication.importDate)))
             if (!publication.description.isNullOrBlank()) {
                 Spacer(Modifier.height(InkToneSpacing.sm))

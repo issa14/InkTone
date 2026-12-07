@@ -27,9 +27,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +50,7 @@ import com.inktone.core.designsystem.EntryRowGlyph
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.domain.model.Genre
@@ -72,10 +77,10 @@ fun GenresScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Genres") },
+                title = { Text(stringResource(R.string.genres_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -87,7 +92,7 @@ fun GenresScreen(
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                state.isEmpty -> InkToneEmptyState(icon = AppSymbol.Books, title = "Votre bibliothèque est vide")
+                state.isEmpty -> InkToneEmptyState(icon = AppSymbol.Books, title = stringResource(R.string.genres_library_empty))
                 else -> GenresContent(state, onOpenGenre = { viewModel.onIntent(GenresIntent.OpenGenre(it)) })
             }
         }
@@ -99,6 +104,9 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
     val columns = genreColumnsFor(maxWidth, LocalDensity.current.fontScale)
     val cardWidth = (maxWidth - InkToneSpacing.screenHorizontal * 2 - InkToneSpacing.md * (columns - 1)) / columns
     val coverWidth = (cardWidth - InkToneSpacing.md * 2 - InkToneSpacing.sm * (GENRE_COVER_COUNT - 1)) / GENRE_COVER_COUNT
+    val names = rememberGenreNames()
+    val locale = LocalConfiguration.current.locales[0]
+    val genres = remember(state.genres, names, locale) { state.genres.sortedForDisplay(names, locale) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         contentPadding = PaddingValues(
@@ -108,7 +116,7 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
     ) {
-        items(state.genres, key = { it.genre }) { summary ->
+        items(genres, key = { it.genre }) { summary ->
             // Une seule colonne : couvertures plafonnées, sinon chaque carte remplirait l'écran.
             GenreCard(summary, coverWidth.coerceAtMost(MaxCoverWidth), onClick = { onOpenGenre(summary.genre) })
         }
@@ -117,13 +125,13 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
             item(key = "rest", span = { GridItemSpan(maxLineSpan) }) {
                 InkToneCard(Modifier.fillMaxWidth()) {
                     if (state.novelCount > 0) {
-                        GenreRow(Genre.ROMANS.label, state.novelCount, onClick = { onOpenGenre(Genre.ROMANS) })
+                        GenreRow(stringResource(R.string.genre_romans), state.novelCount, onClick = { onOpenGenre(Genre.ROMANS) })
                     }
                     if (state.novelCount > 0 && state.noGenreCount > 0) {
                         HorizontalDivider(Modifier.padding(horizontal = InkToneSpacing.lg))
                     }
                     if (state.noGenreCount > 0) {
-                        GenreRow(NO_GENRE_LABEL, state.noGenreCount, onClick = { onOpenGenre(null) })
+                        GenreRow(stringResource(R.string.genre_none), state.noGenreCount, onClick = { onOpenGenre(null) })
                     }
                 }
             }
@@ -134,11 +142,13 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
 @Composable
 private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit) {
     val count = bookCountLabel(summary.count)
+    val name = stringResource(summary.genre.labelRes)
+    val description = stringResource(R.string.genres_card_description, name, count)
     InkToneCard(
         onClick = onClick,
         // Les couvertures illustrent : TalkBack n'annonce que le genre, en un seul bouton.
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "${summary.genre.label}, $count"
+            contentDescription = description
             role = Role.Button
             onClick { onClick(); true }
         },
@@ -158,7 +168,7 @@ private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit
                 }
             }
             Text(
-                summary.genre.label,
+                name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -192,7 +202,8 @@ internal fun genreColumnsFor(width: Dp, fontScale: Float): Int = when {
     else -> max(1, (width / (GenreCardMinWidth * fontScale)).toInt())
 }
 
-private fun bookCountLabel(count: Int): String = if (count == 1) "1 livre" else "$count livres"
+@Composable
+private fun bookCountLabel(count: Int): String = pluralStringResource(R.plurals.genres_book_count, count, count)
 
 private val GenreCardMinWidth = 180.dp
 private val MaxCoverWidth = 72.dp

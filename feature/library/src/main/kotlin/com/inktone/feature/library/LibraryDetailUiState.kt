@@ -32,8 +32,9 @@ data class LibraryDetailUiState(
     val selectedFormats: Set<PublicationFormat> = emptySet(),
     val progressMap: Map<String, Int> = emptyMap(),
 ) {
-    val displayedPublications: List<Publication>
-        get() = publications.filterAndSort(searchQuery, selectedFormats, sortOrder)
+    /** [genreNames] : la recherche porte aussi sur le nom des genres, dans la langue de l'interface. */
+    fun displayedPublications(genreNames: GenreNames): List<Publication> =
+        publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
 }
 
 sealed interface LibraryDetailIntent {

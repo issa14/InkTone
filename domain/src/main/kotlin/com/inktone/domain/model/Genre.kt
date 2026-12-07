@@ -10,26 +10,26 @@ import java.util.Locale
  * base, la table vaut pour les livres déjà importés et se corrige sans migration. Une étiquette
  * absente de la table ne donne aucun genre : jamais un genre au hasard.
  */
-enum class Genre(val label: String) {
-    FANTASY("Fantasy"),
-    SCIENCE_FICTION("Science-fiction"),
-    FANTASTIQUE("Fantastique"),
-    HORREUR("Horreur"),
-    POLICIER("Policier"),
-    THRILLER("Thriller"),
-    AVENTURES("Aventures"),
-    HISTORIQUE("Historique"),
-    ROMANCE("Romance"),
-    JEUNESSE("Jeunesse"),
-    NOUVELLES("Nouvelles et contes"),
-    THEATRE("Théâtre"),
-    POESIE("Poésie"),
-    CLASSIQUES("Classiques"),
-    ESSAIS("Essais et documents"),
-    PRATIQUE("Pratique"),
+enum class Genre {
+    FANTASY,
+    SCIENCE_FICTION,
+    FANTASTIQUE,
+    HORREUR,
+    POLICIER,
+    THRILLER,
+    AVENTURES,
+    HISTORIQUE,
+    ROMANCE,
+    JEUNESSE,
+    NOUVELLES,
+    THEATRE,
+    POESIE,
+    CLASSIQUES,
+    ESSAIS,
+    PRATIQUE,
 
     /** Repli : un livre n'y entre que sans genre plus précis, sinon presque toute la fiction s'y trouverait. */
-    ROMANS("Romans"),
+    ROMANS,
 }
 
 /** Genres du livre, dans l'ordre de [Genre] ; vide si aucune étiquette n'en désigne un. */

@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import com.inktone.domain.model.Genre
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,7 +24,8 @@ class GenresUiStateTest {
             listOf(publication("1", "Thriller"), publication("2", "Policier"), publication("3", "Policier"), publication("4", "Aventures")),
         )
 
-        assertEquals(listOf(Genre.POLICIER to 2, Genre.AVENTURES to 1, Genre.THRILLER to 1), state.genres.map { it.genre to it.count })
+        val displayed = state.genres.sortedForDisplay(TestGenreNames, Locale.FRENCH)
+        assertEquals(listOf(Genre.POLICIER to 2, Genre.AVENTURES to 1, Genre.THRILLER to 1), displayed.map { it.genre to it.count })
     }
 
     @Test
@@ -62,7 +64,7 @@ class GenresUiStateTest {
 
     @Test
     fun une_valeur_inconnue_se_nomme_sans_genre() {
-        assertEquals("Policier", genreLabel("POLICIER"))
-        assertEquals("Sans genre", genreLabel(NO_GENRE_VALUE))
+        assertEquals(R.string.genre_policier, genreLabelRes("POLICIER"))
+        assertEquals(R.string.genre_none, genreLabelRes(NO_GENRE_VALUE))
     }
 }
