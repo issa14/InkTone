@@ -162,9 +162,10 @@ Commit : `Césure les livres selon leur langue`.
 
 ## Sortie du lot
 
-- [ ] Un EPUB anglais importé se découpe correctement, se lit avec une voix
+- [x] Un EPUB anglais importé se découpe correctement, se lit avec une voix
       anglaise hors ligne et avec Edge, et la reprise est exacte après
-      réouverture (sur appareil).
+      réouverture (sur appareil). Pride and Prejudice validé sur le V2206
+      le 2026-12-07 ; découpage 7cd9983a, voix f84568bc et 703c9090.
 - [x] Le surlignage mot à mot est actif en anglais, ou désactivé et annoncé
       honnêtement (ADR-030). Actif : `SherpaOnnxLanguageSwitchTest`
       (e822ff7a) sur le V2206, et narration de Pride and Prejudice avec
