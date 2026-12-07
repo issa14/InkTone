@@ -287,6 +287,7 @@ fun ReaderScreen(
     // (CatalogDashboardScreen). La saisie ne s'ouvre que si l'utilisateur
     // la demande explicitement.
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
     val bookmarkAddedMessage = stringResource(R.string.reader_bookmark_added)
     val addNoteLabel = stringResource(R.string.notes_add_note)
     LaunchedEffect(state.pendingBookmarkNoteId) {
@@ -306,7 +307,7 @@ fun ReaderScreen(
     // Audit UX D40 — échec de la narration : message passager, la page reste.
     LaunchedEffect(state.narrationError) {
         val message = state.narrationError ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
+        snackbarHostState.showSnackbar(message.resolve(resources))
         viewModel.onIntent(ReaderIntent.DismissNarrationError)
     }
 
@@ -413,7 +414,7 @@ fun ReaderScreen(
         val errorMessage = state.errorMessage
         if (errorMessage != null) {
             ErrorState(
-                message = errorMessage,
+                message = errorMessage.resolve(),
                 onRetry = { viewModel.onIntent(ReaderIntent.RetryOpen) },
                 onBack = onBack,
             )

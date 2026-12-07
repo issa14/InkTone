@@ -14,6 +14,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.IBinder
+import com.inktone.domain.service.NarrationProgress
 import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PlaybackSessionState
 import dagger.hilt.android.AndroidEntryPoint
@@ -174,7 +175,7 @@ class AudioPlaybackService : Service() {
         scope.launch {
             combine(
                 playbackSession.metadata,
-                playbackSession.narrationProgress.map { it?.chapterTitle }.distinctUntilChanged(),
+                playbackSession.narrationProgress.map { it?.let(::positionLabel) }.distinctUntilChanged(),
             ) { meta, chapter -> meta to chapter }.collect { (meta, chapter) ->
                 // La couverture est chargée AVANT de publier les métadonnées :
                 // poser d'abord un jeu sans image, puis un second avec, fait
@@ -206,6 +207,12 @@ class AudioPlaybackService : Service() {
     }
 
     /** « Auteur · Chapitre », ou l'un des deux s'il manque l'autre. */
+    private fun positionLabel(progress: NarrationProgress): String =
+        progress.chapterTitle ?: getString(
+            if (progress.isFixedPage) R.string.playback_position_page else R.string.playback_position_chapter,
+            progress.chapterIndex + 1,
+        )
+
     private fun subtitleOf(author: String?, chapter: String?): String? =
         listOfNotNull(author?.takeIf { it.isNotBlank() }, chapter).joinToString(" · ").ifEmpty { null }
 

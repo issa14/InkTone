@@ -10,4 +10,7 @@
     <string name="playback_next">Suivant</string>
     <string name="playback_stop">Arrêter</string>
     <string name="playback_cancel_sleep_timer">Annuler le minuteur</string>
+    <!-- Position narrée, sans titre de chapitre -->
+    <string name="playback_position_page">Page %1$d</string>
+    <string name="playback_position_chapter">Chapitre %1$d</string>
 </resources>

@@ -186,4 +186,15 @@
     <string name="block_image">Image</string>
     <string name="block_toggle_controls">Afficher ou masquer les commandes</string>
     <string name="block_select">Sélectionner</string>
+    <!-- Erreurs du lecteur -->
+    <string name="error_book_not_found">Livre introuvable.</string>
+    <string name="error_pdf_open">Ce PDF n\'a pas pu être ouvert.</string>
+    <string name="error_drm">Ce livre est protégé par DRM : il ne peut pas être ouvert.</string>
+    <string name="error_unsupported_format">Ce format de fichier n\'est pas pris en charge.</string>
+    <string name="error_book_open">Ce livre n\'a pas pu être ouvert. Le fichier est peut-être endommagé.</string>
+    <string name="error_chapter_load">Impossible de charger ce chapitre.</string>
+    <string name="narration_voice_other_language">La voix choisie lit une autre langue que ce livre : la prononciation sera approximative. Choisissez une voix adaptée dans les Réglages.</string>
+    <string name="narration_online_voice_unavailable">La voix en ligne est momentanément indisponible : la lecture continue avec la voix hors ligne.</string>
+    <string name="narration_interrupted">La narration s\'est interrompue.</string>
+    <string name="narration_voice_not_responding">La voix ne répond plus : narration arrêtée.</string>
 </resources>

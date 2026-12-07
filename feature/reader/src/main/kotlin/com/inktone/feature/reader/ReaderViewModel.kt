@@ -10,6 +10,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.withSituatedTitles
@@ -962,7 +963,7 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             val publication = publicationRepository.getById(publicationId) ?: run {
                 Log.w("ReaderViewModel", "openPublication: publication introuvable ($publicationId)")
-                _state.value = _state.value.copy(errorMessage = "Livre introuvable.")
+                _state.value = _state.value.copy(errorMessage = UiText(R.string.error_book_not_found))
                 return@launch
             }
 
@@ -1170,7 +1171,7 @@ class ReaderViewModel @Inject constructor(
                             }
                             is FixedPageOpenResult.Failed -> {
                                 Log.w("ReaderViewModel", "openPublication: echec ouverture rendu PDF (${openResult.reason})")
-                                _state.value = _state.value.copy(errorMessage = "Ce PDF n'a pas pu être ouvert.")
+                                _state.value = _state.value.copy(errorMessage = UiText(R.string.error_pdf_open))
                             }
                         }
                     }
@@ -1178,9 +1179,9 @@ class ReaderViewModel @Inject constructor(
                 else -> {
                     // Le détail technique va au journal ci-dessous, jamais à l'écran (audit UI P1-13).
                     val message = when (result) {
-                        is ParseResult.DrmProtected -> "Ce livre est protégé par DRM : il ne peut pas être ouvert."
-                        is ParseResult.UnsupportedFormat -> "Ce format de fichier n'est pas pris en charge."
-                        else -> "Ce livre n'a pas pu être ouvert. Le fichier est peut-être endommagé."
+                        is ParseResult.DrmProtected -> UiText(R.string.error_drm)
+                        is ParseResult.UnsupportedFormat -> UiText(R.string.error_unsupported_format)
+                        else -> UiText(R.string.error_book_open)
                     }
                     Log.w("ReaderViewModel", "openPublication: echec de parsing ($result)")
                     _state.value = _state.value.copy(errorMessage = message)
@@ -1367,13 +1368,8 @@ class ReaderViewModel @Inject constructor(
                             charOffset = 0,
                             pageOffsetY = _state.value.pageOffsetY,
                         ),
-                        // Correctif Lot 21 — `title` était laissé nul sur
-                        // PDF, seule la branche EPUB le remplissait :
-                        // `BookmarkPanel` retombait alors sur
-                        // "Chapitre ${chapterIndex + 1}", faux pour un PDF
-                        // où `chapterIndex` est un index de PAGE.
-                        title = "Page ${chapterIndex + 1}",
-                        excerpt = "Page ${chapterIndex + 1}",
+                        // Sans titre ni extrait : l'affichage nomme la page d'après le
+                        // Locator, dans la langue de l'interface (positionText).
                         createdAt = System.currentTimeMillis(),
                     )
                     createBookmark(bookmark)
@@ -1675,7 +1671,7 @@ class ReaderViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.w("ReaderViewModel", "loadChapterContentIfNeeded: echec chapitre ${chapter.href}", e)
-                if (reportsFailure) _state.value = _state.value.copy(errorMessage = "Impossible de charger ce chapitre.")
+                if (reportsFailure) _state.value = _state.value.copy(errorMessage = UiText(R.string.error_chapter_load))
                 return@launch
             }
             val chapters = _state.value.chapters.toMutableList()
@@ -1965,13 +1961,12 @@ class ReaderViewModel @Inject constructor(
             if (!edgeStatus.enabled) {
                 edgeNoticeShown = true
                 _state.value = _state.value.copy(
-                    narrationError = edgeStatus.message ?: EDGE_UNAVAILABLE_MESSAGE,
+                    narrationError = edgeStatus.message?.let(UiText::Verbatim) ?: UiText(R.string.narration_online_voice_unavailable),
                 )
             } else if (!languageWarningShown && voiceProfile.readsOtherLanguageThan(bookLanguage)) {
                 languageWarningShown = true
                 _state.value = _state.value.copy(
-                    narrationError = "La voix choisie lit une autre langue que ce livre : " +
-                        "la prononciation sera approximative. Choisissez une voix adaptée dans les Réglages.",
+                    narrationError = UiText(R.string.narration_voice_other_language),
                 )
             }
             playbackOrchestrator.play(
@@ -2593,10 +2588,6 @@ class ReaderViewModel @Inject constructor(
 
         /** Pages sans texte tolerees avant de renoncer a narrer un PDF. */
         private const val MAX_EMPTY_PAGE_LOOKAHEAD = 20
-
-        /** Edge coupée à distance sans message publié. */
-        internal const val EDGE_UNAVAILABLE_MESSAGE =
-            "La voix en ligne est momentanément indisponible : la lecture continue avec la voix hors ligne."
 
         /**
          * Lot 21, tâche 5 — longueur max du titre lisible d'un signet

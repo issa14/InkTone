@@ -186,4 +186,15 @@
     <string name="block_image">Image</string>
     <string name="block_toggle_controls">Show or hide controls</string>
     <string name="block_select">Select</string>
+    <!-- Erreurs du lecteur -->
+    <string name="error_book_not_found">Book not found.</string>
+    <string name="error_pdf_open">This PDF couldn\'t be opened.</string>
+    <string name="error_drm">This book is DRM-protected: it can\'t be opened.</string>
+    <string name="error_unsupported_format">This file format isn\'t supported.</string>
+    <string name="error_book_open">This book couldn\'t be opened. The file may be damaged.</string>
+    <string name="error_chapter_load">Couldn\'t load this chapter.</string>
+    <string name="narration_voice_other_language">The chosen voice reads a different language than this book: pronunciation will be approximate. Choose a suitable voice in Settings.</string>
+    <string name="narration_online_voice_unavailable">The online voice is temporarily unavailable: narration continues with the offline voice.</string>
+    <string name="narration_interrupted">Narration was interrupted.</string>
+    <string name="narration_voice_not_responding">The voice is not responding: narration stopped.</string>
 </resources>

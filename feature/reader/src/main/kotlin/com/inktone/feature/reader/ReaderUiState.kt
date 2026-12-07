@@ -104,10 +104,10 @@ data class ReaderUiState(
     val statusLineShowsClock: Boolean = true,
     // A.3 — Message d'erreur surfacé quand le parsing ou l'ouverture
     // échoue. null = pas d'erreur, l'écran affiche le contenu normal.
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     // Échec de la narration (moteur en panne) : message passager, la page
     // reste affichée — contrairement à errorMessage, qui remplace l'écran.
-    val narrationError: String? = null,
+    val narrationError: UiText? = null,
     /** Texte de la note de bas de page affichée en fenêtre (audit UX D15), ou null. */
     val footnote: String? = null,
     /** Normal, ou Détour : la position affichée n'est pas écrite (lot Détour, `ReadingNavigationReducer`). */

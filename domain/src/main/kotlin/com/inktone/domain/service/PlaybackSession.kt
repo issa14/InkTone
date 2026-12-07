@@ -26,9 +26,16 @@ data class PlaybackMetadata(
 
 /**
  * Où en est la narration dans le livre, pour la notification : le chapitre nommé comme dans
- * le Lecteur et la progression 0..1 (`null` quand elle n'est pas connue).
+ * le Lecteur et la progression 0..1 (`null` quand elle n'est pas connue). Sans titre connu,
+ * la couche qui affiche nomme la position d'après [chapterIndex] : page d'un PDF
+ * ([isFixedPage]) ou chapitre, dans la langue de l'interface.
  */
-data class NarrationProgress(val chapterTitle: String, val progression: Float?)
+data class NarrationProgress(
+    val chapterTitle: String?,
+    val chapterIndex: Int,
+    val isFixedPage: Boolean,
+    val progression: Float?,
+)
 
 /** État de vie d'une session de lecture TTS (miroir domaine du `PlaybackStatus` interne). */
 enum class PlaybackSessionState { IDLE, BUFFERING, PLAYING, PAUSED, ERROR }

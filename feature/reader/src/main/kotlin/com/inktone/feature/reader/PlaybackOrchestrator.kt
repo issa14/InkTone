@@ -4,6 +4,7 @@ import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.voiceProfileIdFor
 import com.inktone.domain.repository.profileFor
 import android.util.Log
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.progressionAt
@@ -157,7 +158,7 @@ class PlaybackOrchestrator @Inject constructor(
         data object Buffering : PlaybackStatus
         data object Playing : PlaybackStatus
         data object Paused : PlaybackStatus
-        data class Error(val message: String) : PlaybackStatus
+        data class Error(val message: UiText) : PlaybackStatus
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -221,12 +222,13 @@ class PlaybackOrchestrator @Inject constructor(
             chapterIndex = position.chapterIndex,
             charOffset = ctx.sentences.getOrNull(position.sentenceIndex)?.startOffset ?: 0,
         )
-        val chapterTitle = if (publication.format == PublicationFormat.PDF) {
-            "Page ${position.chapterIndex + 1}"
-        } else {
-            publication.chapterHeadings?.titleAt(locator) ?: "Chapitre ${position.chapterIndex + 1}"
-        }
-        _narrationProgress.value = NarrationProgress(chapterTitle, publication.progressionAt(locator))
+        val isPdf = publication.format == PublicationFormat.PDF
+        _narrationProgress.value = NarrationProgress(
+            chapterTitle = if (isPdf) null else publication.chapterHeadings?.titleAt(locator),
+            chapterIndex = position.chapterIndex,
+            isFixedPage = isPdf,
+            progression = publication.progressionAt(locator),
+        )
     }
 
     /**
@@ -800,7 +802,7 @@ class PlaybackOrchestrator @Inject constructor(
         } catch (e: Exception) {
             if (isCurrent(generation)) {
                 Log.w("PlaybackOrchestrator", "narration interrompue", e)
-                _state.value = PlaybackStatus.Error("La narration s'est interrompue.")
+                _state.value = PlaybackStatus.Error(UiText(R.string.narration_interrupted))
             }
         } finally {
             producer.cancel()
@@ -1192,7 +1194,7 @@ class PlaybackOrchestrator @Inject constructor(
             audioPlayer.stop()
             _currentWordRange.value = null
             _positionValid.value = false
-            _state.value = PlaybackStatus.Error("La voix ne répond plus : narration arrêtée.")
+            _state.value = PlaybackStatus.Error(UiText(R.string.narration_voice_not_responding))
         } finally {
             stateLock.unlock()
         }
