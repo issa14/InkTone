@@ -72,6 +72,9 @@ data class UserPreferences(
     // découverte active). true dès la première proposition faite, jamais
     // reproposé ensuite — ReaderViewModel.playCurrentSentence.
     val hasPromptedVoiceDownload: Boolean = false,
+    // Lot Lecture anglaise — même proposition pour la voix anglaise, au premier livre anglais lu
+    // avec la voix naturelle alors qu'elle n'est pas installée.
+    val hasPromptedEnglishVoiceDownload: Boolean = false,
     // Lot 11, tâche 11.2 — identité d'appareil stable, générée au premier
     // accès (voir DeviceIdentityRepository) : sert à la fois à la flotte
     // d'appareils (palier C) et à la détection de conflits (palier D).
@@ -175,6 +178,7 @@ data class UserPreferences(
     fun withSettingsReset(): UserPreferences = UserPreferences(
         hasSeenOnboarding = hasSeenOnboarding,
         hasPromptedVoiceDownload = hasPromptedVoiceDownload,
+        hasPromptedEnglishVoiceDownload = hasPromptedEnglishVoiceDownload,
         deviceId = deviceId,
         deviceDisplayName = deviceDisplayName,
         syncProvider = syncProvider,

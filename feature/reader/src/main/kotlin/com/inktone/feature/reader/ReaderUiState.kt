@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
@@ -168,6 +169,8 @@ data class ReaderUiState(
     // ReaderViewModel.checkVoiceDownloadPrompt) : posée une seule fois,
     // jamais reproposée (UserPreferences.hasPromptedVoiceDownload).
     val showVoiceDownloadPrompt: Boolean = false,
+    // Lot Lecture anglaise — langue de la voix proposée.
+    val voiceDownloadPromptLanguage: ContentLanguage = ContentLanguage.FRENCH,
     // Lot 12, Palier 2 (tache 12.9) — format de la publication ouverte,
     // jamais reporte dans l'etat avant ce lot. EPUB par defaut : c'est le
     // seul format ouvert avant que ce champ n'existe, aucune valeur

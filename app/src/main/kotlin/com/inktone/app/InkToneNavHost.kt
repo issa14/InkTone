@@ -355,7 +355,9 @@ fun InkToneNavHost(
                 onBack = { navController.leaveReader() },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
                 onOpenSettings = { navController.navigate(SettingsRoute()) },
-                onOpenVoiceDownload = { navController.navigate(SettingsRoute(focusVoiceDownload = true)) },
+                onOpenVoiceDownload = { languageCode ->
+                    navController.navigate(SettingsRoute(focusVoiceDownload = true, voiceLanguage = languageCode))
+                },
                 // Cible de la transition de CET écran : `Visible` dès sa
                 // première frame, `PostExit` dès le DÉBUT d'une transition
                 // sortante — alors que ce composable reste affiché jusqu'à sa
@@ -434,6 +436,7 @@ fun InkToneNavHost(
 
             SettingsScreen(
                 focusVoiceDownload = settingsRoute.focusVoiceDownload,
+                focusVoiceLanguage = settingsRoute.voiceLanguage,
                 onBack = navController::popBackStack,
                 dataOperationResult = dataOperationResult,
                 onDismissDataOperationResult = backupViewModel::dismissResult,

@@ -815,3 +815,10 @@ val MIGRATION_52_53 = object : Migration(52, 53) {
         db.execSQL("ALTER TABLE user_preferences ADD COLUMN englishVoiceProfileId TEXT DEFAULT NULL")
     }
 }
+
+/** Proposition de la voix anglaise dans le Lecteur, jamais faite jusqu'ici (Lot Lecture anglaise). */
+val MIGRATION_53_54 = object : Migration(53, 54) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE user_preferences ADD COLUMN hasPromptedEnglishVoiceDownload INTEGER NOT NULL DEFAULT 0")
+    }
+}

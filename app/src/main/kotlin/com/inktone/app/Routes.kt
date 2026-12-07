@@ -47,9 +47,12 @@ object ReadingRoute
 @Serializable
 data class SearchRoute(val publicationId: String? = null)
 
-/** [focusVoiceDownload] : arrivée depuis la proposition du Lecteur, page défilée jusqu'à la voix (audit UX A7). */
+/**
+ * [focusVoiceDownload] : arrivée depuis la proposition du Lecteur, page défilée jusqu'à la voix
+ * (audit UX A7) ; [voiceLanguage] : code de la langue de cette voix, `null` pour le français.
+ */
 @Serializable
-data class SettingsRoute(val focusVoiceDownload: Boolean = false)
+data class SettingsRoute(val focusVoiceDownload: Boolean = false, val voiceLanguage: String? = null)
 
 /** Lot 11, tâche 11.6 — dernière des 4 destinations masquées au lot 1 (drawer). */
 @Serializable

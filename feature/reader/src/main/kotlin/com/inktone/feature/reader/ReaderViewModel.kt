@@ -2039,9 +2039,18 @@ class ReaderViewModel @Inject constructor(
         if (ttsEngine.id != TtsEngineId.ANDROID_NATIVE) return
         viewModelScope.launch {
             val prefs = preferencesRepository.get()
-            if (!prefs.hasPromptedVoiceDownload) {
-                _state.value = _state.value.copy(showVoiceDownloadPrompt = true)
-                preferencesRepository.update { it.copy(hasPromptedVoiceDownload = true) }
+            val language = voiceDownloadToPropose(
+                prefs,
+                ContentLanguage.ofBook(bookLanguage),
+                resolveVoiceProfile(prefs).engine,
+            ) ?: return@launch
+            _state.value = _state.value.copy(showVoiceDownloadPrompt = true, voiceDownloadPromptLanguage = language)
+            preferencesRepository.update {
+                if (language == ContentLanguage.ENGLISH) {
+                    it.copy(hasPromptedEnglishVoiceDownload = true)
+                } else {
+                    it.copy(hasPromptedVoiceDownload = true)
+                }
             }
         }
     }
@@ -2609,3 +2618,21 @@ private const val EYE_REST_REMINDER_SNOOZE_MINUTES = 10
  */
 private fun String.truncateWithEllipsis(maxLength: Int): String =
     if (length <= maxLength) this else take((maxLength - 1).coerceAtLeast(0)) + "…"
+
+/**
+ * Voix neuronale à proposer quand la voix système lit à la place de la voix naturelle, ou
+ * `null`. Une seule proposition par langue. En anglais, seulement si la voix naturelle était
+ * demandée pour ce livre ([bookProfileEngine]) : c'est alors sa voix anglaise qui manque.
+ */
+internal fun voiceDownloadToPropose(
+    preferences: UserPreferences,
+    bookLanguage: ContentLanguage,
+    bookProfileEngine: TtsEngineId,
+): ContentLanguage? = when {
+    bookLanguage == ContentLanguage.ENGLISH ->
+        ContentLanguage.ENGLISH.takeIf {
+            !preferences.hasPromptedEnglishVoiceDownload && bookProfileEngine == TtsEngineId.SHERPA_ONNX
+        }
+    preferences.hasPromptedVoiceDownload -> null
+    else -> ContentLanguage.FRENCH
+}

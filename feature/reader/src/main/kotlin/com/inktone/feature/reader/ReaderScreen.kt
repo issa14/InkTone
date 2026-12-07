@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -218,7 +219,8 @@ fun ReaderScreen(
     onOpenPronunciationRules: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     /** Réglages ouverts sur la carte de la voix neuronale (audit UX A7). */
-    onOpenVoiceDownload: () -> Unit = onOpenSettings,
+    /** Reçoit le code de la langue de la voix proposée (`fr`, `en`). */
+    onOpenVoiceDownload: (String) -> Unit = { onOpenSettings() },
     isForeground: Boolean = true,
 ) {
     // État du ViewModel, gardé en `State` : les champs VIVANTS (phrase
@@ -2096,16 +2098,23 @@ AnnotationTapPopup(
             )
         }
         if (state.showVoiceDownloadPrompt) {
+            val english = state.voiceDownloadPromptLanguage == ContentLanguage.ENGLISH
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt) },
-                title = { Text("Voix naturelle disponible") },
+                title = { Text(if (english) "Voix anglaise disponible" else "Voix naturelle disponible") },
                 text = {
-                    Text("Jessica et Pierre, deux voix françaises qui surlignent chaque mot prononcé. 183 Mo, une seule fois.")
+                    Text(
+                        if (english) {
+                            "Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois."
+                        } else {
+                            "Jessica et Pierre, deux voix françaises qui surlignent chaque mot prononcé. 183 Mo, une seule fois."
+                        },
+                    )
                 },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = {
                         viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt)
-                        onOpenVoiceDownload()
+                        onOpenVoiceDownload(state.voiceDownloadPromptLanguage.code)
                     }) { Text("Télécharger") }
                 },
                 dismissButton = {

@@ -103,6 +103,8 @@ import com.inktone.domain.model.voiceLabel
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     focusVoiceDownload: Boolean = false,
+    /** Code de la langue de la voix proposée par le Lecteur : la carte Narration s'ouvre sur elle. */
+    focusVoiceLanguage: String? = null,
     onBack: () -> Unit = {},
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -111,6 +113,10 @@ fun SettingsScreen(
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
 ) {
+    LaunchedEffect(focusVoiceLanguage) {
+        ContentLanguage.parse(focusVoiceLanguage)?.takeIf { it.isSupported }
+            ?.let { viewModel.onIntent(SettingsIntent.SelectNarrationLanguage(it)) }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
