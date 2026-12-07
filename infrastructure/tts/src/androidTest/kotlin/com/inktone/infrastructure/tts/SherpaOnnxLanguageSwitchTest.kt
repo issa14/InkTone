@@ -63,6 +63,43 @@ class SherpaOnnxLanguageSwitchTest {
         }
     }
 
+    /**
+     * Palier 4 : chaque mot aligné d'une phrase anglaise pointe sur le texte affiché, contractions
+     * à apostrophe typographique et guillemets compris ; seuls les nombres en chiffres manquent.
+     */
+    @Test
+    fun aligne_les_mots_anglais_sur_le_texte_affiche() = runBlocking {
+        val engine = readyEngine()
+        val sentences = listOf(
+            "“I don’t know, and I can’t say I’m sorry; it’s none of my business,” she said.",
+            "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”",
+            "Mr. Bennet replied that he hadn't.",
+        )
+        for (text in sentences) {
+            val segment = engine.synthesize(
+                Sentence(index = 0, text = text, startOffset = 0, endOffset = text.length),
+                VoiceProfile(id = "vp-kristin", engine = TtsEngineId.SHERPA_ONNX, voice = "kristin", language = "en-US"),
+            )
+            val words = segment.wordTimestamps
+            val expected = Regex("[\\p{L}’']+").findAll(text).map { it.value }.toList()
+            words.forEach { w ->
+                assertTrue("« ${w.word} » ne tombe pas sur le texte affiché : $text",
+                    text.regionMatches(w.charOffset, w.word, 0, w.word.length, ignoreCase = true))
+            }
+            assertTrue("$text : ${words.map { it.word }} au lieu de $expected", words.size >= expected.size - 1)
+            listOf("don’t", "can’t", "I’m", "it’s", "hadn't").filter { it in text }.forEach { contraction ->
+                assertTrue("$contraction absent de ${words.map { it.word }}", words.any { it.word.equals(contraction, ignoreCase = true) })
+            }
+        }
+    }
+
+    private fun readyEngine(): SherpaOnnxTtsEngine {
+        val paths = SherpaOnnxModelPaths(context)
+        val ctcPaths = CtcModelPaths(context)
+        assumeTrue("Voix ou modèle CTC absents", paths.filesFor(SherpaVoice.ENGLISH_KRISTIN).isReady && ctcPaths.isReady)
+        return SherpaOnnxTtsEngine(paths, CtcForcedAligner(ctcPaths), PronunciationRuleApplier(FakePronunciationRuleRepository()))
+    }
+
     private companion object {
         const val SWITCHES = 8
     }
