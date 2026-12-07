@@ -153,4 +153,33 @@
     <string name="notes_delete_note_title">Delete this note?</string>
     <string name="notes_delete_message">This can\'t be undone.</string>
     <string name="notes_entry_date">\u0020· %1$s</string>
+    <!-- Écran Livres -->
+    <string name="library_random_unavailable">No book to open</string>
+    <string name="library_sync_in_progress">Syncing…</string>
+    <string name="library_search_rest">Search for a book</string>
+    <string name="library_search_active">Title, author, series, genre…</string>
+    <string name="library_display_and_sort">Display and sort</string>
+    <string name="library_title">Library</string>
+    <string name="library_import_books">Import books</string>
+    <string name="library_search_books">Search books</string>
+    <string name="library_random_book">Open a random book</string>
+    <string name="library_sync_now">Sync with the cloud</string>
+    <string name="library_loading">Loading library</string>
+    <string name="library_import_progress">Importing · %1$d/%2$d</string>
+    <string name="library_import_running">Importing…</string>
+    <string name="library_import_pending">Import waiting…</string>
+    <string name="library_empty_formats">EPUB, PDF or TXT, from your phone.</string>
+    <string name="library_empty_importing_message">Your books will appear here once the import is done.</string>
+    <string name="library_empty_no_results">No results</string>
+    <string name="library_empty_no_match">No book matches “%1$s”.</string>
+    <string name="library_empty_filter">No books in this filter</string>
+    <string name="library_show_all_books">Show all books</string>
+    <string name="library_error_dismiss">Dismiss</string>
+    <string name="library_load_failed">The library couldn\'t be loaded.</string>
+    <string name="library_sync_done">Sync complete</string>
+    <string name="library_sync_failed_token">Sync failed: reconnect your account.</string>
+    <string name="library_sync_failed_quota">Sync failed: the account storage is full.</string>
+    <string name="library_sync_failed_network">Sync failed: server unreachable.</string>
+    <string name="library_sync_failed_not_found">Sync failed: data not found on the server.</string>
+    <string name="library_sync_failed">Sync failed</string>
 </resources>

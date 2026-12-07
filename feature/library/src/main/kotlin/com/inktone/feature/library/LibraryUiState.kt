@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
@@ -44,7 +45,7 @@ data class LibraryUiState(
     val selectedFormats: Set<PublicationFormat> = emptySet(),
     // Tache 6.8 — cache par defaut (total == 0 && !hasQueuedChunks).
     val importProgress: ImportProgress = ImportProgress(),
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val progressMap: Map<String, Int> = emptyMap(),
     /** Livres entamés, que leur progression soit connue ou non ([startedPublicationIds]). */
     val startedPublicationIds: Set<String> = emptySet(),

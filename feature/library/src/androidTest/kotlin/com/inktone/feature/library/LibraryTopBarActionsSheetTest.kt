@@ -7,9 +7,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.PublicationFormat
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
 /**
  * Non-régression du menu 3-points : les actions de la cible UX y sont, et la
@@ -42,13 +46,13 @@ class LibraryTopBarActionsSheetTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Actions").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions)).performClick()
 
         // Import en tête du menu, plus en bouton flottant (finition navigation basse).
-        composeTestRule.onNodeWithText("Importer des livres").assertExists()
-        composeTestRule.onNodeWithText("Rechercher dans les livres").assertExists()
-        composeTestRule.onNodeWithText("Ouvrir un livre au hasard").assertExists()
-        composeTestRule.onNodeWithText("Synchroniser avec le cloud").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.library_import_books)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.library_search_books)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.library_random_book)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.library_sync_now)).assertExists()
 
         // Maintenance des couvertures : dans les Réglages, plus ici.
         composeTestRule.onNodeWithText("Couverture par défaut").assertDoesNotExist()

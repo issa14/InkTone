@@ -159,4 +159,33 @@
     <string name="notes_delete_note_title">Supprimer cette note ?</string>
     <string name="notes_delete_message">Cette action est irréversible.</string>
     <string name="notes_entry_date">\u0020· %1$s</string>
+    <!-- Écran Livres -->
+    <string name="library_random_unavailable">Aucun livre à ouvrir</string>
+    <string name="library_sync_in_progress">Synchronisation en cours…</string>
+    <string name="library_search_rest">Rechercher un livre</string>
+    <string name="library_search_active">Titre, auteur, série, genre…</string>
+    <string name="library_display_and_sort">Affichage et tri</string>
+    <string name="library_title">Bibliothèque</string>
+    <string name="library_import_books">Importer des livres</string>
+    <string name="library_search_books">Rechercher dans les livres</string>
+    <string name="library_random_book">Ouvrir un livre au hasard</string>
+    <string name="library_sync_now">Synchroniser avec le cloud</string>
+    <string name="library_loading">Chargement de la bibliothèque</string>
+    <string name="library_import_progress">Import en cours · %1$d/%2$d</string>
+    <string name="library_import_running">Import en cours…</string>
+    <string name="library_import_pending">Import en attente…</string>
+    <string name="library_empty_formats">EPUB, PDF ou TXT, depuis votre téléphone.</string>
+    <string name="library_empty_importing_message">Vos livres apparaîtront ici une fois l\'import terminé.</string>
+    <string name="library_empty_no_results">Aucun résultat</string>
+    <string name="library_empty_no_match">Aucun livre ne correspond à « %1$s ».</string>
+    <string name="library_empty_filter">Aucun livre dans ce filtre</string>
+    <string name="library_show_all_books">Afficher tous les livres</string>
+    <string name="library_error_dismiss">Ignorer</string>
+    <string name="library_load_failed">La bibliothèque n\'a pas pu être chargée.</string>
+    <string name="library_sync_done">Synchronisation terminée</string>
+    <string name="library_sync_failed_token">Échec de la synchronisation : reconnectez votre compte.</string>
+    <string name="library_sync_failed_quota">Échec de la synchronisation : l\'espace du compte est plein.</string>
+    <string name="library_sync_failed_network">Échec de la synchronisation : serveur injoignable.</string>
+    <string name="library_sync_failed_not_found">Échec de la synchronisation : données introuvables sur le serveur.</string>
+    <string name="library_sync_failed">Échec de la synchronisation</string>
 </resources>

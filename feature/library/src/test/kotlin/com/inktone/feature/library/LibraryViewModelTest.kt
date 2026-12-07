@@ -42,6 +42,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.inktone.core.testing.fake.FakeFileStorageService
+import com.inktone.core.ui.UiText
 import com.inktone.domain.service.SyncFailureReason
 import com.inktone.domain.service.SyncOperationResult
 
@@ -359,13 +360,13 @@ class LibraryViewModelTest {
 
     @Test
     fun `le message d'une synchronisation en echec donne le motif sans le texte technique`() {
-        assertEquals("Synchronisation terminée", syncResultMessage(SyncOperationResult.Success))
+        assertEquals(UiText(R.string.library_sync_done), syncResultMessage(SyncOperationResult.Success))
         assertEquals(
-            "Échec de la synchronisation : serveur injoignable.",
+            UiText(R.string.library_sync_failed_network),
             syncResultMessage(SyncOperationResult.Failed(SyncFailureReason.NETWORK, "java.net.UnknownHostException: dav.example")),
         )
         assertEquals(
-            "Échec de la synchronisation",
+            UiText(R.string.library_sync_failed),
             syncResultMessage(SyncOperationResult.Failed(SyncFailureReason.UNKNOWN, " ")),
         )
     }

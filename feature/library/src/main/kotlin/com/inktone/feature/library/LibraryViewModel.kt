@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
@@ -255,7 +256,7 @@ class LibraryViewModel @Inject constructor(
                 .catch { e ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        errorMessage = "La bibliothèque n'a pas pu être chargée.",
+                        errorMessage = UiText(R.string.library_load_failed),
                     )
                 }
                 .collect { (publications, readingStates) ->

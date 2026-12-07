@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +83,7 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneFirstBookState
 import com.inktone.core.designsystem.InkToneErrorState
+import com.inktone.core.ui.UiText
 import com.inktone.core.ui.percentText
 import com.inktone.core.ui.resolve
 import com.inktone.domain.model.FilterMode
@@ -143,22 +145,24 @@ fun LibraryScreen(
     // rejeu qui vivait ici reposait `isLoading` et faisait clignoter la grille
     // entière en shimmer à chaque retour du Lecteur.
 
+    // Ressources lues au moment de l'effet, dans la langue courante (hors composition).
+    val resources = LocalContext.current.resources
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is LibraryEffect.NavigateToReader -> onNavigateToReader(effect.publicationId, effect.autoStartTts)
                 is LibraryEffect.NavigateToSync -> onOpenSync()
                 is LibraryEffect.RandomBookUnavailable -> scope.launch {
-                    snackbarHostState.showSnackbar("Aucun livre à ouvrir")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.library_random_unavailable))
                 }
                 // Audit UX B15 : rien n'indiquait qu'une synchronisation était en cours,
                 // et l'échec s'affichait sans motif.
                 is LibraryEffect.SyncStarted -> scope.launch {
-                    snackbarHostState.showSnackbar("Synchronisation en cours…", duration = SnackbarDuration.Indefinite)
+                    snackbarHostState.showSnackbar(resources.getString(R.string.library_sync_in_progress), duration = SnackbarDuration.Indefinite)
                 }
                 is LibraryEffect.SyncCompleted -> scope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(syncResultMessage(effect.result))
+                    snackbarHostState.showSnackbar(syncResultMessage(effect.result).resolve(resources))
                 }
             }
         }
@@ -251,7 +255,7 @@ fun LibraryScreen(
                 // l'ancienne grille reste affichée jusqu'à l'arrivée de la nouvelle.
                 state.isLoading && state.publications.isEmpty() -> LibrarySkeleton(state.layoutMode)
                 state.errorMessage != null -> ErrorState(
-                    message = state.errorMessage!!,
+                    message = state.errorMessage!!.resolve(),
                     onRetry = { viewModel.onIntent(LibraryIntent.Refresh) },
                     onDismiss = { viewModel.onIntent(LibraryIntent.DismissError) },
                 )
@@ -311,16 +315,16 @@ internal fun LibraryTopBar(
         onQueryChange = onSearchQueryChange,
         isActive = isSearchActive,
         onActiveChange = onSearchActiveChange,
-        restPlaceholder = "Rechercher un livre",
-        activePlaceholder = "Titre, auteur, série, genre…",
+        restPlaceholder = stringResource(R.string.library_search_rest),
+        activePlaceholder = stringResource(R.string.library_search_active),
         actions = {
             // Tri, type de fichier et mise en page : le statut se filtre par
             // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.
             IconButton(onClick = { showFilterDialog = true }) {
-                AppIcon(AppSymbol.Sort, contentDescription = "Affichage et tri")
+                AppIcon(AppSymbol.Sort, contentDescription = stringResource(R.string.library_display_and_sort))
             }
             IconButton(onClick = { showActionsSheet = true }) {
-                AppIcon(AppSymbol.MoreActions, contentDescription = "Actions")
+                AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.library_book_actions))
             }
         },
         scrollBehavior = scrollBehavior,
@@ -351,16 +355,16 @@ internal fun LibraryTopBar(
             sheetState = sheetState,
         ) {
             Column(Modifier.padding(bottom = InkToneSpacing.xxl)) {
-                Text("Bibliothèque", style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() })
                 // Icône de document, pas la loupe de la barre : celle-ci cherche
                 // titre et auteur, celle-là le texte (libellé : glossaire).
                 // En tête du menu plutôt qu'en bouton flottant : on importe rarement et par lots,
                 // alors qu'on ouvre un livre chaque jour. La bibliothèque vide garde son bouton.
-                ActionSheetItem("Importer des livres", AppSymbol.Add) { showActionsSheet = false; onImport() }
-                ActionSheetItem("Rechercher dans les livres", AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
-                ActionSheetItem("Ouvrir un livre au hasard", AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
-                ActionSheetItem("Synchroniser avec le cloud", AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
+                ActionSheetItem(stringResource(R.string.library_import_books), AppSymbol.Add) { showActionsSheet = false; onImport() }
+                ActionSheetItem(stringResource(R.string.library_search_books), AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
+                ActionSheetItem(stringResource(R.string.library_random_book), AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
+                ActionSheetItem(stringResource(R.string.library_sync_now), AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
             }
         }
     }
@@ -501,47 +505,50 @@ private fun listColumnsFor(width: Dp): Int = if (width < MediumWidthBreakpoint) 
  * animations système sont désactivées.
  */
 @Composable
-private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) = BoxWithConstraints(
-    Modifier
-        .fillMaxSize()
-        .clearAndSetSemantics { contentDescription = "Chargement de la bibliothèque" },
-) {
-    val pulseMs = reducedMotionDuration(Motion.DURATION_SLOW_MS * 2)
-    val alpha = if (pulseMs == 0) {
-        0.6f
-    } else {
-        rememberInfiniteTransition(label = "squelette").animateFloat(
-            initialValue = 0.4f,
-            targetValue = 0.8f,
-            animationSpec = infiniteRepeatable(tween(pulseMs, easing = Motion.StandardEasing), RepeatMode.Reverse),
-            label = "opacité",
-        ).value
-    }
-    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
-    val isList = layoutMode == LibraryLayoutMode.LIST
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth)),
-        contentPadding = LibraryListPadding.withBottomBarInset(),
-        userScrollEnabled = false,
+private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) {
+    val loadingLabel = stringResource(R.string.library_loading)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .clearAndSetSemantics { contentDescription = loadingLabel },
     ) {
-        items(SkeletonItemCount) {
-            if (isList) {
-                Row(Modifier.padding(InkToneSpacing.sm)) {
-                    Box(Modifier.size(width = 72.dp, height = 102.dp).background(fill, MaterialTheme.shapes.small))
-                    Column(
-                        Modifier.padding(start = InkToneSpacing.md).weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
-                    ) {
-                        SkeletonLine(fill, widthFraction = 0.8f)
-                        SkeletonLine(fill, widthFraction = 0.5f)
+        val pulseMs = reducedMotionDuration(Motion.DURATION_SLOW_MS * 2)
+        val alpha = if (pulseMs == 0) {
+            0.6f
+        } else {
+            rememberInfiniteTransition(label = "squelette").animateFloat(
+                initialValue = 0.4f,
+                targetValue = 0.8f,
+                animationSpec = infiniteRepeatable(tween(pulseMs, easing = Motion.StandardEasing), RepeatMode.Reverse),
+                label = "opacité",
+            ).value
+        }
+        val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+        val isList = layoutMode == LibraryLayoutMode.LIST
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth)),
+            contentPadding = LibraryListPadding.withBottomBarInset(),
+            userScrollEnabled = false,
+        ) {
+            items(SkeletonItemCount) {
+                if (isList) {
+                    Row(Modifier.padding(InkToneSpacing.sm)) {
+                        Box(Modifier.size(width = 72.dp, height = 102.dp).background(fill, MaterialTheme.shapes.small))
+                        Column(
+                            Modifier.padding(start = InkToneSpacing.md).weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+                        ) {
+                            SkeletonLine(fill, widthFraction = 0.8f)
+                            SkeletonLine(fill, widthFraction = 0.5f)
+                        }
                     }
-                }
-            } else {
-                Column(Modifier.padding(InkToneSpacing.sm), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(0.7f).background(fill, MaterialTheme.shapes.small))
-                    if (layoutMode == LibraryLayoutMode.GRID_DETAILED) {
-                        SkeletonLine(fill, widthFraction = 0.9f)
-                        SkeletonLine(fill, widthFraction = 0.6f)
+                } else {
+                    Column(Modifier.padding(InkToneSpacing.sm), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(0.7f).background(fill, MaterialTheme.shapes.small))
+                        if (layoutMode == LibraryLayoutMode.GRID_DETAILED) {
+                            SkeletonLine(fill, widthFraction = 0.9f)
+                            SkeletonLine(fill, widthFraction = 0.6f)
+                        }
                     }
                 }
             }
@@ -817,9 +824,9 @@ private fun ImportProgressBanner(progress: ImportProgress) {
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
         ) {
             val label = when {
-                progress.total > 0 -> "Import en cours · ${progress.current}/${progress.total}"
-                progress.isRunning -> "Import en cours…"
-                else -> "Import en attente…"
+                progress.total > 0 -> stringResource(R.string.library_import_progress, progress.current, progress.total)
+                progress.isRunning -> stringResource(R.string.library_import_running)
+                else -> stringResource(R.string.library_import_pending)
             }
             Text(label, style = MaterialTheme.typography.bodyMedium)
             if (progress.total > 0) {
@@ -865,7 +872,7 @@ private fun EmptyState(
     val isFilterNoResult = isFiltered && !hasActiveImport && !isSearchNoResult
     if (!hasActiveImport && !isSearchNoResult && !isFilterNoResult) {
         InkToneFirstBookState(
-            message = "EPUB, PDF ou TXT, depuis votre téléphone.",
+            message = stringResource(R.string.library_empty_formats),
             onImportClick = onImportClick,
             modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
         )
@@ -874,17 +881,17 @@ private fun EmptyState(
     InkToneEmptyState(
         icon = AppSymbol.Books,
         title = when {
-            hasActiveImport -> "Import en cours…"
-            isSearchNoResult -> "Aucun résultat"
-            else -> "Aucun livre dans ce filtre"
+            hasActiveImport -> stringResource(R.string.library_import_running)
+            isSearchNoResult -> stringResource(R.string.library_empty_no_results)
+            else -> stringResource(R.string.library_empty_filter)
         },
         message = when {
-            hasActiveImport -> "Vos livres apparaîtront ici une fois l'import terminé."
-            isSearchNoResult -> "Aucun livre ne correspond à « $searchQuery »."
+            hasActiveImport -> stringResource(R.string.library_empty_importing_message)
+            isSearchNoResult -> stringResource(R.string.library_empty_no_match, searchQuery)
             else -> null
         },
         action = if (isFilterNoResult) {
-            { Button(onClick = onShowAllBooks) { Text("Afficher tous les livres") } }
+            { Button(onClick = onShowAllBooks) { Text(stringResource(R.string.library_show_all_books)) } }
         } else {
             null
         },
@@ -900,7 +907,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onDismiss: () -> Un
     InkToneErrorState(
         message = message,
         onRetry = onRetry,
-        secondaryActionLabel = "Ignorer",
+        secondaryActionLabel = stringResource(R.string.library_error_dismiss),
         onSecondaryAction = onDismiss,
     )
 }
@@ -909,13 +916,15 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onDismiss: () -> Un
  * Message du résultat d'une synchronisation manuelle. Le motif vient du type
  * d'échec, jamais du texte technique du fournisseur (audit UI P1-13).
  */
-internal fun syncResultMessage(result: SyncOperationResult): String = when (result) {
-    is SyncOperationResult.Success -> "Synchronisation terminée"
-    is SyncOperationResult.Failed -> when (result.reason) {
-        SyncFailureReason.INVALID_TOKEN -> "Échec de la synchronisation : reconnectez votre compte."
-        SyncFailureReason.QUOTA_EXCEEDED -> "Échec de la synchronisation : l'espace du compte est plein."
-        SyncFailureReason.NETWORK -> "Échec de la synchronisation : serveur injoignable."
-        SyncFailureReason.NOT_FOUND -> "Échec de la synchronisation : données introuvables sur le serveur."
-        SyncFailureReason.UNKNOWN -> "Échec de la synchronisation"
-    }
+internal fun syncResultMessage(result: SyncOperationResult): UiText = when (result) {
+    is SyncOperationResult.Success -> UiText(R.string.library_sync_done)
+    is SyncOperationResult.Failed -> UiText(
+        when (result.reason) {
+            SyncFailureReason.INVALID_TOKEN -> R.string.library_sync_failed_token
+            SyncFailureReason.QUOTA_EXCEEDED -> R.string.library_sync_failed_quota
+            SyncFailureReason.NETWORK -> R.string.library_sync_failed_network
+            SyncFailureReason.NOT_FOUND -> R.string.library_sync_failed_not_found
+            SyncFailureReason.UNKNOWN -> R.string.library_sync_failed
+        },
+    )
 }
