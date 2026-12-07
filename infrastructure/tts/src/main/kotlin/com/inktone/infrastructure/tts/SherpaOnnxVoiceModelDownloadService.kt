@@ -24,9 +24,10 @@ import javax.inject.Singleton
  * faux) et n'affichait pas moins « Voix neuronale installée » —
  * AUDIT_CONSOLIDATION_V1.md B2. Désormais :
  *
- * 1. **Voix** de la langue demandée ([SherpaVoice] : upmc ~80 Mo, kristin
- *    ~67 Mo) — téléchargée, SHA-256 vérifié, **extraite** dans son propre
- *    répertoire (`SherpaOnnxModelPaths.filesFor`).
+ * 1. **Voix** de la langue demandée ([SherpaVoice] : siwis et kristin,
+ *    ~67 Mo chacune) — téléchargée, SHA-256 vérifié, **extraite** dans son
+ *    propre répertoire (`SherpaOnnxModelPaths.filesFor`). Les voix qu'elle
+ *    remplace sont ensuite supprimées du disque (ADR-031 : upmc).
  * 2. **Modèle CTC** d'alignement forcé (`nemo-fast-conformer-ctc-...-20k`
  *    int8, ~102 Mo — même modèle que le prototype, doc l.703) —
  *    téléchargé, vérifié, extrait vers `CtcModelPaths.dir` (surlignage
@@ -62,6 +63,7 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
         val ctcRemaining = if (ctcModelPaths.isReady) 0L else CTC_ARCHIVE_SIZE
         val total = voiceRemaining + ctcRemaining
         if (total == 0L) {
+            deleteReplacedVoices(voice)
             emit(VoiceDownloadProgress.Complete)
             return@flow
         }
@@ -99,7 +101,14 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
         // aligneur) hors du premier usage, pour tenir le budget §11.2.
         withContext(Dispatchers.IO) { ttsEngine.warmUp(language) }
 
+        deleteReplacedVoices(voice)
         emit(VoiceDownloadProgress.Complete)
+    }
+
+    // Seulement une fois la nouvelle voix prête : avant, l'ancienne reste le seul repère
+    // de la proposition de remplacement.
+    private suspend fun deleteReplacedVoices(voice: SherpaVoice) = withContext(Dispatchers.IO) {
+        modelPaths.replacedDirsOf(voice).forEach { it.deleteRecursively() }
     }
 
     override fun isVoiceInstalled(language: ContentLanguage): Boolean {

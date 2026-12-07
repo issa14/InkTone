@@ -51,7 +51,7 @@ class SherpaOnnxLanguageSwitchTest {
             val (text, voice, language) = if (round % 2 == 0) {
                 Triple(english, "kristin", "en-US")
             } else {
-                Triple(french, if (round % 4 == 1) "jessica" else "pierre", "fr-FR")
+                Triple(french, "siwis", "fr-FR")
             }
             val segment = engine.synthesize(
                 Sentence(index = 0, text = text, startOffset = 0, endOffset = text.length),

@@ -2136,6 +2136,60 @@ class DatabaseMigrationTest {
         v54.close()
     }
 
+    // siwis remplace upmc (MIGRATION_54_55) : profils Jessica et Pierre sur siwis, les
+    // autres intacts, proposition de la voix française réarmée.
+    @Test
+    fun migration_54_vers_55_bascule_jessica_et_pierre_sur_siwis() {
+        val v54 = helper.createDatabase(TEST_DB_NAME, 54)
+        v54.execSQL(
+            "INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled, language, fontFamily, reduceMotion, dynamicColorEnabled, readingRulerEnabled, dailyGoalMinutes, activeVoiceProfileId, englishVoiceProfileId, readingMode, audioGain, useSystemFontScale, lineHeightMultiplier, eyeRestReminderEnabled, eyeRestReminderIntervalMinutes, appTheme, libraryLayoutMode, hasSeenOnboarding, hasPromptedVoiceDownload, hasPromptedEnglishVoiceDownload, syncLastAutoSyncFailed, syncAutoEnabled, syncWifiOnly, readerMarginStep, paragraphSpacingStep, textJustified, keepScreenOn, autoScrollSpeed, recentAnnotationColors, volumeKeysTurnPages, statusLineShowsClock) " +
+                "VALUES (0, 'sepia_vintage', 21, 'SHERPA_ONNX', 0, 'fr', 'DEFAULT', 0, 0, 0, 30, 'vp-jessica', 'vp-kristin', 'SCROLL', 1.0, 0, 1.4, 0, 60, " +
+                "'SYSTEM', 'GRID_DETAILED', 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, '', 1, 1)",
+        )
+        listOf(
+            "('vp-jessica', 'SHERPA_ONNX', 'jessica', 'fr-FR', 1.6, 1.0, 1.0, NULL)",
+            "('vp-pierre', 'SHERPA_ONNX', 'pierre', 'fr-FR', 1.0, 1.0, 1.0, NULL)",
+            "('vp-kristin', 'SHERPA_ONNX', 'kristin', 'en-US', 1.0, 1.0, 1.0, NULL)",
+            "('vp-denise', 'EDGE_TTS', 'fr-FR-DeniseNeural', 'fr-FR', 1.0, 1.0, 1.0, NULL)",
+        ).forEach {
+            v54.execSQL("INSERT INTO voice_profiles (id, engine, voice, language, speed, pitch, volume, style) VALUES $it")
+        }
+        v54.close()
+
+        val v55 = helper.runMigrationsAndValidate(
+            TEST_DB_NAME, 55, true,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+            MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+            MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37,
+            MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+            MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53, MIGRATION_53_54, MIGRATION_54_55,
+        )
+
+        v55.query("SELECT id, voice, speed FROM voice_profiles ORDER BY id").use { c ->
+            val rows = buildList { while (c.moveToNext()) add(Triple(c.getString(0), c.getString(1), c.getFloat(2))) }
+            assertEquals(
+                listOf(
+                    Triple("vp-denise", "fr-FR-DeniseNeural", 1.0f),
+                    Triple("vp-jessica", "siwis", 1.6f),
+                    Triple("vp-kristin", "kristin", 1.0f),
+                    Triple("vp-pierre", "siwis", 1.0f),
+                ),
+                rows,
+            )
+        }
+        v55.query("SELECT hasPromptedVoiceDownload, hasPromptedEnglishVoiceDownload, activeVoiceProfileId FROM user_preferences").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(0, c.getInt(0))
+            assertEquals(1, c.getInt(1))
+            assertEquals("vp-jessica", c.getString(2))
+        }
+        v55.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

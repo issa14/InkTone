@@ -822,3 +822,14 @@ val MIGRATION_53_54 = object : Migration(53, 54) {
         db.execSQL("ALTER TABLE user_preferences ADD COLUMN hasPromptedEnglishVoiceDownload INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * ADR-031 : siwis remplace upmc. Les profils Jessica et Pierre passent à siwis, et la
+ * proposition de la voix française est réarmée : l'installation d'upmc n'est plus prête.
+ */
+val MIGRATION_54_55 = object : Migration(54, 55) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE voice_profiles SET voice = 'siwis' WHERE engine = 'SHERPA_ONNX' AND voice IN ('jessica', 'pierre')")
+        db.execSQL("UPDATE user_preferences SET hasPromptedVoiceDownload = 0")
+    }
+}

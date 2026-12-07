@@ -11,10 +11,8 @@ import com.inktone.domain.valueobject.ContentLanguage
  * un moteur + une voix + vitesse/intonation, alors que ce catalogue ne
  * décrit que la liste des voix d'un moteur.
  *
- * Lot 20 — Sherpa-ONNX bascule de Kokoro (`ff_siwis`) vers le modèle
- * `vits-piper-fr_FR-upmc-medium` qui porte **2 locuteurs** (vérifié dans
- * les métadonnées ONNX, pas supposé) : `jessica` (sid 0) et `pierre`
- * (sid 1) — mêmes noms que le legacy.
+ * Sherpa-ONNX : une voix Piper par langue, un seul locuteur chacune —
+ * `siwis` en français (ADR-031), `kristin` en anglais (ADR-030).
  */
 fun availableVoicesFor(
     engine: TtsEngineId,
@@ -37,7 +35,7 @@ private val EDGE_ENGLISH_VOICES = listOf(
 )
 
 private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
-    TtsEngineId.SHERPA_ONNX -> listOf("jessica", "pierre")
+    TtsEngineId.SHERPA_ONNX -> listOf("siwis")
     TtsEngineId.ANDROID_NATIVE -> listOf("fr-fr-default")
     // Le point d'accès Edge ne rend plus, pour la France, que Denise et Rémy (décembre 2026) :
     // Vivienne et Henri y sont lus par ces deux voix, alors que le navigateur Edge les distingue.
@@ -60,8 +58,7 @@ fun voiceLabel(voice: String): String = when (voice) {
     "en-US-AndrewNeural" -> "Andrew (US)"
     "en-GB-SoniaNeural" -> "Sonia (GB)"
     "en-GB-RyanNeural" -> "Ryan (GB)"
-    "jessica" -> "Jessica (FR)"
-    "pierre" -> "Pierre (FR)"
+    "siwis" -> "Siwis (FR)"
     "kristin" -> "Kristin (US)"
     "fr-fr-default", "en-default" -> "Voix système"
     else -> voice

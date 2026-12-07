@@ -8,10 +8,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Voix VITS Piper installables, une par langue (Lot 20 pour le français, ADR-030
+ * Voix VITS Piper installables, une par langue (ADR-031 pour le français, ADR-030
  * pour l'anglais). Chaque archive sherpa-onnx contient `<onnx>`, `tokens.txt` et
  * `espeak-ng-data/` — pas de `lexicon.txt` : espeak-ng fait la phonétisation.
- * Empreintes : digest publié par la release GitHub `tts-models`.
+ * Empreintes : digest publié par la release GitHub qui héberge l'archive.
  */
 enum class SherpaVoice(
     val language: ContentLanguage,
@@ -19,19 +19,25 @@ enum class SherpaVoice(
     val onnxFile: String,
     /** Locuteurs du modèle, dans l'ordre de leur sid (métadonnées ONNX, vérifiées). */
     val speakers: List<String>,
-    /** Durée relative des phonèmes ; upmc jugée trop rapide (valeur du legacy). */
+    /** Durée relative des phonèmes (1 = rythme d'entraînement de la voix). */
     val lengthScale: Float,
+    val archiveUrl: String,
     val archiveSha256: String,
     val archiveSize: Long,
+    /** Dossiers des voix que celle-ci remplace : supprimés une fois elle installée. */
+    val replacedDirNames: List<String> = emptyList(),
 ) {
-    FRENCH_UPMC(
+    // Conversion reproductible : scripts/build-siwis-voice.sh (ADR-031).
+    FRENCH_SIWIS(
         language = ContentLanguage.FRENCH,
-        dirName = "vits-piper-fr_FR-upmc-medium",
-        onnxFile = "fr_FR-upmc-medium.onnx",
-        speakers = listOf("jessica", "pierre"),
-        lengthScale = 1.08f,
-        archiveSha256 = "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f",
-        archiveSize = 80_422_639L,
+        dirName = "vits-piper-fr_FR-siwis-medium",
+        onnxFile = "fr_FR-siwis-medium.onnx",
+        speakers = listOf("siwis"),
+        lengthScale = 1.0f,
+        archiveUrl = "https://github.com/issa14/InkTone/releases/download/voix-fr-siwis-1/vits-piper-fr_FR-siwis-medium.tar.bz2",
+        archiveSha256 = "72f5b5973186a152416d6d6b64245ffb4b6d520e7593dc2384b9dca873f080b5",
+        archiveSize = 67_100_054L,
+        replacedDirNames = listOf("vits-piper-fr_FR-upmc-medium"),
     ),
     ENGLISH_KRISTIN(
         language = ContentLanguage.ENGLISH,
@@ -39,20 +45,20 @@ enum class SherpaVoice(
         onnxFile = "en_US-kristin-medium.onnx",
         speakers = listOf("kristin"),
         lengthScale = 1.0f,
+        archiveUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-kristin-medium.tar.bz2",
         archiveSha256 = "c2206f572df2956c50b1ae3367eebce3853c663e890cba8048cd62b1e4dbe6c7",
         archiveSize = 67_259_230L,
     ),
     ;
 
     val archiveFileName: String get() = "$dirName.tar.bz2"
-    val archiveUrl: String get() = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archiveFileName"
 
     /** sid de [voice] dans ce modèle ; premier locuteur si la voix lui est inconnue. */
     fun sidOf(voice: String): Int = speakers.indexOf(voice).coerceAtLeast(0)
 
     companion object {
         /** Modèle qui porte [voice] ; français si la voix est inconnue, comme avant le Lot Lecture anglaise. */
-        fun of(voice: String): SherpaVoice = entries.firstOrNull { voice in it.speakers } ?: FRENCH_UPMC
+        fun of(voice: String): SherpaVoice = entries.firstOrNull { voice in it.speakers } ?: FRENCH_SIWIS
 
         fun forLanguage(language: ContentLanguage): SherpaVoice? = entries.firstOrNull { it.language == language }
     }
@@ -81,7 +87,11 @@ class SherpaOnnxModelPaths @Inject constructor(@ApplicationContext private val c
     fun filesFor(voice: SherpaVoice): SherpaVoiceFiles =
         SherpaVoiceFiles(voice, File(context.filesDir, "voices/${voice.dirName}"))
 
-    private val french: SherpaVoiceFiles get() = filesFor(SherpaVoice.FRENCH_UPMC)
+    /** Dossiers, présents ou non, des voix que [voice] remplace. */
+    fun replacedDirsOf(voice: SherpaVoice): List<File> =
+        voice.replacedDirNames.map { File(context.filesDir, "voices/$it") }
+
+    private val french: SherpaVoiceFiles get() = filesFor(SherpaVoice.FRENCH_SIWIS)
 
     internal val dir: File get() = french.dir
     val modelFile: File get() = french.modelFile

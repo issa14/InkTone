@@ -24,7 +24,7 @@ class ReaderTtsPanelTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val activeProfile = VoiceProfile(id = "vp-1", engine = TtsEngineId.SHERPA_ONNX, voice = "jessica", language = "fr-FR", speed = 1.6f)
+    private val activeProfile = VoiceProfile(id = "vp-1", engine = TtsEngineId.SHERPA_ONNX, voice = "siwis", language = "fr-FR", speed = 1.6f)
 
     @Test
     fun aucun_bouton_arreter_dans_le_panneau_voix() {
@@ -72,7 +72,7 @@ class ReaderTtsPanelTest {
         }
 
         // Prénom seul, moteur et langue dessous : le suffixe « (FR) » doublait la langue.
-        composeTestRule.onNodeWithText("Jessica").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Siwis").assertIsDisplayed()
         composeTestRule.onNodeWithText("Voix naturelle · Français").assertIsDisplayed()
     }
 
@@ -91,7 +91,7 @@ class ReaderTtsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Jessica").performClick()
+        composeTestRule.onNodeWithText("Siwis").performClick()
         org.junit.Assert.assertTrue(opened)
     }
 

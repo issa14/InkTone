@@ -25,25 +25,20 @@ import javax.inject.Singleton
 import kotlin.math.roundToInt
 
 /**
- * Palier 2 (ADR-021) — qualité vocale neuronale **VITS Piper
- * `fr_FR-upmc-medium`** (Lot 20 — remplace Kokoro), avec de vrais
- * timestamps mot (alignement forcé CTC, Tâche 5.2 — voir
+ * Palier 2 (ADR-021) — qualité vocale neuronale **VITS Piper** : `siwis`
+ * medium en français (ADR-031), `kristin` medium en anglais (ADR-030), avec de
+ * vrais timestamps mot (alignement forcé CTC, Tâche 5.2 — voir
  * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md`).
  *
- * Le modèle porte **2 locuteurs** (vérifié dans `fr_FR-upmc-medium.onnx.json`,
- * pas supposé) : `jessica` (sid 0) et `pierre` (sid 1). Le sid est résolu
- * depuis `VoiceProfile.voice` — jamais une constante en dur.
+ * Le sid est résolu depuis `VoiceProfile.voice` par [SherpaVoice.sidOf] —
+ * jamais une constante en dur.
  *
- * **Latence (Lot 20)** : le legacy a mesuré ce modèle (fp32) sur un
- * Snapdragon 680 réel à **RTF ~0,8** (`legacy/monolith/docs/prototype-report.md`),
- * contre RTF ~4,7 pour Kokoro — le moteur redevient utilisable en temps
- * quasi réel. La mesure int8/fp32 de cette implémentation est consignée
- * par `SherpaOnnxTtsEngineLatencyTest` sur device (budget §11.2
- * « tap → premier audio ≤ 1 500 ms », avec préchauffage si nécessaire).
+ * **Latence** : sur le V2206, RTF de synthèse ~0,33 pour siwis, premier son
+ * ~5,9 s moteur froid (`SPIKE_VOIX_FRANCAISE.md` §4) ; le préchauffage
+ * ([warmUp]) sort le chargement du premier appel (budget §11.2).
  *
- * **Prosaïdie** : `lengthScale = 1.08` (voix upmc jugée trop rapide par
- * certains utilisateurs, corrigée — valeur du legacy), `noiseScale =
- * 0.667`, `noiseScaleW = 0.8` (défauts Piper VITS).
+ * **Prosodie** : durée propre à chaque voix ([SherpaVoice.lengthScale]),
+ * `noiseScale = 0.667`, `noiseScaleW = 0.8` (défauts Piper VITS).
  *
  * **Honnêteté `wordTimestamps = true`** : chaque appel réussi à
  * [synthesize] passe par [CtcForcedAligner.align] — jamais un
@@ -70,8 +65,8 @@ class SherpaOnnxTtsEngine @Inject constructor(
         streamingSynthesis = false,
         speedControl = true,
         pitchControl = false, // VITS n'expose que lengthScale (durée/vitesse), pas de hauteur
-        modelSizeMb = 80, // archive fp32 vits-piper-fr_FR-upmc-medium (80,4 Mo) ; kristin : 67 Mo
-        license = "Apache-2.0 (sherpa-onnx) + CC-BY-SA-4.0 (voix UPMC upmc-medium) + domaine public (kristin, ADR-030) + CC-BY-4.0 (NeMo CTC)",
+        modelSizeMb = 67, // archives fp32 siwis (67,1 Mo) et kristin (67,3 Mo)
+        license = "Apache-2.0 (sherpa-onnx) + CC-BY-4.0 (siwis, ADR-031) + domaine public (kristin, ADR-030) + CC-BY-4.0 (NeMo CTC)",
     )
 
     // Un seul modèle vivant à la fois : deux voix VITS chargées doublent la mémoire, et
@@ -83,7 +78,7 @@ class SherpaOnnxTtsEngine @Inject constructor(
 
     // internal (pas private) uniquement pour la mesure de latence en test
     // (SherpaOnnxTtsEngineLatencyTest) : voix française.
-    internal val tts: OfflineTts get() = synchronized(modelLock) { modelFor(SherpaVoice.FRENCH_UPMC) }
+    internal val tts: OfflineTts get() = synchronized(modelLock) { modelFor(SherpaVoice.FRENCH_SIWIS) }
 
     /** Modèle de [voice], chargé à la place du précédent s'il le faut. Appelé sous [modelLock]. */
     private fun modelFor(voice: SherpaVoice): OfflineTts {
@@ -172,7 +167,7 @@ class SherpaOnnxTtsEngine @Inject constructor(
      * pas prêt (repli voix système assumé, FallbackTtsEngine).
      */
     override fun warmUp(language: ContentLanguage) {
-        val voice = SherpaVoice.forLanguage(language) ?: SherpaVoice.FRENCH_UPMC
+        val voice = SherpaVoice.forLanguage(language) ?: SherpaVoice.FRENCH_SIWIS
         if (!modelPaths.filesFor(voice).isReady) return
         // Préchauffage = optimisation, jamais une condition : un modèle
         // présent mais illisible (fichier tronqué, version incompatible) fait

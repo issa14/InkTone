@@ -45,7 +45,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 54, // Proposition de la voix anglaise (MIGRATION_53_54)
+    version = 55, // siwis remplace upmc (MIGRATION_54_55)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
