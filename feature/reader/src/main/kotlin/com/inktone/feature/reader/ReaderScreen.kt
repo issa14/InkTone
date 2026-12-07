@@ -153,6 +153,8 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.ui.res.stringResource
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 
@@ -285,11 +287,13 @@ fun ReaderScreen(
     // (CatalogDashboardScreen). La saisie ne s'ouvre que si l'utilisateur
     // la demande explicitement.
     val snackbarHostState = remember { SnackbarHostState() }
+    val bookmarkAddedMessage = stringResource(R.string.reader_bookmark_added)
+    val addNoteLabel = stringResource(R.string.notes_add_note)
     LaunchedEffect(state.pendingBookmarkNoteId) {
         if (state.pendingBookmarkNoteId == null) return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = "Signet ajouté",
-            actionLabel = "Ajouter une note",
+            message = bookmarkAddedMessage,
+            actionLabel = addNoteLabel,
         )
         if (result == SnackbarResult.ActionPerformed) {
             chrome.showBookmarkNoteDialog = true
@@ -1512,8 +1516,7 @@ SelectionActionPopup(
                     title = state.title,
                     author = state.author,
                     chapterTitle = state.currentChapter?.title,
-                    chapterIndex = state.currentChapterIndex,
-                    isPdf = isPdf,
+                    positionLabel = positionText(isFixedPage = isPdf, chapterIndex = state.currentChapterIndex).resolve(),
                 ),
                 recentColors = state.recentAnnotationColors,
                 onExtend = pagedExtendFrom?.takeIf { state.readingMode == ReadingMode.PAGED }?.let { previous ->
@@ -1645,7 +1648,7 @@ SelectionActionPopup(
                             showReadingModeToggle = !isPdf,
                             // Audit v1.0.0 (M6) : pas de sommaire pour PDF/TXT.
                             showToc = state.publicationFormat == PublicationFormat.EPUB || isPdf,
-                            tocContentDescription = if (isPdf && state.tableOfContents.isEmpty()) "Aller à une page" else "Sommaire",
+                            tocContentDescription = stringResource(if (isPdf && state.tableOfContents.isEmpty()) R.string.reader_go_to_page else R.string.reader_contents),
                             surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
                             accentColor = ThemeColors.accent(state.resolvedTheme),
                             contentColor = ThemeColors.barContent(state.resolvedTheme),
@@ -1998,7 +2001,7 @@ AnnotationTapPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (chrome.editingAnnotation != null) {
             EditNoteDialog(
-                title = if (chrome.editingAnnotation?.content.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                title = stringResource(if (chrome.editingAnnotation?.content.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
                 initialNote = chrome.editingAnnotation?.content.orEmpty(),
                 onSave = { note ->
                     viewModel.onIntent(ReaderIntent.UpdateAnnotationNote(chrome.editingAnnotation!!.id, note.trim().ifBlank { null }))
@@ -2012,7 +2015,7 @@ AnnotationTapPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (chrome.editingBookmark != null) {
             EditNoteDialog(
-                title = if (chrome.editingBookmark?.note.isNullOrBlank()) "Ajouter une note" else "Modifier la note",
+                title = stringResource(if (chrome.editingBookmark?.note.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
                 initialNote = chrome.editingBookmark?.note.orEmpty(),
                 onSave = { note ->
                     viewModel.onIntent(ReaderIntent.EditBookmarkNote(chrome.editingBookmark!!.id, note))
@@ -2094,11 +2097,11 @@ AnnotationTapPopup(
         state.footnote?.let { note ->
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { viewModel.onIntent(ReaderIntent.DismissFootnote) },
-                title = { Text("Note") },
+                title = { Text(stringResource(R.string.reader_footnote_title)) },
                 text = { Text(note) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = { viewModel.onIntent(ReaderIntent.DismissFootnote) }) {
-                        Text("Fermer")
+                        Text(stringResource(R.string.reader_close))
                     }
                 },
             )
@@ -2111,21 +2114,18 @@ AnnotationTapPopup(
                 title = {
                     Text(
                         when {
-                            english -> "Voix anglaise disponible"
-                            replaces -> "La voix française change"
-                            else -> "Voix naturelle disponible"
+                            english -> stringResource(R.string.reader_voice_prompt_english_title)
+                            replaces -> stringResource(R.string.reader_voice_prompt_replace_title)
+                            else -> stringResource(R.string.reader_voice_prompt_natural_title)
                         },
                     )
                 },
                 text = {
                     Text(
                         when {
-                            english ->
-                                "Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois."
-                            replaces ->
-                                "Siwis remplace Jessica et Pierre. Elle se télécharge une fois (67 Mo) ; l'ancienne voix est ensuite supprimée."
-                            else ->
-                                "Siwis, une voix française qui surligne chaque mot prononcé. 169 Mo, une seule fois."
+                            english -> stringResource(R.string.reader_voice_prompt_english)
+                            replaces -> stringResource(R.string.reader_voice_prompt_replace)
+                            else -> stringResource(R.string.reader_voice_prompt_natural)
                         },
                     )
                 },
@@ -2133,11 +2133,11 @@ AnnotationTapPopup(
                     androidx.compose.material3.TextButton(onClick = {
                         viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt)
                         onOpenVoiceDownload(state.voiceDownloadPromptLanguage.code)
-                    }) { Text("Télécharger") }
+                    }) { Text(stringResource(R.string.reader_download)) }
                 },
                 dismissButton = {
                     androidx.compose.material3.TextButton(onClick = { viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt) }) {
-                        Text("Plus tard")
+                        Text(stringResource(R.string.reader_later))
                     }
                 },
             )
@@ -2175,22 +2175,19 @@ internal fun resolveSelectionPopupBounds(
 
 /**
  * Lot 21, tâche 7 (extrait, correctif) — contexte « titre — auteur —
- * chapitre » joint au texte partagé. Toujours au moins une entrée (le
- * repli chapitre/page), donc jamais vide. `isPdf` distingue le repli :
- * `chapterIndex` est un index de PAGE sur un PDF, jamais un chapitre —
- * même correction que sur le titre des signets PDF (`ReaderViewModel`).
+ * chapitre » joint au texte partagé. Toujours au moins une entrée
+ * ([positionLabel], « Page N » sur un PDF, jamais « Chapitre N »), donc
+ * jamais vide.
  */
 internal fun buildShareContext(
     title: String?,
     author: String?,
     chapterTitle: String?,
-    chapterIndex: Int,
-    isPdf: Boolean,
+    positionLabel: String,
 ): String = buildList {
     title?.takeIf { it.isNotBlank() }?.let(::add)
     author?.takeIf { it.isNotBlank() }?.let(::add)
-    val fallback = if (isPdf) "Page ${chapterIndex + 1}" else "Chapitre ${chapterIndex + 1}"
-    add(chapterTitle?.takeIf { it.isNotBlank() } ?: fallback)
+    add(chapterTitle?.takeIf { it.isNotBlank() } ?: positionLabel)
 }.joinToString(" — ")
 
 @Composable
@@ -2198,7 +2195,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onBack: () -> Unit)
     InkToneErrorState(
         message = message,
         onRetry = onRetry,
-        secondaryActionLabel = "Bibliothèque",
+        secondaryActionLabel = stringResource(R.string.reader_library),
         onSecondaryAction = onBack,
     )
 }
@@ -2229,10 +2226,10 @@ private fun EditNoteDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(note) }) { Text("Enregistrer") }
+            TextButton(onClick = { onSave(note) }) { Text(stringResource(R.string.selection_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annuler") }
+            TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) }
         },
     )
 }
@@ -2251,11 +2248,11 @@ private fun BookmarkNoteDialog(
     var note by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Note sur ce signet") },
+        title = { Text(stringResource(R.string.reader_bookmark_note_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Pour retrouver ce signet plus facilement.",
+                    stringResource(R.string.reader_bookmark_note_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2264,15 +2261,15 @@ private fun BookmarkNoteDialog(
                     value = note,
                     onValueChange = { note = it },
                     modifier = Modifier.fillMaxWidth().padding(top = InkToneSpacing.md),
-                    placeholder = { Text("Ex. : passage à relire") },
+                    placeholder = { Text(stringResource(R.string.reader_bookmark_note_placeholder)) },
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(note) }) { Text("Enregistrer") }
+            TextButton(onClick = { onSave(note) }) { Text(stringResource(R.string.selection_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Passer") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.reader_skip)) }
         },
     )
 }

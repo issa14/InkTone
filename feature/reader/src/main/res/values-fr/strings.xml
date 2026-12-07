@@ -159,4 +159,31 @@
     <string name="nav_back_to_reading_at">Revenir à votre lecture · %1$s</string>
     <string name="status_counter">%1$s (%2$d/%3$d)</string>
     <string name="status_page_of_total">Page %1$d / %2$d</string>
+    <!-- Écran de lecture -->
+    <string name="reader_bookmark_added">Signet ajouté</string>
+    <string name="reader_go_to_page">Aller à une page</string>
+    <string name="reader_footnote_title">Note</string>
+    <string name="reader_close">Fermer</string>
+    <string name="reader_voice_prompt_english_title">Voix anglaise disponible</string>
+    <string name="reader_voice_prompt_replace_title">La voix française change</string>
+    <string name="reader_voice_prompt_natural_title">Voix naturelle disponible</string>
+    <string name="reader_voice_prompt_english">Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois.</string>
+    <string name="reader_voice_prompt_replace">Siwis remplace Jessica et Pierre. Elle se télécharge une fois (67 Mo) ; l\'ancienne voix est ensuite supprimée.</string>
+    <string name="reader_voice_prompt_natural">Siwis, une voix française qui surligne chaque mot prononcé. 169 Mo, une seule fois.</string>
+    <string name="reader_download">Télécharger</string>
+    <string name="reader_later">Plus tard</string>
+    <string name="reader_library">Bibliothèque</string>
+    <string name="reader_bookmark_note_title">Note sur ce signet</string>
+    <string name="reader_bookmark_note_hint">Pour retrouver ce signet plus facilement.</string>
+    <string name="reader_bookmark_note_placeholder">Ex. : passage à relire</string>
+    <string name="reader_skip">Passer</string>
+    <string name="eye_rest_reminder_title">Pensez à reposer vos yeux</string>
+    <string name="eye_rest_reminder_message">Cela fait un moment que vous lisez. Reprise automatique dans %1$d s.</string>
+    <string name="eye_rest_resume">Reprendre</string>
+    <string name="eye_rest_snooze">Reporter</string>
+    <string name="pdf_unreadable_title">Page illisible</string>
+    <string name="pdf_unreadable_message">Cette page du document ne peut pas être affichée.</string>
+    <string name="block_image">Image</string>
+    <string name="block_toggle_controls">Afficher ou masquer les commandes</string>
+    <string name="block_select">Sélectionner</string>
 </resources>

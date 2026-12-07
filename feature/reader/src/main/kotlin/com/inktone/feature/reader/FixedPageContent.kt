@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.launch
 import com.inktone.feature.reader.selection.SelectionHandle
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -522,12 +523,12 @@ private fun UnreadablePage(colors: PdfPageColors) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            "Page illisible",
+            stringResource(R.string.pdf_unreadable_title),
             color = colors.ink,
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            "Cette page du document ne peut pas être affichée.",
+            stringResource(R.string.pdf_unreadable_message),
             color = colors.ink.copy(alpha = 0.7f),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = InkToneSpacing.sm),

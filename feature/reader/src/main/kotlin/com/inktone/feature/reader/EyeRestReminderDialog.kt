@@ -4,7 +4,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import com.inktone.core.designsystem.NARROW_NBSP
+import androidx.compose.ui.res.stringResource
 
 /**
  * 3d.5 — popup déclenché à l'échéance du rappel de repos oculaire
@@ -27,13 +27,13 @@ fun EyeRestReminderDialog(
 ) {
     AlertDialog(
         onDismissRequest = onResume,
-        title = { Text("Pensez à reposer vos yeux") },
-        text = { Text("Cela fait un moment que vous lisez. Reprise automatique dans $countdownSeconds${NARROW_NBSP}s.") },
+        title = { Text(stringResource(R.string.eye_rest_reminder_title)) },
+        text = { Text(stringResource(R.string.eye_rest_reminder_message, countdownSeconds)) },
         confirmButton = {
-            TextButton(onClick = onResume) { Text("Reprendre") }
+            TextButton(onClick = onResume) { Text(stringResource(R.string.eye_rest_resume)) }
         },
         dismissButton = {
-            TextButton(onClick = onSnooze) { Text("Reporter") }
+            TextButton(onClick = onSnooze) { Text(stringResource(R.string.eye_rest_snooze)) }
         },
     )
 }

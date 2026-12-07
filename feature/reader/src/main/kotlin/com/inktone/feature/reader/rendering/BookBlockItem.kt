@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.invisibleToUser
@@ -49,6 +50,7 @@ import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.feature.reader.NarrationColors
+import com.inktone.feature.reader.R
 import com.inktone.feature.reader.absoluteRangePath
 import com.inktone.feature.reader.annotationSpanStyle
 import com.inktone.feature.reader.rangeBoundsInWindow
@@ -122,6 +124,7 @@ fun BookBlockItem(
     onCurrentLineY: (Dp) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val imageLabel = stringResource(R.string.block_image)
     when (block) {
         is BookBlock.ParagraphBlock -> {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
@@ -206,7 +209,7 @@ fun BookBlockItem(
                             .heightIn(min = 60.dp)
                             .semantics {
                                 block.alt?.let { contentDescription = it }
-                                    ?: run { contentDescription = "Image" }
+                                    ?: run { contentDescription = imageLabel }
                             },
                     )
                 }
@@ -303,6 +306,8 @@ private fun ParagraphBlockText(
     modifier: Modifier = Modifier,
 ) {
     val onLinkTapped = LocalLinkTapHandler.current
+    val toggleControlsLabel = stringResource(R.string.block_toggle_controls)
+    val selectLabel = stringResource(R.string.block_select)
     var textLayoutResult by remember(blockOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
@@ -354,11 +359,11 @@ private fun ParagraphBlockText(
             }
             .semantics {
                 contentDescription = plainText
-                onClick(label = "Afficher ou masquer les commandes") {
+                onClick(label = toggleControlsLabel) {
                     onClick()
                     true
                 }
-                setSelection(label = "Sélectionner") { start, end, _ ->
+                setSelection(label = selectLabel) { start, end, _ ->
                     if (start == end) return@setSelection false
                     onFreeSelectionChanged(
                         blockOffsetRange.first + minOf(start, end),

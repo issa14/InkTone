@@ -8,10 +8,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.FixedPageSize
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Lot 21, tâche 8 — repli gracieux du rendu PDF : une page dont
@@ -49,7 +54,7 @@ class FixedPageContentFallbackTest {
             render = { throw RuntimeException("page corrompue") },
             isRenderReady = true,
         )
-        composeTestRule.onNodeWithText("Page illisible").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.pdf_unreadable_title)).assertExists()
     }
 
     @Test
@@ -58,7 +63,7 @@ class FixedPageContentFallbackTest {
             render = { false },
             isRenderReady = true,
         )
-        composeTestRule.onNodeWithText("Page illisible").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.pdf_unreadable_title)).assertExists()
     }
 
     @Test
@@ -70,6 +75,6 @@ class FixedPageContentFallbackTest {
             render = { false },
             isRenderReady = false,
         )
-        composeTestRule.onNodeWithText("Page illisible").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.pdf_unreadable_title)).assertDoesNotExist()
     }
 }
