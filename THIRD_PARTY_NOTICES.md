@@ -48,6 +48,14 @@ versionné (voir `.gitignore`). Il provient du projet
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) et doit
 être récupéré depuis les artefacts amont.
 
+**Il contient espeak-ng, sous GPL-3.0-or-later.** `libsherpa-onnx-jni.so`
+compile [espeak-ng](https://github.com/espeak-ng/espeak-ng) (via
+piper-phonemize) pour la phonétisation des voix Piper, et chaque archive de
+voix livre son dossier `espeak-ng-data/`, sous la même licence. La GPL ne
+restreint pas l'usage commercial, mais toute distribution de l'APK doit
+donner accès aux sources correspondantes : celles de ce dépôt, celles de
+sherpa-onnx 1.13.4 et celles de la version d'espeak-ng qu'il embarque.
+
 ## Bibliothèques liées
 
 Versions exactes dans [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
@@ -94,12 +102,12 @@ distribution de l'application** :
 
 | Modèle | Rôle | Licence |
 |---|---|---|
-| Voix `fr_FR-upmc-medium` (Piper VITS, entraînée sur le corpus UPMC) | synthèse vocale neuronale française — locuteurs Jessica & Pierre | **CC-BY-SA-4.0** (jeu de données UPMC) — voir [MODEL_CARD](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/upmc/medium/MODEL_CARD) |
+| Voix `fr_FR-siwis-medium` (Piper VITS ; données SIWIS French Speech Synthesis Database, affinée depuis la base Hi-Fi TTS lecteur 92) | synthèse vocale neuronale française | **CC-BY-4.0 — attribution obligatoire** (données et base) — voir [MODEL_CARD](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD). Convertie pour sherpa-onnx par `scripts/build-siwis-voice.sh`, publiée dans la release `voix-fr-siwis-1` (ADR-031) |
 | NeMo FastConformer CTC multilingue (NVIDIA) | alignement forcé pour le timing mot | **CC-BY-4.0 — attribution obligatoire** |
 
-L'obligation d'attribution CC-BY-4.0 du modèle d'alignement doit être
-honorée dans l'application distribuée (écran « À propos »), pas seulement
-dans ce dépôt.
+L'obligation d'attribution CC-BY-4.0 de la voix siwis et du modèle
+d'alignement doit être honorée dans l'application distribuée (écran
+« À propos »), pas seulement dans ce dépôt.
 
 Le choix de ces modèles et le rejet documenté des alternatives à licence
 disqualifiante sont détaillés dans

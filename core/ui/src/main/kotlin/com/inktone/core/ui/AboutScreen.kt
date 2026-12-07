@@ -231,12 +231,15 @@ private fun LicensesEntry() {
             LicenseRow("InkTone (code source)", "MIT")
             LicenseRow("Readium (parseur EPUB)", "BSD-3-Clause")
             LicenseRow("Pdfium (rendu PDF)", "BSD-3-Clause")
-            LicenseRow("Voix UPMC upmc-medium, Piper VITS (Jessica & Pierre)", "CC-BY-SA-4.0")
-            // Attribution obligatoire : le modele d'alignement force est sous
-            // CC-BY-4.0, qui impose de crediter l'auteur dans l'application
-            // distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
+            // Attribution obligatoire : la voix siwis et le modele d'alignement
+            // force sont sous CC-BY-4.0, qui impose de crediter l'auteur dans
+            // l'application distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
+            LicenseRow("Voix Siwis, Piper VITS (données SIWIS, base Hi-Fi TTS 92)", "CC-BY-4.0")
             LicenseRow("NeMo FastConformer CTC, NVIDIA (alignement mot à mot)", "CC-BY-4.0")
             LicenseRow("ONNX Runtime (inférence)", "MIT")
+            LicenseRow("sherpa-onnx (synthèse vocale)", "Apache-2.0")
+            // Compilé dans la bibliothèque de sherpa-onnx et livré avec chaque voix (THIRD_PARTY_NOTICES.md).
+            LicenseRow("espeak-ng (phonétisation)", "GPL-3.0")
             LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
             LicenseRow("Polices Literata, Work Sans, OpenDyslexic, Source Serif 4", "SIL Open Font License 1.1")
         }

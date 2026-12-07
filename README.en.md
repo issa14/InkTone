@@ -90,10 +90,10 @@ Their licences are separate from the code's and **apply to any redistribution**:
 
 | Model | Role | Licence |
 |---|---|---|
-| `fr_FR-upmc-medium` (Piper VITS) | French speech synthesis | **CC-BY-SA-4.0** |
+| `fr_FR-siwis-medium` (Piper VITS) | French speech synthesis | **CC-BY-4.0**, attribution required |
 | NeMo FastConformer CTC (NVIDIA) | forced alignment for word-level timing | **CC-BY-4.0**, attribution required |
 
-If you distribute a build of InkTone, these obligations are yours. The reasoning behind these models — and the documented rejection of alternatives with disqualifying licences — is in [ADR-022](docs/adr/ADR-022-kokoro-tts-engine-piper-alternatives-rejected.md).
+If you distribute a build of InkTone, these obligations are yours. The reasoning behind these models — and the documented rejection of alternatives with disqualifying licences — is in [ADR-022](docs/adr/ADR-022-kokoro-tts-engine-piper-alternatives-rejected.md) and [ADR-031](docs/adr/ADR-031-licence-de-la-voix-francaise-upmc.md).
 
 ## Privacy
 

@@ -90,10 +90,10 @@ Leurs licences sont distinctes de celle du code et **s'imposent à toute redistr
 
 | Modèle | Rôle | Licence |
 |---|---|---|
-| `fr_FR-upmc-medium` (Piper VITS) | synthèse vocale française | **CC-BY-SA-4.0** |
+| `fr_FR-siwis-medium` (Piper VITS) | synthèse vocale française | **CC-BY-4.0**, attribution obligatoire |
 | NeMo FastConformer CTC (NVIDIA) | alignement forcé pour le timing par mot | **CC-BY-4.0**, attribution obligatoire |
 
-Si vous distribuez une version d'InkTone, ces obligations vous incombent. Le choix de ces modèles et le rejet documenté des alternatives à licence disqualifiante sont détaillés dans [ADR-022](docs/adr/ADR-022-kokoro-tts-engine-piper-alternatives-rejected.md).
+Si vous distribuez une version d'InkTone, ces obligations vous incombent. Le choix de ces modèles et le rejet documenté des alternatives à licence disqualifiante sont détaillés dans [ADR-022](docs/adr/ADR-022-kokoro-tts-engine-piper-alternatives-rejected.md) et [ADR-031](docs/adr/ADR-031-licence-de-la-voix-francaise-upmc.md).
 
 ## Vie privée
 
