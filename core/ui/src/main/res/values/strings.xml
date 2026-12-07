@@ -8,6 +8,9 @@
     <string name="format_size_kilobytes">%1$.0f KB</string>
     <string name="format_size_megabytes">%1$.1f MB</string>
     <string name="format_size_gigabytes">%1$.2f GB</string>
+    <!-- Même forme partout ; seul le séparateur décimal suit la langue (« 1,5× », “1.5×”). -->
+    <string name="format_multiplier_one_decimal" translatable="false">%1$.1f×</string>
+    <string name="format_multiplier_two_decimals" translatable="false">%1$.2f×</string>
     <string name="format_time_just_now">just now</string>
     <plurals name="format_time_minutes_ago">
         <item quantity="one">%1$d min ago</item>

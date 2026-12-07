@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.core.designsystem.formatFileSize
+import com.inktone.core.designsystem.formatMultiplier
 import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.formatRelativeTime
 import java.time.ZoneOffset
@@ -33,6 +34,7 @@ class LocalizedFormatsTest {
         listOf(0L, 5L, 45L, 59L, 60L, 65L, 120L, 605L).forEach {
             assertEquals("durée $it", formatDurationMinutes(it), durationText(it).resolve(fr))
         }
+        listOf(0.75f, 1.0f, 1.5f, 2.25f).forEach { assertEquals(formatMultiplier(it), multiplierText(it).resolve(fr)) }
         listOf(0, 7, 42, 100).forEach { assertEquals(formatPercent(it), percentText(it).resolve(fr)) }
         listOf(0L, 512L, 12_288L, 191_889_408L, 1_707_000_000L).forEach {
             assertEquals("taille $it", formatFileSize(it), fileSizeText(it).resolve(fr))
@@ -52,6 +54,8 @@ class LocalizedFormatsTest {
         assertEquals("45 min", durationText(45).resolve(en))
         assertEquals("1 h 05 min", durationText(65).resolve(en))
         assertEquals("42%", percentText(42).resolve(en))
+        assertEquals("1.0×", multiplierText(1.0f).resolve(en))
+        assertEquals("0.75×", multiplierText(0.75f).resolve(en))
         assertEquals("1.59 GB", fileSizeText(1_707_000_000L).resolve(en))
         assertEquals("183.0 MB", fileSizeText(191_889_408L).resolve(en))
         assertEquals("just now", relativeTimeText(now, now).resolve(en))

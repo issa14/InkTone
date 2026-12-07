@@ -30,6 +30,16 @@ fun fileSizeText(bytes: Long): UiText = when {
     else -> UiText(R.string.format_size_gigabytes, bytes / (1024.0 * 1024.0 * 1024.0))
 }
 
+/**
+ * Multiplicateur (vitesse) : « 1,0× », « 0,75× » ; “1.0×”. Deux décimales seulement quand la
+ * valeur en a besoin (audit UX B9).
+ */
+fun multiplierText(value: Float): UiText {
+    val hundredths = kotlin.math.round(value * 100).toInt()
+    val id = if (hundredths % 10 == 0) R.string.format_multiplier_one_decimal else R.string.format_multiplier_two_decimals
+    return UiText(id, value)
+}
+
 /** Moment passé : « il y a 2 jours », puis la date au-delà d'une semaine. */
 fun relativeTimeText(
     at: Long,
