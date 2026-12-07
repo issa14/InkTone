@@ -26,6 +26,38 @@ en français à l'impératif ("Corrige…", "Ajoute…", "Initialise…").
 Tout texte visible suit `docs/design/GLOSSAIRE_INTERFACE.md` : un objet,
 un mot (« Signet », « Réglages », « Narration »…), sans jargon technique.
 
+## Textes de l'interface : anglais et français
+
+Lot Interface anglaise (`docs/execution/LOT_INTERFACE_ANGLAISE.md`).
+
+- **Aucun texte écrit dans le code.** Chaque module porte ses chaînes :
+  `src/main/res/values/strings.xml` en anglais (langue par défaut, affichée
+  sur tout téléphone ni francophone ni anglophone) et `values-fr/strings.xml`
+  en français. Une chaîne qui manque dans l'une des deux fait échouer lint,
+  donc le build. Les chaînes communes à plusieurs écrans vont dans `core/ui`.
+- **Clés** nommées `<écran>_<élément>` : `reader_bookmark_add`,
+  `settings_voice_type`.
+- **Phrases entières.** Jamais une phrase assemblée par morceaux (l'ordre des
+  mots change d'une langue à l'autre) : une chaîne avec des arguments
+  numérotés (`%1$s`). Les nombres passent par `plurals` (« 0 livre » mais
+  “0 books”).
+- **La typographie appartient à la chaîne** : espace fine insécable et « » en
+  français, rien et “ ” en anglais (règles du glossaire).
+- **Un ViewModel ne renvoie pas de `String` à afficher**, mais un `UiText`
+  (`core/ui`), résolu par l'écran. Le ViewModel survit au changement de
+  langue ; un texte déjà traduit y resterait dans l'ancienne langue.
+- **Le domaine et l'infrastructure ne produisent pas de texte affiché** : ils
+  renvoient des valeurs typées (énumération, erreur) que la présentation
+  traduit. Exception : ce qui s'affiche hors de l'app (notifications), lu dans
+  les ressources du module qui l'émet.
+- **Contrôles** : `scripts/check-no-hardcoded-ui-text.sh` (CI) refuse les cas
+  évidents. La pseudo-langue `en-XA`, présente dans les builds debug et
+  benchmark, montre tout le reste : un texte extrait y apparaît accentué et
+  entre crochets, un texte en dur tel quel
+  (`adb shell cmd locale set-app-locales com.inktone.app --locales en-XA`).
+- **Ajouter une langue** : ses fichiers `values-xx/strings.xml`, rien d'autre.
+  La liste des langues proposées par Android est générée à partir d'eux.
+
 ## Sauvegarde locale (`BackupManager`) : chiffrée de bout en bout
 
 Le fichier exporté (signets, règles de prononciation, progression de

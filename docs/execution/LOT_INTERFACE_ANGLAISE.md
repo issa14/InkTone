@@ -125,19 +125,18 @@ traduit en anglais.
    - `generateLocaleConfig` et `resources.properties` (`unqualifiedResLocale=en`) ;
    - lint `MissingTranslation` et `MissingDefaultResource` en erreur ;
    - pseudo-langues dans les builds debug et benchmark, jamais en release ;
-   - `UiText` et ses tests dans `core/ui` ;
-   - formateurs de `FrenchTypography.kt` réécrits à partir des ressources
-     (`plurals`), avec des tests en français et en anglais (Robolectric).
-4. **Garde-fou** : `scripts/check-no-hardcoded-ui-text.sh`, branché sur le
-   build, avec une liste de fichiers tolérés qui se vide au fil du palier 2.
+   - `UiText` et ses tests dans `core/ui`.
+4. **Garde-fou** : `scripts/check-no-hardcoded-ui-text.sh`, branché dans la
+   CI comme les autres scripts, avec une liste de fichiers tolérés
+   (`scripts/hardcoded-ui-text-tolerated.txt`) qui ne peut que diminuer.
 
-Vérification : app inchangée en français (Issa) ; `en-XA` lisible sur les
-formateurs.
+Vérification : app inchangée ; `set-app-locales` bascule bien l'app seule.
 
 ### Palier 1 — Textes transverses
 
-- `core/designsystem`, `core/ui`, `app` (nom de l'app, navigation basse,
-  dialogues communs).
+- `core/designsystem` : formateurs de `FrenchTypography.kt` réécrits à partir
+  des ressources (`plurals`), testés en français et en anglais ; puis
+  `core/ui`, `app` (navigation basse, dialogues communs).
 - Domaine : `voiceLabel` et `Genre.label` quittent le domaine. La présentation
   associe à chaque voix et à chaque genre sa chaîne.
 - Infrastructure : erreurs affichées en valeurs typées (téléchargement de

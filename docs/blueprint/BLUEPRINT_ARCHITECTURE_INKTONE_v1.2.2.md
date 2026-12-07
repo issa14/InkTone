@@ -86,6 +86,8 @@ L'internationalisation est un objectif, pas un acquis. État constaté le 2026-1
 
 Ordre retenu le 2026-12-07 : la lecture des livres en anglais d'abord (`docs/execution/LOT_LECTURE_ANGLAISE.md`), l'interface en anglais ensuite. Ces deux lots doivent faire de l'ajout d'une langue une extension, jamais une refonte.
 
+Interface (Lot Interface anglaise, `docs/execution/LOT_INTERFACE_ANGLAISE.md`) : les chaînes vivent dans les ressources de chaque module, l'anglais dans `values/` (langue par défaut), le français dans `values-fr/` ; l'app suit la langue du téléphone et le réglage « Langue de l'application » d'Android 13 ; un ViewModel renvoie un `UiText` (`core/ui`), jamais un texte déjà traduit. Règles détaillées dans `CONTRIBUTING.md`.
+
 ## 1.4 Philosophy
 
 ### Reading First
