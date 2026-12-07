@@ -3,7 +3,7 @@
 Un objet, un mot. Tout texte visible (libellé, titre, description TalkBack,
 message) emploie le terme retenu ci-dessous. Origine : audit UI du
 2026-11-16, §5.1. Colonne anglaise : Lot Interface anglaise (2026-12-07),
-**proposition de Claude à valider par Issa**.
+validée par Issa le 2026-12-07.
 
 L'anglais de l'app est l'anglais américain (*color*, *favorite*, *catalog*).
 
