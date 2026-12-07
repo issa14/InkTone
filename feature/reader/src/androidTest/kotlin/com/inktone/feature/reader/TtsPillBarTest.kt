@@ -8,9 +8,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Libellés du bouton de narration lus dans les ressources : le test suit la langue du téléphone.
+private val listenLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
+private val pauseLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_pause)
 
 /**
  * Tâche 3e.4 — les 5 contrôles de la barre pilule (palier A) émettent
@@ -45,7 +53,7 @@ class TtsPillBarTest {
         }
 
         val expectedActions = listOf(
-            "Chapitre précédent", "Phrase précédente", "Écouter", "Phrase suivante", "Chapitre suivant",
+            "Chapitre précédent", "Phrase précédente", listenLabel, "Phrase suivante", "Chapitre suivant",
         )
         for (action in expectedActions) {
             composeTestRule.onNodeWithContentDescription(action).performClick()
@@ -74,8 +82,8 @@ class TtsPillBarTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Mettre en pause").assertExists()
-        composeTestRule.onNodeWithContentDescription("Écouter").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(pauseLabel).assertExists()
+        composeTestRule.onNodeWithContentDescription(listenLabel).assertDoesNotExist()
     }
 
     @Test

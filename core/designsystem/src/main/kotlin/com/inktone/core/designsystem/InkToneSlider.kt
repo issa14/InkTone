@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,7 @@ fun InkToneSlider(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val valueDescription = stringResource(R.string.common_slider_value, label, displayFormatter(value))
             Slider(
                 value = value,
                 onValueChange = onValueChange,
@@ -148,7 +150,7 @@ fun InkToneSlider(
                         end = if (maxIcon != null) InkToneSpacing.md else 0.dp,
                     )
                     .semantics {
-                        contentDescription = "$label, valeur ${displayFormatter(value)}"
+                        contentDescription = valueDescription
                     },
             )
             if (maxIcon != null) {

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -68,7 +69,7 @@ fun InkToneErrorState(
         message = message,
         modifier = modifier,
         action = {
-            Button(onClick = onRetry) { Text("Réessayer") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.common_retry)) }
             if (secondaryActionLabel != null) {
                 TextButton(onClick = onSecondaryAction) { Text(secondaryActionLabel) }
             }

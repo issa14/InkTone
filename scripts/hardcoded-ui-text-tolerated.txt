@@ -1,9 +1,6 @@
 # Fichiers pas encore extraits (Lot Interface anglaise, palier 2). La liste ne fait que diminuer.
 app/src/main/kotlin/com/inktone/app/BackupPasswordDialog.kt
 app/src/main/kotlin/com/inktone/app/InkToneNavHost.kt
-core/designsystem/src/main/kotlin/com/inktone/core/designsystem/FirstBookState.kt
-core/designsystem/src/main/kotlin/com/inktone/core/designsystem/InkToneSlider.kt
-core/designsystem/src/main/kotlin/com/inktone/core/designsystem/StateMessages.kt
 core/ui/src/main/kotlin/com/inktone/core/ui/AboutScreen.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/BookActionsSheet.kt
 feature/library/src/main/kotlin/com/inktone/feature/library/BookCover.kt

@@ -7,10 +7,18 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.service.PlaybackSessionState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Libellés du bouton de narration lus dans les ressources : le test suit la langue du téléphone.
+private val listenLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
+private val pauseLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_pause)
 
 /**
  * Comportement du mini-lecteur (P2). Il remplace `PlayerAccessibilityTest`,
@@ -40,7 +48,7 @@ class MiniPlayerContentTest {
         composeTestRule.onNodeWithText("Victor Hugo").assertIsDisplayed()
         // Toutes les commandes portent une description accessible.
         composeTestRule.onNodeWithContentDescription("Phrase précédente").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Mettre en pause").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(pauseLabel).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Phrase suivante").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Arrêter la narration").assertIsDisplayed()
     }
@@ -59,7 +67,7 @@ class MiniPlayerContentTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Écouter").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(listenLabel).assertIsDisplayed()
     }
 
     @Test
@@ -85,7 +93,7 @@ class MiniPlayerContentTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Phrase précédente").performClick()
-        composeTestRule.onNodeWithContentDescription("Mettre en pause").performClick()
+        composeTestRule.onNodeWithContentDescription(pauseLabel).performClick()
         composeTestRule.onNodeWithContentDescription("Phrase suivante").performClick()
         composeTestRule.onNodeWithContentDescription("Arrêter la narration").performClick()
 

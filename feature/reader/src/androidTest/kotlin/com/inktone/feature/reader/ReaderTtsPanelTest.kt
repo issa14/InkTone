@@ -6,10 +6,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
 import org.junit.Rule
 import org.junit.Test
+
+// Libellé du bouton de narration lu dans les ressources : le test suit la langue du téléphone.
+private val listenLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
 
 /**
  * 3d.6, test 3 — le bouton Stop du panneau Voix n'existe plus (retiré en
@@ -108,7 +114,7 @@ class ReaderTtsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Écouter").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(listenLabel).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Phrase précédente").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Phrase suivante").assertDoesNotExist()
     }

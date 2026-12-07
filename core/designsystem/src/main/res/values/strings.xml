@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_retry">Try again</string>
+    <string name="common_import_book">Import a book</string>
+    <string name="common_no_books_yet">No books\nyet</string>
+    <string name="common_listen">Listen</string>
+    <string name="common_pause">Pause</string>
+    <!-- Description TalkBack d'un curseur : son nom, puis sa valeur affichée. -->
+    <string name="common_slider_value">%1$s, value %2$s</string>
+</resources>

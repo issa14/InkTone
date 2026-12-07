@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -44,4 +45,6 @@ fun NarrationPlayButton(
 }
 
 /** Libellé d'action du bouton : ce que fait l'appui, pas l'état courant. */
-fun narrationPlayLabel(isPlaying: Boolean): String = if (isPlaying) "Mettre en pause" else "Écouter"
+@Composable
+private fun narrationPlayLabel(isPlaying: Boolean): String =
+    stringResource(if (isPlaying) R.string.common_pause else R.string.common_listen)

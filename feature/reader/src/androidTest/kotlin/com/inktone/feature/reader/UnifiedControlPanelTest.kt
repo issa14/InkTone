@@ -1,16 +1,22 @@
 package com.inktone.feature.reader
 
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Libellé du bouton de narration lu dans les ressources : le test suit la langue du téléphone.
+private val listenLabel: String
+    get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
 
 /**
  * Tâche 3b.7, test 4 — chaque action du panneau émet son intent, aucune n'a de callback
@@ -43,7 +49,7 @@ class UnifiedControlPanelTest {
             )
         }
 
-        for (action in listOf("Sommaire", "Signets", "Écouter", "Apparence")) {
+        for (action in listOf("Sommaire", "Signets", listenLabel, "Apparence")) {
             composeTestRule.onNodeWithContentDescription(action).performClick()
         }
         // Chaque entrée du menu le referme : on le rouvre avant chacune.

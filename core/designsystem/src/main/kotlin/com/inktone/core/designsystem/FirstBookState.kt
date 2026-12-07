@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +52,7 @@ fun InkToneFirstBookState(
             BookShelfIllustration(width = 96.dp)
             Spacer(Modifier.height(28.dp))
             Text(
-                "Aucun livre\npour l’instant",
+                stringResource(R.string.common_no_books_yet),
                 style = MaterialTheme.typography.headlineSmall.copy(fontFamily = NarrativeAccentFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
@@ -65,7 +66,7 @@ fun InkToneFirstBookState(
                 modifier = Modifier.widthIn(max = 300.dp),
             )
             Spacer(Modifier.height(28.dp))
-            Button(onClick = onImportClick, modifier = Modifier.heightIn(min = 50.dp)) { Text("Importer un livre") }
+            Button(onClick = onImportClick, modifier = Modifier.heightIn(min = 50.dp)) { Text(stringResource(R.string.common_import_book)) }
         }
     }
 }
