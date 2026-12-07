@@ -192,6 +192,22 @@ fonction du domaine part avec le dernier. Relevé `en-XA` de Claude propre :
 Lecture, Livres, filtres, affichage et tri, Séries et leur détail, Genres,
 menu, fiche, langue et retrait d'un livre, Notes, recherche dans les livres.
 
+**Groupe B, constats (2026-12-07).** Le lecteur n'emploie plus
+`Locator.positionLabel` : seule la feuille de conflit de synchronisation (D)
+l'appelle encore. Les signets PDF ne stockent plus « Page N » en titre et en
+extrait (le panneau et l'onglet Notes nomment la page d'après le `Locator`) ;
+les signets PDF déjà créés gardent leur « Page N » français, donnée enregistrée.
+La notification de narration compose son repli « Chapitre N » ou « Page N »
+dans `infrastructure/media` (`NarrationProgress` porte l'index et le type de
+position). Le message publié à distance quand la voix en ligne est coupée
+(`EdgeServiceStatus.message`) s'affiche tel quel, dans sa langue de
+publication. Relevé `en-XA` de Claude propre, sur White Fang : ligne de
+statut, barre de commandes, sommaire, signets (création et retrait),
+narration, Plus d'options, Voix et vitesse, Minuteur, Apparence, recherche
+dans ce livre. Non relevés (fenêtres absentes de l'arbre d'accessibilité) :
+menu de sélection et menu d'un surlignage, couverts par leurs tests
+instrumentés.
+
 ### Palier 3 — Nettoyage et vérification complète
 
 1. Liste tolérée vide ; relevé `en-XA` de tous les écrans sans un texte en dur.
