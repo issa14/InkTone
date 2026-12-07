@@ -2,5 +2,5 @@
 <resources>
     <!-- Notification du téléchargement de la voix -->
     <string name="voice_download_channel_name">Téléchargement de la voix</string>
-    <string name="voice_download_title">Téléchargement de la voix neuronale</string>
+    <string name="voice_download_title">Téléchargement de la voix naturelle</string>
 </resources>

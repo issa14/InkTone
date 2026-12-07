@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Notification de la narration -->
-    <string name="playback_channel_name">Lecture TTS</string>
+    <string name="playback_channel_name">Narration</string>
     <string name="playback_channel_description">Contrôle de la narration en cours (lecture, pause, phrase ±).</string>
     <string name="playback_sleep_timer_remaining">Arrêt dans %1$d min</string>
     <string name="playback_previous">Précédent</string>
