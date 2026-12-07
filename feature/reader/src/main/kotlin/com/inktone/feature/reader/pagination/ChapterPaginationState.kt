@@ -187,6 +187,7 @@ fun paginationStyleKeyFrom(
     viewportHeightPx: Int,
     paddingPx: Int,
     justified: Boolean = false,
+    hyphenationLanguage: String = "fr",
 ): PaginationStyleKey {
     val lineHeightSp = if (baseTextStyle.lineHeight.isSp) baseTextStyle.lineHeight.value.toInt() else fontSizeSp
     val fontFamilyKey = baseTextStyle.fontFamily?.toString() ?: "default"
@@ -198,6 +199,7 @@ fun paginationStyleKeyFrom(
         viewportHeightPx = viewportHeightPx,
         paddingPx = paddingPx,
         justified = justified,
+        hyphenationLanguage = hyphenationLanguage,
     )
 }
 
@@ -235,6 +237,8 @@ fun rememberChapterPaginationState(
     // construction (voir UserPreferences.textJustified) et le même TextStyle
     // sert au rendu — les séparer ferait diverger mesure et affichage.
     justified: Boolean = false,
+    // Lot Lecture anglaise — code de la langue du livre, pour la césure du texte justifié.
+    hyphenationLanguage: String = "fr",
 ): ChapterPaginationState {
     // Chaque mesure — y compris la première page depuis l'audit §4.3 —
     // s'exécute sur `Dispatchers.Default` avec un `TextMeasurer` dédié.
@@ -259,7 +263,7 @@ fun rememberChapterPaginationState(
     // l'interligne redéclenche automatiquement la pagination. Lot 9 :
     // fontFamily rejoint ce même style pour la même raison — changer
     // d'ambiance dont la police diffère doit recalculer la pagination.
-    val baseTextStyle = remember(fontSizeSp, lineHeightSp, fontFamily, justified) {
+    val baseTextStyle = remember(fontSizeSp, lineHeightSp, fontFamily, justified, hyphenationLanguage) {
         TextStyle(
             fontSize = fontSizeSp.sp,
             lineHeight = lineHeightSp.sp,
@@ -267,25 +271,11 @@ fun rememberChapterPaginationState(
             textAlign = if (justified) TextAlign.Justify else TextAlign.Unspecified,
             hyphens = if (justified) Hyphens.Auto else Hyphens.None,
             lineBreak = if (justified) LineBreak.Paragraph else LineBreak.Unspecified,
-            // Lot 21 (correctif) — locale de césure explicite, mais
-            // seulement quand `justified` : posée sans condition, elle
-            // s'appliquait aussi hors justification, où elle n'a rien à
-            // corriger (`Hyphens.None` ne césure pas) mais influence quand
-            // même la sélection de glyphes et la coupure de ligne — un
-            // élargissement de comportement non voulu pour tout contenu
-            // non francophone. `Hyphens.Auto` sans locale se rabat sur la
-            // locale SYSTÈME, pas nécessairement `fr` : sur un appareil
-            // configuré en anglais, la césure d'un texte français justifié
-            // coupe aux mauvais endroits. Constante `fr` jusqu'au palier 5 du
-            // Lot Lecture anglaise — `Publication.language` existe et
-            // est persisté (Publication.kt, rempli à l'import), mais n'est
-            // pas encore porté jusqu'à `ReaderUiState` : le brancher est
-            // laissé pour quand la césure par langue sera mesurée
-            // insuffisante avec `fr` seul. Si la locale devient variable,
-            // l'ajouter aux clés du `remember` ET à
-            // `paginationStyleKeyFrom` (elle déplace les points de coupure
-            // de ligne, donc change la pagination).
-            localeList = if (justified) LocaleList("fr") else null,
+            // Locale de césure posée seulement quand le texte est justifié : hors justification,
+            // elle n'a rien à corriger mais influencerait la coupure de ligne. Sans elle,
+            // `Hyphens.Auto` suivrait la langue du système, pas celle du livre (Lot 21,
+            // Lot Lecture anglaise). Elle déplace les coupures : elle est donc aussi dans la clé.
+            localeList = if (justified) LocaleList(hyphenationLanguage) else null,
         )
     }
     val state = remember(engine, baseTextStyle) { ChapterPaginationState(engine, baseTextStyle) }
@@ -293,7 +283,7 @@ fun rememberChapterPaginationState(
     val contentWidthPx = viewportWidthPx - paddingPx * 2
     val contentHeightPx = (viewportHeightPx - paddingPx * 2).coerceAtLeast(0)
 
-    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified) {
+    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage) {
         paginationStyleKeyFrom(
             baseTextStyle = baseTextStyle,
             fontSizeSp = fontSizeSp,
@@ -301,6 +291,7 @@ fun rememberChapterPaginationState(
             viewportHeightPx = contentHeightPx,
             paddingPx = paddingPx,
             justified = justified,
+            hyphenationLanguage = hyphenationLanguage,
         )
     }
 

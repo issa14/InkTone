@@ -1046,6 +1046,7 @@ class ReaderViewModel @Inject constructor(
                         activeVoiceProfile = activeVoiceProfile,
                         // Lot 12, tache 12.9 — jamais reporte avant ce lot.
                         publicationFormat = publication.format,
+                        contentLanguage = publication.contentLanguage,
                         cropsPdfMargins = publication.cropsPdfMargins,
                         pdfLayout = publication.pdfLayout,
                         showsPdfSpreads = publication.showsPdfSpreads,

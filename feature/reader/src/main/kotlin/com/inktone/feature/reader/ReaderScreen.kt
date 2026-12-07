@@ -756,6 +756,7 @@ fun ReaderScreen(
             // pagination : elle doit faire partie du style de MESURE, jamais
             // seulement du rendu.
             justified = state.isTextJustified,
+            hyphenationLanguage = state.contentLanguage.code,
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -2364,5 +2365,5 @@ internal fun scrollTextStyle(
     // déborder les pages calculées. Voir le commentaire
     // de `ChapterPaginationState.kt` pour le choix de
     // ne pas l'appliquer hors justification.
-    localeList = if (state.isTextJustified) LocaleList("fr") else null,
+    localeList = if (state.isTextJustified) LocaleList(state.contentLanguage.code) else null,
 )

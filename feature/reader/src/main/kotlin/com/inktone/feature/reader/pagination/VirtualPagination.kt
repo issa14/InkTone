@@ -46,6 +46,8 @@ data class PaginationStyleKey(
     val paddingPx: Int,
     /** P4 — la césure (solidaire de la justification) change les coupures de ligne. */
     val justified: Boolean = false,
+    /** Langue de césure du texte justifié : elle déplace aussi les coupures de ligne. */
+    val hyphenationLanguage: String = "fr",
 )
 
 /**

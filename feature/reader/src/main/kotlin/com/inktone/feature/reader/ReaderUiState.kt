@@ -176,6 +176,8 @@ data class ReaderUiState(
     // seul format ouvert avant que ce champ n'existe, aucune valeur
     // initiale ambigue introduite pour l'existant.
     val publicationFormat: PublicationFormat = PublicationFormat.EPUB,
+    // Lot Lecture anglaise — langue du livre ouvert : césure du texte justifié.
+    val contentLanguage: ContentLanguage = ContentLanguage.FRENCH,
     /**
      * Le document de rendu PDF (PDFium) est ouvert et utilisable.
      *

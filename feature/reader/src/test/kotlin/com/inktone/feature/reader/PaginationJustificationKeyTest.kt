@@ -56,4 +56,19 @@ class PaginationJustificationKeyTest {
         )
         assertNotEquals(etroite, large)
     }
+
+    @Test
+    fun laLangueDeCesureChangeLaCleDeRepagination() {
+        // Lot Lecture anglaise : la césure suit la langue du livre et déplace les coupures de ligne.
+        fun keyIn(language: String) = paginationStyleKeyFrom(
+            baseTextStyle = style,
+            fontSizeSp = 18,
+            viewportWidthPx = 1080,
+            viewportHeightPx = 1920,
+            paddingPx = 48,
+            justified = true,
+            hyphenationLanguage = language,
+        )
+        assertNotEquals(keyIn("fr"), keyIn("en"))
+    }
 }
