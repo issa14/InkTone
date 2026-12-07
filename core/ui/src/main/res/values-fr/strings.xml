@@ -54,4 +54,7 @@
     <string name="about_license_sherpa">sherpa-onnx (synthèse vocale)</string>
     <string name="about_license_espeak">espeak-ng (phonétisation)</string>
     <string name="about_license_fonts">Polices Literata, Work Sans, OpenDyslexic, Source Serif 4</string>
+    <!-- Position dans un livre -->
+    <string name="format_position_page">Page %1$d</string>
+    <string name="format_position_chapter">Chapitre %1$d</string>
 </resources>

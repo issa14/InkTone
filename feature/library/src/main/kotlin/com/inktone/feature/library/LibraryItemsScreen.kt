@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,14 +65,16 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.rememberAppHaptics
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.LibraryItemFilter
 import com.inktone.domain.model.LibraryItemSortOrder
 import com.inktone.domain.model.LibraryItemType
-import java.text.SimpleDateFormat
-import java.util.Locale
-import com.inktone.domain.valueobject.positionLabel
+import com.inktone.domain.valueobject.isFixedPage
 
 /**
  * Lot 4, tâche 4.6 — reconstruction complète de l'écran (remplace
@@ -111,8 +114,8 @@ fun LibraryItemsScreen(
                 onActiveChange = { active ->
                     if (active != state.isSearchExpanded) viewModel.onIntent(LibraryItemsIntent.ToggleSearchExpanded)
                 },
-                restPlaceholder = "Rechercher dans les notes",
-                activePlaceholder = "Extrait, note, titre du livre…",
+                restPlaceholder = stringResource(R.string.notes_search_rest),
+                activePlaceholder = stringResource(R.string.notes_search_active),
                 actions = {
                     SortMenuButton(
                         sortOrder = state.sortOrder,
@@ -125,7 +128,7 @@ fun LibraryItemsScreen(
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             SlidingFilterRow(
-                options = ItemFilters,
+                options = ItemFilters.map { (filter, label) -> filter to stringResource(label) },
                 selected = state.filter,
                 onSelect = { viewModel.onIntent(LibraryItemsIntent.SetFilter(it)) },
             )
@@ -170,7 +173,7 @@ fun LibraryItemsScreen(
                             if (index == 0 || state.items[index - 1].publicationId != item.publicationId) {
                                 item(key = "header:${item.id}", contentType = "header") {
                                     BookHeader(
-                                        title = item.publicationTitle?.cleanedForDisplay() ?: "Livre supprimé",
+                                        title = item.publicationTitle?.cleanedForDisplay() ?: stringResource(R.string.notes_deleted_book),
                                         isFirst = index == 0,
                                     )
                                 }
@@ -208,16 +211,16 @@ fun LibraryItemsScreen(
 private fun LibraryItemsEmptyState(isFiltered: Boolean) {
     InkToneEmptyState(
         icon = AppSymbol.Bookmark,
-        title = if (isFiltered) "Aucun résultat" else "Aucun signet ni note",
-        message = if (isFiltered) "Essayez un autre filtre ou une autre recherche." else "Vos signets et notes apparaîtront ici.",
+        title = stringResource(if (isFiltered) R.string.notes_empty_filtered_title else R.string.notes_empty_title),
+        message = stringResource(if (isFiltered) R.string.notes_empty_filtered_message else R.string.notes_empty_message),
     )
 }
 
 private val ItemFilters = listOf(
-    LibraryItemFilter.ALL to "Tous",
-    LibraryItemFilter.BOOKMARK to "Signets",
-    LibraryItemFilter.HIGHLIGHT to "Surlignages",
-    LibraryItemFilter.NOTE to "Notes",
+    LibraryItemFilter.ALL to R.string.notes_filter_all,
+    LibraryItemFilter.BOOKMARK to R.string.notes_filter_bookmarks,
+    LibraryItemFilter.HIGHLIGHT to R.string.notes_filter_highlights,
+    LibraryItemFilter.NOTE to R.string.notes_filter_notes,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -226,16 +229,16 @@ private fun SortMenuButton(sortOrder: LibraryItemSortOrder, onSortOrderSelected:
     var isMenuExpanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isMenuExpanded = true }) {
-            AppIcon(AppSymbol.Sort, contentDescription = "Trier")
+            AppIcon(AppSymbol.Sort, contentDescription = stringResource(R.string.notes_sort))
         }
         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
             DropdownMenuItem(
-                text = { Text("Chronologique") },
+                text = { Text(stringResource(R.string.notes_sort_chronological)) },
                 onClick = { onSortOrderSelected(LibraryItemSortOrder.CHRONOLOGICAL); isMenuExpanded = false },
                 trailingIcon = { if (sortOrder == LibraryItemSortOrder.CHRONOLOGICAL) AppIcon(AppSymbol.Success,  contentDescription = null) },
             )
             DropdownMenuItem(
-                text = { Text("Alphabétique") },
+                text = { Text(stringResource(R.string.notes_sort_alphabetical)) },
                 onClick = { onSortOrderSelected(LibraryItemSortOrder.ALPHABETICAL); isMenuExpanded = false },
                 trailingIcon = { if (sortOrder == LibraryItemSortOrder.ALPHABETICAL) AppIcon(AppSymbol.Success,  contentDescription = null) },
             )
@@ -290,6 +293,8 @@ private fun LibraryItemRow(
         },
     ) {
         val haptics = rememberAppHaptics()
+        val pinLabel = stringResource(if (item.isPinned) R.string.book_unpin else R.string.book_pin)
+        val deleteLabel = stringResource(R.string.notes_delete)
         // Sans carte : un trait vertical, dans la couleur du surlignage, marque le passage ;
         // le livre est porté par l'en-tête du groupe. Fond opaque pour couvrir le balayage.
         Row(
@@ -308,8 +313,8 @@ private fun LibraryItemRow(
                 // aucun équivalent pour TalkBack : deux actions nommées.
                 .semantics {
                     customActions = listOf(
-                        CustomAccessibilityAction(if (item.isPinned) "Détacher" else "Épingler") { onTogglePin(); true },
-                        CustomAccessibilityAction("Supprimer") { onRequestDelete(); true },
+                        CustomAccessibilityAction(pinLabel) { onTogglePin(); true },
+                        CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true },
                     )
                 }
                 .height(IntrinsicSize.Min)
@@ -356,7 +361,7 @@ private fun LibraryItemRow(
                     // Titre du chapitre d'après le sommaire, sinon son rang ; il cède la place
                     // à la date, toujours entière.
                     Text(
-                        item.chapterTitle ?: item.startLocator.positionLabel(),
+                        item.chapterTitle ?: positionText(item.startLocator.isFixedPage, item.startLocator.chapterIndex).resolve(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -364,7 +369,7 @@ private fun LibraryItemRow(
                         modifier = Modifier.padding(start = 6.dp).weight(1f, fill = false),
                     )
                     Text(
-                        " · ${formatItemDate(item.createdAt)}",
+                        stringResource(R.string.notes_entry_date, UiText.Date(item.createdAt, "yMMMd").resolve()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -378,7 +383,7 @@ private fun LibraryItemRow(
                 AppIcon(
                     AppSymbol.Pin,
                     selected = true,
-                    contentDescription = "Épinglé",
+                    contentDescription = stringResource(R.string.library_book_pinned_badge),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = InkToneSpacing.sm).size(16.dp),
                 )
@@ -417,26 +422,21 @@ private fun colorFor(item: LibraryItem): Color? = item.color?.let { annotationMa
 
 @Composable
 private fun DeleteLibraryItemDialog(item: LibraryItem, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val label = when (item.type) {
-        LibraryItemType.BOOKMARK -> "ce signet"
-        LibraryItemType.HIGHLIGHT -> "ce surlignage"
-        LibraryItemType.NOTE -> "cette note"
+    val title = when (item.type) {
+        LibraryItemType.BOOKMARK -> R.string.notes_delete_bookmark_title
+        LibraryItemType.HIGHLIGHT -> R.string.notes_delete_highlight_title
+        LibraryItemType.NOTE -> R.string.notes_delete_note_title
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Supprimer $label ?") },
-        text = { Text("Cette action est irréversible.") },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(R.string.notes_delete_message)) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Supprimer") }
+            ) { Text(stringResource(R.string.notes_delete)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
-
-/** Même format que `BookmarkPanel.formatAnnotationDate` (UX_FLOW_DESIGN.md § Surlignages) : `25 déc. 2025`. */
-private val itemDateFormatter = SimpleDateFormat("d MMM yyyy", Locale.FRANCE)
-
-private fun formatItemDate(epochMillis: Long): String = itemDateFormatter.format(epochMillis)

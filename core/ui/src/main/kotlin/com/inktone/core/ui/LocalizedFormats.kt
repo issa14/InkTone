@@ -40,6 +40,13 @@ fun multiplierText(value: Float): UiText {
     return UiText(id, value)
 }
 
+/**
+ * « Page N » pour une page de PDF, « Chapitre N » sinon (audit UX B3) ; [chapterIndex]
+ * compte à partir de 0. Valeurs simples : core/ui ne dépend pas du domaine.
+ */
+fun positionText(isFixedPage: Boolean, chapterIndex: Int): UiText =
+    UiText(if (isFixedPage) R.string.format_position_page else R.string.format_position_chapter, chapterIndex + 1)
+
 /** Moment passé : « il y a 2 jours », puis la date au-delà d'une semaine. */
 fun relativeTimeText(
     at: Long,

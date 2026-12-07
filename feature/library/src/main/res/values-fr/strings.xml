@@ -138,4 +138,25 @@
     <string name="import_failure_drm">Protégé par DRM : ne peut pas être ouvert.</string>
     <string name="import_failure_corrupted">Fichier endommagé ou illisible.</string>
     <string name="import_failure_unsupported">Format non pris en charge.</string>
+    <!-- Onglet Notes -->
+    <string name="notes_search_rest">Rechercher dans les notes</string>
+    <string name="notes_search_active">Extrait, note, titre du livre…</string>
+    <string name="notes_deleted_book">Livre supprimé</string>
+    <string name="notes_empty_filtered_title">Aucun résultat</string>
+    <string name="notes_empty_filtered_message">Essayez un autre filtre ou une autre recherche.</string>
+    <string name="notes_empty_title">Aucun signet ni note</string>
+    <string name="notes_empty_message">Vos signets et notes apparaîtront ici.</string>
+    <string name="notes_filter_all">Tous</string>
+    <string name="notes_filter_bookmarks">Signets</string>
+    <string name="notes_filter_highlights">Surlignages</string>
+    <string name="notes_filter_notes">Notes</string>
+    <string name="notes_sort">Trier</string>
+    <string name="notes_sort_chronological">Chronologique</string>
+    <string name="notes_sort_alphabetical">Alphabétique</string>
+    <string name="notes_delete">Supprimer</string>
+    <string name="notes_delete_bookmark_title">Supprimer ce signet ?</string>
+    <string name="notes_delete_highlight_title">Supprimer ce surlignage ?</string>
+    <string name="notes_delete_note_title">Supprimer cette note ?</string>
+    <string name="notes_delete_message">Cette action est irréversible.</string>
+    <string name="notes_entry_date">\u0020· %1$s</string>
 </resources>

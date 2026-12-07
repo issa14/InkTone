@@ -132,4 +132,25 @@
     <string name="import_failure_drm">DRM-protected: can\'t be opened.</string>
     <string name="import_failure_corrupted">Damaged or unreadable file.</string>
     <string name="import_failure_unsupported">Unsupported format.</string>
+    <!-- Onglet Notes -->
+    <string name="notes_search_rest">Search notes</string>
+    <string name="notes_search_active">Excerpt, note, book title…</string>
+    <string name="notes_deleted_book">Deleted book</string>
+    <string name="notes_empty_filtered_title">No results</string>
+    <string name="notes_empty_filtered_message">Try another filter or search.</string>
+    <string name="notes_empty_title">No bookmarks or notes</string>
+    <string name="notes_empty_message">Your bookmarks and notes will appear here.</string>
+    <string name="notes_filter_all">All</string>
+    <string name="notes_filter_bookmarks">Bookmarks</string>
+    <string name="notes_filter_highlights">Highlights</string>
+    <string name="notes_filter_notes">Notes</string>
+    <string name="notes_sort">Sort</string>
+    <string name="notes_sort_chronological">Chronological</string>
+    <string name="notes_sort_alphabetical">Alphabetical</string>
+    <string name="notes_delete">Delete</string>
+    <string name="notes_delete_bookmark_title">Delete this bookmark?</string>
+    <string name="notes_delete_highlight_title">Delete this highlight?</string>
+    <string name="notes_delete_note_title">Delete this note?</string>
+    <string name="notes_delete_message">This can\'t be undone.</string>
+    <string name="notes_entry_date">\u0020· %1$s</string>
 </resources>

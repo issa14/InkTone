@@ -47,6 +47,8 @@ class LocalizedFormatsTest {
                 relativeTimeText(at, now, ZoneOffset.UTC).resolve(fr),
             )
         }
+        assertEquals("Page 31", positionText(isFixedPage = true, chapterIndex = 30).resolve(fr))
+        assertEquals("Chapitre 3", positionText(isFixedPage = false, chapterIndex = 2).resolve(fr))
     }
 
     @Test
@@ -62,5 +64,7 @@ class LocalizedFormatsTest {
         assertEquals("1 day ago", relativeTimeText(now - 24 * 3_600_000L, now).resolve(en))
         assertEquals("3 days ago", relativeTimeText(now - 3 * 24 * 3_600_000L, now).resolve(en))
         assertEquals("on Oct 25, 2025", relativeTimeText(now - 30 * 24 * 3_600_000L, now, ZoneOffset.UTC).resolve(en))
+        assertEquals("Page 31", positionText(isFixedPage = true, chapterIndex = 30).resolve(en))
+        assertEquals("Chapter 3", positionText(isFixedPage = false, chapterIndex = 2).resolve(en))
     }
 }

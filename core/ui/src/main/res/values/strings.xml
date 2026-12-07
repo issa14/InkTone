@@ -55,4 +55,7 @@
     <string name="about_license_sherpa">sherpa-onnx (speech synthesis)</string>
     <string name="about_license_espeak">espeak-ng (phonemization)</string>
     <string name="about_license_fonts">Literata, Work Sans, OpenDyslexic, Source Serif 4 fonts</string>
+    <!-- Position dans un livre -->
+    <string name="format_position_page">Page %1$d</string>
+    <string name="format_position_chapter">Chapter %1$d</string>
 </resources>
