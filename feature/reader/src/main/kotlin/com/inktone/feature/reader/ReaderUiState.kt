@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
@@ -285,16 +286,16 @@ data class ReaderUiState(
      * Repère de la puce de retour d'un détour : titre du chapitre de l'ancre, sinon sa
      * progression (même calcul que [bookProgression]) ; `null` hors détour ou si inconnu.
      */
-    val detourReturnLabel: String?
+    val detourReturnLabel: UiText?
         get() {
             val anchor = (navigationMode as? NavigationMode.Detour)?.returnAnchor ?: return null
-            chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+            chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }?.let { return UiText.Verbatim(it) }
             val progression = if (publicationFormat == PublicationFormat.PDF) {
                 fixedPageProgression(anchor.chapterIndex, anchor.pageOffsetY ?: 0f, chapters.size)
             } else {
                 chapterLengths?.progressionAt(anchor)
             }
-            return progression?.let(::formatProgressionFr)
+            return progression?.let(::progressionText)
         }
 
     /** Plage de caractères (bornes inclusives, offsets absolus au chapitre) de la sélection libre en cours, ou `null`. */

@@ -153,6 +153,8 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 
 /**
  * `effectiveSettings` (theme, taille de police) arrive déjà résolu dans
@@ -1911,7 +1913,10 @@ SelectionActionPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (state.isTocVisible) {
             TableOfContentsSheet(
-                entries = displayedTableOfContents(state.tableOfContents, state.chapters, isFixedPage = isPdf, bookTitle = state.title),
+                entries = displayedTableOfContents(
+                    state.tableOfContents, state.chapters, isFixedPage = isPdf, bookTitle = state.title,
+                    chapterFallbackTitle = { positionText(isFixedPage = false, chapterIndex = it).resolve(context.resources) },
+                ),
                 currentChapterIndex = state.currentChapterIndex,
                 currentOffset = state.currentChapter?.sentences?.getOrNull(state.currentSentenceIndex)?.startOffset ?: 0,
                 anchors = state.currentChapter?.anchors.orEmpty(),

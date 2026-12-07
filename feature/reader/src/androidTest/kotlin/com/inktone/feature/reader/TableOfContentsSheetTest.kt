@@ -3,10 +3,15 @@ package com.inktone.feature.reader
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.TableOfContentsEntry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Tâche 3c.6, test 4 — sommaire en bottom sheet, hiérarchie sur une
@@ -42,7 +47,7 @@ class TableOfContentsSheetTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Sommaire").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.reader_contents)).assertExists()
     }
 
     @Test

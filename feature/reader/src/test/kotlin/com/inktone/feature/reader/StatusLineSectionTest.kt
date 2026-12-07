@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.positionText
 import com.inktone.domain.model.TableOfContentsEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,9 +55,9 @@ class StatusLineSectionTest {
 
     @Test
     fun le_libelle_prefere_le_titre_de_section_au_numero_de_chapitre() {
-        assertEquals("Le départ (3/5)", chapterCounterText(2, 3, 5, showPageCounter = true, sectionTitle = "Le départ"))
-        assertEquals("Le départ", chapterCounterText(2, 3, 5, showPageCounter = false, sectionTitle = "Le départ"))
-        assertEquals("Chapitre 2 (3/5)", chapterCounterText(2, 3, 5, showPageCounter = true))
+        assertEquals(UiText(R.string.status_counter, UiText.Verbatim("Le départ"), 3, 5), chapterCounterText(2, 3, 5, showPageCounter = true, sectionTitle = "Le départ"))
+        assertEquals(UiText.Verbatim("Le départ"), chapterCounterText(2, 3, 5, showPageCounter = false, sectionTitle = "Le départ"))
+        assertEquals(UiText(R.string.status_counter, positionText(false, 1), 3, 5), chapterCounterText(2, 3, 5, showPageCounter = true))
     }
 
     @Test

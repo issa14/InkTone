@@ -18,6 +18,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.ui.R as UiR
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -27,6 +29,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 @RunWith(AndroidJUnit4::class)
 class PdfTextFlowTest {
@@ -98,7 +104,7 @@ class PdfTextFlowTest {
         content()
         composeTestRule.runOnUiThread { page = 20 }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Page 21").assertExists()
+        composeTestRule.onNodeWithText(text(UiR.string.format_position_page, 21)).assertExists()
     }
 
     private companion object {

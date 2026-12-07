@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.ReadingState
 import com.inktone.feature.reader.ReaderNavigationTestBook.PUBLICATION_ID
 import com.inktone.feature.reader.ReaderNavigationTestBook.locator
@@ -90,7 +91,7 @@ class ReaderViewModelDetourTest {
         val mode = o.state.navigationMode as NavigationMode.Detour
         assertEquals(locator(0, 3), mode.returnAnchor)
         assertEquals(ViewportPosition(2, 5), mode.target)
-        assertEquals("Revenir à votre lecture · Chapitre 0", detourReturnText(o.state.detourReturnLabel))
+        assertEquals(UiText(R.string.nav_back_to_reading_at, UiText.Verbatim("Chapitre 0")), detourReturnText(o.state.detourReturnLabel))
         assertEquals(2, o.state.currentChapterIndex)
         assertEquals(5, o.state.currentSentenceIndex)
         assertEquals(locator(0, 3), o.committed())

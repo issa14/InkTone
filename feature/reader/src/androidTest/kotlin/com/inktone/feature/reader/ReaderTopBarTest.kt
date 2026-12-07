@@ -5,9 +5,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /** Tâche 3b.7, test 5 — la flèche de retour émet la sortie ; titre et auteur sont affichés depuis l'état. */
 class ReaderTopBarTest {
@@ -22,7 +28,7 @@ class ReaderTopBarTest {
             ReaderTopBar(title = "Les Misérables", author = "Victor Hugo", onBack = { backClicked = true })
         }
 
-        composeTestRule.onNodeWithContentDescription("Retour").performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_back)).performClick()
         assertTrue(backClicked)
     }
 
@@ -51,8 +57,8 @@ class ReaderTopBarTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Marquer cette page").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.nav_add_bookmark)).performClick()
         assertTrue(toggled.value)
-        composeTestRule.onNodeWithContentDescription("Retirer le signet de cette page").assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.nav_remove_bookmark)).assertExists()
     }
 }

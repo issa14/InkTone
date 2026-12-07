@@ -44,7 +44,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -53,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.CancellationException
@@ -87,6 +91,7 @@ internal fun GoToPageSheet(
     val thumbnails = remember {
         PageThumbnails(thumbnailWidthPx, { currentPageSize(it) }, { page, region, target -> currentRenderRegion(page, region, target) })
     }
+    val resources = LocalContext.current.resources
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = (currentPageIndex - CENTERING_OFFSET).coerceAtLeast(0),
     )
@@ -98,7 +103,7 @@ internal fun GoToPageSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(bottom = InkToneSpacing.xl)) {
             Text(
-                "Aller à une page",
+                stringResource(R.string.nav_go_to_page),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
             )
@@ -123,11 +128,11 @@ internal fun GoToPageSheet(
             if (pageCount > 1) {
                 // Le curseur de réglage de l'app, comme dans Apparence.
                 InkToneSlider(
-                    label = "Parcourir",
+                    label = stringResource(R.string.nav_browse),
                     value = sliderPage,
                     range = 0f..(pageCount - 1).toFloat(),
                     onValueChange = { sliderPage = it },
-                    displayFormatter = { "Page ${it.roundToInt() + 1} sur $pageCount" },
+                    displayFormatter = { resources.getString(R.string.nav_page_of, it.roundToInt() + 1, pageCount) },
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
                 )
                 LaunchedEffect(sliderPage.roundToInt()) {
@@ -144,13 +149,13 @@ internal fun GoToPageSheet(
                     onValueChange = { input = it.filter(Char::isDigit).take(6) },
                     singleLine = true,
                     isError = input.isNotEmpty() && typedPage == null,
-                    label = { Text("Numéro de page") },
-                    supportingText = { Text("Entre 1 et $pageCount") },
+                    label = { Text(stringResource(R.string.nav_page_number)) },
+                    supportingText = { Text(stringResource(R.string.nav_page_range, pageCount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { typedPage?.let(onGo) }),
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(enabled = typedPage != null, onClick = { typedPage?.let(onGo) }) { Text("Aller") }
+                TextButton(enabled = typedPage != null, onClick = { typedPage?.let(onGo) }) { Text(stringResource(R.string.nav_go)) }
             }
         }
     }
@@ -170,12 +175,13 @@ private fun PageThumbnail(
         if (image == null) image = thumbnails.load(pageIndex)
     }
     val shape = RoundedCornerShape(4.dp)
+    val pageLabel = positionText(isFixedPage = true, chapterIndex = pageIndex).resolve()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(THUMBNAIL_WIDTH)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = "Page ${pageIndex + 1}" },
+            .semantics { contentDescription = pageLabel },
     ) {
         // Cadre de hauteur fixe : une vignette qui arrive avec son vrai format ne
         // change pas la hauteur de la bande, donc ne redimensionne pas le panneau.

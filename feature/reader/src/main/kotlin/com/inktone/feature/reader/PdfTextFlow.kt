@@ -38,6 +38,8 @@ import com.inktone.feature.reader.selection.VisibleTextRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -204,7 +206,7 @@ internal fun PdfTextFlow(
         items(entries, key = { it.key }) { entry ->
             when (entry) {
                 is PdfTextEntry.Marker -> Text(
-                    "Page ${entry.page + 1}",
+                    positionText(isFixedPage = true, chapterIndex = entry.page).resolve(),
                     color = markerColor,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(vertical = InkToneSpacing.lg),

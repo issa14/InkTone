@@ -21,10 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.resolve
 
 /** Texte de la puce : le repère ([label]) suit l'invitation, s'il est connu. */
-internal fun detourReturnText(label: String?): String =
-    if (label == null) "Revenir à votre lecture" else "Revenir à votre lecture · $label"
+internal fun detourReturnText(label: UiText?): UiText =
+    if (label == null) UiText(R.string.nav_back_to_reading) else UiText(R.string.nav_back_to_reading_at, label)
 
 /**
  * Puce affichée pendant un détour (lot Détour) : ramène à la position engagée. Une seule
@@ -32,7 +34,7 @@ internal fun detourReturnText(label: String?): String =
  */
 @Composable
 internal fun DetourReturnChip(
-    label: String?,
+    label: UiText?,
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
@@ -55,7 +57,7 @@ internal fun DetourReturnChip(
         ) {
             AppIcon(AppSymbol.ReadingNow, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
-                text = detourReturnText(label),
+                text = detourReturnText(label).resolve(),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

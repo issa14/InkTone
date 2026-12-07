@@ -26,10 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.R as DesignR
 
 /**
  * Barre du haut du lecteur (Tâche 3b.5) — appartient au **HUD** : soumise
@@ -85,7 +87,7 @@ fun ReaderTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                AppIcon(AppSymbol.Back, contentDescription = "Retour", tint = contentColor)
+                AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back), tint = contentColor)
             }
             Spacer(Modifier.width(InkToneSpacing.xs))
             Column(modifier = Modifier.weight(1f).padding(end = InkToneSpacing.sm)) {
@@ -108,7 +110,7 @@ fun ReaderTopBar(
             }
             if (onSearch != null) {
                 IconButton(onClick = onSearch) {
-                    AppIcon(AppSymbol.Search, contentDescription = "Rechercher dans ce livre", tint = contentColor)
+                    AppIcon(AppSymbol.Search, contentDescription = stringResource(R.string.nav_search_this_book), tint = contentColor)
                 }
             }
             if (onToggleBookmark != null) {
@@ -116,7 +118,7 @@ fun ReaderTopBar(
                 IconButton(onClick = onToggleBookmark) {
                     AppIcon(
                         AppSymbol.Bookmark,
-                        contentDescription = if (bookmarked) "Retirer le signet de cette page" else "Marquer cette page",
+                        contentDescription = stringResource(if (bookmarked) R.string.nav_remove_bookmark else R.string.nav_add_bookmark),
                         selected = bookmarked,
                         tint = contentColor,
                     )

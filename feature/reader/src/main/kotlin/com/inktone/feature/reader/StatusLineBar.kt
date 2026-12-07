@@ -2,7 +2,6 @@ package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
 
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.model.progressionPercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +33,10 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -92,8 +95,10 @@ fun StatusLineBar(
             Text(timeText, style = tabularStyle, color = mutedColor)
         }
         Text(
-            if (isFixedPage) fixedPageCounterText(chapterNumber, pageCountInChapter)
-            else chapterCounterText(chapterNumber, pageInChapter, pageCountInChapter, showPageCounter, sectionTitle),
+            (
+                if (isFixedPage) fixedPageCounterText(chapterNumber, pageCountInChapter)
+                else chapterCounterText(chapterNumber, pageInChapter, pageCountInChapter, showPageCounter, sectionTitle)
+            ).resolve(),
             style = tabularStyle,
             color = mutedColor,
             // Le titre d'une section peut être long : il se tronque, jamais les chiffres voisins.
@@ -103,7 +108,7 @@ fun StatusLineBar(
             modifier = Modifier.weight(1f).padding(horizontal = InkToneSpacing.md),
         )
         // Progression inconnue : emplacement vide, jamais un chiffre estimé.
-        Text(bookProgression?.let(::formatProgressionFr).orEmpty(), style = tabularStyle, color = mutedColor)
+        Text(bookProgression?.let { progressionText(it).resolve() }.orEmpty(), style = tabularStyle, color = mutedColor)
     }
 }
 
@@ -113,8 +118,8 @@ private const val StatusLineAlpha = 0.65f
  * Compteur d'un format à pages fixes (PDF) : la page est le seul repère, il n'y
  * a pas de chapitres (audit UX B3). [pageCount] est le nombre total de pages.
  */
-internal fun fixedPageCounterText(page: Int, pageCount: Int): String =
-    if (pageCount > 0) "Page $page / $pageCount" else "Page $page"
+internal fun fixedPageCounterText(page: Int, pageCount: Int): UiText =
+    if (pageCount > 0) UiText(R.string.status_page_of_total, page, pageCount) else positionText(isFixedPage = true, chapterIndex = page - 1)
 
 /**
  * Texte du compteur de chapitre de la ligne de statut. Sans compteur
@@ -130,11 +135,11 @@ internal fun chapterCounterText(
     pageCountInChapter: Int,
     showPageCounter: Boolean,
     sectionTitle: String? = null,
-): String {
+): UiText {
     // La section du sommaire dit où l'on est ; « Chapitre N » ne désigne qu'un fichier du livre, qui
     // peut en contenir plusieurs sections ou une partie seulement d'un chapitre.
-    val label = sectionTitle ?: "Chapitre $chapterNumber"
-    return if (showPageCounter) "$label ($pageInChapter/$pageCountInChapter)" else label
+    val label = sectionTitle?.let(UiText::Verbatim) ?: positionText(isFixedPage = false, chapterIndex = chapterNumber - 1)
+    return if (showPageCounter) UiText(R.string.status_counter, label, pageInChapter, pageCountInChapter) else label
 }
 
 /**
@@ -183,4 +188,4 @@ private fun formatClock24h(epochMillis: Long): String = clockFormatter.format(ep
 internal fun alignedDelayToNextMinuteMillis(nowMillis: Long): Long = 60_000 - nowMillis % 60_000
 
 /** Même pourcentage que la Bibliothèque et les statistiques ([progressionPercent], audit UX A19). */
-internal fun formatProgressionFr(progression: Float): String = formatPercent(progressionPercent(progression))
+internal fun progressionText(progression: Float): UiText = percentText(progressionPercent(progression))

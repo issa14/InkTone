@@ -143,4 +143,20 @@
     <string name="selection_done">Done</string>
     <string name="selection_share">Share</string>
     <string name="selection_save">Save</string>
+    <!-- Navigation dans le livre -->
+    <string name="nav_go_to_page">Go to page</string>
+    <string name="nav_go_to_chapter">Go to this chapter</string>
+    <string name="nav_current_chapter">Current chapter</string>
+    <string name="nav_browse">Browse</string>
+    <string name="nav_page_of">Page %1$d of %2$d</string>
+    <string name="nav_page_number">Page number</string>
+    <string name="nav_page_range">Between 1 and %1$d</string>
+    <string name="nav_go">Go</string>
+    <string name="nav_search_this_book">Search this book</string>
+    <string name="nav_remove_bookmark">Remove bookmark from this page</string>
+    <string name="nav_add_bookmark">Bookmark this page</string>
+    <string name="nav_back_to_reading">Back to your reading</string>
+    <string name="nav_back_to_reading_at">Back to your reading · %1$s</string>
+    <string name="status_counter">%1$s (%2$d/%3$d)</string>
+    <string name="status_page_of_total">Page %1$d / %2$d</string>
 </resources>

@@ -8,12 +8,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.ui.R as UiR
 import com.inktone.domain.model.FixedPageSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 @RunWith(AndroidJUnit4::class)
 class GoToPageSheetTest {
@@ -43,14 +49,14 @@ class GoToPageSheetTest {
     @Test
     fun la_bande_montre_la_page_courante_et_ses_voisines() {
         content()
-        composeTestRule.onNodeWithContentDescription("Page 41").assertExists()
+        composeTestRule.onNodeWithContentDescription(text(UiR.string.format_position_page, 41)).assertExists()
         assertTrue("vignettes rendues autour de la page courante : $rendered", 40 in rendered && rendered.all { it in 30..60 })
     }
 
     @Test
     fun un_appui_sur_une_vignette_y_conduit() {
         content()
-        composeTestRule.onNodeWithContentDescription("Page 42").performClick()
+        composeTestRule.onNodeWithContentDescription(text(UiR.string.format_position_page, 42)).performClick()
         assertEquals(41, target)
     }
 
@@ -58,7 +64,7 @@ class GoToPageSheetTest {
     fun le_numero_saisi_y_conduit() {
         content()
         composeTestRule.onNode(hasSetTextAction()).performTextReplacement("87")
-        composeTestRule.onNodeWithText("Aller").performClick()
+        composeTestRule.onNodeWithText(text(R.string.nav_go)).performClick()
         assertEquals(86, target)
     }
 
@@ -78,8 +84,8 @@ class GoToPageSheetTest {
             )
         }
         composeTestRule.waitForIdle()
-        val square = composeTestRule.onNodeWithContentDescription("Page 1").fetchSemanticsNode().size.height
-        val tall = composeTestRule.onNodeWithContentDescription("Page 2").fetchSemanticsNode().size.height
+        val square = composeTestRule.onNodeWithContentDescription(text(UiR.string.format_position_page, 1)).fetchSemanticsNode().size.height
+        val tall = composeTestRule.onNodeWithContentDescription(text(UiR.string.format_position_page, 2)).fetchSemanticsNode().size.height
         assertEquals(square, tall)
     }
 }

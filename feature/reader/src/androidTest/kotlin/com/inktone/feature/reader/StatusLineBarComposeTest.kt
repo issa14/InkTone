@@ -2,8 +2,14 @@ package com.inktone.feature.reader
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.ui.R as UiR
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Tâche 3b.7, test 2 — la ligne de statut affiche le compteur de pages
@@ -27,7 +33,7 @@ class StatusLineBarComposeTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Chapitre 3 (12/47)").assertExists()
-        composeTestRule.onNodeWithText("35\u202F%").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.status_counter, text(UiR.string.format_position_chapter, 3), 12, 47)).assertExists()
+        composeTestRule.onNodeWithText(text(UiR.string.format_percent, 35)).assertExists()
     }
 }

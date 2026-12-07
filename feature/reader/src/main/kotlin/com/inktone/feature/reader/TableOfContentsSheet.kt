@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.res.stringResource
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.TableOfContentsEntry
 
@@ -137,11 +138,11 @@ private fun TableOfContentsSheetContent(
         modifier = Modifier.fillMaxWidth().padding(start = InkToneSpacing.xl, end = InkToneSpacing.md),
     ) {
         Text(
-            "Sommaire",
+            stringResource(R.string.reader_contents),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).padding(vertical = InkToneSpacing.lg),
         )
-        onGoToPage?.let { TextButton(onClick = it) { Text("Aller à une page") } }
+        onGoToPage?.let { TextButton(onClick = it) { Text(stringResource(R.string.nav_go_to_page)) } }
     }
 
     LazyColumn(
@@ -159,13 +160,14 @@ private fun TableOfContentsSheetContent(
         // ici, meme si plusieurs entrees ciblent le meme chapitre.
         itemsIndexed(flatEntries, key = { index, _ -> index }) { position, flat ->
             val isCurrent = position == currentFlatIndex
+            val currentChapterLabel = stringResource(R.string.nav_current_chapter)
             // Chapitres déjà lus en retrait, l'actuel en accent : la liste se lit comme une progression.
             val isRead = currentFlatIndex != null && position < currentFlatIndex
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min)
-                    .clickable(onClickLabel = "Aller à ce chapitre") { onEntryClick(flat.entry) },
+                    .clickable(onClickLabel = stringResource(R.string.nav_go_to_chapter)) { onEntryClick(flat.entry) },
             ) {
                 // Repère de l'entrée en cours, dans la marge : même forme que la barre des surlignages.
                 Box(
@@ -184,7 +186,7 @@ private fun TableOfContentsSheetContent(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .semantics { if (isCurrent) stateDescription = "Chapitre en cours" }
+                        .semantics { if (isCurrent) stateDescription = currentChapterLabel }
                         .padding(
                             start = InkToneSpacing.xl - 3.dp + (flat.depth * 16).dp,
                             top = InkToneSpacing.md + 2.dp,
@@ -217,6 +219,7 @@ internal fun displayedTableOfContents(
     chapters: List<Chapter>,
     isFixedPage: Boolean,
     bookTitle: String? = null,
+    chapterFallbackTitle: (index: Int) -> String,
 ): List<TableOfContentsEntry> =
     if (tableOfContents.isNotEmpty() || isFixedPage) {
         tableOfContents
@@ -224,7 +227,7 @@ internal fun displayedTableOfContents(
         chapters.map { chapter ->
             // Le titre d'un fichier n'est souvent que celui du livre : il ne distingue rien.
             val title = chapter.title?.trim()?.takeIf { it.isNotEmpty() && !it.equals(bookTitle?.trim(), ignoreCase = true) }
-            TableOfContentsEntry(title ?: "Chapitre ${chapter.index + 1}", chapter.index)
+            TableOfContentsEntry(title ?: chapterFallbackTitle(chapter.index), chapter.index)
         }
     }
 
