@@ -197,4 +197,6 @@
     <string name="narration_online_voice_unavailable">La voix en ligne est momentanément indisponible : la lecture continue avec la voix hors ligne.</string>
     <string name="narration_interrupted">La narration s\'est interrompue.</string>
     <string name="narration_voice_not_responding">La voix ne répond plus : narration arrêtée.</string>
+    <!-- Texte d'un PDF -->
+    <string name="pdf_textless_page">Page sans texte</string>
 </resources>

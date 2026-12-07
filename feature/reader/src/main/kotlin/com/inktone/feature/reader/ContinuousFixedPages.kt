@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -195,6 +196,7 @@ internal fun ContinuousFixedPages(
 
     val textMeasurer = rememberTextMeasurer()
     val unreadableStyle = MaterialTheme.typography.bodyMedium
+    val unreadableLabel = stringResource(R.string.pdf_unreadable_title)
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLinkTapped by rememberUpdatedState(onLinkTapped)
     val linkSlopPx = with(density) { LINK_SLOP.toPx() }
@@ -365,7 +367,7 @@ internal fun ContinuousFixedPages(
                     paper = colors.paper,
                 )
                 if (failed[placed.index] == true) {
-                    val text = textMeasurer.measure("Page illisible", unreadableStyle.copy(color = colors.ink))
+                    val text = textMeasurer.measure(unreadableLabel, unreadableStyle.copy(color = colors.ink))
                     drawText(
                         text,
                         topLeft = Offset(

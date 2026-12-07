@@ -38,6 +38,7 @@ import com.inktone.feature.reader.selection.VisibleTextRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.res.stringResource
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 import kotlinx.coroutines.delay
@@ -241,7 +242,7 @@ internal fun PdfTextFlow(
                     }
                 }
                 is PdfTextEntry.Textless -> Text(
-                    "Page sans texte",
+                    stringResource(R.string.pdf_textless_page),
                     color = markerColor,
                     style = MaterialTheme.typography.bodySmall,
                 )
