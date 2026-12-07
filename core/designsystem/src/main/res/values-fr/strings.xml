@@ -13,4 +13,10 @@
     <string name="common_back">Retour</string>
     <string name="common_expand">Déplier</string>
     <string name="common_collapse">Replier</string>
+    <!-- Commandes de narration, communes au lecteur et à la mini-barre -->
+    <string name="common_previous_sentence">Phrase précédente</string>
+    <string name="common_next_sentence">Phrase suivante</string>
+    <string name="common_previous_chapter">Chapitre précédent</string>
+    <string name="common_next_chapter">Chapitre suivant</string>
+    <string name="common_stop_narration">Arrêter la narration</string>
 </resources>

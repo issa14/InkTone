@@ -54,7 +54,9 @@ import com.inktone.core.designsystem.AppSymbol
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.NarrationPlayButton
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.reducedMotionDuration
 import com.inktone.domain.service.PlaybackSessionState
 
@@ -173,7 +175,7 @@ internal fun MiniPlayerContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     val subtitle = state.author
-                        ?: if (sessionState == PlaybackSessionState.PAUSED) "En pause" else "Narration en cours"
+                        ?: stringResource(if (sessionState == PlaybackSessionState.PAUSED) R.string.player_paused else R.string.player_narrating)
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -183,7 +185,7 @@ internal fun MiniPlayerContent(
                     )
                 }
                 IconButton(onClick = { onIntent(MiniPlayerIntent.PreviousSentence) }) {
-                    AppIcon(AppSymbol.SentencePrevious, contentDescription = "Phrase précédente")
+                    AppIcon(AppSymbol.SentencePrevious, contentDescription = stringResource(DesignR.string.common_previous_sentence))
                 }
                 NarrationPlayButton(
                     isPlaying = isPlaying,
@@ -194,10 +196,10 @@ internal fun MiniPlayerContent(
                     shape = CircleShape,
                 )
                 IconButton(onClick = { onIntent(MiniPlayerIntent.NextSentence) }) {
-                    AppIcon(AppSymbol.SentenceNext, contentDescription = "Phrase suivante")
+                    AppIcon(AppSymbol.SentenceNext, contentDescription = stringResource(DesignR.string.common_next_sentence))
                 }
                 IconButton(onClick = { onIntent(MiniPlayerIntent.Stop) }) {
-                    AppIcon(AppSymbol.Close, contentDescription = "Arrêter la narration")
+                    AppIcon(AppSymbol.Close, contentDescription = stringResource(DesignR.string.common_stop_narration))
                 }
             }
         }

@@ -19,6 +19,7 @@ private val listenLabel: String
     get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_listen)
 private val pauseLabel: String
     get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(DesignR.string.common_pause)
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
 /**
  * Comportement du mini-lecteur (P2). Il remplace `PlayerAccessibilityTest`,
@@ -47,10 +48,10 @@ class MiniPlayerContentTest {
         composeTestRule.onNodeWithText("Les Misérables").assertIsDisplayed()
         composeTestRule.onNodeWithText("Victor Hugo").assertIsDisplayed()
         // Toutes les commandes portent une description accessible.
-        composeTestRule.onNodeWithContentDescription("Phrase précédente").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_sentence)).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(pauseLabel).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Phrase suivante").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Arrêter la narration").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_sentence)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_stop_narration)).assertIsDisplayed()
     }
 
     @Test
@@ -92,10 +93,10 @@ class MiniPlayerContentTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Phrase précédente").performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_sentence)).performClick()
         composeTestRule.onNodeWithContentDescription(pauseLabel).performClick()
-        composeTestRule.onNodeWithContentDescription("Phrase suivante").performClick()
-        composeTestRule.onNodeWithContentDescription("Arrêter la narration").performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_sentence)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_stop_narration)).performClick()
 
         assertEquals(
             listOf(

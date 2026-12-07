@@ -1,7 +1,6 @@
 # Fichiers pas encore extraits (Lot Interface anglaise, palier 2). La liste ne fait que diminuer.
 feature/opds/src/main/kotlin/com/inktone/feature/opds/CatalogDashboardScreen.kt
 feature/opds/src/main/kotlin/com/inktone/feature/opds/OpdsFeedScreen.kt
-feature/player/src/main/kotlin/com/inktone/feature/player/MiniPlayerBar.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/AnnotationColorPicker.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/AnnotationTapPopup.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/BookmarkPanel.kt

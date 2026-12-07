@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mini-barre de narration -->
+    <string name="player_paused">En pause</string>
+    <string name="player_narrating">Narration en cours</string>
+</resources>
