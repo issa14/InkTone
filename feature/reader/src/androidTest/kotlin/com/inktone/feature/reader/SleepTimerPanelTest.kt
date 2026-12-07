@@ -1,6 +1,5 @@
 package com.inktone.feature.reader
 
-import com.inktone.core.designsystem.NARROW_NBSP
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,9 +11,14 @@ import org.junit.Rule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
 /**
  * 3d.6, test 7 — les puces et la roue du panneau Minuteur produisent la
@@ -43,7 +47,7 @@ class SleepTimerPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("30 min").performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.timer_chip_minutes, 30)).performClick()
 
         assertEquals(30, received)
     }
@@ -64,7 +68,7 @@ class SleepTimerPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Annuler").performClick()
+        composeTestRule.onNodeWithText(context.getString(DesignR.string.common_cancel)).performClick()
 
         assertNull(received)
     }
@@ -86,8 +90,8 @@ class SleepTimerPanelTest {
         }
 
         // La roue est repliée derrière « Autre » ; valeurs par défaut : 0h30.
-        composeTestRule.onNodeWithText("Autre").performClick()
-        composeTestRule.onNodeWithText("Démarrer").performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.timer_custom)).performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.timer_start)).performClick()
 
         assertEquals(30, received)
     }
@@ -121,10 +125,10 @@ class SleepTimerPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Autre").performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.timer_custom)).performClick()
         composeTestRule.onNodeWithTag(WHEEL_MINUTES_TAG).performTouchInput { swipeUp() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Démarrer").performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.timer_start)).performClick()
 
         assertNotNull("la roue doit avoir émis une durée", received)
         assertNotEquals(
@@ -150,8 +154,8 @@ class SleepTimerPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("1${NARROW_NBSP}h").assertExists()
-        composeTestRule.onNodeWithContentDescription("Augmenter l'intervalle").performClick()
+        composeTestRule.onNodeWithText(context.getString(R.string.eye_rest_interval_hours, 1)).assertExists()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.eye_rest_longer)).performClick()
 
         assertEquals(75, received)
     }

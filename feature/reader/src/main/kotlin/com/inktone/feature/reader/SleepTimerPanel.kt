@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.rememberScrollState
 
-import com.inktone.core.designsystem.NARROW_NBSP
 
 import androidx.compose.material3.LocalTextStyle
 import com.inktone.core.designsystem.emphasized
@@ -57,6 +56,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.res.stringResource
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.resolve
 
 /**
  * Panneau Minuteur : minuteur de sommeil de la narration (puces 15/30/45, ou
@@ -93,7 +96,7 @@ fun SleepTimerPanel(
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
             if (showSleepTimer) {
-                Text("Minuteur", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.reader_sleep_timer), style = MaterialTheme.typography.titleLarge)
 
                 // Une seule ligne d'état : ce que fait le minuteur, ou quand il s'arrêtera.
                 Row(
@@ -102,16 +105,16 @@ fun SleepTimerPanel(
                 ) {
                     Text(
                         if (remainingMs != null) {
-                            "Pause dans ${formatSleepTimerRemaining(remainingMs)}"
+                            stringResource(R.string.timer_pauses_in, formatSleepTimerRemaining(remainingMs).resolve())
                         } else {
-                            "Met la narration en pause"
+                            stringResource(R.string.timer_explanation)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (remainingMs != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     if (remainingMs != null) {
-                        TextButton(onClick = { onSetSleepTimer(null) }) { Text("Annuler") }
+                        TextButton(onClick = { onSetSleepTimer(null) }) { Text(stringResource(DesignR.string.common_cancel)) }
                     }
                 }
 
@@ -131,14 +134,14 @@ fun SleepTimerPanel(
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = segmentCount),
                             icon = {},
-                        ) { Text("$minutes min", maxLines = 1) }
+                        ) { Text(stringResource(R.string.timer_chip_minutes, minutes), maxLines = 1) }
                     }
                     SegmentedButton(
                         selected = showWheel || armedIsCustom,
                         onClick = { showWheel = !showWheel },
                         shape = SegmentedButtonDefaults.itemShape(index = segmentCount - 1, count = segmentCount),
                         icon = {},
-                    ) { Text("Autre", maxLines = 1) }
+                    ) { Text(stringResource(R.string.timer_custom), maxLines = 1) }
                 }
 
                 if (showWheel) {
@@ -169,9 +172,9 @@ fun SleepTimerPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Rappel de repos oculaire", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.eye_rest_title), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Invite à lever les yeux de l'écran",
+                        stringResource(R.string.eye_rest_supporting),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -185,16 +188,16 @@ fun SleepTimerPanel(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Toutes les", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.eye_rest_every), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = {
                             onSetEyeRestReminderInterval(
                                 (eyeRestReminderIntervalMinutes - UserPreferences.EYE_REST_INTERVAL_STEP).coerceIn(UserPreferences.EYE_REST_INTERVAL_RANGE),
                             )
                         },
-                    ) { AppIcon(AppSymbol.Remove, contentDescription = "Diminuer l'intervalle") }
+                    ) { AppIcon(AppSymbol.Remove, contentDescription = stringResource(R.string.eye_rest_shorter)) }
                     Text(
-                        formatEyeRestInterval(eyeRestReminderIntervalMinutes),
+                        formatEyeRestInterval(eyeRestReminderIntervalMinutes).resolve(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
@@ -207,7 +210,7 @@ fun SleepTimerPanel(
                                 (eyeRestReminderIntervalMinutes + UserPreferences.EYE_REST_INTERVAL_STEP).coerceIn(UserPreferences.EYE_REST_INTERVAL_RANGE),
                             )
                         },
-                    ) { AppIcon(AppSymbol.Add, contentDescription = "Augmenter l'intervalle") }
+                    ) { AppIcon(AppSymbol.Add, contentDescription = stringResource(R.string.eye_rest_longer)) }
                 }
             }
 
@@ -228,26 +231,26 @@ fun SleepTimerPanel(
  * Les secondes disparaissent au-delà d'une heure : à cette échelle elles
  * n'apprennent rien et rendent la ligne illisible.
  */
-internal fun formatSleepTimerRemaining(remainingMs: Long): String {
+internal fun formatSleepTimerRemaining(remainingMs: Long): UiText {
     val totalSeconds = (remainingMs.coerceAtLeast(0) + 999L) / 1000L // arrondi SUPÉRIEUR : jamais « 0 s » tant qu'il reste du temps
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60
     return when {
-        hours > 0 -> "$hours h $minutes min"
-        minutes > 0 -> "$minutes min $seconds s"
-        else -> "$seconds s"
+        hours > 0 -> UiText(R.string.timer_remaining_hours, hours, minutes)
+        minutes > 0 -> UiText(R.string.timer_remaining_minutes, minutes, seconds)
+        else -> UiText(R.string.timer_remaining_seconds, seconds)
     }
 }
 
-/** 3d.5 — « 1 h 30 », « 1 h », « 45 min » ; espaces fines insécables comme partout (audit UI P2-11). */
-internal fun formatEyeRestInterval(totalMinutes: Int): String {
+/** 3d.5 — « 1 h 30 », « 1 h », « 45 min » ; espaces fines insécables en français (audit UI P2-11). */
+internal fun formatEyeRestInterval(totalMinutes: Int): UiText {
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return when {
-        hours == 0 -> "$minutes${NARROW_NBSP}min"
-        minutes == 0 -> "$hours${NARROW_NBSP}h"
-        else -> "$hours${NARROW_NBSP}h${NARROW_NBSP}${minutes.toString().padStart(2, '0')}"
+        hours == 0 -> UiText(R.string.eye_rest_interval_minutes, minutes)
+        minutes == 0 -> UiText(R.string.eye_rest_interval_hours, hours)
+        else -> UiText(R.string.eye_rest_interval_hours_minutes, hours, minutes)
     }
 }
 
@@ -280,7 +283,7 @@ private fun CustomDurationWheel(onConfirm: (totalMinutes: Int) -> Unit) {
                 // (voir WheelColumn), elle ne se prouve qu'en faisant défiler la roue.
                 modifier = Modifier.width(56.dp).testTag(WHEEL_HOURS_TAG),
             )
-            Text("h", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.timer_unit_hours), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.width(InkToneSpacing.lg))
             WheelColumn(
                 range = 0..59,
@@ -288,14 +291,14 @@ private fun CustomDurationWheel(onConfirm: (totalMinutes: Int) -> Unit) {
                 onSelect = { minutes = it },
                 modifier = Modifier.width(56.dp).testTag(WHEEL_MINUTES_TAG),
             )
-            Text("min", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.timer_unit_minutes), style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.height(InkToneSpacing.sm))
         FilledTonalButton(
             onClick = { onConfirm((hours * 60 + minutes).coerceAtLeast(1)) },
             enabled = hours > 0 || minutes > 0,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Démarrer") }
+        ) { Text(stringResource(R.string.timer_start)) }
     }
 }
 

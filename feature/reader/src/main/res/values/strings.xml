@@ -18,4 +18,23 @@
     <string name="reader_pronunciation_supporting">Fix how a word is read</string>
     <string name="reader_open_pronunciation_rules">Open pronunciation rules</string>
     <string name="reader_voice_details">%1$s · %2$s</string>
+    <!-- Minuteur et rappel de repos -->
+    <string name="timer_pauses_in">Pauses in %1$s</string>
+    <string name="timer_explanation">Pauses the narration</string>
+    <string name="timer_chip_minutes">%1$d min</string>
+    <string name="timer_custom">Custom</string>
+    <string name="timer_unit_hours">h</string>
+    <string name="timer_unit_minutes">min</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_remaining_hours">%1$d h %2$d min</string>
+    <string name="timer_remaining_minutes">%1$d min %2$d s</string>
+    <string name="timer_remaining_seconds">%1$d s</string>
+    <string name="eye_rest_title">Break reminder</string>
+    <string name="eye_rest_supporting">Reminds you to look away from the screen</string>
+    <string name="eye_rest_every">Every</string>
+    <string name="eye_rest_shorter">Shorten interval</string>
+    <string name="eye_rest_longer">Lengthen interval</string>
+    <string name="eye_rest_interval_minutes">%1$d min</string>
+    <string name="eye_rest_interval_hours">%1$d h</string>
+    <string name="eye_rest_interval_hours_minutes">%1$d h %2$02d min</string>
 </resources>
