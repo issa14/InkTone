@@ -128,13 +128,21 @@ Avec la build benchmark installée par-dessus, données d'Issa conservées :
 
 ## Sortie du lot
 
-- [ ] L'archive se reconstruit à l'identique avec le script, et elle est
-      publiée avec son empreinte.
-- [ ] Une installation qui avait `upmc` reçoit la proposition et lit en
-      `siwis` après le téléchargement, avec le surlignage mot à mot.
-- [ ] Aucune voix de l'app n'a plus de données ou de base d'affinage à usage
-      non commercial (ADR-022, ADR-026, ADR-031).
-- [ ] `./gradlew build` vert sur `HEAD`.
+- [x] L'archive se reconstruit à l'identique avec le script, et elle est
+      publiée avec son empreinte. Script 65457cb2 : deux exécutions, même
+      SHA-256 (72f5b597…) ; release `voix-fr-siwis-1`, archive retéléchargée
+      avec la même empreinte (2026-12-07).
+- [x] Une installation qui avait `upmc` reçoit la proposition et lit en
+      `siwis` après le téléchargement, avec le surlignage mot à mot. Validé
+      sur le V2206 par Issa (2026-12-07) ; suppression d'upmc vérifiée par
+      `SherpaOnnxReplacedVoiceTest` sur l'appareil (b5a642a3).
+- [x] Aucune voix de l'app n'a plus de données ou de base d'affinage à usage
+      non commercial (ADR-022, ADR-026, ADR-031). Voix : siwis (CC BY 4.0) et
+      kristin (domaine public). La version 1.1.0 déjà publiée télécharge
+      encore upmc, jusqu'à la prochaine version. espeak-ng (GPL-3.0, sans
+      restriction commerciale) relève de l'ADR-032.
+- [x] `./gradlew build` vert sur `HEAD` (b087c17d, 2026-12-07, 8 min, aucune
+      tâche en échec). Ce commit ne touche que ce document.
 
 ## Hors périmètre
 
