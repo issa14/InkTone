@@ -7,6 +7,8 @@ import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.plainText
+import com.inktone.domain.valueobject.ContentLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -782,6 +784,30 @@ class JsoupChapterParserTest {
         assertEquals("Premier vers,\ndeuxieme vers.\nTroisieme.", block.richText.plainText)
         // Même longueur que lorsque le br était une espace.
         assertEquals("Premier vers, deuxieme vers. Troisieme.".length, block.richText.plainText.length)
+    }
+
+    // ---- Lot Lecture anglaise : la langue déplace les phrases, jamais les positions (K3) ----
+
+    @Test
+    fun `la langue change les phrases mais pas le texte ni les blocs du chapitre`() {
+        val html = "<html><body><p>See No. 5 on p. 12. Prof. Moriarty agreed.</p><p>It was late.</p></body></html>"
+        fun parseIn(language: ContentLanguage) = parser.parse(
+            ByteArrayInputStream(html.toByteArray(Charsets.UTF_8)), "http://example.com/chapter.xhtml", 0, "chapter.xhtml",
+            language = language,
+        )
+        val french = parseIn(ContentLanguage.FRENCH)
+        val english = parseIn(ContentLanguage.ENGLISH)
+
+        // Une position enregistrée (Locator.charOffset) reste donc valable après le changement de langue.
+        assertEquals(french.plainText(), english.plainText())
+        assertEquals(richBlocks(french).map { it.globalOffsetRange }, richBlocks(english).map { it.globalOffsetRange })
+        assertEquals(
+            listOf("See No. 5 on p. 12.", "Prof. Moriarty agreed.", "It was late."),
+            english.sentences.map { it.text },
+        )
+        // « Prof. » n'est une abréviation qu'en anglais : le découpage français coupe après.
+        assertEquals(4, french.sentences.size)
+        english.sentences.forEach { assertEquals(it.text, english.plainText().substring(it.startOffset, it.endOffset)) }
     }
 
     private fun parse(html: String, fragment: String? = null): Chapter {

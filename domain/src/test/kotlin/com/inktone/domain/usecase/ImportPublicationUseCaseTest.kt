@@ -1,5 +1,6 @@
 package com.inktone.domain.usecase
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeFileStorageService
 import com.inktone.core.testing.fake.FakePublicationParser
@@ -154,7 +155,7 @@ class ImportPublicationUseCaseTest {
             Chapter(index = 0, href = href, title = null, content = ChapterContent.Rich(emptyList()))
         }
         val parser = object : com.inktone.domain.service.ChapterParser {
-            override fun registerPublication(publicationId: String, fileUri: String) = Unit
+            override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) = Unit
             override suspend fun parseChapter(publicationId: String, chapterHref: String, fragment: String?): Chapter {
                 if (chapterHref == "casse.xhtml") error("chapitre illisible")
                 return Chapter(

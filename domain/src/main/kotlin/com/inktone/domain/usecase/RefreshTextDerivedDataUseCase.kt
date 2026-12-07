@@ -105,7 +105,7 @@ class RefreshTextDerivedDataUseCase(
                     markFailed(publication, "analyse du livre : $parsed")
                     continue
                 }
-                val analyzed = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href })
+                val analyzed = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href }, publication.contentLanguage)
                 // La structure peut avoir changé (page de couverture ajoutée ou retirée,
                 // audit UX D1, D4) : le nombre de chapitres suit la même analyse.
                 if (!isPdf && analyzed.size == shells.size) {

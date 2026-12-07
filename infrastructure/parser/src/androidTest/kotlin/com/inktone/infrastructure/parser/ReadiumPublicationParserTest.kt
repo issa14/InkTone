@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,7 +68,7 @@ class ReadiumPublicationParserTest {
         )
 
         val chapterParser = EpubChapterParser(ReadiumPublicationRegistry(context), JsoupChapterParser(), FakePreAnalysisStore(), FakePublicationRepository())
-        chapterParser.registerPublication("test-minimal", fixtureFile.absolutePath)
+        chapterParser.registerPublication("test-minimal", fixtureFile.absolutePath, ContentLanguage.FRENCH)
         val sentences = chapterParser.parseChapter("test-minimal", shell.href).sentences
 
         assertTrue("au moins une phrase attendue dans le chapitre", sentences.isNotEmpty())

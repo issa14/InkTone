@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.plainText
@@ -138,7 +139,7 @@ class PdfTextLayoutTest {
 
     @Test
     fun `les offsets des phrases et des blocs sont ceux du texte du chapitre`() {
-        val chapter = pdfChapter(3, listOf(PdfTextBlock("Titre", isHeading = true), PdfTextBlock("Une phrase. Une autre !")))
+        val chapter = pdfChapter(3, listOf(PdfTextBlock("Titre", isHeading = true), PdfTextBlock("Une phrase. Une autre !")), ContentLanguage.FRENCH)
         val text = chapter.plainText()
         assertEquals("Titre\nUne phrase. Une autre !", text)
         chapter.sentences.forEach { assertEquals(it.text, text.substring(it.startOffset, it.endOffset)) }
@@ -150,7 +151,7 @@ class PdfTextLayoutTest {
 
     @Test
     fun `une page sans texte n'a ni bloc ni phrase`() {
-        val chapter = pdfChapter(0, layOutPdfText(emptyList()))
+        val chapter = pdfChapter(0, layOutPdfText(emptyList()), ContentLanguage.FRENCH)
         assertTrue((chapter.content as ChapterContent.Rich).blocks.isEmpty())
         assertTrue(chapter.sentences.isEmpty())
     }
@@ -183,7 +184,7 @@ class PdfTextLayoutTest {
                 PdfTextLine("qui continue.", 80f, 300f, 603f, 20f, rawStart = 23),
             ),
         )
-        val chapter = pdfChapter(0, blocks.map { it.block })
+        val chapter = pdfChapter(0, blocks.map { it.block }, ContentLanguage.FRENCH)
         assertEquals(chapter.plainText().length, pdfTextRawIndices(blocks).size)
     }
 }

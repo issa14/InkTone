@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterOpening
 import com.inktone.domain.service.ChapterParser
@@ -29,13 +30,13 @@ class CompositeChapterParser @Inject constructor(
     /** Publications enregistrées, pour ne relayer `invalidate` qu'aux concernés. */
     private val registered = ConcurrentHashMap<String, Unit>()
 
-    override fun registerPublication(publicationId: String, fileUri: String) {
+    override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) {
         registered[publicationId] = Unit
         // Enregistré des DEUX côtés : le format n'est pas connu ici, et
         // chaque délégué ne fait qu'un `put` en mémoire — aucun fichier
         // n'est ouvert avant la première page réellement demandée.
-        epubChapterParser.registerPublication(publicationId, fileUri)
-        pdfChapterParser.registerPublication(publicationId, fileUri)
+        epubChapterParser.registerPublication(publicationId, fileUri, language)
+        pdfChapterParser.registerPublication(publicationId, fileUri, language)
     }
 
     override suspend fun parseChapter(

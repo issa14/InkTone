@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.testing.fake.FakeAnnotationRepository
 import com.inktone.core.testing.fake.FakeBookmarkRepository
 import com.inktone.core.testing.fake.FakeChapterParser
@@ -69,7 +70,7 @@ class ReaderViewModelNavigateToLocatorTest {
 
     /** Parseur qui renvoie le contenu réel d'un chapitre, avec un index faux comme le parseur réel. */
     private inner class ContentChapterParser : ChapterParser {
-        override fun registerPublication(publicationId: String, fileUri: String) = Unit
+        override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) = Unit
 
         override suspend fun parseChapter(publicationId: String, chapterHref: String, fragment: String?): Chapter {
             val sentences = sentencesOf(chapterHref)

@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterOpening
 import com.inktone.domain.repository.PublicationRepository
@@ -84,6 +85,9 @@ class EpubChapterParser @Inject constructor(
     private val fileHashes = ConcurrentHashMap<String, String>()
     private val stalePreAnalyses = ConcurrentHashMap.newKeySet<String>()
 
+    /** Langue de découpage des phrases, par publication enregistrée. */
+    private val languages = ConcurrentHashMap<String, ContentLanguage>()
+
     // ---- Cache LRU par octets ----
 
     private val cache = object : android.util.LruCache<String, Chapter>(MAX_CACHE_BYTES) {
@@ -111,14 +115,17 @@ class EpubChapterParser @Inject constructor(
     // ---- API publique (ChapterParser) ----
 
     /**
-     * Enregistre le mapping [publicationId] → [fileUri].
+     * Enregistre le mapping [publicationId] → [fileUri] et sa langue.
      *
      * Doit être appelé après l'import, avant tout [parseChapter] pour
      * cette publication. Idempotent : un appel ultérieur écrase l'ancien.
      */
-    override fun registerPublication(publicationId: String, fileUri: String) {
+    override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) {
         registry.register(publicationId, fileUri)
+        languages[publicationId] = language
     }
+
+    private fun languageOf(publicationId: String): ContentLanguage = languages[publicationId] ?: ContentLanguage.FRENCH
 
     override suspend fun parseChapter(
         publicationId: String,
@@ -152,6 +159,7 @@ class EpubChapterParser @Inject constructor(
                         chapterHref = chapterHref,
                         fragment = fragment,
                         loadStyleSheet = styleSheetLoader(publication),
+                        language = languageOf(publicationId),
                     )
                 }
                 cache.put(cacheKey, chapter)
@@ -249,6 +257,7 @@ class EpubChapterParser @Inject constructor(
                         chapterIndex = chapterIndex,
                         chapterHref = chapterHref,
                         loadStyleSheet = styleSheetLoader(publication),
+                        language = languageOf(publicationId),
                     )
                 }
             } catch (e: CancellationException) {
@@ -271,7 +280,7 @@ class EpubChapterParser @Inject constructor(
      * le processeur (ni les deux threads de [parserDispatcher]) au chapitre
      * que l'utilisateur est en train d'ouvrir.
      */
-    override suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>): List<Chapter> =
+    override suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>, language: ContentLanguage): List<Chapter> =
         withContext(analysisDispatcher) {
             val publication = registry.openDetached(fileUri)
             try {
@@ -284,6 +293,7 @@ class EpubChapterParser @Inject constructor(
                         chapterIndex = chapterIndex,
                         chapterHref = chapterHref,
                         loadStyleSheet = styleSheetLoader(publication),
+                        language = language,
                     )
                 }
             } finally {

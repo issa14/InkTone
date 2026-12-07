@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.graphics.Bitmap
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.DocumentModel
@@ -86,7 +87,8 @@ class PdfPublicationParser @Inject constructor(
             val probeUntil = minOf(PROBE_PAGES, pageCount)
             val chapters = (0 until pageCount).map { pageIndex ->
                 if (pageIndex < probeUntil) {
-                    document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
+                    // Sonde « a-t-il du texte ? » : la langue des phrases n'y compte pas.
+                    document.openPage(pageIndex).use { page -> page.toChapter(pageIndex, ContentLanguage.FRENCH) }
                 } else {
                     pageShell(pageIndex)
                 }
@@ -116,13 +118,13 @@ class PdfPublicationParser @Inject constructor(
      * coût (7 970 ms pour 994 pages, mesuré sur appareil) que le parsing
      * paresseux de [parse] supprime.
      */
-    suspend fun parseAllPages(fileUri: String): List<Chapter> = withContext(pdfiumDispatcher) {
+    suspend fun parseAllPages(fileUri: String, language: ContentLanguage): List<Chapter> = withContext(pdfiumDispatcher) {
         val pdf = (pdfiumCore.openPdf(fileStorageService, fileUri) as? PdfOpenResult.Success)?.pdf
             ?: return@withContext emptyList()
         val document = pdf.document
         try {
             (0 until document.getPageCount()).map { pageIndex ->
-                document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
+                document.openPage(pageIndex).use { page -> page.toChapter(pageIndex, language) }
             }
         } finally {
             pdf.close()

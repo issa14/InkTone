@@ -276,8 +276,8 @@ fun rememberChapterPaginationState(
             // non francophone. `Hyphens.Auto` sans locale se rabat sur la
             // locale SYSTÈME, pas nécessairement `fr` : sur un appareil
             // configuré en anglais, la césure d'un texte français justifié
-            // coupe aux mauvais endroits. Constante `fr` (même choix que
-            // FrenchSentenceSplitter) — `Publication.language` existe et
+            // coupe aux mauvais endroits. Constante `fr` jusqu'au palier 5 du
+            // Lot Lecture anglaise — `Publication.language` existe et
             // est persisté (Publication.kt, rempli à l'import), mais n'est
             // pas encore porté jusqu'à `ReaderUiState` : le brancher est
             // laissé pour quand la césure par langue sera mesurée

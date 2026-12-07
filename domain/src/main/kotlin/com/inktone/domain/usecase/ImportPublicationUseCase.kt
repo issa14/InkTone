@@ -154,7 +154,7 @@ class ImportPublicationUseCase(
         // TXT reste eagerly peuple par son parseur.
         try {
             if (publication.format == PublicationFormat.EPUB || publication.format == PublicationFormat.PDF) {
-                chapterParser.registerPublication(publication.id, fileUri)
+                chapterParser.registerPublication(publication.id, fileUri, publication.contentLanguage)
                 // Longueurs à la position de chaque chapitre : un chapitre
                 // illisible compte pour 0 plutôt que de décaler les suivants.
                 val lengthChapters = mutableListOf<Chapter>()

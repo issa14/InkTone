@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,7 +37,7 @@ class HrefEncodingTest {
         check(result is ParseResult.Success)
 
         val chapterParser = EpubChapterParser(ReadiumPublicationRegistry(context), JsoupChapterParser(), FakePreAnalysisStore(), FakePublicationRepository())
-        chapterParser.registerPublication("test-hrefs-encodes", fixtureFile.absolutePath)
+        chapterParser.registerPublication("test-hrefs-encodes", fixtureFile.absolutePath, ContentLanguage.FRENCH)
         val allSentences = result.documentModel.chapters.flatMap { shell ->
             chapterParser.parseChapter("test-hrefs-encodes", shell.href).sentences
         }

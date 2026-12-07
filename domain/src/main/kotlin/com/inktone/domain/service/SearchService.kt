@@ -18,8 +18,9 @@ const val SEARCH_INDEX_VERSION = 1
  * ne fait pas réanalyser les livres de l'autre format.
  * 1 : paragraphes reconstitués, mots coupés recollés, numéros de page retirés.
  * 2 : tiret gardé devant un pronom coupé en fin de ligne (« pensez-vous »).
+ * 3 : phrases découpées dans la langue du livre (Lot Lecture anglaise), texte inchangé.
  */
-const val PDF_TEXT_VERSION = 2
+const val PDF_TEXT_VERSION = 3
 
 /** Contrat implémenté par la recherche FTS (Blueprint §6.9, Phase 7). */
 interface SearchService {

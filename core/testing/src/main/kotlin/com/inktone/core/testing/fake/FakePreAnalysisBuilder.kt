@@ -1,5 +1,6 @@
 package com.inktone.core.testing.fake
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.StyledText
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
@@ -22,7 +23,7 @@ class FakePreAnalysisBuilder(
     val analyzedFileUris = mutableListOf<String>()
     val rewrittenPublicationIds = mutableListOf<String>()
 
-    override suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>): List<Chapter> {
+    override suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>, language: ContentLanguage): List<Chapter> {
         if (fileUri in failingFileUris) throw IllegalStateException("Source illisible : $fileUri")
         analyzedFileUris += fileUri
         return chapterHrefs.mapIndexed { index, href ->

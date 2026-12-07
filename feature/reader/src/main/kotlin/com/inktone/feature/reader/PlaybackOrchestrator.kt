@@ -658,7 +658,7 @@ class PlaybackOrchestrator @Inject constructor(
                 else -> return@launch
             }
             if (chapters.isEmpty()) return@launch
-            chapterParser.registerPublication(publicationId, publication.fileUri)
+            chapterParser.registerPublication(publicationId, publication.fileUri, publication.contentLanguage)
 
             val restored = getReadingState(publicationId)
             val isPdf = publication.format == PublicationFormat.PDF

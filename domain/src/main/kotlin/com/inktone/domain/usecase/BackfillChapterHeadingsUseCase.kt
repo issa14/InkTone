@@ -42,7 +42,7 @@ class BackfillChapterHeadingsUseCase(
                     continue
                 }
                 val chapters = if (model.tableOfContents.any { it.targetsAnchor() }) {
-                    preAnalysisBuilder.analyzeAll(publication.fileUri, model.chapters.map { it.href })
+                    preAnalysisBuilder.analyzeAll(publication.fileUri, model.chapters.map { it.href }, publication.contentLanguage)
                 } else {
                     model.chapters
                 }

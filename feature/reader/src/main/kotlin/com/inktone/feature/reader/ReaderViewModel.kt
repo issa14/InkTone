@@ -1080,7 +1080,7 @@ class ReaderViewModel @Inject constructor(
                     // concerné (chapitre unique déjà entièrement chargé à
                     // l'import), mais l'enregistrer ne coûte rien de plus
                     // qu'un `put` en mémoire.
-                    chapterParser.registerPublication(publicationId, publication.fileUri)
+                    chapterParser.registerPublication(publicationId, publication.fileUri, publication.contentLanguage)
                     if (publication.format == PublicationFormat.EPUB) {
                         try {
                             epubResourceResolver.open(publicationId, publication.fileUri)

@@ -217,7 +217,10 @@ object UseCaseModule {
     @Provides
     fun provideChangePublicationLanguageUseCase(
         publicationRepository: PublicationRepository,
-    ): ChangePublicationLanguageUseCase = ChangePublicationLanguageUseCase(publicationRepository)
+        preAnalysisStore: PreAnalysisStore,
+        chapterParser: ChapterParser,
+    ): ChangePublicationLanguageUseCase =
+        ChangePublicationLanguageUseCase(publicationRepository, preAnalysisStore, chapterParser)
 
     @Provides
     fun provideDeletePublicationUseCase(

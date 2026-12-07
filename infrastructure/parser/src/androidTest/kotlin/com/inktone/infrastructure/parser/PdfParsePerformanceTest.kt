@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -71,7 +72,7 @@ class PdfParsePerformanceTest {
 
         // Chemin IMPORT (complet) — paye une seule fois, dans le worker.
         val eagerStart = System.nanoTime()
-        val allPages = parser().parseAllPages(file.absolutePath)
+        val allPages = parser().parseAllPages(file.absolutePath, ContentLanguage.FRENCH)
         val eagerMs = (System.nanoTime() - eagerStart) / 1_000_000
         val phrases = allPages.sumOf { it.sentences.size }
         val avecTexte = allPages.count { it.sentences.isNotEmpty() }

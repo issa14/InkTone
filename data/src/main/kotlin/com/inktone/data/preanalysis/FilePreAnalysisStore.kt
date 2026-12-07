@@ -166,7 +166,9 @@ class FilePreAnalysisStore @Inject constructor(
          *     de chapitre changent, les positions suivent leur fichier.
          * 12 : alignement à droite et retrait de première ligne posés par le livre (audit UX D16),
          *     texte et offsets inchangés.
+         * 13 : phrases découpées dans la langue du livre (Lot Lecture anglaise), texte et
+         *     offsets inchangés.
          */
-        const val PARSER_VERSION = 12
+        const val PARSER_VERSION = 13
     }
 }

@@ -1,5 +1,6 @@
 package com.inktone.core.testing.fake
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.service.ChapterParser
@@ -16,7 +17,7 @@ class FakeChapterParser(
 
     private val registered = mutableMapOf<String, String>()
 
-    override fun registerPublication(publicationId: String, fileUri: String) {
+    override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) {
         registered[publicationId] = fileUri
     }
 

@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.util.LruCache
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.service.ChapterParser
@@ -47,6 +48,7 @@ class PdfChapterParser @Inject constructor(
     private val pdfiumCore = PdfiumCore()
 
     private val fileUris = ConcurrentHashMap<String, String>()
+    private val languages = ConcurrentHashMap<String, ContentLanguage>()
 
     /** Documents ouverts, accédés UNIQUEMENT depuis [pdfiumDispatcher]. */
     private val openDocuments = mutableMapOf<String, OpenDocument>()
@@ -58,8 +60,9 @@ class PdfChapterParser @Inject constructor(
 
     private class OpenDocument(val pdf: OpenPdf, val pageCount: Int)
 
-    override fun registerPublication(publicationId: String, fileUri: String) {
+    override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) {
         fileUris[publicationId] = fileUri
+        languages[publicationId] = language
     }
 
     override suspend fun parseChapter(
@@ -80,7 +83,7 @@ class PdfChapterParser @Inject constructor(
             throw IllegalArgumentException("page $pageIndex hors bornes (${open.pageCount} pages)")
         }
 
-        val chapter = open.pdf.document.openPage(pageIndex).use { page -> page.toChapter(pageIndex) }
+        val chapter = open.pdf.document.openPage(pageIndex).use { page -> page.toChapter(pageIndex, languages[publicationId] ?: ContentLanguage.FRENCH) }
         cache.put(cacheKey, chapter)
         chapter
     }

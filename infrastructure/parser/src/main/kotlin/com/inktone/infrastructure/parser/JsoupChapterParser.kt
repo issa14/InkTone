@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
@@ -8,7 +9,7 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
-import com.inktone.domain.service.FrenchSentenceSplitter
+import com.inktone.domain.service.SentenceSplitter
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -82,6 +83,7 @@ class JsoupChapterParser {
         chapterHref: String,
         fragment: String? = null,
         loadStyleSheet: ((String) -> String?)? = null,
+        language: ContentLanguage = ContentLanguage.FRENCH,
     ): Chapter {
         val document = Jsoup.parse(inputStream, "UTF-8", baseUrl)
         val body = document.body()
@@ -95,7 +97,7 @@ class JsoupChapterParser {
         } finally {
             anchorSink.remove()
         }
-        val sentences = tokenizeSentences(blocks)
+        val sentences = tokenizeSentences(blocks, language)
 
         return Chapter(
             index = chapterIndex,
@@ -842,7 +844,7 @@ class JsoupChapterParser {
      * Concatène le [StyledText.plainText] de tous les blocs de texte (séparés
      * par [BLOCK_SEPARATOR], comme [extractBlocks] réserve l'espace
      * correspondant dans les `globalOffsetRange`), applique le
-     * [FrenchSentenceSplitter], puis assigne à chaque [Sentence] son
+     * [SentenceSplitter] dans [language], puis assigne à chaque [Sentence] son
      * [Sentence.blockIndex] par recherche dichotomique sur les
      * [BookBlock.globalOffsetRange].
      *
@@ -852,7 +854,7 @@ class JsoupChapterParser {
      * la sous-liste filtrée des blocs de texte, qui ne correspond à rien
      * côté rendu dès qu'un chapitre contient une image ou un `<hr>`.
      */
-    private fun tokenizeSentences(blocks: List<BookBlock>): List<Sentence> {
+    private fun tokenizeSentences(blocks: List<BookBlock>, language: ContentLanguage): List<Sentence> {
         val textBlocks = blocks.withIndex().filter { it.value.globalOffsetRange != null }
         if (textBlocks.isEmpty()) return emptyList()
 
@@ -869,7 +871,7 @@ class JsoupChapterParser {
 
         if (fullText.isBlank()) return emptyList()
 
-        val rawSentences = FrenchSentenceSplitter.split(fullText)
+        val rawSentences = SentenceSplitter.split(fullText, language)
         return rawSentences.mapIndexed { index, (text, startOffset, endOffset) ->
             // Trouver le bloc contenant cet offset par recherche dichotomique
             val blockIdx = findBlockIndex(textBlocks, startOffset)

@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeTtsSegmentCache
 import com.inktone.core.testing.fake.FakePronunciationRuleRepository
@@ -59,7 +60,7 @@ class PlaybackOrchestratorChapterAdvanceTest {
         /** Complété à la première analyse : signal non conflaté, contrairement à `state`. */
         val firstParse = CompletableDeferred<Unit>()
 
-        override fun registerPublication(publicationId: String, fileUri: String) = Unit
+        override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) = Unit
 
         override suspend fun parseChapter(
             publicationId: String,

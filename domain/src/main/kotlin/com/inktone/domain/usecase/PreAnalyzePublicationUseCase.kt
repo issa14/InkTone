@@ -27,7 +27,7 @@ class PreAnalyzePublicationUseCase(
         // Mêmes chapitres que l'import : page de couverture ajoutée en tête comprise.
         val shells = (publicationParser.parse(publication.fileUri) as? ParseResult.Success)
             ?.documentModel?.chapters ?: return false
-        val chapters = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href })
+        val chapters = preAnalysisBuilder.analyzeAll(publication.fileUri, shells.map { it.href }, publication.contentLanguage)
         preAnalysisStore.save(publication.id, publication.fileHash, chapters)
         preAnalysisBuilder.onPreAnalysisRewritten(publication.id)
         preAnalysisStore.trimToBudget()

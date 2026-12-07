@@ -1,5 +1,7 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.model.Publication
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -9,7 +11,7 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.StyledText
 import com.inktone.domain.service.CoverExtractionResult
 import com.inktone.domain.service.FileStorageService
-import com.inktone.domain.service.FrenchSentenceSplitter
+import com.inktone.domain.service.SentenceSplitter
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.PublicationParser
@@ -18,9 +20,9 @@ import javax.inject.Singleton
 
 /**
  * Un fichier TXT est traité comme UN SEUL chapitre. Découpage en phrases
- * par [FrenchSentenceSplitter] — le découpeur unifié (BreakIterator FR +
- * filtre d'abréviations), identique à l'EPUB (JsoupChapterParser) et au
- * PDF (PdfTextExtraction). Lot 21 : la regex naïve `(?<=[.!?])\s+` cassait
+ * par [SentenceSplitter], identique à l'EPUB (JsoupChapterParser) et au
+ * PDF (PdfTextExtraction) : en français à l'import (un TXT ne déclare pas
+ * sa langue), dans la langue du livre à chaque ouverture ([openForReading]). Lot 21 : la regex naïve `(?<=[.!?])\s+` cassait
  * les abréviations françaises (M., Dr., etc.) et dégradait le TTS et le
  * surlignage mot-à-mot — source unique pour les trois formats (spike
  * docs/spikes/sentence-tokenizer-comparison.md).
@@ -43,7 +45,13 @@ class TxtPublicationParser @Inject constructor(
     override suspend fun extractCover(fileUri: String): CoverExtractionResult =
         CoverExtractionResult.Success(null)
 
-    override suspend fun parse(fileUri: String): ParseResult {
+    override suspend fun parse(fileUri: String): ParseResult = parse(fileUri, ContentLanguage.FRENCH)
+
+    // Réanalysé à chaque ouverture : une langue corrigée depuis la fiche du livre s'applique aussitôt.
+    override suspend fun openForReading(publication: Publication): ParseResult =
+        parse(publication.fileUri, publication.contentLanguage)
+
+    private suspend fun parse(fileUri: String, language: ContentLanguage): ParseResult {
         val text = fileStorageService.openInputStream(fileUri)
             ?.use { stream -> runCatching { decodeText(stream.readBytes()) }.getOrNull() }
             ?: return ParseResult.Corrupted("Fichier introuvable ou illisible (encodage ?): $fileUri")
@@ -61,7 +69,7 @@ class TxtPublicationParser @Inject constructor(
         val paragraphs = paragraphRanges(trimmedText)
         var sentenceIndex = 0
         val sentences = paragraphs.flatMapIndexed { blockIndex, range ->
-            FrenchSentenceSplitter.split(trimmedText.substring(range)).map { (sentenceText, start, end) ->
+            SentenceSplitter.split(trimmedText.substring(range), language).map { (sentenceText, start, end) ->
                 Sentence(
                     index = sentenceIndex++,
                     text = sentenceText,

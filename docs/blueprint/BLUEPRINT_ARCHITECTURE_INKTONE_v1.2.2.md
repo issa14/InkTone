@@ -81,7 +81,7 @@ InkTone est un produit **francophone-first** : l'interface, les voix de référe
 L'internationalisation est un objectif, pas un acquis. État constaté le 2026-12-07 :
 
 * les chaînes de l'interface sont écrites en français directement dans le code Compose : aucun `strings.xml`, aucun appel à `stringResource` ;
-* le découpage en phrases est français (`domain/service/FrenchSentenceSplitter.kt`), et les trois moteurs TTS déclarent `languages = listOf("fr")` ;
+* le découpage en phrases était français ; il suit la langue du livre depuis le palier 2 du Lot Lecture anglaise (`domain/service/SentenceSplitter.kt`). Les trois moteurs TTS déclarent `languages = listOf("fr")` ;
 * la langue du livre (`Publication.language`, remplie à l'import) ne sert qu'à la voix système et à l'avertissement de langue (`VoiceProfile.withBookLanguage`, `readsOtherLanguageThan`).
 
 Ordre retenu le 2026-12-07 : la lecture des livres en anglais d'abord (`docs/execution/LOT_LECTURE_ANGLAISE.md`), l'interface en anglais ensuite. Ces deux lots doivent faire de l'ajout d'une langue une extension, jamais une refonte.

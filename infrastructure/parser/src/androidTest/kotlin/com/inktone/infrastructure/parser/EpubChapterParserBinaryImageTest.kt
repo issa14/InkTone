@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -62,7 +63,7 @@ class EpubChapterParserBinaryImageTest {
         )
 
         val chapterParser = EpubChapterParser(ReadiumPublicationRegistry(context), JsoupChapterParser(), FakePreAnalysisStore(), FakePublicationRepository())
-        chapterParser.registerPublication("test-image-spine", epubFile.absolutePath)
+        chapterParser.registerPublication("test-image-spine", epubFile.absolutePath, ContentLanguage.FRENCH)
 
         val imageChapter = chapterParser.parseChapter("test-image-spine", "OEBPS/cover.jpg")
 

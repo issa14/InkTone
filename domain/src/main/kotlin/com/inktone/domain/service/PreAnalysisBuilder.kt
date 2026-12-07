@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 
 /**
@@ -18,13 +19,13 @@ interface PreAnalysisBuilder {
 
     /**
      * Analyse (blocs + phrases) chacun des [chapterHrefs] de la source
-     * [fileUri], dans l'ordre donné. Même résultat que `ChapterParser
-     * .parseChapter` appelé chapitre par chapitre à l'import.
+     * [fileUri], dans l'ordre donné, phrases découpées dans [language]. Même
+     * résultat que `ChapterParser.parseChapter` appelé chapitre par chapitre à l'import.
      *
      * @throws Exception si la source est illisible — l'appelant décide de
      *   la suite (la régénération passe au livre suivant).
      */
-    suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>): List<Chapter>
+    suspend fun analyzeAll(fileUri: String, chapterHrefs: List<String>, language: ContentLanguage): List<Chapter>
 
     /**
      * Signale que la pré-analyse de [publicationId] vient d'être réécrite :

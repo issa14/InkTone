@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import com.inktone.core.testing.fake.FakeSearchService
@@ -78,7 +79,7 @@ class LibraryViewModelTest {
         readingStateRepository,
         ToggleFavoriteUseCase(publicationRepository),
         TogglePinUseCase(publicationRepository),
-        ChangePublicationLanguageUseCase(publicationRepository),
+        ChangePublicationLanguageUseCase(publicationRepository, FakePreAnalysisStore(), FakeChapterParser()),
         DeletePublicationUseCase(publicationRepository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()),
         importProgressObserver,
         importResultsStore,

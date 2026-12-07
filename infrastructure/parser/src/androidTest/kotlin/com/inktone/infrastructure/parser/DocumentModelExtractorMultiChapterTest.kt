@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,7 +40,7 @@ class DocumentModelExtractorMultiChapterTest {
         assertEquals("le fixture a 3 chapitres", 3, shells.size)
 
         val chapterParser = EpubChapterParser(ReadiumPublicationRegistry(context), JsoupChapterParser(), FakePreAnalysisStore(), FakePublicationRepository())
-        chapterParser.registerPublication("test-multi-chapitre", fixtureFile.absolutePath)
+        chapterParser.registerPublication("test-multi-chapitre", fixtureFile.absolutePath, ContentLanguage.FRENCH)
         val chapters = shells.map { shell -> chapterParser.parseChapter("test-multi-chapitre", shell.href) }
 
         // Le test critique : le contenu de chaque chapitre doit être

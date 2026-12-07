@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.testing.fake.FakeAnnotationRepository
 import com.inktone.core.testing.fake.FakeBookmarkRepository
 import com.inktone.core.testing.fake.FakeChapterParser
@@ -114,7 +115,7 @@ object ReaderNavigationTestBook {
 
     /** Rend les chapitres de ce livre : le Lecteur recharge un chapitre évincé, il doit retrouver ses phrases. */
     class BookChapterParser : com.inktone.domain.service.ChapterParser {
-        override fun registerPublication(publicationId: String, fileUri: String) = Unit
+        override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) = Unit
         override suspend fun parseChapter(publicationId: String, chapterHref: String, fragment: String?): Chapter =
             chapters.first { it.href == chapterHref }
         override fun preload(

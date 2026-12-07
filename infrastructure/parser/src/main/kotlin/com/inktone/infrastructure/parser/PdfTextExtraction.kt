@@ -1,11 +1,12 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.StyledText
-import com.inktone.domain.service.FrenchSentenceSplitter
+import com.inktone.domain.service.SentenceSplitter
 import io.legere.pdfiumandroid.PdfPage
 import io.legere.pdfiumandroid.PdfTextPage
 
@@ -22,8 +23,8 @@ import io.legere.pdfiumandroid.PdfTextPage
  * Changer le texte produit décale les positions enregistrées : incrémenter
  * [com.inktone.domain.service.PDF_TEXT_VERSION].
  */
-internal fun PdfPage.toChapter(pageIndex: Int): Chapter =
-    pdfChapter(pageIndex, layOutPdfText(openTextPage().use { it.readLines() }))
+internal fun PdfPage.toChapter(pageIndex: Int, language: ContentLanguage): Chapter =
+    pdfChapter(pageIndex, layOutPdfText(openTextPage().use { it.readLines() }), language)
 
 /**
  * Pour chaque caractère du texte de la page (`Chapter.plainText`), l'index PDFium
@@ -40,7 +41,7 @@ internal fun pdfTextRawIndices(blocks: List<MappedPdfTextBlock>): IntArray {
     return indices.toIntArray()
 }
 
-internal fun pdfChapter(pageIndex: Int, textBlocks: List<PdfTextBlock>): Chapter {
+internal fun pdfChapter(pageIndex: Int, textBlocks: List<PdfTextBlock>, language: ContentLanguage): Chapter {
     val blocks = mutableListOf<BookBlock>()
     val sentences = mutableListOf<Sentence>()
     var offset = 0
@@ -52,7 +53,7 @@ internal fun pdfChapter(pageIndex: Int, textBlocks: List<PdfTextBlock>): Chapter
         } else {
             BookBlock.ParagraphBlock(richText = styled, globalOffsetRange = range)
         }
-        FrenchSentenceSplitter.split(block.text).forEach { (text, start, end) ->
+        SentenceSplitter.split(block.text, language).forEach { (text, start, end) ->
             sentences += Sentence(
                 index = sentences.size, text = text,
                 startOffset = offset + start, endOffset = offset + end, blockIndex = blockIndex,

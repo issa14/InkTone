@@ -1,5 +1,7 @@
 package com.inktone.infrastructure.parser
 
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
 import kotlinx.coroutines.test.runTest
@@ -50,7 +52,27 @@ class TxtPublicationParserTest {
         assertEquals("Il fonctionne !", sentences[2].text)
     }
 
-    // Lot 21 — le parseur passe par FrenchSentenceSplitter (source unique
+    @Test
+    fun a_l_ouverture_les_phrases_sont_decoupees_dans_la_langue_du_livre() = runTest {
+        val file = File.createTempFile("test", ".txt").apply {
+            writeText("See No. 5 on p. 12. Prof. Moriarty agreed.")
+            deleteOnExit()
+        }
+        val publication = Publication(
+            id = "txt", title = "Test", language = "en", format = PublicationFormat.TXT,
+            fileUri = file.absolutePath, fileHash = "h", fileSize = file.length(), chapterCount = 1, importDate = 0L,
+        )
+
+        val result = parser.openForReading(publication)
+        check(result is ParseResult.Success)
+
+        assertEquals(
+            listOf("See No. 5 on p. 12.", "Prof. Moriarty agreed."),
+            result.documentModel.chapters.single().sentences.map { it.text },
+        )
+    }
+
+    // Lot 21 — le parseur passe par SentenceSplitter (source unique
     // EPUB/PDF/TXT) : une abréviation française ne coupe plus la phrase.
     @Test
     fun ne_decoupe_pas_apres_une_abreviation_francaise() = runTest {
@@ -69,7 +91,7 @@ class TxtPublicationParserTest {
     }
 
     // Lot 21 (correctif) — le contrat d'offsets absolus de
-    // FrenchSentenceSplitter (substring == phrase) doit survivre au
+    // SentenceSplitter (substring == phrase) doit survivre au
     // passage par ce parseur : c'est la propriété dont dépendent le
     // surlignage mot-à-mot et l'index FTS, et qu'aucun test n'exerçait
     // au point d'intégration (seulement dans `domain`).

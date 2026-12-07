@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterOpening
 
@@ -28,10 +29,11 @@ import com.inktone.domain.model.ChapterOpening
 interface ChapterParser {
 
     /**
-     * Enregistre le mapping [publicationId] → [fileUri].
+     * Enregistre le mapping [publicationId] → [fileUri], et la [language] dans
+     * laquelle découper ses phrases ([com.inktone.domain.model.Publication.contentLanguage]).
      * Doit être appelé après l'import, avant [parseChapter].
      */
-    fun registerPublication(publicationId: String, fileUri: String)
+    fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage)
 
     /**
      * Parse un chapitre et retourne son contenu.

@@ -1,78 +1,81 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.valueobject.ContentLanguage
 import java.text.BreakIterator
 import java.util.Locale
 
 /**
- * Découpeur de phrases unifié pour le français, basé sur
- * [java.text.BreakIterator] (ICU natif, zéro regex runtime).
- *
- * Conçu pour remplacer à terme les deux tokenizers actuels :
- * - [org.readium.r2.shared.publication.services.content.TextContentTokenizer]
- *   pour l'EPUB (via Readium)
- * - La regex naïve `(?<=[.!?])\\s+` pour PDF/TXT
+ * Découpeur de phrases unique des trois formats (EPUB, PDF, TXT), selon la
+ * langue du livre : [java.text.BreakIterator] dans la locale de cette langue,
+ * puis recollage des coupures faites après une abréviation de cette langue.
  *
  * ## Pourquoi BreakIterator et pas une regex ?
  *
- * BreakIterator utilise les règles de segmentation ICU compilées — il gère
- * nativement les points de suspension, les points dans les nombres et les
- * guillemets. Les abréviations françaises (M., Mme, etc.) restent, elles,
- * gérées par [abbreviations] ci-dessous : BreakIterator ne les reconnaît
- * PAS nativement (correctif de ce commentaire — l'affirmation contraire
- * était fausse et contredisait le code qui la suit de quelques lignes).
- * L'intérêt face à une regex reste entier : BreakIterator gère seul les
- * points de suspension et les guillemets, laissant la liste d'exceptions
- * ne couvrir que les abréviations — une regex sophistiquée devrait, elle,
- * tout encoder à la main, y compris ces cas-là. "M. Dubois est arrivé."
- * (coupure après "M.") reste le cas qui justifie la liste d'exceptions,
- * pas BreakIterator seul.
+ * BreakIterator gère seul les points de suspension, les points dans les
+ * nombres et les guillemets. Il ne reconnaît pas les abréviations
+ * (« M. Dubois », « Mr. Bennet ») : c'est le rôle des listes ci-dessous.
  *
  * ## Contrat de stabilité des offsets
  *
  * Les offsets [startOffset, endOffset[ sont comptés dans l'espace du texte
- * source. Aucune normalisation de whitespace n'est appliquée — le texte de
- * chaque phrase est un substring exact du texte d'entrée. Ce contrat est
- * critique pour la synchronisation TTS mot-à-mot : un décalage d'un
- * caractère casse le surlignage.
+ * source, sans normalisation : le texte de chaque phrase est un substring
+ * exact du texte d'entrée. Un décalage d'un caractère casse le surlignage
+ * mot à mot. Le découpage ne touche jamais le texte lui-même : changer de
+ * langue déplace les frontières de phrase, pas les positions (`Locator`).
  *
- * ## Filtrage des abréviations
+ * ## Listes d'abréviations
  *
- * Une liste pré-allouée de préfixes d'abréviations françaises est utilisée
- * en post-traitement pour recoller les phrases incorrectement coupées.
- * Cette liste est conservative : elle ne contient que les abréviations
- * dont l'absence de filtre produirait des phrases d'un seul mot (faux
- * positif pire que faux négatif pour le TTS).
- *
- * ## Performance
- *
- * BreakIterator.getInstance() alloue un nouvel itérateur à chaque appel —
- * coût ~0.1ms sur Snapdragon 680. Pour des chapitres de <50 000
- * caractères, le coût total du splitting est <5ms. Le goulot
- * d'étranglement reste le parsing HTML (Jsoup), pas le split de phrases.
+ * Conservatrices : seulement les abréviations dont l'absence produirait des
+ * phrases d'un seul mot (faux positif pire que faux négatif pour le TTS).
  */
-object FrenchSentenceSplitter {
+object SentenceSplitter {
 
-    /** Abréviations françaises dont le point final n'est PAS une fin de phrase. */
-    // Titres : toujours suivis d'un nom, jamais une fin de phrase.
-    private val titles: Set<String> = hashSetOf(
+    private class Abbreviations(
+        /** Toujours suivies d'un nom, jamais une fin de phrase. */
+        val titles: Set<String>,
+        /**
+         * Aussi des mots courants en fin de phrase (« en mai. », « etc. ») : recollées
+         * seulement si la suite commence par un chiffre ou une minuscule (« p. 45 »,
+         * « etc. et »). Audit UX D70.
+         */
+        val contextual: Set<String>,
+    )
+
+    private val french = Abbreviations(
+        titles = hashSetOf(
         "M", "MM", "Mme", "Mmes", "Mlle", "Mlles",
         "Dr", "Pr", "Me", "Sr", "Ste",
         "Mr", "Mrs", "Ms",
-    )
-
-    // Abréviations qui sont aussi des mots courants en fin de phrase (« en
-    // mai. », « etc. ») : fusionnées seulement si la suite commence par un
-    // chiffre ou une minuscule (« p. 45 », « vol. 3 », « etc. et »). Audit UX
-    // D70 : elles fusionnaient toujours, d'où des unités de narration et de
-    // saut de phrase bien plus longues que la phrase réelle.
-    private val contextualAbbreviations: Set<String> = hashSetOf(
+        ),
+        contextual = hashSetOf(
         "etc", "cf", "vs", "env", "approx",
         "janv", "févr", "mars", "avr", "mai", "juin", "juil", "août",
         "sept", "oct", "nov", "déc",
         "art", "chap", "ch", "fig", "p", "pp",
         "vol", "t", "n", "nos", "éd", "op", "cit",
         "i.e", "e.g",
+        ),
     )
+
+    // « St » est un titre (« St. Paul ») ; « Jr », « Sr » finissent souvent la phrase
+    // (« John Smith Jr. He left. »), d'où leur place parmi les contextuelles.
+    private val english = Abbreviations(
+        titles = hashSetOf(
+            "Mr", "Mrs", "Ms", "Messrs", "Mme", "Mlle",
+            "Dr", "Prof", "Rev", "St", "Mt", "Hon",
+            "Capt", "Col", "Gen", "Lt", "Sgt", "Gov", "Sen", "Rep",
+        ),
+        contextual = hashSetOf(
+            "etc", "cf", "vs", "approx", "viz",
+            "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec",
+            "ch", "chap", "fig", "p", "pp", "vol", "vols", "no", "No", "nos", "Nos", "ed", "eds",
+            "Jr", "Sr", "Bros", "Co", "Inc", "Ltd", "a.m", "p.m",
+            "i.e", "e.g",
+        ),
+    )
+
+    private fun abbreviationsFor(language: ContentLanguage): Abbreviations =
+        if (language == ContentLanguage.ENGLISH) english else french
 
     /**
      * Découpe [text] en phrases.
@@ -80,10 +83,10 @@ object FrenchSentenceSplitter {
      * @return Liste de triplets (texte, startOffset, endOffset). Les offsets
      *         sont dans l'espace du [text] original.
      */
-    fun split(text: String): List<Triple<String, Int, Int>> {
+    fun split(text: String, language: ContentLanguage): List<Triple<String, Int, Int>> {
         if (text.isBlank()) return emptyList()
 
-        val iterator = BreakIterator.getSentenceInstance(Locale.FRENCH)
+        val iterator = BreakIterator.getSentenceInstance(Locale.forLanguageTag(language.code))
         iterator.setText(text)
 
         val rawBoundaries = mutableListOf<Int>()
@@ -105,7 +108,7 @@ object FrenchSentenceSplitter {
         // recalcul des offsets sur le texte TRIMMÉ (un seul passage — le
         // contrat de stabilité des offsets exige que `text.substring(start,
         // end)` reste exactement égal à la phrase retournée).
-        val merged = mergeAbbreviationSplits(text, rawBoundaries)
+        val merged = mergeAbbreviationSplits(text, rawBoundaries, abbreviationsFor(language))
         return merged.mapNotNull { (s, e) ->
             val raw = text.substring(s, e)
             val trimmed = raw.trim()
@@ -128,6 +131,7 @@ object FrenchSentenceSplitter {
     private fun mergeAbbreviationSplits(
         text: String,
         boundaries: List<Int>,
+        abbreviations: Abbreviations,
     ): List<Pair<Int, Int>> {
         if (boundaries.size < 2) return emptyList()
 
@@ -140,7 +144,7 @@ object FrenchSentenceSplitter {
             val segStart = segments[i].first
             var segEnd = segments[i].second
             var next = i + 1
-            while (next < segments.size && endsWithAbbreviation(text, segStart, segEnd, segments[next].first)) {
+            while (next < segments.size && endsWithAbbreviation(text, segStart, segEnd, segments[next].first, abbreviations)) {
                 segEnd = segments[next].second
                 next++
             }
@@ -154,7 +158,13 @@ object FrenchSentenceSplitter {
      * Vérifie si le segment [start, end[ se termine par une abréviation
      * connue (mot suivi d'un point).
      */
-    private fun endsWithAbbreviation(text: String, start: Int, end: Int, nextStart: Int): Boolean {
+    private fun endsWithAbbreviation(
+        text: String,
+        start: Int,
+        end: Int,
+        nextStart: Int,
+        abbreviations: Abbreviations,
+    ): Boolean {
         if (end <= start) return false
         val segment = text.substring(start, end).trimEnd()
         // Dernier "mot" avant un point final éventuel — toute espace
@@ -166,8 +176,8 @@ object FrenchSentenceSplitter {
         val lastWord = segment.takeLastWhile { !it.isWhitespace() }
             .trimEnd('.', ')', '»', '"', '\'')
         if (lastWord.isEmpty()) return false
-        if (lastWord in titles) return true
-        if (lastWord !in contextualAbbreviations) return false
+        if (lastWord in abbreviations.titles) return true
+        if (lastWord !in abbreviations.contextual) return false
         val nextChar = text.drop(nextStart).firstOrNull { !it.isWhitespace() } ?: return false
         return nextChar.isDigit() || nextChar.isLowerCase()
     }
