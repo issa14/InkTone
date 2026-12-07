@@ -61,7 +61,7 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 - Vitesse de lecture, statistiques par ouvrage, export CSV et JSON
 
 **Confort**
-- Rappel de repos oculaire
+- Rappel de pause
 - Préréglage d'accessibilité qui pilote taille, disposition et contrastes d'un seul geste
 - Sauvegarde locale et restauration ; synchronisation Google Drive optionnelle
 

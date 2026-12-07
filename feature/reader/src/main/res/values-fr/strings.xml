@@ -29,7 +29,7 @@
     <string name="timer_remaining_hours">%1$d h %2$d min</string>
     <string name="timer_remaining_minutes">%1$d min %2$d s</string>
     <string name="timer_remaining_seconds">%1$d s</string>
-    <string name="eye_rest_title">Rappel de repos oculaire</string>
+    <string name="eye_rest_title">Rappel de pause</string>
     <string name="eye_rest_supporting">Invite à lever les yeux de l\'écran</string>
     <string name="eye_rest_every">Toutes les</string>
     <string name="eye_rest_shorter">Diminuer l\'intervalle</string>
