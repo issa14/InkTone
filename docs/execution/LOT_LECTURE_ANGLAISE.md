@@ -165,8 +165,10 @@ Commit : `Césure les livres selon leur langue`.
 - [ ] Un EPUB anglais importé se découpe correctement, se lit avec une voix
       anglaise hors ligne et avec Edge, et la reprise est exacte après
       réouverture (sur appareil).
-- [ ] Le surlignage mot à mot est actif en anglais, ou désactivé et annoncé
-      honnêtement (ADR-030).
+- [x] Le surlignage mot à mot est actif en anglais, ou désactivé et annoncé
+      honnêtement (ADR-030). Actif : `SherpaOnnxLanguageSwitchTest`
+      (e822ff7a) sur le V2206, et narration de Pride and Prejudice avec
+      kristin validée sur appareil (2026-12-07).
 - [ ] Les livres français se comportent exactement comme avant (tests existants
       verts, contrôle sur appareil sans déplacer la lecture en cours).
 - [ ] `./gradlew build` vert sur `HEAD`.
