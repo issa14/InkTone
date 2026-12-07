@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification de la narration -->
+    <string name="playback_channel_name">Lecture TTS</string>
+    <string name="playback_channel_description">Contrôle de la narration en cours (lecture, pause, phrase ±).</string>
+    <string name="playback_sleep_timer_remaining">Arrêt dans %1$d min</string>
+    <string name="playback_previous">Précédent</string>
+    <string name="playback_play">Lecture</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_next">Suivant</string>
+    <string name="playback_stop">Arrêter</string>
+    <string name="playback_cancel_sleep_timer">Annuler le minuteur</string>
+</resources>

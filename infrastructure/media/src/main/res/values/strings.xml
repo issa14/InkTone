@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification de la narration -->
+    <string name="playback_channel_name">Narration</string>
+    <string name="playback_channel_description">Controls for the current narration (play, pause, sentence ±).</string>
+    <string name="playback_sleep_timer_remaining">Stopping in %1$d min</string>
+    <string name="playback_previous">Previous</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_next">Next</string>
+    <string name="playback_stop">Stop</string>
+    <string name="playback_cancel_sleep_timer">Cancel sleep timer</string>
+</resources>

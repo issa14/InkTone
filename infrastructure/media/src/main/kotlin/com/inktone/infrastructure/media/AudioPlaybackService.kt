@@ -254,7 +254,7 @@ class AudioPlaybackService : Service() {
     private fun sleepTimerLabel(): String? {
         val remainingMs = playbackSession.sleepTimer.value?.remainingMs ?: return null
         val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
-        return "Arrêt dans $minutes min"
+        return getString(R.string.playback_sleep_timer_remaining, minutes)
     }
 
     /** Couverture courante, `null` tant qu'aucune n'a pu être chargée. */
@@ -303,21 +303,21 @@ class AudioPlaybackService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_previous,
-                    "Précédent",
+                    getString(R.string.playback_previous),
                     serviceIntent(ACTION_SKIP_PREVIOUS),
                 ).build(),
             )
             .addAction(
                 Notification.Action.Builder(
                     if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                    if (playing) "Pause" else "Lecture",
+                    getString(if (playing) R.string.playback_pause else R.string.playback_play),
                     serviceIntent(ACTION_PLAY_PAUSE),
                 ).build(),
             )
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_media_next,
-                    "Suivant",
+                    getString(R.string.playback_next),
                     serviceIntent(ACTION_SKIP_NEXT),
                 ).build(),
             )
@@ -328,7 +328,7 @@ class AudioPlaybackService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     android.R.drawable.ic_menu_close_clear_cancel,
-                    "Arrêter",
+                    getString(R.string.playback_stop),
                     serviceIntent(ACTION_STOP),
                 ).build(),
             )
@@ -342,7 +342,7 @@ class AudioPlaybackService : Service() {
                     builder.addAction(
                         Notification.Action.Builder(
                             android.R.drawable.ic_menu_close_clear_cancel,
-                            "Annuler le minuteur",
+                            getString(R.string.playback_cancel_sleep_timer),
                             serviceIntent(ACTION_CANCEL_SLEEP_TIMER),
                         ).build(),
                     )
@@ -369,10 +369,10 @@ class AudioPlaybackService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Lecture TTS",
+            getString(R.string.playback_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Contrôle de la narration en cours (lecture, pause, phrase ±)."
+            description = getString(R.string.playback_channel_description)
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

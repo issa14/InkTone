@@ -56,14 +56,19 @@ class VoiceModelDownloadWorker @AssistedInject constructor(
 
     private fun foregroundInfo(bytes: Long, total: Long): ForegroundInfo {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
+        // Recréé à chaque fois : Android met alors à jour son nom dans la langue courante.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Téléchargement de la voix", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(
+                    CHANNEL_ID,
+                    applicationContext.getString(R.string.voice_download_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
         }
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Téléchargement de la voix neuronale")
+            .setContentTitle(applicationContext.getString(R.string.voice_download_title))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(PROGRESS_MAX, if (total > 0) (bytes * PROGRESS_MAX / total).toInt() else 0, total <= 0)

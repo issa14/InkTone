@@ -38,5 +38,3 @@ feature/statistics/src/main/kotlin/com/inktone/feature/statistics/ReadingJournal
 feature/statistics/src/main/kotlin/com/inktone/feature/statistics/StatisticsScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConfigurationScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConflictBottomSheet.kt
-infrastructure/media/src/main/kotlin/com/inktone/infrastructure/media/AudioPlaybackService.kt
-infrastructure/worker/src/main/kotlin/com/inktone/infrastructure/worker/VoiceModelDownloadWorker.kt

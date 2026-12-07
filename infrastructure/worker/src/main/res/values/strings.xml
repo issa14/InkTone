@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification du téléchargement de la voix -->
+    <string name="voice_download_channel_name">Voice download</string>
+    <string name="voice_download_title">Downloading the natural voice</string>
+</resources>
