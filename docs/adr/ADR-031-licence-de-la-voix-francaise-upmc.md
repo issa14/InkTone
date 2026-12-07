@@ -1,6 +1,6 @@
 # ADR-031 : Licence de la voix française hors ligne `upmc`
 
-**Status :** Proposed
+**Status :** Accepted
 **Date :** 2026-12-07
 
 ## Context
@@ -95,12 +95,27 @@ existantes.
 
 ## Decision
 
-À prendre par Issa.
+Acceptée par Issa le 2026-12-07 : **option 4**.
+
+- La voix française hors ligne devient `siwis` medium. Elle remplace `upmc`
+  dans `SherpaVoice`.
+- Elle est convertie pour sherpa-onnx comme décrit plus haut : métadonnées
+  ajoutées, cinq groupes de voyelles retirés de `tokens.txt`.
+- Elle est **hébergée dans une release GitHub du dépôt InkTone**, avec son
+  empreinte SHA-256. Ni la release `tts-models` de sherpa-onnx, ni Hugging
+  Face ne sont des sources de téléchargement de l'app.
 
 ## Consequences
 
-- Option 1 : une tâche technique, conversion et hébergement, et un
-  retéléchargement pour les installations existantes. Le Lot 20 devient
-  conforme aux ADR-022 et ADR-026.
-- Option 3 : l'ADR-022 et l'ADR-026 doivent être amendés, avec la
-  justification de l'écart.
+- Le Lot 20 devient conforme aux ADR-022 et ADR-026 : aucune voix de l'app
+  n'a plus de données ou de base d'affinage à usage non commercial.
+- La voix d'homme (Pierre) disparaît : `siwis` n'a qu'un locuteur.
+- L'empreinte change : les installations existantes retéléchargent la voix
+  française, puis l'ancienne archive est supprimée du disque.
+- Attribution dans « À propos » : données SIWIS (CC BY 4.0) et base
+  `hifi_tts_92` (CC BY 4.0).
+- La conversion doit être reproductible : le script vit dans le dépôt, et
+  l'archive publiée est reconstruite à partir de la fiche `rhasspy/piper-voices`
+  citée.
+- L'intégration dans l'app fait l'objet d'un lot dédié, proposé avant
+  implantation.
