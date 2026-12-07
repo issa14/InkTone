@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,8 +39,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
@@ -127,16 +130,15 @@ fun AnnotationColorPicker(
     var showCustomColorDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
-        // Centrée pour rester cohérente avec la rangée de couleurs
-        // juste en dessous (voir son commentaire, retour device Lot 24).
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs, Alignment.CenterHorizontally),
-        ) {
-            AnnotationKindOption(AnnotationKind.HIGHLIGHT, AppSymbol.Highlight, stringResource(R.string.annotation_kind_highlight), selectedKind, onSelectKind)
-            AnnotationKindOption(AnnotationKind.UNDERLINE, AppSymbol.Underline, stringResource(R.string.annotation_kind_underline), selectedKind, onSelectKind)
-            AnnotationKindOption(AnnotationKind.STRIKETHROUGH, AppSymbol.Strikethrough, stringResource(R.string.annotation_kind_strikethrough), selectedKind, onSelectKind)
-        }
+        AnnotationKindRow(
+            options = listOf(
+                Triple(AnnotationKind.HIGHLIGHT, AppSymbol.Highlight, stringResource(R.string.annotation_kind_highlight)),
+                Triple(AnnotationKind.UNDERLINE, AppSymbol.Underline, stringResource(R.string.annotation_kind_underline)),
+                Triple(AnnotationKind.STRIKETHROUGH, AppSymbol.Strikethrough, stringResource(R.string.annotation_kind_strikethrough)),
+            ),
+            selectedKind = selectedKind,
+            onSelectKind = onSelectKind,
+        )
         // Lot 24 (retour device) — le retrait des boutons Surligner/Annuler
         // (décision 1) laissait un vide à droite : `fillMaxWidth` + un
         // `Arrangement` par défaut alignait les pastilles à gauche du
@@ -325,23 +327,54 @@ private fun ColorSwatch(color: AnnotationColor, isSelected: Boolean, onClick: ()
     }
 }
 
+/**
+ * Puces du type d'annotation, centrées comme la rangée de couleurs (retour device Lot 24).
+ * Un nom long (« Strikethrough ») ne tient pas toujours, surtout dans la saisie de note
+ * (260 dp) : écrasée, la puce cassait son nom lettre par lettre. Sans la place pour les
+ * trois noms sur une ligne, les puces n'affichent que leur icône, nommée pour TalkBack.
+ */
 @Composable
-private fun AnnotationKindOption(
-    kind: AnnotationKind,
-    icon: AppSymbol,
-    label: String,
+private fun AnnotationKindRow(
+    options: List<Triple<AnnotationKind, AppSymbol, String>>,
     selectedKind: AnnotationKind,
     onSelectKind: (AnnotationKind) -> Unit,
 ) {
-    val kindLabel = stringResource(R.string.annotation_kind_named, label)
-    FilterChip(
-        selected = kind == selectedKind,
-        onClick = { onSelectKind(kind) },
-        label = { Text(label) },
-        leadingIcon = { AppIcon(icon, contentDescription = null) },
-        modifier = Modifier.semantics { contentDescription = kindLabel },
-    )
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val labelsWidth = options.sumOf { measurer.measure(it.third, labelStyle).size.width }
+        val neededWidth = with(density) {
+            labelsWidth.toDp() + LabelledChipChrome * options.size + InkToneSpacing.xs * (options.size - 1) +
+                InkToneSpacing.md * 2
+        }
+        val showLabels = neededWidth <= maxWidth
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs, Alignment.CenterHorizontally),
+        ) {
+            options.forEach { (kind, icon, label) ->
+                val kindLabel = stringResource(R.string.annotation_kind_named, label)
+                FilterChip(
+                    selected = kind == selectedKind,
+                    onClick = { onSelectKind(kind) },
+                    label = {
+                        if (showLabels) Text(label, maxLines = 1) else AppIcon(icon, contentDescription = null)
+                    },
+                    leadingIcon = if (showLabels) {
+                        { AppIcon(icon, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.semantics { contentDescription = kindLabel },
+                )
+            }
+        }
+    }
 }
+
+/** Largeur d'une FilterChip à icône de tête, hors nom (mesurée sur appareil : 56 dp, arrondie). */
+private val LabelledChipChrome = 58.dp
 
 /**
  * E.2 — Noms français pour les couleurs d'annotation (TalkBack). Repli

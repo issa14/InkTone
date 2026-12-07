@@ -190,7 +190,7 @@ class SelectionActionPopupTest {
         }
 
         composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
-        composeTestRule.onNodeWithText(text(R.string.annotation_kind_underline)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_kind_named, text(R.string.annotation_kind_underline))).performClick()
 
         assertEquals(AnnotationKind.UNDERLINE, highlightedKind)
     }
