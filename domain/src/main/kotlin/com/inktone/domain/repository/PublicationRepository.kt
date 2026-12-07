@@ -21,6 +21,9 @@ interface PublicationRepository {
     suspend fun delete(id: String)
     suspend fun setFavorite(id: String, isFavorite: Boolean)
     suspend fun setPinned(id: String, isPinned: Boolean)
+
+    /** Remplace la langue déclarée du livre (étiquette BCP 47) : seul l'import l'écrit sinon. */
+    suspend fun setLanguage(id: String, language: String)
     suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean)
     suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean)
     suspend fun setPdfLayout(id: String, layout: com.inktone.domain.model.PdfLayout)

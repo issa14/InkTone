@@ -31,6 +31,7 @@ import com.inktone.domain.service.OpdsHttpClient
 import com.inktone.domain.service.StatisticsExportService
 import com.inktone.domain.usecase.AddAnnotationUseCase
 import com.inktone.domain.usecase.ApplyAccessibilityPresetUseCase
+import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import com.inktone.domain.usecase.CreateBookmarkUseCase
 import com.inktone.domain.usecase.DeleteAnnotationUseCase
 import com.inktone.domain.usecase.DeleteBookmarkUseCase
@@ -212,6 +213,11 @@ object UseCaseModule {
     fun provideTogglePinUseCase(
         publicationRepository: PublicationRepository,
     ): TogglePinUseCase = TogglePinUseCase(publicationRepository)
+
+    @Provides
+    fun provideChangePublicationLanguageUseCase(
+        publicationRepository: PublicationRepository,
+    ): ChangePublicationLanguageUseCase = ChangePublicationLanguageUseCase(publicationRepository)
 
     @Provides
     fun provideDeletePublicationUseCase(

@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
@@ -181,6 +182,7 @@ sealed interface LibraryIntent {
 
     data class ToggleFavorite(val publicationId: String, val isFavorite: Boolean) : LibraryIntent
     data class TogglePin(val publicationId: String, val isPinned: Boolean) : LibraryIntent
+    data class ChangeLanguage(val publicationId: String, val language: ContentLanguage) : LibraryIntent
     data class DeletePublication(val publicationId: String) : LibraryIntent
     data class ChangeFilter(val filter: FilterMode, val value: String? = null) : LibraryIntent
     data class SetSearchQuery(val query: String) : LibraryIntent

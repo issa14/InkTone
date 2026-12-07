@@ -42,6 +42,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
 
     override suspend fun setFavorite(id: String, isFavorite: Boolean) = Unit
     override suspend fun setPinned(id: String, isPinned: Boolean) = Unit
+    override suspend fun setLanguage(id: String, language: String) = Unit
     override suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean) = Unit
     override suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean) = Unit
     override suspend fun setPdfLayout(id: String, layout: com.inktone.domain.model.PdfLayout) = Unit

@@ -162,6 +162,7 @@ fun LibraryDetailScreen(
                                 viewModel.onIntent(LibraryDetailIntent.TogglePin(publication.id, !publication.isPinned))
                             },
                             onDelete = { viewModel.onIntent(LibraryDetailIntent.DeletePublication(publication.id)) },
+                            onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
                         )
                     }
                 }

@@ -69,6 +69,10 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(isPinned = isPinned) else it }
     }
 
+    override suspend fun setLanguage(id: String, language: String) {
+        state.value = state.value.map { if (it.id == id) it.copy(language = language) else it }
+    }
+
     override suspend fun setLastOpened(id: String, lastOpened: Long) {
         state.value = state.value.map { if (it.id == id) it.copy(lastOpened = lastOpened) else it }
     }

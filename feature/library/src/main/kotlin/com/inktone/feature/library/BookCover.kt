@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.InkToneShapes
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.Motion
@@ -102,6 +103,7 @@ fun BookCover(
     showOverlays: Boolean = true,
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
     // Largeur affichée de la couverture, connue d'avance par la grille.
     decodeWidth: Dp = CoverDecodeWidth,
     elevation: Dp = CoverDefaultElevation,
@@ -300,7 +302,7 @@ fun BookCover(
         )
     }
     if (showDetailsSheet) {
-        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false })
+        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false }, onChangeLanguage = onChangeLanguage)
     }
     if (showDeleteConfirm) {
         DeleteConfirmationDialog(

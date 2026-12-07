@@ -13,6 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.inktone.domain.valueobject.ContentLanguage
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -151,8 +159,14 @@ fun DeleteConfirmationDialog(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
+fun BookDetailsSheet(
+    publication: Publication,
+    onDismiss: () -> Unit,
+    // `null` : langue affichée sans pouvoir la changer (écran qui ne la gère pas).
+    onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
+) {
     val sheetState = rememberModalBottomSheetState()
+    var showLanguageDialog by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
@@ -171,7 +185,12 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
             Spacer(Modifier.height(InkToneSpacing.sm))
             if (publication.authors.isNotEmpty()) DetailRow("Auteurs", publication.authors.cleanedAuthorsForDisplay())
             publication.publisher?.let { DetailRow("Éditeur", it) }
-            publication.language?.let { DetailRow("Langue", languageDisplayName(it)) }
+            val languageValue = languageForDisplay(publication.language)
+            if (onChangeLanguage != null) {
+                EditableDetailRow("Langue", languageValue, onClick = { showLanguageDialog = true })
+            } else {
+                DetailRow("Langue", languageValue)
+            }
             DetailRow("Format", publication.format.name)
             DetailRow("Taille", formatFileSize(publication.fileSize))
             // Lot 12, tâche 12.12 — libellé conditionnel selon le format :
@@ -200,18 +219,100 @@ fun BookDetailsSheet(publication: Publication, onDismiss: () -> Unit) {
             }
         }
     }
+    if (showLanguageDialog && onChangeLanguage != null) {
+        BookLanguageDialog(
+            current = publication.contentLanguage,
+            onConfirm = { language ->
+                showLanguageDialog = false
+                // Une langue déclarée « en-US » vaut déjà l'anglais : rien à réécrire.
+                if (ContentLanguage.parse(publication.language) != language) onChangeLanguage(language)
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
 }
 
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp),
-        )
+        DetailLabel(label)
         Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start)
+    }
+}
+
+@Composable
+private fun EditableDetailRow(label: String, value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = "Changer", role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DetailLabel(label)
+        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DetailLabel(label: String) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.width(96.dp),
+    )
+}
+
+/** Choix de la langue du livre parmi celles que l'app sait découper, lire et césurer. */
+@Composable
+internal fun BookLanguageDialog(
+    current: ContentLanguage,
+    onConfirm: (ContentLanguage) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var selected by remember(current) { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Langue du livre") },
+        text = {
+            Column {
+                Text("Sert à découper les phrases, choisir la voix et couper les mots en fin de ligne.")
+                Spacer(Modifier.height(InkToneSpacing.md))
+                // Groupe à choix unique : TalkBack annonce « sélectionné » et « 1 sur 2 ».
+                Column(Modifier.selectableGroup()) {
+                    ContentLanguage.SUPPORTED.forEach { language ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(selected = language == selected, role = Role.RadioButton, onClick = { selected = language }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = language == selected, onClick = null)
+                            Text(languageDisplayName(language.code), modifier = Modifier.padding(start = InkToneSpacing.sm))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text("Valider") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+    )
+}
+
+/**
+ * Valeur de la ligne « Langue » : la langue dans laquelle le livre est traité, et
+ * pourquoi quand ce n'est pas celle qu'il déclare ([Publication.contentLanguage]).
+ */
+internal fun languageForDisplay(declared: String?): String {
+    val language = ContentLanguage.parse(declared)
+    val french = languageDisplayName(ContentLanguage.FRENCH.code)
+    return when {
+        language == null -> "$french (par défaut)"
+        language.isSupported -> languageDisplayName(language.code)
+        else -> "${languageDisplayName(language.code)}, lu en ${french.lowercase(Locale.FRENCH)}"
     }
 }
 

@@ -55,6 +55,7 @@ class RoomPublicationRepository @Inject constructor(
     override suspend fun delete(id: String) = dao.delete(id)
     override suspend fun setFavorite(id: String, isFavorite: Boolean) = dao.setFavorite(id, isFavorite)
     override suspend fun setPinned(id: String, isPinned: Boolean) = dao.setPinned(id, isPinned)
+    override suspend fun setLanguage(id: String, language: String) = dao.setLanguage(id, language)
     override suspend fun setLastOpened(id: String, lastOpened: Long) = dao.setLastOpened(id, lastOpened)
     override suspend fun setCoverUri(id: String, coverUri: String?) = dao.setCoverUri(id, coverUri)
     override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = dao.setFinishedAtIfAbsent(id, finishedAt)

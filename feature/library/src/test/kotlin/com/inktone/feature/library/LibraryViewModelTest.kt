@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import com.inktone.domain.valueobject.ContentLanguage
+import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.core.testing.fake.FakeImportProgressObserver
 import com.inktone.core.testing.fake.FakeImportResultsStore
@@ -76,6 +78,7 @@ class LibraryViewModelTest {
         readingStateRepository,
         ToggleFavoriteUseCase(publicationRepository),
         TogglePinUseCase(publicationRepository),
+        ChangePublicationLanguageUseCase(publicationRepository),
         DeletePublicationUseCase(publicationRepository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()),
         importProgressObserver,
         importResultsStore,
@@ -102,6 +105,19 @@ class LibraryViewModelTest {
         assertEquals(listOf("favori"), state.publications.map { it.id })
         assertEquals(listOf("Fondation"), state.availableSeries)
         assertEquals(mapOf("Fondation" to 2), state.seriesCounts)
+    }
+
+    @Test
+    fun `changer la langue d'un livre l'enregistre`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("pub-1"))
+        val viewModel = viewModel(publicationRepository = repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryIntent.ChangeLanguage("pub-1", ContentLanguage.ENGLISH))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("en", repository.getById("pub-1")!!.language)
     }
 
     @Test

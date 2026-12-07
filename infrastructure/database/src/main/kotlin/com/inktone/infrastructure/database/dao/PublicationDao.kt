@@ -68,6 +68,9 @@ interface PublicationDao {
     @Query("UPDATE publications SET isPinned = :isPinned WHERE id = :id")
     suspend fun setPinned(id: String, isPinned: Boolean)
 
+    @Query("UPDATE publications SET language = :language WHERE id = :id")
+    suspend fun setLanguage(id: String, language: String)
+
     @Query("UPDATE publications SET lastOpened = :lastOpened WHERE id = :id")
     suspend fun setLastOpened(id: String, lastOpened: Long)
 

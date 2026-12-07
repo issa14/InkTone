@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -269,6 +270,7 @@ fun LibraryScreen(
                         onToggleFavorite = { id, isFavorite -> viewModel.onIntent(LibraryIntent.ToggleFavorite(id, isFavorite)) },
                         onTogglePin = { id, isPinned -> viewModel.onIntent(LibraryIntent.TogglePin(id, isPinned)) },
                         onDelete = { id -> viewModel.onIntent(LibraryIntent.DeletePublication(id)) },
+                        onChangeLanguage = { id, language -> viewModel.onIntent(LibraryIntent.ChangeLanguage(id, language)) },
                     )
                 }
             }
@@ -408,6 +410,7 @@ private fun LibraryContent(
     onToggleFavorite: (String, Boolean) -> Unit,
     onTogglePin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
+    onChangeLanguage: (String, ContentLanguage) -> Unit,
 ) = BoxWithConstraints {
     // Au moins 3 colonnes (UX §Bibliothèque état peuplé), davantage quand la
     // largeur le permet. Nombre fixé ici plutôt que par `Adaptive` : la largeur
@@ -448,6 +451,7 @@ private fun LibraryContent(
                             isStarted = publication.id in state.startedPublicationIds,
                             onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                             onDelete = { onDelete(publication.id) },
+                            onChangeLanguage = { onChangeLanguage(publication.id, it) },
                             decodeWidth = coverWidth,
                         )
                         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
@@ -471,6 +475,7 @@ private fun LibraryContent(
                         isStarted = publication.id in state.startedPublicationIds,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         decodeWidth = coverWidth,
                         modifier = Modifier.padding(InkToneSpacing.sm),
                     )
@@ -488,6 +493,7 @@ private fun LibraryContent(
                         progressPercent = state.progressMap[publication.id] ?: 0,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        onChangeLanguage = { onChangeLanguage(publication.id, it) },
                     )
                 }
             }
@@ -592,6 +598,7 @@ private fun BookGridCell(
     isStarted: Boolean,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    onChangeLanguage: (ContentLanguage) -> Unit,
     decodeWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -606,6 +613,7 @@ private fun BookGridCell(
             isStarted = isStarted,
             onTogglePin = onTogglePin,
             onDelete = onDelete,
+            onChangeLanguage = onChangeLanguage,
             decodeWidth = decodeWidth,
         )
         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
@@ -666,6 +674,7 @@ internal fun PublicationListRow(
     progressPercent: Int = 0,
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -781,7 +790,7 @@ internal fun PublicationListRow(
         )
     }
     if (showDetailsSheet) {
-        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false })
+        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false }, onChangeLanguage = onChangeLanguage)
     }
     if (showDeleteConfirm) {
         DeleteConfirmationDialog(
