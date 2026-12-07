@@ -48,6 +48,26 @@ elle porte encore la restriction non commerciale.
    commercial, et MIT autorise la vente. Cette option contredit deux ADR
    acceptés.
 
+## Vérifications préliminaires (2026-12-07, ordinateur)
+
+Elles portent sur la condition de l'option 1.
+
+- **Chargement** : sherpa-onnx 1.13.4 charge le `.onnx` réentraîné, une fois
+  ajoutées les métadonnées de l'archive actuelle (`model_type=vits`,
+  `comment=piper`, `voice=fr`, `has_espeak=1`, `n_speakers=2`,
+  `sample_rate=22050`). Les entrées du réseau sont les mêmes.
+- **Vocabulaire** : Piper 1.5 ajoute cinq groupes de voyelles de la base
+  anglaise (`aɪ`, `aʊ`, `eɪ`, `oʊ`, `ɔɪ`). sherpa-onnx 1.13.4 refuse un jeton
+  de plusieurs caractères : il faut les retirer de `tokens.txt`. sherpa émet
+  alors les deux voyelles séparément ; ces groupes sont rares en français.
+- **Intelligibilité** : les deux phrases étalon, avec Jessica et Pierre, ont
+  été transcrites librement par le modèle CTC de l'app. La nouvelle voix est
+  aussi bien comprise que l'ancienne, à un accroc près de chaque côté.
+- **Vitesse** : la synthèse est environ 15 % plus lente sur l'ordinateur
+  (RTF 0,13 à 0,16 contre 0,115 à 0,13).
+
+Restent à faire : la mesure sur le V2206 et l'écoute par Issa.
+
 ## Recommandation
 
 **Option 1**, conditionnée aux vérifications ci-dessus. Si sherpa-onnx ne
