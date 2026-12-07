@@ -181,6 +181,17 @@ ne pas déplacer la lecture en cours) :
 - **C** — `settings`, `statistics` ;
 - **D** — `opds`, `sync`.
 
+**Groupe A, constats (2026-12-07).** Le message d'échec d'un import que
+`RoomImportResultsStore` enregistre en base ne s'affiche nulle part : l'écran
+choisit son texte d'après le type de résultat (`importFailureReason`). Rien à
+traduire, le message reste une donnée de diagnostic. `Locator.positionLabel`
+(domaine) rendait du français : remplacé dans l'onglet Notes par
+`positionText` (`core/ui`, valeurs simples, core/ui ne dépendant pas du
+domaine) ; le lecteur (B) et la synchronisation (D) l'emploient encore, la
+fonction du domaine part avec le dernier. Relevé `en-XA` de Claude propre :
+Lecture, Livres, filtres, affichage et tri, Séries et leur détail, Genres,
+menu, fiche, langue et retrait d'un livre, Notes, recherche dans les livres.
+
 ### Palier 3 — Nettoyage et vérification complète
 
 1. Liste tolérée vide ; relevé `en-XA` de tous les écrans sans un texte en dur.
