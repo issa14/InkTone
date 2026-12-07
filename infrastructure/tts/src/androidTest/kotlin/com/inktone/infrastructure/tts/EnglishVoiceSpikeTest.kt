@@ -126,10 +126,67 @@ class EnglishVoiceSpikeTest {
         )
     }
 
+    /**
+     * Palier 3 : un lecteur qui alterne livre français et livre anglais charge et libère
+     * les deux modèles à répétition. L'argument « switch » choisit la stratégie :
+     * `release` (un seul modèle vivant) ou `keep` (les deux gardés en mémoire).
+     */
+    @Test
+    fun bascule_francais_anglais() {
+        val mode = InstrumentationRegistry.getArguments().getString("switch") ?: return
+        val voices = listOf(
+            File(root, "vits-piper-fr_FR-upmc-medium") to "fr_FR-upmc-medium.onnx",
+            File(root, "vits-piper-en_US-kristin-medium") to "en_US-kristin-medium.onnx",
+        )
+        assumeTrue("Voix absentes de $root", voices.all { (dir, onnx) -> File(dir, onnx).exists() })
+        // L'aligneur CTC reste chargé dans l'app pendant toute la narration : même situation ici.
+        val ctcPaths = CtcModelPaths(context)
+        if (!ctcPaths.isReady) {
+            File(context.getExternalFilesDir(null), "nemo-ctc-fr-multilang-int8")
+                .takeIf { it.exists() }?.copyRecursively(ctcPaths.dir, overwrite = true)
+        }
+        val aligner = CtcForcedAligner(ctcPaths).takeIf { ctcPaths.isReady }?.also { it.warmUp() }
+        val alive = mutableMapOf<Int, OfflineTts>()
+        repeat(SWITCHES) { round ->
+            val which = round % 2
+            val t0 = System.nanoTime()
+            val tts = alive[which] ?: load(voices[which].first, voices[which].second).also {
+                if (mode == "keep") alive[which] = it
+            }
+            val text = if (which == 0) FRENCH[1] else ENGLISH[2]
+            val audio = tts.generate(text = text, sid = 0, speed = 1.0f)
+            aligner?.align(audio.samples, audio.sampleRate, text)
+            Log.i(TAG, "[SWITCH] mode=$mode tour=$round voix=$which ms=${"%.0f".format(ms(t0))} echantillons=${audio.samples.size}")
+            if (mode == "release") tts.release()
+        }
+        alive.values.forEach { it.release() }
+        Log.i(TAG, "[SWITCH] mode=$mode termine sans plantage apres $SWITCHES bascules")
+    }
+
+    private fun load(dir: File, onnx: String) = OfflineTts(
+        assetManager = null,
+        config = OfflineTtsConfig(
+            model = OfflineTtsModelConfig(
+                vits = OfflineTtsVitsModelConfig(
+                    model = File(dir, onnx).absolutePath,
+                    tokens = File(dir, "tokens.txt").absolutePath,
+                    dataDir = File(dir, "espeak-ng-data").absolutePath,
+                    lexicon = "",
+                    dictDir = "",
+                ),
+                numThreads = 4,
+                provider = "cpu",
+                debug = false,
+            ),
+            maxNumSentences = 1,
+        ),
+    )
+
     private fun ms(start: Long) = (System.nanoTime() - start) / 1e6
 
     private companion object {
         const val TAG = "EnglishVoiceSpikeTest"
+        const val SWITCHES = 8
 
         val ENGLISH = listOf(
             "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.",
