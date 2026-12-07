@@ -122,8 +122,13 @@ class EdgeTtsClient internal constructor(
             "fr-FR-RemyMultilingualNeural",
             "fr-CH-ArianeNeural",
             "fr-BE-CharlineNeural",
+            "en-US-AvaNeural",
+            "en-US-AndrewNeural",
+            "en-GB-SoniaNeural",
+            "en-GB-RyanNeural",
         )
         const val DEFAULT_VOICE = "fr-FR-DeniseNeural"
+        private const val DEFAULT_ENGLISH_VOICE = "en-US-AvaNeural"
 
         /**
          * Voix France que le point d'accès lit avec une autre -> celle réellement entendue.
@@ -138,11 +143,22 @@ class EdgeTtsClient internal constructor(
             "fr-FR-YvesNeural" to "fr-FR-RemyMultilingualNeural",
         )
 
-        /** Voix réellement envoyée au service pour [voiceName] (jamais une voix inconnue). */
+        /**
+         * Voix réellement envoyée au service pour [voiceName] (jamais une voix inconnue). Une
+         * voix anglaise inconnue retombe sur une voix anglaise : un livre anglais n'est jamais
+         * lu par une voix française.
+         */
         fun resolveVoice(voiceName: String): String {
             val canonical = LEGACY_VOICE_ALIASES[voiceName] ?: voiceName
-            return if (canonical in VOICES) canonical else DEFAULT_VOICE
+            return when {
+                canonical in VOICES -> canonical
+                canonical.startsWith("en-") -> DEFAULT_ENGLISH_VOICE
+                else -> DEFAULT_VOICE
+            }
         }
+
+        /** Langue de [voiceName] (« en-GB » pour « en-GB-SoniaNeural »), déclarée dans le SSML. */
+        internal fun localeOf(voiceName: String): String = voiceName.split('-').take(2).joinToString("-")
 
         fun generateMuid(): String {
             val bytes = ByteArray(16)
@@ -169,7 +185,7 @@ class EdgeTtsClient internal constructor(
             val pitchPercent = ((pitch - 1.0f) * 100).roundToInt()
             val pitchStr = if (pitchPercent >= 0) "+$pitchPercent%" else "$pitchPercent%"
             return "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" " +
-                "xmlns:mstts=\"http://www.w3.org/2001/mstts\" xml:lang=\"fr-FR\">" +
+                "xmlns:mstts=\"http://www.w3.org/2001/mstts\" xml:lang=\"${localeOf(voiceName)}\">" +
                 "<voice name=\"$voiceName\"><prosody rate=\"$rateStr\" pitch=\"$pitchStr\">" +
                 "$escaped</prosody></voice></speak>"
         }

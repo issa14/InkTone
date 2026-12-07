@@ -33,6 +33,14 @@ class DefaultVoiceProfileTest {
     }
 
     @Test
+    fun avec_edge_le_profil_anglais_par_defaut_est_une_voix_edge_anglaise() {
+        val profile = VoiceProfile.defaultFor(UserPreferences(defaultTtsEngine = TtsEngineId.EDGE_TTS), ContentLanguage.ENGLISH)
+
+        assertEquals(TtsEngineId.EDGE_TTS, profile.engine)
+        assertEquals("en-US-AvaNeural", profile.voice)
+    }
+
+    @Test
     fun le_profil_anglais_par_defaut_ne_remplace_pas_le_profil_francais() {
         val preferences = UserPreferences()
 

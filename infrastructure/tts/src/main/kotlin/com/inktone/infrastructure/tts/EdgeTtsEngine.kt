@@ -43,7 +43,7 @@ class EdgeTtsEngine @Inject constructor(
         offline = false,
         wordTimestamps = true, // prouvé sur device (spike, Path:audio.metadata)
         sentenceTimestamps = true,
-        languages = listOf("fr"),
+        languages = listOf("fr", "en"),
         streamingSynthesis = false, // synthèse phrase par phrase, pas de flux
         speedControl = true,        // taux SSML
         pitchControl = true,        // hauteur relative SSML (EdgeTtsClient.buildSsml)

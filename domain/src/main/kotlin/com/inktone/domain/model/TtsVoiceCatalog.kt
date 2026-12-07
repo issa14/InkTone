@@ -22,8 +22,17 @@ fun availableVoicesFor(
 ): List<String> = if (language == ContentLanguage.FRENCH) frenchVoicesFor(engine) else when (engine) {
     // La voix système lit toute langue installée sur l'appareil (withBookLanguage).
     TtsEngineId.ANDROID_NATIVE -> listOf("${language.code}-default")
+    TtsEngineId.EDGE_TTS -> if (language == ContentLanguage.ENGLISH) EDGE_ENGLISH_VOICES else emptyList()
     else -> emptyList()
 }
+
+// Toutes distinctes à l'écoute du point d'accès, contrairement aux voix France (mesure du 2026-12-07).
+private val EDGE_ENGLISH_VOICES = listOf(
+    "en-US-AvaNeural",
+    "en-US-AndrewNeural",
+    "en-GB-SoniaNeural",
+    "en-GB-RyanNeural",
+)
 
 private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.SHERPA_ONNX -> listOf("jessica", "pierre")
@@ -45,6 +54,10 @@ fun voiceLabel(voice: String): String = when (voice) {
     "fr-FR-RemyMultilingualNeural" -> "Rémy (FR)"
     "fr-CH-ArianeNeural" -> "Ariane (CH)"
     "fr-BE-CharlineNeural" -> "Charline (BE)"
+    "en-US-AvaNeural" -> "Ava (US)"
+    "en-US-AndrewNeural" -> "Andrew (US)"
+    "en-GB-SoniaNeural" -> "Sonia (GB)"
+    "en-GB-RyanNeural" -> "Ryan (GB)"
     "jessica" -> "Jessica (FR)"
     "pierre" -> "Pierre (FR)"
     "fr-fr-default", "en-default" -> "Voix système"

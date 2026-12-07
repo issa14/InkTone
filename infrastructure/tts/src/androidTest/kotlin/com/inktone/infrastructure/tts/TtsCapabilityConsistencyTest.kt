@@ -134,4 +134,25 @@ class TtsCapabilityConsistencyTest {
         assertTrue("Edge declare offline=false (moteur cloud)", !engine.capabilities.offline)
         assertCapabilityMatchesBehavior(engine, voiceProfile)
     }
+
+    /** Lot Lecture anglaise : une voix Edge anglaise lit l'anglais avec ses frontières de mot. */
+    @Test
+    fun edge_lit_une_voix_anglaise_avec_ses_mots() = runTest {
+        val engine = EdgeTtsEngine(
+            EdgeTtsClient(OkHttpClient.Builder().build()),
+            Mp3Decoder(),
+            PronunciationRuleApplier(FakePronunciationRuleRepository()),
+            context,
+        )
+        val english = "Mr. Bennet replied that he had not."
+        listOf("en-US-AvaNeural", "en-US-AndrewNeural", "en-GB-SoniaNeural", "en-GB-RyanNeural").forEach { voice ->
+            val segment = engine.synthesize(
+                Sentence(index = 0, text = english, startOffset = 0, endOffset = english.length),
+                VoiceProfile(id = "vp-edge-en", engine = TtsEngineId.EDGE_TTS, voice = voice, language = "en-US"),
+            )
+            val bennet = segment.wordTimestamps.firstOrNull { it.word == "Bennet" }
+            assertTrue("$voice : « Bennet » absent des frontières ${segment.wordTimestamps.map { it.word }}", bennet != null)
+            assertTrue("$voice : « Bennet » mal placé", english.startsWith("Bennet", bennet!!.charOffset))
+        }
+    }
 }
