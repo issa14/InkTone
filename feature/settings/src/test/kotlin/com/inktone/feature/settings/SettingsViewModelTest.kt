@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.usecase.RegenerateCoversUseCase
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.Publication
@@ -729,5 +730,48 @@ class SettingsViewModelTest {
         assertEquals("cover-reconstruit.jpg", repository.getById("pub-1")?.coverUri)
         assertEquals(null, vm.state.value.coverRegeneration)
         assertEquals("Couvertures régénérées : 1 sur 1.", vm.state.value.coverStatus)
+    }
+
+    // ---- Lot Lecture anglaise : la carte Narration règle la voix de chaque langue ----
+
+    @Test
+    fun `en anglais la vitesse et le moteur ne reglent que le profil anglais`() = runTest {
+        val preferences = FakePreferencesRepository()
+        val profiles = FakeVoiceProfileRepository()
+        val vm = viewModel(preferencesRepository = preferences, voiceProfileRepository = profiles)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(SettingsIntent.SetVoiceSpeed(1.2f))
+        dispatcher.scheduler.advanceUntilIdle()
+        val french = profiles.getById(preferences.get().activeVoiceProfileId!!)!!
+
+        vm.onIntent(SettingsIntent.SelectNarrationLanguage(ContentLanguage.ENGLISH))
+        vm.onIntent(SettingsIntent.SetDefaultTtsEngine(TtsEngineId.EDGE_TTS))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(SettingsIntent.SetVoiceSpeed(1.5f))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val prefs = preferences.get()
+        val english = profiles.getById(prefs.englishVoiceProfileId!!)!!
+        assertEquals(TtsEngineId.EDGE_TTS, english.engine)
+        assertEquals("en-US-AvaNeural", english.voice)
+        assertEquals(1.5f, english.speed)
+        assertEquals(french, profiles.getById(prefs.activeVoiceProfileId!!))
+        assertEquals(TtsEngineId.SHERPA_ONNX, prefs.defaultTtsEngine)
+    }
+
+    @Test
+    fun `en anglais le telechargement porte sur la voix anglaise`() = runTest {
+        val scheduler = FakeVoiceModelDownloadScheduler()
+        val vm = viewModel(
+            voiceModelDownloadService = FakeVoiceModelDownloadService(emptyList(), installed = false),
+            voiceModelDownloadScheduler = scheduler,
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(SettingsIntent.SelectNarrationLanguage(ContentLanguage.ENGLISH))
+        vm.onIntent(SettingsIntent.StartVoiceDownload)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(ContentLanguage.ENGLISH, scheduler.lastLanguage)
     }
 }

@@ -1,5 +1,9 @@
 package com.inktone.feature.settings
 
+import com.inktone.domain.model.withVoiceProfileId
+import com.inktone.domain.model.voiceProfileIdFor
+import com.inktone.domain.repository.profileFor
+import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -123,16 +127,16 @@ class SettingsViewModel @Inject constructor(
         // (perdu à la navigation) ; au retour sur l'écran, l'installation
         // réelle sur disque fait foi : « installée » si les modèles sont
         // prêts, sans quoi le bouton de téléchargement reste proposé.
-        if (voiceModelDownloadService.isVoiceInstalled()) {
-            _state.value = _state.value.copy(
-                voiceDownloadProgress = com.inktone.domain.service.VoiceDownloadProgress.Complete,
-            )
+        ContentLanguage.SUPPORTED.filter { voiceModelDownloadService.isVoiceInstalled(it) }.forEach { language ->
+            setVoiceDownload(language, com.inktone.domain.service.VoiceDownloadProgress.Complete)
         }
         // Audit UX A7 : le téléchargement tourne en tâche de fond, hors de cet
         // écran ; sa progression se retrouve en revenant aux Réglages.
-        viewModelScope.launch {
-            voiceModelDownloadScheduler.progress().collect { progress ->
-                if (progress != null) _state.value = _state.value.copy(voiceDownloadProgress = progress)
+        ContentLanguage.SUPPORTED.forEach { language ->
+            viewModelScope.launch {
+                voiceModelDownloadScheduler.progress(language).collect { progress ->
+                    if (progress != null) setVoiceDownload(language, progress)
+                }
             }
         }
         // Audit v1.0.0 (B1) — fin naturelle de l'extrait (file vidée) ou
@@ -149,6 +153,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun setVoiceDownload(language: ContentLanguage, progress: com.inktone.domain.service.VoiceDownloadProgress?) {
+        val downloads = _state.value.voiceDownloads
+        _state.value = _state.value.copy(
+            voiceDownloads = if (progress == null) downloads - language else downloads + (language to progress),
+        )
+    }
+
     override fun onCleared() {
         previewJob?.cancel()
         audioPlayer.stop()
@@ -163,6 +174,10 @@ class SettingsViewModel @Inject constructor(
                 is SettingsIntent.SetTheme -> preferencesRepository.update { it.copy(theme = intent.themeId) }
                 is SettingsIntent.SetFontSize -> preferencesRepository.update { it.copy(fontSize = intent.fontSize) }
                 is SettingsIntent.SetFontFamily -> preferencesRepository.update { it.copy(fontFamily = intent.fontFamily) }
+                is SettingsIntent.SelectNarrationLanguage -> {
+                    stopPreview()
+                    _state.value = _state.value.copy(narrationLanguage = intent.language)
+                }
                 is SettingsIntent.SetDefaultTtsEngine -> setDefaultTtsEngine(intent.engine)
                 is SettingsIntent.SetActiveVoiceProfileVoice ->
                     updateActiveVoiceProfile { it.copy(voice = intent.voice) }
@@ -183,7 +198,9 @@ class SettingsViewModel @Inject constructor(
                     preferencesRepository.update { it.copy(dailyGoalMinutes = intent.minutes) }
                 // Audit v1.0.0 (B1) — « Écouter un extrait » ré-implémenté :
                 // bascule lecture/arrêt d'une phrase d'exemple.
-                is SettingsIntent.PlayPreview -> togglePreview(PREVIEW_TEXT)
+                is SettingsIntent.PlayPreview -> togglePreview(
+                    if (_state.value.narrationLanguage == ContentLanguage.ENGLISH) PREVIEW_TEXT_ENGLISH else PREVIEW_TEXT,
+                )
                 is SettingsIntent.PlayPronunciation -> togglePreview(intent.text)
                 is SettingsIntent.StopPreview -> stopPreview()
                 // Lot 6 — vitesse et intonation : même cible VoiceProfile que setTtsSpeed() dans ReaderViewModel
@@ -226,12 +243,13 @@ class SettingsViewModel @Inject constructor(
     // Audit UX A7 : le téléchargement mourait avec cet écran (viewModelScope) ;
     // il est confié à une tâche de fond, annulable depuis la même carte.
     private fun startVoiceDownload() {
-        voiceModelDownloadScheduler.start()
+        voiceModelDownloadScheduler.start(_state.value.narrationLanguage)
     }
 
     private fun cancelVoiceDownload() {
-        voiceModelDownloadScheduler.cancel()
-        _state.value = _state.value.copy(voiceDownloadProgress = null)
+        val language = _state.value.narrationLanguage
+        voiceModelDownloadScheduler.cancel(language)
+        setVoiceDownload(language, null)
     }
 
     /**
@@ -261,7 +279,7 @@ class SettingsViewModel @Inject constructor(
             _state.value = _state.value.copy(isPreviewing = true, previewError = null)
             try {
                 val prefs = preferencesRepository.get()
-                val profile = resolveActiveVoiceProfile(prefs)
+                val profile = voiceProfileRepository.profileFor(prefs, _state.value.narrationLanguage)
                 val sample = Sentence(
                     index = 0,
                     text = text,
@@ -295,20 +313,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Profil vocal actif, même repli que le Reader : profil sauvegardé, sinon le premier disponible. */
-    private fun resolveActiveVoiceProfile(prefs: UserPreferences): VoiceProfile =
-        _state.value.voiceProfiles.find { it.id == prefs.activeVoiceProfileId }
-            ?: _state.value.voiceProfiles.firstOrNull()
-            ?: VoiceProfile(
-                id = "default",
-                engine = prefs.defaultTtsEngine,
-                voice = "default",
-                language = prefs.language,
-            )
-
     private companion object {
         /** Phrase d'exemple — courte, française, avec ponctuation de fin. */
         const val PREVIEW_TEXT = "Bonjour. Voici un aperçu de la voix choisie."
+        const val PREVIEW_TEXT_ENGLISH = "Hello. This is a preview of the selected voice."
 
         /** Marge après la fin du segment avant l'arrêt propre du lecteur. */
         const val PREVIEW_END_MARGIN_MS = 300L
@@ -382,11 +390,11 @@ class SettingsViewModel @Inject constructor(
         // repartent pas du même profil, l'une effaçant l'autre (audit UX D67).
         voiceProfileMutex.withLock {
             val prefs = preferencesRepository.get()
-            val existingProfile = prefs.activeVoiceProfileId?.let { voiceProfileRepository.getById(it) }
-            val updated = update(existingProfile ?: VoiceProfile.defaultFor(prefs))
+            val language = _state.value.narrationLanguage
+            val updated = update(voiceProfileRepository.profileFor(prefs, language))
             voiceProfileRepository.save(updated)
-            if (prefs.activeVoiceProfileId != updated.id) {
-                preferencesRepository.update { it.copy(activeVoiceProfileId = updated.id) }
+            if (prefs.voiceProfileIdFor(language) != updated.id) {
+                preferencesRepository.update { it.withVoiceProfileId(language, updated.id) }
             }
         }
         // Recharger les profils pour mettre à jour l'UI
@@ -402,9 +410,11 @@ class SettingsViewModel @Inject constructor(
      * profil ou le repli ANDROID_NATIVE).
      */
     private suspend fun setDefaultTtsEngine(engine: TtsEngineId) {
-        preferencesRepository.update { it.copy(defaultTtsEngine = engine) }
+        val language = _state.value.narrationLanguage
+        // Le moteur des préférences est celui du français ; une autre langue ne change que son profil.
+        if (language == ContentLanguage.FRENCH) preferencesRepository.update { it.copy(defaultTtsEngine = engine) }
         updateActiveVoiceProfile {
-            it.copy(engine = engine, voice = defaultVoiceFor(engine))
+            it.copy(engine = engine, voice = defaultVoiceFor(engine, language))
         }
     }
 

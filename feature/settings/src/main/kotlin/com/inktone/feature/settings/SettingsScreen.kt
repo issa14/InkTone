@@ -1,5 +1,10 @@
 package com.inktone.feature.settings
 
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import com.inktone.domain.model.voiceProfileIdFor
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -128,6 +133,9 @@ fun SettingsScreen(
                 pronunciationRules = state.pronunciationRules,
                 cacheSizeBytes = state.cacheSizeBytes,
                 voiceDownloadProgress = state.voiceDownloadProgress,
+                narrationLanguage = state.narrationLanguage,
+                // L'alignement CTC vient avec la voix française : la voix anglaise ne pèse alors que son modèle.
+                alignmentInstalled = state.voiceDownloads[ContentLanguage.FRENCH] == com.inktone.domain.service.VoiceDownloadProgress.Complete,
                 isPreviewing = state.isPreviewing,
                 previewError = state.previewError,
                 pitchEngines = state.pitchEngines,
@@ -158,6 +166,8 @@ internal fun SettingsContent(
     pronunciationRules: List<PronunciationRule> = emptyList(),
     cacheSizeBytes: Long = 0L,
     voiceDownloadProgress: com.inktone.domain.service.VoiceDownloadProgress? = null,
+    narrationLanguage: ContentLanguage = ContentLanguage.FRENCH,
+    alignmentInstalled: Boolean = false,
     isPreviewing: Boolean = false,
     previewError: String? = null,
     pitchEngines: Set<TtsEngineId> = emptySet(),
@@ -203,32 +213,47 @@ internal fun SettingsContent(
         var showEnginePicker by remember { mutableStateOf(false) }
         var showVoicePicker by remember { mutableStateOf(false) }
 
-        val activeVoiceProfile = voiceProfiles.find { it.id == preferences.activeVoiceProfileId }
-        val activeVoiceName = activeVoiceProfile?.voice?.let(::voiceLabel) ?: "Voix par défaut"
-        val activeSpeed = activeVoiceProfile?.speed ?: 1.0f
-        val activePitch = activeVoiceProfile?.pitch ?: 1.0f
-        // Le moteur qui parlera : celui du profil actif (SettingsViewModel
-        // .setDefaultTtsEngine les garde alignés), sinon celui des préférences.
-        val selectedEngine = activeVoiceProfile?.engine ?: preferences.defaultTtsEngine
+        // Profil qui lit les livres de la langue choisie : même résolution que le Lecteur.
+        val activeVoiceProfile = voiceProfiles.find { it.id == preferences.voiceProfileIdFor(narrationLanguage) }
+            ?: VoiceProfile.defaultFor(preferences, narrationLanguage)
+        val activeVoiceName = voiceLabel(activeVoiceProfile.voice)
+        val activeSpeed = activeVoiceProfile.speed
+        val activePitch = activeVoiceProfile.pitch
+        val selectedEngine = activeVoiceProfile.engine
 
         SectionGroup("Narration") {
+            // Lot Lecture anglaise : chaque langue a sa voix ; les lignes suivantes règlent celle choisie ici.
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+            ) {
+                ContentLanguage.SUPPORTED.forEachIndexed { index, language ->
+                    SegmentedButton(
+                        selected = language == narrationLanguage,
+                        onClick = { onIntent(SettingsIntent.SelectNarrationLanguage(language)) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ContentLanguage.SUPPORTED.size),
+                        icon = {},
+                    ) { Text(narrationLanguageLabel(language)) }
+                }
+            }
             SettingRow(
                 label = "Type de voix",
-                value = ttsEngineLabel(preferences.defaultTtsEngine),
+                value = ttsEngineLabel(selectedEngine),
                 onClick = { showEnginePicker = true },
             )
             // Lot 14 — signaler les capacités du moteur sélectionné (§8.10) :
             // jamais un changement silencieux. Edge (cloud) porte
             // l'avertissement réseau ; les moteurs locaux sont explicites.
             Text(
-                text = ttsEngineDescription(preferences.defaultTtsEngine),
+                text = ttsEngineDescription(selectedEngine),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
             )
             // Passage du cycle au dialogue : avec plusieurs profils, cycler devient impraticable.
             SettingRow(
-                label = "Voix active",
+                label = "Voix",
                 value = activeVoiceName,
                 onClick = { showVoicePicker = true },
             )
@@ -239,6 +264,8 @@ internal fun SettingsContent(
             // pas installé (FallbackTtsEngine) — jamais bloquant.
             Box(Modifier.onGloballyPositioned { if (voiceDownloadRow == null) voiceDownloadRow = it }) {
                 VoiceDownloadRow(
+                    language = narrationLanguage,
+                    alignmentInstalled = alignmentInstalled,
                     progress = voiceDownloadProgress,
                     onStart = { onIntent(SettingsIntent.StartVoiceDownload) },
                     onCancel = { onIntent(SettingsIntent.CancelVoiceDownload) },
@@ -458,7 +485,7 @@ internal fun SettingsContent(
             PickerDialog(
                 title = "Type de voix",
                 options = TtsEngineId.entries.filter { it != TtsEngineId.PIPER },
-                selected = preferences.defaultTtsEngine,
+                selected = selectedEngine,
                 label = { ttsEngineLabel(it) },
                 onSelect = { onIntent(SettingsIntent.SetDefaultTtsEngine(it)); showEnginePicker = false },
                 onDismiss = { showEnginePicker = false },
@@ -466,11 +493,11 @@ internal fun SettingsContent(
         }
         if (showVoicePicker) {
             // Lot 14 — liste les VOIX du moteur sélectionné (pas les profils).
-            val engineVoices = availableVoicesFor(preferences.defaultTtsEngine)
+            val engineVoices = availableVoicesFor(selectedEngine, narrationLanguage)
             PickerDialog(
                 title = "Voix",
                 options = engineVoices,
-                selected = activeVoiceProfile?.voice,
+                selected = activeVoiceProfile.voice,
                 label = { voiceLabel(it) },
                 onSelect = { onIntent(SettingsIntent.SetActiveVoiceProfileVoice(it)); showVoicePicker = false },
                 onDismiss = { showVoicePicker = false },
@@ -659,11 +686,16 @@ private fun ActionRow(
  */
 @Composable
 private fun VoiceDownloadRow(
+    language: ContentLanguage,
+    alignmentInstalled: Boolean,
     progress: com.inktone.domain.service.VoiceDownloadProgress?,
     onStart: () -> Unit,
     onCancel: () -> Unit,
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
+    val english = language == ContentLanguage.ENGLISH
+    // Kristin seule (67 Mo) si l'alignement est déjà là, sinon avec lui (102 Mo).
+    val size = if (english) (if (alignmentInstalled) "67${NARROW_NBSP}Mo" else "169${NARROW_NBSP}Mo") else "183${NARROW_NBSP}Mo"
 
     Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm)) {
         Text(
@@ -671,8 +703,9 @@ private fun VoiceDownloadRow(
                 is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
                     "Téléchargement : ${formatMegabytes(progress.bytesDownloaded)} / ${formatMegabytes(progress.totalBytes)}"
                 is com.inktone.domain.service.VoiceDownloadProgress.Failed -> "Le téléchargement a échoué. Vérifiez la connexion et réessayez."
-                com.inktone.domain.service.VoiceDownloadProgress.Complete -> "Voix naturelle installée"
-                null -> "Voix naturelle (Jessica et Pierre) · 183 Mo"
+                com.inktone.domain.service.VoiceDownloadProgress.Complete ->
+                    if (english) "Voix naturelle anglaise installée" else "Voix naturelle installée"
+                null -> if (english) "Voix naturelle anglaise (Kristin) · $size" else "Voix naturelle (Jessica et Pierre) · $size"
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -692,7 +725,7 @@ private fun VoiceDownloadRow(
                 OutlinedButton(onClick = { showConfirmDialog = true }) {
                     AppIcon(AppSymbol.Download, contentDescription = null)
                     Spacer(Modifier.width(InkToneSpacing.sm))
-                    Text("Télécharger la voix naturelle")
+                    Text(if (english) "Télécharger la voix anglaise" else "Télécharger la voix naturelle")
                 }
         }
     }
@@ -700,10 +733,10 @@ private fun VoiceDownloadRow(
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = { Text("Télécharger la voix naturelle ?") },
+            title = { Text(if (english) "Télécharger la voix anglaise ?" else "Télécharger la voix naturelle ?") },
             text = {
                 Text(
-                    "183 Mo, une seule fois. Elle fonctionne ensuite sans connexion " +
+                    "$size, une seule fois. Elle fonctionne ensuite sans connexion " +
                         "et surligne chaque mot prononcé.",
                 )
             },
@@ -868,3 +901,9 @@ private fun GoalPickerDialog(
 private const val GOAL_MIN_MINUTES = 10
 private const val GOAL_MAX_MINUTES = 6 * 60
 private const val GOAL_STEP_MINUTES = 5
+
+/** Libellé d'une langue dans le sélecteur de la carte Narration. */
+internal fun narrationLanguageLabel(language: ContentLanguage): String = when (language) {
+    ContentLanguage.ENGLISH -> "Anglais"
+    else -> "Français"
+}

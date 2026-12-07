@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.PronunciationRule
@@ -23,7 +24,9 @@ data class SettingsUiState(
     // Lot 10 — point de besoin réel du téléchargement de voix neuronale
     // (Tâche 10.3), retiré de l'onboarding : accessible ici, dans la
     // carte Lecture, à côté du sélecteur de voix.
-    val voiceDownloadProgress: VoiceDownloadProgress? = null,
+    val voiceDownloads: Map<ContentLanguage, VoiceDownloadProgress> = emptyMap(),
+    // Lot Lecture anglaise — langue dont la carte Narration règle la voix.
+    val narrationLanguage: ContentLanguage = ContentLanguage.FRENCH,
     // Audit v1.0.0 (B1) — lecture d'extrait : vrai pendant la synthèse +
     // lecture de la phrase d'exemple ; `previewError` porte un échec
     // éventuel (jamais un échec silencieux).
@@ -36,7 +39,10 @@ data class SettingsUiState(
     // progression pendant la reconstruction, puis bilan de la dernière opération.
     val coverRegeneration: CoverProgress? = null,
     val coverStatus: String? = null,
-)
+) {
+    /** Téléchargement de la voix de la langue affichée. */
+    val voiceDownloadProgress: VoiceDownloadProgress? get() = voiceDownloads[narrationLanguage]
+}
 
 /** Avancement de la reconstruction des couvertures. */
 data class CoverProgress(val processed: Int, val total: Int)
@@ -60,6 +66,8 @@ sealed interface SettingsIntent {
     data class SetTheme(val themeId: String) : SettingsIntent
     data class SetFontSize(val fontSize: Int) : SettingsIntent
     data class SetFontFamily(val fontFamily: FontFamily) : SettingsIntent
+    /** Langue dont la carte Narration règle la voix (Lot Lecture anglaise). */
+    data class SelectNarrationLanguage(val language: ContentLanguage) : SettingsIntent
     data class SetDefaultTtsEngine(val engine: TtsEngineId) : SettingsIntent
     data class SetActiveVoiceProfileVoice(val voice: String) : SettingsIntent
     data class SetCrashReportingEnabled(val enabled: Boolean) : SettingsIntent
