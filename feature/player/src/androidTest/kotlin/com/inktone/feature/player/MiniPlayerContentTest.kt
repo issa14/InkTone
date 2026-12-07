@@ -80,7 +80,9 @@ class MiniPlayerContentTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Les Misérables").performClick()
+        // Le texte lui-même, pas la rangée qui le fusionne : au centre de la rangée,
+        // sur un écran étroit, se trouve le bouton « Phrase précédente ».
+        composeTestRule.onNodeWithText("Les Misérables", useUnmergedTree = true).performClick()
         assertEquals("pub-1", opened)
     }
 
