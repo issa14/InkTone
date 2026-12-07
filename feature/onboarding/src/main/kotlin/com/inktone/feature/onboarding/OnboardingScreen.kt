@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -69,7 +70,10 @@ import com.inktone.core.designsystem.BookShelfIllustration
 import com.inktone.core.designsystem.InkToneBrand
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.NarrativeAccentFamily
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.cardContainer
+import com.inktone.core.ui.multiplierText
+import com.inktone.core.ui.resolve
 import kotlinx.coroutines.launch
 
 private const val PAGE_COUNT = 3
@@ -114,7 +118,7 @@ fun OnboardingScreen(
             ) {
                 if (!isLastPage) {
                     TextButton(onClick = { viewModel.onIntent(OnboardingIntent.Complete()) }) {
-                        Text("Passer", color = accent)
+                        Text(stringResource(R.string.onboarding_skip), color = accent)
                     }
                 }
             }
@@ -140,17 +144,17 @@ fun OnboardingScreen(
                         onClick = { viewModel.onIntent(OnboardingIntent.Complete(importFirstBook = true)) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         colors = brandButton,
-                    ) { Text("Importer un livre", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text(stringResource(DesignR.string.common_import_book), style = MaterialTheme.typography.titleMedium) }
                     TextButton(
                         onClick = { viewModel.onIntent(OnboardingIntent.Complete()) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text("Plus tard", color = accent) }
+                    ) { Text(stringResource(R.string.onboarding_later), color = accent) }
                 } else {
                     Button(
                         onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         colors = brandButton,
-                    ) { Text("Suivant", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text(stringResource(R.string.onboarding_next), style = MaterialTheme.typography.titleMedium) }
                     // Même hauteur que « Plus tard » : le bouton ne saute pas d'une page à l'autre.
                     Spacer(Modifier.heightIn(min = 48.dp))
                 }
@@ -218,7 +222,7 @@ private fun WelcomePage(accent: Color) {
         PageTitle("InkTone", fontSize = 44)
         Spacer(Modifier.height(InkToneSpacing.md))
         Text(
-            "Lisez. Écoutez.\nSans jamais perdre le fil.",
+            stringResource(R.string.onboarding_welcome_tagline),
             style = MaterialTheme.typography.bodyLarge.copy(fontFamily = NarrativeAccentFamily, fontSize = 22.sp, lineHeight = 29.sp, letterSpacing = 0.sp),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,16 +236,20 @@ private fun ListenPage(accent: Color) {
     OnboardingPage {
         NarrationDemo(accent)
         Spacer(Modifier.height(InkToneSpacing.xxl))
-        PageTitle("Lire et écouter")
+        PageTitle(stringResource(R.string.onboarding_listen_title))
         Spacer(Modifier.height(InkToneSpacing.md))
         // La promesse vise la voix naturelle seule : les autres moteurs n'ont pas de minutage par mot.
-        BodyText("Avec la voix naturelle, chaque mot prononcé s’allume dans le texte.")
+        BodyText(stringResource(R.string.onboarding_listen_body))
         Spacer(Modifier.height(InkToneSpacing.lg))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
         ) {
-            listOf("Hors ligne", "Vitesse au choix", "Votre mise en page").forEach { label ->
+            listOf(
+                R.string.onboarding_listen_offline,
+                R.string.onboarding_listen_speed,
+                R.string.onboarding_listen_layout,
+            ).map { stringResource(it) }.forEach { label ->
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,
@@ -256,12 +264,6 @@ private fun ListenPage(accent: Color) {
     }
 }
 
-private const val DEMO_READ = "L’année 1866 fut marquée par un événement bizarre, un "
-private const val DEMO_WORD = "phénomène"
-private const val DEMO_NEXT = " inexpliqué et"
-private const val DEMO_REST = " inexplicable que personne n’a sans doute oublié."
-private const val DEMO_AFTER = " Sans parler des rumeurs qui agitaient les populations des ports…"
-
 /**
  * Page de livre figée en pleine narration, aux couleurs du surlignage du
  * Lecteur : phrase teintée, mots dits atténués, mot prononcé sur pastille.
@@ -270,19 +272,24 @@ private const val DEMO_AFTER = " Sans parler des rumeurs qui agitaient les popul
 @Composable
 private fun NarrationDemo(accent: Color) {
     val colors = MaterialTheme.colorScheme
-    val wordStart = DEMO_READ.length
-    val wordEnd = wordStart + DEMO_WORD.length
+    val demoRead = stringResource(R.string.onboarding_demo_read)
+    val demoWord = stringResource(R.string.onboarding_demo_word)
+    val demoNext = stringResource(R.string.onboarding_demo_next)
+    val demoRest = stringResource(R.string.onboarding_demo_rest)
+    val demoAfter = stringResource(R.string.onboarding_demo_after)
+    val wordStart = demoRead.length
+    val wordEnd = wordStart + demoWord.length
     val text = buildAnnotatedString {
-        withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.6f))) { append(DEMO_READ) }
-        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(DEMO_WORD) } // texte du livre
-        withStyle(SpanStyle(color = accent.copy(alpha = 0.8f))) { append(DEMO_NEXT) }
-        append(DEMO_REST)
-        append(DEMO_AFTER)
+        withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.6f))) { append(demoRead) }
+        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(demoWord) } // texte du livre
+        withStyle(SpanStyle(color = accent.copy(alpha = 0.8f))) { append(demoNext) }
+        append(demoRest)
+        append(demoAfter)
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val pill = accent.copy(alpha = 0.18f)
     val sentenceTint = if (isAppInDarkTheme()) accent.copy(alpha = 0.14f) else Color(0xFFEDE8FA)
-    val sentenceEnd = wordEnd + DEMO_NEXT.length + DEMO_REST.length
+    val sentenceEnd = wordEnd + demoNext.length + demoRest.length
 
     Column(
         Modifier
@@ -294,7 +301,7 @@ private fun NarrationDemo(accent: Color) {
             .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp),
     ) {
         Text(
-            "CHAPITRE I · UN ÉCUEIL FUYANT",
+            stringResource(R.string.onboarding_demo_chapter),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
             color = colors.onSurfaceVariant,
         )
@@ -347,7 +354,7 @@ private fun NarrationDemo(accent: Color) {
                 Box(Modifier.fillMaxWidth(0.38f).height(4.dp).clip(CircleShape).background(accent))
             }
             Spacer(Modifier.width(InkToneSpacing.md))
-            Text("1,0×", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+            Text(multiplierText(1.0f).resolve(), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -366,16 +373,17 @@ private fun FirstBookPage() {
             BookShelfIllustration(width = if (large) 90.dp else 120.dp)
         }
         Spacer(Modifier.height(InkToneSpacing.xxl))
-        PageTitle("Ajoutez votre\npremier livre")
+        PageTitle(stringResource(R.string.onboarding_first_book_title))
         Spacer(Modifier.height(InkToneSpacing.md))
-        BodyText("EPUB, PDF ou TXT, depuis votre téléphone ou un catalogue en ligne.")
+        BodyText(stringResource(R.string.onboarding_first_book_body))
     }
 }
 
 @Composable
 private fun PageIndicators(pageCount: Int, currentPage: Int, accent: Color, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.onboarding_page_indicator, currentPage + 1, pageCount)
     Row(
-        modifier.clearAndSetSemantics { contentDescription = "Page ${currentPage + 1} sur $pageCount" },
+        modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

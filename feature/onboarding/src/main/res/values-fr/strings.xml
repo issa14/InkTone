@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accueil (première ouverture) -->
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_later">Plus tard</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_welcome_tagline">Lisez. Écoutez.\nSans jamais perdre le fil.</string>
+    <string name="onboarding_listen_title">Lire et écouter</string>
+    <string name="onboarding_listen_body">Avec la voix naturelle, chaque mot prononcé s’allume dans le texte.</string>
+    <string name="onboarding_listen_offline">Hors ligne</string>
+    <string name="onboarding_listen_speed">Vitesse au choix</string>
+    <string name="onboarding_listen_layout">Votre mise en page</string>
+    <string name="onboarding_first_book_title">Ajoutez votre\npremier livre</string>
+    <string name="onboarding_first_book_body">EPUB, PDF ou TXT, depuis votre téléphone ou un catalogue en ligne.</string>
+    <string name="onboarding_page_indicator">Page %1$d sur %2$d</string>
+    <!-- Page de démonstration : début de « Vingt mille lieues sous les mers » (traduction anglaise de Mercier Lewis, 1872, domaine public). Le mot prononcé est onboarding_demo_word. -->
+    <string name="onboarding_demo_chapter">CHAPITRE I · UN ÉCUEIL FUYANT</string>
+    <string name="onboarding_demo_read">L’année 1866 fut marquée par un événement bizarre, un\u0020</string>
+    <string name="onboarding_demo_word">phénomène</string>
+    <string name="onboarding_demo_next">\u0020inexpliqué et</string>
+    <string name="onboarding_demo_rest">\u0020inexplicable que personne n’a sans doute oublié.</string>
+    <string name="onboarding_demo_after">\u0020Sans parler des rumeurs qui agitaient les populations des ports…</string>
+</resources>

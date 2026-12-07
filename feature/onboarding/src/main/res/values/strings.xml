@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accueil (première ouverture) -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_later">Not now</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_welcome_tagline">Read. Listen.\nNever lose your place.</string>
+    <string name="onboarding_listen_title">Read and listen</string>
+    <string name="onboarding_listen_body">With the natural voice, each spoken word lights up in the text.</string>
+    <string name="onboarding_listen_offline">Offline</string>
+    <string name="onboarding_listen_speed">Your choice of speed</string>
+    <string name="onboarding_listen_layout">Your layout</string>
+    <string name="onboarding_first_book_title">Add your\nfirst book</string>
+    <string name="onboarding_first_book_body">EPUB, PDF or TXT, from your phone or an online catalog.</string>
+    <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
+    <!-- Page de démonstration : début de « Vingt mille lieues sous les mers » (traduction anglaise de Mercier Lewis, 1872, domaine public). Le mot prononcé est onboarding_demo_word. -->
+    <string name="onboarding_demo_chapter">CHAPTER I · A SHIFTING REEF</string>
+    <string name="onboarding_demo_read">The year 1866 was signalized by a remarkable incident, a mysterious and puzzling\u0020</string>
+    <string name="onboarding_demo_word">phenomenon</string>
+    <string name="onboarding_demo_next">, which doubtless</string>
+    <string name="onboarding_demo_rest">\u0020no one has yet forgotten.</string>
+    <string name="onboarding_demo_after">\u0020Not to mention rumors which agitated the maritime population…</string>
+</resources>
