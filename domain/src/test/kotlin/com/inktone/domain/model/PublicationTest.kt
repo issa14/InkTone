@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.valueobject.ContentLanguage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -47,5 +49,12 @@ class PublicationTest {
     @Test
     fun `pageCount absent est valide pour un format reflowable`() {
         validPublication().copy(pageCount = null)
+    }
+
+    @Test
+    fun `la langue de contenu suit la langue declaree, le francais sinon`() {
+        assertEquals(ContentLanguage.ENGLISH, validPublication().copy(language = "en-US").contentLanguage)
+        assertEquals(ContentLanguage.FRENCH, validPublication().copy(language = null).contentLanguage)
+        assertEquals(ContentLanguage.FRENCH, validPublication().copy(language = "ja").contentLanguage)
     }
 }

@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.valueobject.ContentLanguage
+
 enum class PublicationFormat { EPUB, TXT, PDF }
 
 /** Disposition des pages d'un PDF à l'écran. */
@@ -93,4 +95,7 @@ data class Publication(
         require(fileHash.isNotBlank()) { "fileHash ne peut pas être vide (détection de doublons K-issue)" }
         require(finishedAt == null || finishedAt >= 0) { "finishedAt doit être positif si renseigné" }
     }
+
+    /** Langue dans laquelle découper, lire et césurer ce livre ([ContentLanguage.ofBook]). */
+    val contentLanguage: ContentLanguage get() = ContentLanguage.ofBook(language)
 }

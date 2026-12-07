@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.valueobject.ContentLanguage
+
 enum class TtsEngineId { SHERPA_ONNX, PIPER, EDGE_TTS, ANDROID_NATIVE }
 
 /**
@@ -42,18 +44,16 @@ data class VoiceProfile(
      * Vrai si ce profil lit dans une autre langue que le livre : une voix neuronale ou
      * Edge est propre à une langue, un livre étranger serait lu avec sa phonétique
      * (audit UX D44). Jamais vrai pour la voix système, qui prend la langue du livre
-     * ([withBookLanguage]), ni quand la langue du livre est inconnue. Seule la langue
-     * principale compte : « fr-CA » et « fr » sont la même.
+     * ([withBookLanguage]), ni quand la langue du livre est inconnue ou illisible. Seule
+     * la langue principale compte : « fr-CA » et « fr » sont la même ([ContentLanguage]).
      */
     fun readsOtherLanguageThan(bookLanguage: String?): Boolean {
-        if (engine == TtsEngineId.ANDROID_NATIVE || bookLanguage.isNullOrBlank()) return false
-        return primaryLanguage(bookLanguage) != primaryLanguage(language)
+        if (engine == TtsEngineId.ANDROID_NATIVE) return false
+        val book = ContentLanguage.parse(bookLanguage) ?: return false
+        return book != ContentLanguage.parse(language)
     }
 
     companion object {
-        private fun primaryLanguage(tag: String): String =
-            tag.trim().lowercase().split('-', '_').first()
-
         /**
          * Bornes proposées dans les deux écrans qui règlent la voix (audit UX
          * B9 : 0,5–2,0 aux Réglages, 0,5–3,0 au Lecteur, alors qu'Edge plafonne

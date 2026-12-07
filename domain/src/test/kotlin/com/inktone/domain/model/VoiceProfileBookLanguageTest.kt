@@ -41,5 +41,12 @@ class VoiceProfileBookLanguageTest {
         assertFalse(profile(TtsEngineId.ANDROID_NATIVE).readsOtherLanguageThan("en"))
         assertFalse(profile(TtsEngineId.SHERPA_ONNX).readsOtherLanguageThan(null))
         assertFalse(profile(TtsEngineId.SHERPA_ONNX).readsOtherLanguageThan(" "))
+        assertFalse(profile(TtsEngineId.SHERPA_ONNX).readsOtherLanguageThan("und"))
+    }
+
+    @Test
+    fun `un code a trois lettres designe la meme langue`() {
+        assertFalse(profile(TtsEngineId.EDGE_TTS).readsOtherLanguageThan("fre"))
+        assertTrue(profile(TtsEngineId.EDGE_TTS).readsOtherLanguageThan("eng"))
     }
 }
