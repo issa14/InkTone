@@ -651,7 +651,7 @@ class PlaybackOrchestrator @Inject constructor(
             // Préchauffe comme le fait le Lecteur à l'ouverture : dans un
             // process neuf, l'init froide des modèles ONNX dépasse le timeout
             // de synthèse et le moteur retomberait sur la voix système.
-            ttsEngine.warmUp()
+            ttsEngine.warmUp(publication.contentLanguage)
 
             val chapters = when (val result = publicationParser.openForReading(publication)) {
                 is ParseResult.Success -> result.documentModel.chapters

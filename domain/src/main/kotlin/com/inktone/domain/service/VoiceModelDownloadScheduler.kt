@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -9,12 +10,12 @@ import kotlinx.coroutines.flow.Flow
  */
 interface VoiceModelDownloadScheduler {
 
-    /** Lance le téléchargement ; sans effet s'il est déjà en cours. */
-    fun start()
+    /** Lance le téléchargement de la voix de [language] ; sans effet s'il est déjà en cours. */
+    fun start(language: ContentLanguage = ContentLanguage.FRENCH)
 
-    /** Annule le téléchargement en cours. */
-    fun cancel()
+    /** Annule le téléchargement en cours de la voix de [language]. */
+    fun cancel(language: ContentLanguage = ContentLanguage.FRENCH)
 
-    /** Progression du dernier téléchargement lancé, `null` si aucun n'est en cours ni n'a abouti. */
-    val progress: Flow<VoiceDownloadProgress?>
+    /** Progression du dernier téléchargement de la voix de [language], `null` si aucun n'est en cours ni n'a abouti. */
+    fun progress(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress?>
 }

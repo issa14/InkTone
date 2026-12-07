@@ -23,6 +23,8 @@ fun availableVoicesFor(
     // La voix système lit toute langue installée sur l'appareil (withBookLanguage).
     TtsEngineId.ANDROID_NATIVE -> listOf("${language.code}-default")
     TtsEngineId.EDGE_TTS -> if (language == ContentLanguage.ENGLISH) EDGE_ENGLISH_VOICES else emptyList()
+    // Voix Piper kristin, un seul locuteur (ADR-030).
+    TtsEngineId.SHERPA_ONNX -> if (language == ContentLanguage.ENGLISH) listOf("kristin") else emptyList()
     else -> emptyList()
 }
 
@@ -60,6 +62,7 @@ fun voiceLabel(voice: String): String = when (voice) {
     "en-GB-RyanNeural" -> "Ryan (GB)"
     "jessica" -> "Jessica (FR)"
     "pierre" -> "Pierre (FR)"
+    "kristin" -> "Kristin (US)"
     "fr-fr-default", "en-default" -> "Voix système"
     else -> voice
 }

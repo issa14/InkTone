@@ -1,45 +1,91 @@
 package com.inktone.infrastructure.tts
 
 import android.content.Context
+import com.inktone.domain.valueobject.ContentLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Résout les chemins du modèle vocal VITS Piper `fr_FR-upmc-medium`
- * (Lot 20 — remplace Kokoro) sur le stockage privé de l'app.
- *
- * Le modèle (2 locuteurs : `jessica` sid 0, `pierre` sid 1 — vérifié dans
- * les métadonnées `fr_FR-upmc-medium.onnx.json`, pas supposé) est
- * téléchargé puis **extrait** par [SherpaOnnxVoiceModelDownloadService]
- * (extraction tar.bz2, Lot 20) dans ce répertoire — même convention que
- * `VoiceModelDownloader` (Tâche 5.6). Les fichiers attendus sont ceux de
- * l'archive sherpa-onnx `vits-piper-fr_FR-upmc-medium` (listing vérifié) :
- * `fr_FR-upmc-medium.onnx`, `tokens.txt`, `espeak-ng-data/` — **pas de
- * `lexicon.txt`** : le phonémiseur espeak-ng fait le G2P (lexicon vide,
- * comme dans le legacy, `OnnxInferenceService.kt`).
+ * Voix VITS Piper installables, une par langue (Lot 20 pour le français, ADR-030
+ * pour l'anglais). Chaque archive sherpa-onnx contient `<onnx>`, `tokens.txt` et
+ * `espeak-ng-data/` — pas de `lexicon.txt` : espeak-ng fait la phonétisation.
+ * Empreintes : digest publié par la release GitHub `tts-models`.
  */
-@Singleton
-class SherpaOnnxModelPaths @Inject constructor(@ApplicationContext context: Context) {
+enum class SherpaVoice(
+    val language: ContentLanguage,
+    val dirName: String,
+    val onnxFile: String,
+    /** Locuteurs du modèle, dans l'ordre de leur sid (métadonnées ONNX, vérifiées). */
+    val speakers: List<String>,
+    /** Durée relative des phonèmes ; upmc jugée trop rapide (valeur du legacy). */
+    val lengthScale: Float,
+    val archiveSha256: String,
+    val archiveSize: Long,
+) {
+    FRENCH_UPMC(
+        language = ContentLanguage.FRENCH,
+        dirName = "vits-piper-fr_FR-upmc-medium",
+        onnxFile = "fr_FR-upmc-medium.onnx",
+        speakers = listOf("jessica", "pierre"),
+        lengthScale = 1.08f,
+        archiveSha256 = "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f",
+        archiveSize = 80_422_639L,
+    ),
+    ENGLISH_KRISTIN(
+        language = ContentLanguage.ENGLISH,
+        dirName = "vits-piper-en_US-kristin-medium",
+        onnxFile = "en_US-kristin-medium.onnx",
+        speakers = listOf("kristin"),
+        lengthScale = 1.0f,
+        archiveSha256 = "c2206f572df2956c50b1ae3367eebce3853c663e890cba8048cd62b1e4dbe6c7",
+        archiveSize = 67_259_230L,
+    ),
+    ;
 
-    private val voiceDir = File(context.filesDir, "voices/vits-piper-fr_FR-upmc-medium")
+    val archiveFileName: String get() = "$dirName.tar.bz2"
+    val archiveUrl: String get() = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archiveFileName"
 
-    /** Répertoire cible de l'extraction — exposé pour le service de téléchargement. */
-    internal val dir: File get() = voiceDir
+    /** sid de [voice] dans ce modèle ; premier locuteur si la voix lui est inconnue. */
+    fun sidOf(voice: String): Int = speakers.indexOf(voice).coerceAtLeast(0)
 
-    val modelFile: File get() = File(voiceDir, "fr_FR-upmc-medium.onnx")
-    val tokensFile: File get() = File(voiceDir, "tokens.txt")
-    val espeakDataDir: File get() = File(voiceDir, "espeak-ng-data")
+    companion object {
+        /** Modèle qui porte [voice] ; français si la voix est inconnue, comme avant le Lot Lecture anglaise. */
+        fun of(voice: String): SherpaVoice = entries.firstOrNull { voice in it.speakers } ?: FRENCH_UPMC
 
-    /** Vrai seulement si la VOIX est réellement exploitable — source de
-     * vérité pour l'UI (« installée ») et pour le moteur. */
+        fun forLanguage(language: ContentLanguage): SherpaVoice? = entries.firstOrNull { it.language == language }
+    }
+}
+
+/** Fichiers d'une voix [voice] installée sous [dir]. */
+class SherpaVoiceFiles(val voice: SherpaVoice, val dir: File) {
+    val modelFile: File get() = File(dir, voice.onnxFile)
+    val tokensFile: File get() = File(dir, "tokens.txt")
+    val espeakDataDir: File get() = File(dir, "espeak-ng-data")
+
+    /** Vrai seulement si la voix est réellement exploitable : source de vérité pour l'UI et le moteur. */
     val isReady: Boolean
         get() = modelFile.exists() && tokensFile.exists() && espeakDataDir.exists() &&
-            InstallMarker.matches(voiceDir, ARCHIVE_SHA256)
+            InstallMarker.matches(dir, voice.archiveSha256)
+}
 
-    internal companion object {
-        /** Empreinte de l'archive de la voix (SHA-256 publié par la release GitHub) ; marqueur d'installation. */
-        const val ARCHIVE_SHA256 = "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f"
-    }
+/**
+ * Emplacement des voix Sherpa-ONNX sur le stockage privé de l'app, extraites par
+ * [SherpaOnnxVoiceModelDownloadService]. Les propriétés directes désignent la voix
+ * française, celle des tests et des mesures existants.
+ */
+@Singleton
+class SherpaOnnxModelPaths @Inject constructor(@ApplicationContext private val context: Context) {
+
+    fun filesFor(voice: SherpaVoice): SherpaVoiceFiles =
+        SherpaVoiceFiles(voice, File(context.filesDir, "voices/${voice.dirName}"))
+
+    private val french: SherpaVoiceFiles get() = filesFor(SherpaVoice.FRENCH_UPMC)
+
+    internal val dir: File get() = french.dir
+    val modelFile: File get() = french.modelFile
+    val tokensFile: File get() = french.tokensFile
+    val espeakDataDir: File get() = french.espeakDataDir
+    val isReady: Boolean get() = french.isReady
 }

@@ -123,7 +123,7 @@ class SettingsViewModel @Inject constructor(
         // (perdu à la navigation) ; au retour sur l'écran, l'installation
         // réelle sur disque fait foi : « installée » si les modèles sont
         // prêts, sans quoi le bouton de téléchargement reste proposé.
-        if (voiceModelDownloadService.isDefaultVoiceInstalled()) {
+        if (voiceModelDownloadService.isVoiceInstalled()) {
             _state.value = _state.value.copy(
                 voiceDownloadProgress = com.inktone.domain.service.VoiceDownloadProgress.Complete,
             )
@@ -131,7 +131,7 @@ class SettingsViewModel @Inject constructor(
         // Audit UX A7 : le téléchargement tourne en tâche de fond, hors de cet
         // écran ; sa progression se retrouve en revenant aux Réglages.
         viewModelScope.launch {
-            voiceModelDownloadScheduler.progress.collect { progress ->
+            voiceModelDownloadScheduler.progress().collect { progress ->
                 if (progress != null) _state.value = _state.value.copy(voiceDownloadProgress = progress)
             }
         }

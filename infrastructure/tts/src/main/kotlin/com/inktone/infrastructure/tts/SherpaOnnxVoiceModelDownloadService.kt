@@ -3,6 +3,7 @@ package com.inktone.infrastructure.tts
 import android.content.Context
 import com.inktone.domain.service.VoiceDownloadProgress
 import com.inktone.domain.service.VoiceModelDownloadService
+import com.inktone.domain.valueobject.ContentLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,9 +24,9 @@ import javax.inject.Singleton
  * faux) et n'affichait pas moins « Voix neuronale installée » —
  * AUDIT_CONSOLIDATION_V1.md B2. Désormais :
  *
- * 1. **Voix** `vits-piper-fr_FR-upmc-medium` (fp32, ~80 Mo, 2 locuteurs
- *    jessica/pierre) — téléchargée, SHA-256 vérifié, **extraite** vers
- *    `SherpaOnnxModelPaths.dir`.
+ * 1. **Voix** de la langue demandée ([SherpaVoice] : upmc ~80 Mo, kristin
+ *    ~67 Mo) — téléchargée, SHA-256 vérifié, **extraite** dans son propre
+ *    répertoire (`SherpaOnnxModelPaths.filesFor`).
  * 2. **Modèle CTC** d'alignement forcé (`nemo-fast-conformer-ctc-...-20k`
  *    int8, ~102 Mo — même modèle que le prototype, doc l.703) —
  *    téléchargé, vérifié, extrait vers `CtcModelPaths.dir` (surlignage
@@ -50,8 +51,14 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
     private val ttsEngine: SherpaOnnxTtsEngine,
 ) : VoiceModelDownloadService {
 
-    override fun downloadDefaultVoiceModel(): Flow<VoiceDownloadProgress> = flow {
-        val voiceRemaining = if (modelPaths.isReady) 0L else VOICE_ARCHIVE_SIZE
+    override fun downloadVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> = flow {
+        val voice = SherpaVoice.forLanguage(language)
+        if (voice == null) {
+            emit(VoiceDownloadProgress.Failed("Aucune voix neuronale pour cette langue."))
+            return@flow
+        }
+        val voiceFiles = modelPaths.filesFor(voice)
+        val voiceRemaining = if (voiceFiles.isReady) 0L else voice.archiveSize
         val ctcRemaining = if (ctcModelPaths.isReady) 0L else CTC_ARCHIVE_SIZE
         val total = voiceRemaining + ctcRemaining
         if (total == 0L) {
@@ -62,12 +69,12 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
 
         if (voiceRemaining > 0L) {
             val ok = downloadAndExtract(
-                url = VOICE_ARCHIVE_URL,
-                sha256 = VOICE_ARCHIVE_SHA256,
-                fileName = VOICE_ARCHIVE_FILE_NAME,
+                url = voice.archiveUrl,
+                sha256 = voice.archiveSha256,
+                fileName = voice.archiveFileName,
                 subDir = "voices",
-                archiveSize = VOICE_ARCHIVE_SIZE,
-                targetDir = modelPaths.dir,
+                archiveSize = voice.archiveSize,
+                targetDir = voiceFiles.dir,
                 total = total,
                 done = done,
             ) { newDone -> done = newDone }
@@ -90,13 +97,15 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
 
         // Lot 20 — préchauffage : charge les deux modèles ONNX (TTS +
         // aligneur) hors du premier usage, pour tenir le budget §11.2.
-        withContext(Dispatchers.IO) { ttsEngine.warmUp() }
+        withContext(Dispatchers.IO) { ttsEngine.warmUp(language) }
 
         emit(VoiceDownloadProgress.Complete)
     }
 
-    override fun isDefaultVoiceInstalled(): Boolean =
-        modelPaths.isReady && ctcModelPaths.isReady
+    override fun isVoiceInstalled(language: ContentLanguage): Boolean {
+        val voice = SherpaVoice.forLanguage(language) ?: return false
+        return modelPaths.filesFor(voice).isReady && ctcModelPaths.isReady
+    }
 
     /**
      * Télécharge, vérifie puis extrait une archive dans [targetDir].
@@ -157,12 +166,6 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
     }
 
     private companion object {
-        const val VOICE_ARCHIVE_URL =
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-upmc-medium.tar.bz2"
-        const val VOICE_ARCHIVE_SHA256 = SherpaOnnxModelPaths.ARCHIVE_SHA256
-        const val VOICE_ARCHIVE_FILE_NAME = "vits-piper-fr_FR-upmc-medium.tar.bz2"
-        const val VOICE_ARCHIVE_SIZE = 80_422_639L
-
         const val CTC_ARCHIVE_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-fast-conformer-ctc-be-de-en-es-fr-hr-it-pl-ru-uk-20k-int8.tar.bz2"
         const val CTC_ARCHIVE_SHA256 = CtcModelPaths.ARCHIVE_SHA256

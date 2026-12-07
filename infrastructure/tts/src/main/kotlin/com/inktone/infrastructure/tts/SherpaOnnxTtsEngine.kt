@@ -10,6 +10,7 @@ import com.inktone.domain.service.PronunciationRuleApplier
 import com.inktone.domain.service.TtsCapabilities
 import com.inktone.domain.service.TtsEngine
 import com.inktone.domain.service.remapToOriginal
+import com.inktone.domain.valueobject.ContentLanguage
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
@@ -65,33 +66,45 @@ class SherpaOnnxTtsEngine @Inject constructor(
         offline = true,
         wordTimestamps = true, // CTC branché (voir KDoc — timestamps vides si modèle absent)
         sentenceTimestamps = true,
-        languages = listOf("fr"),
+        languages = listOf("fr", "en"),
         streamingSynthesis = false,
         speedControl = true,
         pitchControl = false, // VITS n'expose que lengthScale (durée/vitesse), pas de hauteur
-        modelSizeMb = 80, // archive fp32 vits-piper-fr_FR-upmc-medium (80,4 Mo) — Lot 20
-        license = "Apache-2.0 (sherpa-onnx) + CC-BY-SA-4.0 (voix UPMC upmc-medium) + CC-BY-4.0 (NeMo CTC)",
+        modelSizeMb = 80, // archive fp32 vits-piper-fr_FR-upmc-medium (80,4 Mo) ; kristin : 67 Mo
+        license = "Apache-2.0 (sherpa-onnx) + CC-BY-SA-4.0 (voix UPMC upmc-medium) + domaine public (kristin, ADR-030) + CC-BY-4.0 (NeMo CTC)",
     )
 
-    // internal (pas private) uniquement pour permettre la mesure de latence
-    // decomposée synthese/alignement en test (SherpaOnnxTtsEngineLatencyTest) -
-    // jamais accede hors module.
-    internal val tts: OfflineTts by lazy {
-        check(modelPaths.isReady) { "Modele vocal Sherpa-ONNX absent (${modelPaths.modelFile.parent}) - telechargement non encore effectue" }
-        OfflineTts(
+    // Un seul modèle vivant à la fois : deux voix VITS chargées doublent la mémoire, et
+    // passer d'un livre français à un livre anglais ne coûte qu'un rechargement (~4 s,
+    // mesure du palier 3). Le verrou couvre aussi la synthèse, pour qu'un modèle ne soit
+    // jamais libéré pendant qu'il génère.
+    private val modelLock = Any()
+    private var loaded: Pair<SherpaVoice, OfflineTts>? = null
+
+    // internal (pas private) uniquement pour la mesure de latence en test
+    // (SherpaOnnxTtsEngineLatencyTest) : voix française.
+    internal val tts: OfflineTts get() = synchronized(modelLock) { modelFor(SherpaVoice.FRENCH_UPMC) }
+
+    /** Modèle de [voice], chargé à la place du précédent s'il le faut. Appelé sous [modelLock]. */
+    private fun modelFor(voice: SherpaVoice): OfflineTts {
+        loaded?.let { (current, model) -> if (current == voice) return model }
+        val files = modelPaths.filesFor(voice)
+        check(files.isReady) { "Modele vocal Sherpa-ONNX absent (${files.dir}) - telechargement non encore effectue" }
+        loaded?.second?.release()
+        loaded = null
+        return OfflineTts(
             assetManager = null,
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
                     vits = OfflineTtsVitsModelConfig(
-                        model = modelPaths.modelFile.absolutePath,
-                        tokens = modelPaths.tokensFile.absolutePath,
-                        dataDir = modelPaths.espeakDataDir.absolutePath,
-                        lexicon = "", // phonémiseur espeak-ng (pas de lexicon dans l'archive upmc)
+                        model = files.modelFile.absolutePath,
+                        tokens = files.tokensFile.absolutePath,
+                        dataDir = files.espeakDataDir.absolutePath,
+                        lexicon = "", // phonémiseur espeak-ng (pas de lexicon dans les archives Piper)
                         dictDir = "",
-                        // Prosaïdie héritée du legacy (voix upmc « trop rapide » corrigée).
                         noiseScale = PROSODY_NOISE_SCALE,
                         noiseScaleW = PROSODY_NOISE_SCALE_W,
-                        lengthScale = PROSODY_LENGTH_SCALE,
+                        lengthScale = voice.lengthScale,
                     ),
                     // 4 cœurs performants mesurés sur ce device (Snapdragon
                     // 680 / V2206) — même réglage que Phase 5, conservé.
@@ -99,12 +112,12 @@ class SherpaOnnxTtsEngine @Inject constructor(
                     provider = "cpu",
                     debug = false,
                 ),
-                ruleFsts = "", // pas de règle .fst pour ce modèle
+                ruleFsts = "", // pas de règle .fst pour ces modèles
                 ruleFars = "",
                 maxNumSentences = 1,
                 silenceScale = 1.0f,
             ),
-        )
+        ).also { loaded = voice to it }
     }
 
     override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment =
@@ -113,11 +126,14 @@ class SherpaOnnxTtsEngine @Inject constructor(
             // que AndroidNativeTtsEngine — reste reversible sans reimport.
             val appliedText = pronunciationRuleApplier.apply(sentence.text)
 
-            val generated = tts.generate(
-                text = appliedText.substitutedText,
-                sid = sidFor(voiceProfile.voice),
-                speed = voiceProfile.speed,
-            )
+            val voice = SherpaVoice.of(voiceProfile.voice)
+            val generated = synchronized(modelLock) {
+                modelFor(voice).generate(
+                    text = appliedText.substitutedText,
+                    sid = voice.sidOf(voiceProfile.voice),
+                    speed = voiceProfile.speed,
+                )
+            }
 
             // Alignement force CTC sur l'audio REELLEMENT produit — le
             // resampling (22050 Hz upmc -> 16 kHz CTC) est fait a
@@ -146,12 +162,6 @@ class SherpaOnnxTtsEngine @Inject constructor(
             )
         }
 
-    /** Résout le sid depuis la voix du profil — défaut `jessica` (sid 0). */
-    private fun sidFor(voice: String): Int = when (voice) {
-        "pierre" -> SPEAKER_PIERRE_SID
-        else -> SPEAKER_JESSICA_SID
-    }
-
     /**
      * Lot 20 — préchauffe le moteur (chargement du modèle ONNX TTS + session
      * d'alignement CTC) hors du premier appel : le premier usage après
@@ -161,8 +171,9 @@ class SherpaOnnxTtsEngine @Inject constructor(
      * « tap → premier audio ≤ 1 500 ms »). Sans effet si le modèle n'est
      * pas prêt (repli voix système assumé, FallbackTtsEngine).
      */
-    override fun warmUp() {
-        if (!modelPaths.isReady) return
+    override fun warmUp(language: ContentLanguage) {
+        val voice = SherpaVoice.forLanguage(language) ?: SherpaVoice.FRENCH_UPMC
+        if (!modelPaths.filesFor(voice).isReady) return
         // Préchauffage = optimisation, jamais une condition : un modèle
         // présent mais illisible (fichier tronqué, version incompatible) fait
         // lever l'initialisation. Elle remontait dans la coroutine du Lecteur
@@ -170,7 +181,7 @@ class SherpaOnnxTtsEngine @Inject constructor(
         // signalé à la première synthèse, où le repli vers la voix système
         // le prend en charge (FallbackTtsEngine).
         try {
-            tts
+            synchronized(modelLock) { modelFor(voice) }
             ctcForcedAligner.warmUp()
         } catch (e: Exception) {
             Log.w(TAG, "Prechauffage impossible, modele illisible : ${e.message}", e)
@@ -181,14 +192,9 @@ class SherpaOnnxTtsEngine @Inject constructor(
 
     private companion object {
         const val TAG = "SherpaOnnxTtsEngine"
-        // Locuteurs du modèle vits-piper-fr_FR-upmc-medium (verifie dans les
-        // metadonnees ONNX, pas devine) : jessica sid 0, pierre sid 1.
-        const val SPEAKER_JESSICA_SID = 0
-        const val SPEAKER_PIERRE_SID = 1
-        // Prosaïdie Piper VITS (defauts) + correction du debit upmc (legacy).
+        // Prosaïdie Piper VITS (defauts) ; la durée est propre à chaque voix (SherpaVoice).
         const val PROSODY_NOISE_SCALE = 0.667f
         const val PROSODY_NOISE_SCALE_W = 0.8f
-        const val PROSODY_LENGTH_SCALE = 1.08f
     }
 }
 

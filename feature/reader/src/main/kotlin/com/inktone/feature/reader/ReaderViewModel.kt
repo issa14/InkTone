@@ -935,7 +935,9 @@ class ReaderViewModel @Inject constructor(
         // l'ordonnanceur et le moteur retombait définitivement sur la voix
         // système (bug trouvé par la vérification device, corrigé ici et
         // dans FallbackTtsEngine qui ne re-avale plus les annulations).
-        viewModelScope.launch(Dispatchers.Default) { ttsEngine.warmUp() }
+        viewModelScope.launch(Dispatchers.Default) {
+            ttsEngine.warmUp(publicationRepository.getById(publicationId)?.contentLanguage ?: ContentLanguage.FRENCH)
+        }
         // P2-b — cet écran reprend la propriété des ressources de lecture : si
         // une fermeture précédente avait laissé une libération en attente
         // (narration poursuivie sans écran), elle fermerait le résolveur EPUB

@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.tts
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.util.Log
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
@@ -87,8 +88,8 @@ class SelectiveTtsEngine @Inject constructor(
         if (edgeActive) edgeEngine.observePlaybackEvents() else offlineEngine.observePlaybackEvents()
 
     /** Lot 20 — préchauffe la chaîne offline (Sherpa-ONNX charge ses modèles). */
-    override fun warmUp() {
-        offlineEngine.warmUp()
+    override fun warmUp(language: ContentLanguage) {
+        offlineEngine.warmUp(language)
     }
 
     /** Redonne sa chance à Edge : seul point où la voix peut revenir au cloud. */

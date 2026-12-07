@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.VoiceProfile
@@ -39,7 +40,7 @@ interface TtsEngine {
      * (ouverture du Reader, fin de téléchargement) pour ne pas payer
      * l'init froide au premier tap (budget §11.2).
      */
-    fun warmUp() {}
+    fun warmUp(language: ContentLanguage = ContentLanguage.FRENCH) {}
 
     /**
      * Frontière de narration (lancement, saut, début de chapitre) : un moteur

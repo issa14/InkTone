@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.tts
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.util.Log
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.TtsEngineId
@@ -99,10 +100,10 @@ class FallbackTtsEngine @Inject constructor(
      * système continuait de lire alors que les Réglages annonçaient
      * Sherpa-ONNX, jusqu'au redémarrage de l'application.
      */
-    override fun warmUp() {
+    override fun warmUp(language: ContentLanguage) {
         fallenBack = false
-        primary.warmUp()
-        fallback.warmUp()
+        primary.warmUp(language)
+        fallback.warmUp(language)
     }
 
     private companion object {

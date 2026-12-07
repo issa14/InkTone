@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.worker
 
+import com.inktone.domain.valueobject.ContentLanguage
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -33,7 +34,8 @@ class VoiceModelDownloadWorker @AssistedInject constructor(
         runCatching { setForeground(foregroundInfo(bytes = 0, total = 0)) }
         var result: Result = Result.failure(workDataOf(KEY_ERROR to "Téléchargement interrompu."))
         var lastPercent = -1
-        downloadService.downloadDefaultVoiceModel().collect { progress ->
+        val language = inputData.getString(KEY_LANGUAGE)?.let { ContentLanguage.parse(it) } ?: ContentLanguage.FRENCH
+        downloadService.downloadVoiceModel(language).collect { progress ->
             when (progress) {
                 is VoiceDownloadProgress.InProgress -> {
                     setProgress(workDataOf(KEY_BYTES to progress.bytesDownloaded, KEY_TOTAL to progress.totalBytes))
@@ -77,6 +79,7 @@ class VoiceModelDownloadWorker @AssistedInject constructor(
         const val KEY_BYTES = "bytes"
         const val KEY_TOTAL = "total"
         const val KEY_ERROR = "error"
+        const val KEY_LANGUAGE = "language"
         private const val CHANNEL_ID = "voice_model_download"
         private const val NOTIFICATION_ID = 7_301
         private const val PROGRESS_MAX = 1_000

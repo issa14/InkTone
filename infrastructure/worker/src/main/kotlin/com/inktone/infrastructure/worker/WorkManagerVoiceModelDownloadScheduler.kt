@@ -1,5 +1,7 @@
 package com.inktone.infrastructure.worker
 
+import androidx.work.workDataOf
+import com.inktone.domain.valueobject.ContentLanguage
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -18,20 +20,21 @@ class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
     private val workManager: WorkManager,
 ) : VoiceModelDownloadScheduler {
 
-    override fun start() {
+    override fun start(language: ContentLanguage) {
         val request = OneTimeWorkRequestBuilder<VoiceModelDownloadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf(VoiceModelDownloadWorker.KEY_LANGUAGE to language.code))
             .build()
         // KEEP : un second appui pendant le téléchargement ne le relance pas.
-        workManager.enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueUniqueWork(workName(language), ExistingWorkPolicy.KEEP, request)
     }
 
-    override fun cancel() {
-        workManager.cancelUniqueWork(WORK_NAME)
+    override fun cancel(language: ContentLanguage) {
+        workManager.cancelUniqueWork(workName(language))
     }
 
-    override val progress: Flow<VoiceDownloadProgress?> =
-        workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME).map { infos ->
+    override fun progress(language: ContentLanguage): Flow<VoiceDownloadProgress?> =
+        workManager.getWorkInfosForUniqueWorkFlow(workName(language)).map { infos ->
             val info = infos.lastOrNull() ?: return@map null
             when (info.state) {
                 WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> VoiceDownloadProgress.InProgress(0, 0)
@@ -49,5 +52,9 @@ class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
 
     private companion object {
         const val WORK_NAME = "voice-model-download"
+
+        // Le français garde le nom d'avant le Lot Lecture anglaise : un téléchargement en cours le retrouve.
+        fun workName(language: ContentLanguage): String =
+            if (language == ContentLanguage.FRENCH) WORK_NAME else "$WORK_NAME-${language.code}"
     }
 }
