@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -57,7 +58,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.Dp
@@ -73,12 +73,14 @@ import com.inktone.core.designsystem.InkToneFirstBookState
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.Motion
-import com.inktone.core.designsystem.NARROW_NBSP
 import com.inktone.core.designsystem.NarrativeAccentFamily
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.cardContainer
-import com.inktone.core.designsystem.formatDurationMinutes
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.core.designsystem.reducedMotionDuration
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
@@ -129,7 +131,7 @@ fun ReadingHomeScreen(
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
                 state.isLoading -> Unit
                 !state.hasBooks -> InkToneFirstBookState(
-                    message = "Importez un livre pour commencer à lire ou à écouter.",
+                    message = stringResource(R.string.home_first_book_message),
                     onImportClick = onImportClick,
                     modifier = Modifier.padding(bottom = bottomInset),
                 )
@@ -160,7 +162,7 @@ fun ReadingHomeScreen(
                 ) {
                     val showsNewBooks = state.recentBooks.isEmpty()
                     BookStrip(
-                        title = if (showsNewBooks) "Ajoutés récemment" else "Récemment ouverts",
+                        title = stringResource(if (showsNewBooks) R.string.home_recently_added else R.string.home_recently_opened),
                         books = if (showsNewBooks) state.newBooks else state.recentBooks,
                         areStarted = !showsNewBooks,
                         progressMap = state.progressMap,
@@ -190,9 +192,9 @@ private fun HomeCard(
             progressPercent = state.currentBookProgressPercent,
             onOpen = { onIntent(ReadingHomeIntent.ContinueReading) },
         ) {
-            ReadingProgress(state.currentBookProgressPercent, state.remainingTimeFormatted)
+            ReadingProgress(state.currentBookProgressPercent, state.remainingMinutes)
             ReadActions(
-                readLabel = "Continuer",
+                readLabel = stringResource(R.string.home_continue),
                 isNarrating = state.isCurrentBookNarrating,
                 onRead = { onIntent(ReadingHomeIntent.ContinueReading) },
                 onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
@@ -206,7 +208,7 @@ private fun HomeCard(
             isFinished = true,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(finished.id)) },
         ) {
-            HeroButton("Choisir un livre", onChooseBook)
+            HeroButton(stringResource(R.string.home_choose_book), onChooseBook)
         }
         suggested != null -> HeroBookCard(
             availableHeight = availableHeight,
@@ -217,7 +219,7 @@ private fun HomeCard(
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
         ) {
             ReadActions(
-                readLabel = "Commencer",
+                readLabel = stringResource(R.string.home_start),
                 isNarrating = false,
                 onRead = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
                 onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
@@ -295,7 +297,7 @@ private fun HeroBookCard(
                 modifier = Modifier
                     .padding(top = if (label == null) InkToneSpacing.lg else 2.dp)
                     .then(
-                        if (isFinished) Modifier.clickable(onClickLabel = "Ouvrir le livre", role = Role.Button, onClick = onOpen) else Modifier,
+                        if (isFinished) Modifier.clickable(onClickLabel = stringResource(R.string.home_open_book), role = Role.Button, onClick = onOpen) else Modifier,
                     ),
             )
             if (publication.authors.isNotEmpty()) {
@@ -367,7 +369,7 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
                 selected = true,
             )
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(if (isNarrating) "Pause" else "Écouter")
+            Text(stringResource(if (isNarrating) R.string.home_pause else DesignR.string.common_listen))
         }
     }
 }
@@ -414,19 +416,19 @@ private fun BookStrip(
 
 /** Trait de progression et ses deux repères ; rien si ni l'un ni l'autre n'est connu. */
 @Composable
-private fun ReadingProgress(progressPercent: Int?, remainingTimeFormatted: String?) {
-    if (progressPercent == null && remainingTimeFormatted == null) return
+private fun ReadingProgress(progressPercent: Int?, remainingMinutes: Long?) {
+    if (progressPercent == null && remainingMinutes == null) return
     Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         progressPercent?.let { CoverProgressLine(it, thickness = 3.dp) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                text = progressPercent?.let { "${formatPercent(it)} lu" }.orEmpty(),
+                text = progressPercent?.let { stringResource(R.string.library_book_progress_read, percentText(it).resolve()) }.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
-            remainingTimeFormatted?.let {
+            remainingMinutes?.let {
                 Text(
-                    text = "encore ≈$NARROW_NBSP$it",
+                    text = stringResource(R.string.home_time_left, durationText(it).resolve()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -443,7 +445,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Mo
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = "Voir les statistiques", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.home_view_statistics), role = Role.Button, onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -484,7 +486,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Mo
             )
             streakLine(goal)?.let { streak ->
                 Text(
-                    text = streak.replaceFirstChar { it.uppercase() },
+                    text = streak.resolve().replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -493,17 +495,21 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Mo
     }
 }
 
-/** « 1 h 07 sur 6 h 00 aujourd'hui », le temps lu en avant. */
-private fun goalLine(goal: DailyGoalState, secondary: Color): AnnotatedString = buildAnnotatedString {
-    append(formatDurationMinutes(goal.todayMinutes))
-    withStyle(SpanStyle(color = secondary)) {
-        append(
-            if (goal.isReached) {
-                " aujourd'hui, objectif atteint"
-            } else {
-                " sur ${formatDurationMinutes(goal.goalMinutes.toLong())} aujourd'hui"
-            },
-        )
+/** « 1 h 07 sur 6 h 00 aujourd'hui » : le temps lu en avant, le reste en couleur secondaire. */
+@Composable
+private fun goalLine(goal: DailyGoalState, secondary: Color): AnnotatedString {
+    val today = durationText(goal.todayMinutes).resolve()
+    val line = if (goal.isReached) {
+        stringResource(R.string.home_goal_reached, today)
+    } else {
+        stringResource(R.string.home_goal_progress, today, durationText(goal.goalMinutes.toLong()).resolve())
+    }
+    val start = line.indexOf(today).coerceAtLeast(0)
+    val end = start + today.length
+    return buildAnnotatedString {
+        append(line)
+        addStyle(SpanStyle(color = secondary), 0, start)
+        addStyle(SpanStyle(color = secondary), end, line.length)
     }
 }
 
@@ -631,9 +637,9 @@ private fun CoverFillingLayout(
  * Série et record côte à côte (« série de 4 j · record 7 j ») ; égaux, un seul chiffre qui
  * le dit. Abrégé en « j » : la ligne tient en grande police. `null` sans série ni record.
  */
-internal fun streakLine(goal: DailyGoalState): String? = when {
+internal fun streakLine(goal: DailyGoalState): UiText? = when {
     goal.streakDays <= 0 && goal.recordDays <= 0 -> null
-    goal.streakDays <= 0 -> "record ${goal.recordDays}${NARROW_NBSP}j"
-    goal.streakDays >= goal.recordDays -> "série de ${goal.streakDays}${NARROW_NBSP}j · votre record"
-    else -> "série de ${goal.streakDays}${NARROW_NBSP}j · record ${goal.recordDays}${NARROW_NBSP}j"
+    goal.streakDays <= 0 -> UiText(R.string.home_streak_record_only, goal.recordDays)
+    goal.streakDays >= goal.recordDays -> UiText(R.string.home_streak_is_record, goal.streakDays)
+    else -> UiText(R.string.home_streak_and_record, goal.streakDays, goal.recordDays)
 }

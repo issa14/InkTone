@@ -22,7 +22,7 @@ data class ReadingHomeUiState(
     /** Progression du livre en cours, `null` si inconnue (aucun chiffre plutôt que « 0 % »). */
     val currentBookProgressPercent: Int? = null,
     /** Temps restant estimé, déjà formaté ; `null` sans estimation honnête. */
-    val remainingTimeFormatted: String? = null,
+    val remainingMinutes: Long? = null,
     val isCurrentBookNarrating: Boolean = false,
     /** `null` avant la première lecture : « 0 min » n'accueillerait personne. */
     val goal: DailyGoalState? = null,

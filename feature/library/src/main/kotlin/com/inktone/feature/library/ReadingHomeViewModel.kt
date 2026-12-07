@@ -2,7 +2,6 @@ package com.inktone.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.ReadingState
@@ -129,7 +128,7 @@ class ReadingHomeViewModel @Inject constructor(
             suggestedBook = suggestedBook,
             hasUnreadBooks = publications.any { it.id !in startedIds },
             currentBookProgressPercent = currentBook?.let { progressMap[it.id] },
-            remainingTimeFormatted = remainingMs?.let { formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(it)) },
+            remainingMinutes = remainingMs?.let { TimeUnit.MILLISECONDS.toMinutes(it) },
             isCurrentBookNarrating = currentBook != null && currentBook.id == narratingPublicationId,
             goal = DailyGoalState(
                 todayMinutes = stats.todayReadingMinutes,

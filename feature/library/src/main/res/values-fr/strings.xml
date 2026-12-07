@@ -88,4 +88,20 @@
     <string name="book_language_confirm">Valider</string>
     <string name="book_language_default">%1$s (par défaut)</string>
     <string name="book_language_read_in">%1$s, lu en %2$s</string>
+    <!-- Onglet Lecture -->
+    <string name="home_first_book_message">Importez un livre pour commencer à lire ou à écouter.</string>
+    <string name="home_recently_added">Ajoutés récemment</string>
+    <string name="home_recently_opened">Récemment ouverts</string>
+    <string name="home_continue">Continuer</string>
+    <string name="home_choose_book">Choisir un livre</string>
+    <string name="home_start">Commencer</string>
+    <string name="home_open_book">Ouvrir le livre</string>
+    <string name="home_pause">Pause</string>
+    <string name="home_time_left">encore ≈ %1$s</string>
+    <string name="home_view_statistics">Voir les statistiques</string>
+    <string name="home_goal_reached">%1$s aujourd\'hui, objectif atteint</string>
+    <string name="home_goal_progress">%1$s sur %2$s aujourd\'hui</string>
+    <string name="home_streak_record_only">record %1$d j</string>
+    <string name="home_streak_is_record">série de %1$d j · votre record</string>
+    <string name="home_streak_and_record">série de %1$d j · record %2$d j</string>
 </resources>

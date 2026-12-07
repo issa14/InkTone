@@ -133,7 +133,7 @@ class ReadingHomeViewModelTest {
         vm.loaded()
 
         // Moitié du livre en 60 min : il en reste autant.
-        assertEquals("1 h 00", vm.state.value.remainingTimeFormatted)
+        assertEquals(60L, vm.state.value.remainingMinutes)
     }
 
     @Test

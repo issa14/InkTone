@@ -87,4 +87,20 @@
     <string name="book_language_confirm">OK</string>
     <string name="book_language_default">%1$s (default)</string>
     <string name="book_language_read_in">%1$s, read in %2$s</string>
+    <!-- Onglet Lecture -->
+    <string name="home_first_book_message">Import a book to start reading or listening.</string>
+    <string name="home_recently_added">Recently added</string>
+    <string name="home_recently_opened">Recently opened</string>
+    <string name="home_continue">Continue</string>
+    <string name="home_choose_book">Choose a book</string>
+    <string name="home_start">Start</string>
+    <string name="home_open_book">Open book</string>
+    <string name="home_pause">Pause</string>
+    <string name="home_time_left">≈ %1$s left</string>
+    <string name="home_view_statistics">View statistics</string>
+    <string name="home_goal_reached">%1$s today, goal reached</string>
+    <string name="home_goal_progress">%1$s of %2$s today</string>
+    <string name="home_streak_record_only">best: %1$d d</string>
+    <string name="home_streak_is_record">%1$d-day streak · your best</string>
+    <string name="home_streak_and_record">%1$d-day streak · best %2$d d</string>
 </resources>
