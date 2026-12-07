@@ -104,4 +104,38 @@
     <string name="home_streak_record_only">record %1$d j</string>
     <string name="home_streak_is_record">série de %1$d j · votre record</string>
     <string name="home_streak_and_record">série de %1$d j · record %2$d j</string>
+    <!-- Résultat d'un import -->
+    <plurals name="import_result_imported">
+        <item quantity="one">%1$d importé</item>
+        <item quantity="many">%1$d importés</item>
+        <item quantity="other">%1$d importés</item>
+    </plurals>
+    <plurals name="import_result_duplicates">
+        <item quantity="one">%1$d doublon ignoré</item>
+        <item quantity="many">%1$d doublons ignorés</item>
+        <item quantity="other">%1$d doublons ignorés</item>
+    </plurals>
+    <plurals name="import_result_corrupted">
+        <item quantity="one">%1$d fichier corrompu</item>
+        <item quantity="many">%1$d fichiers corrompus</item>
+        <item quantity="other">%1$d fichiers corrompus</item>
+    </plurals>
+    <plurals name="import_result_drm">
+        <item quantity="one">%1$d fichier protégé par DRM</item>
+        <item quantity="many">%1$d fichiers protégés par DRM</item>
+        <item quantity="other">%1$d fichiers protégés par DRM</item>
+    </plurals>
+    <plurals name="import_result_unsupported">
+        <item quantity="one">%1$d format non pris en charge</item>
+        <item quantity="many">%1$d formats non pris en charge</item>
+        <item quantity="other">%1$d formats non pris en charge</item>
+    </plurals>
+    <string name="import_result_details">Détails</string>
+    <string name="import_result_alert">Alerte</string>
+    <string name="import_result_duplicate">Doublon</string>
+    <string name="import_result_success">Réussi</string>
+    <string name="import_result_open">Ouvrir</string>
+    <string name="import_failure_drm">Protégé par DRM : ne peut pas être ouvert.</string>
+    <string name="import_failure_corrupted">Fichier endommagé ou illisible.</string>
+    <string name="import_failure_unsupported">Format non pris en charge.</string>
 </resources>

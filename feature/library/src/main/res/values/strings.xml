@@ -103,4 +103,33 @@
     <string name="home_streak_record_only">best: %1$d d</string>
     <string name="home_streak_is_record">%1$d-day streak · your best</string>
     <string name="home_streak_and_record">%1$d-day streak · best %2$d d</string>
+    <!-- Résultat d'un import -->
+    <plurals name="import_result_imported">
+        <item quantity="one">%1$d imported</item>
+        <item quantity="other">%1$d imported</item>
+    </plurals>
+    <plurals name="import_result_duplicates">
+        <item quantity="one">%1$d duplicate skipped</item>
+        <item quantity="other">%1$d duplicates skipped</item>
+    </plurals>
+    <plurals name="import_result_corrupted">
+        <item quantity="one">%1$d damaged file</item>
+        <item quantity="other">%1$d damaged files</item>
+    </plurals>
+    <plurals name="import_result_drm">
+        <item quantity="one">%1$d DRM-protected file</item>
+        <item quantity="other">%1$d DRM-protected files</item>
+    </plurals>
+    <plurals name="import_result_unsupported">
+        <item quantity="one">%1$d unsupported format</item>
+        <item quantity="other">%1$d unsupported formats</item>
+    </plurals>
+    <string name="import_result_details">Details</string>
+    <string name="import_result_alert">Alert</string>
+    <string name="import_result_duplicate">Duplicate</string>
+    <string name="import_result_success">Imported</string>
+    <string name="import_result_open">Open</string>
+    <string name="import_failure_drm">DRM-protected: can\'t be opened.</string>
+    <string name="import_failure_corrupted">Damaged or unreadable file.</string>
+    <string name="import_failure_unsupported">Unsupported format.</string>
 </resources>

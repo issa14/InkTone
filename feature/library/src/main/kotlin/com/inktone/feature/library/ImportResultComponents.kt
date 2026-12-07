@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -22,10 +23,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.service.ImportResultEntry
 
 /**
@@ -59,12 +63,15 @@ fun ImportResultSummary(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val parts = mutableListOf<String>()
-                if (successCount > 0) parts += "$successCount importé${if (successCount > 1) "s" else ""}"
-                if (duplicateCount > 0) parts += "$duplicateCount doublon${if (duplicateCount > 1) "s" else ""} ignoré${if (duplicateCount > 1) "s" else ""}"
-                if (corruptedCount > 0) parts += "$corruptedCount fichier${if (corruptedCount > 1) "s" else ""} corrompu${if (corruptedCount > 1) "s" else ""}"
-                if (drmCount > 0) parts += "$drmCount fichier${if (drmCount > 1) "s" else ""} protégé${if (drmCount > 1) "s" else ""} par DRM"
-                if (unsupportedCount > 0) parts += "$unsupportedCount format${if (unsupportedCount > 1) "s" else ""} non pris en charge"
+                // Catégories vides omises : « 2 importés », jamais « 0 doublon ».
+                val parts = listOf(
+                    R.plurals.import_result_imported to successCount,
+                    R.plurals.import_result_duplicates to duplicateCount,
+                    R.plurals.import_result_corrupted to corruptedCount,
+                    R.plurals.import_result_drm to drmCount,
+                    R.plurals.import_result_unsupported to unsupportedCount,
+                ).filter { (_, count) -> count > 0 }
+                    .map { (id, count) -> pluralStringResource(id, count, count) }
 
                 Text(
                     text = parts.joinToString(" · "),
@@ -76,12 +83,12 @@ fun ImportResultSummary(
 
             if (showDetailsButton) {
                 TextButton(onClick = onDetailsClick) {
-                    Text("Détails")
+                    Text(stringResource(R.string.import_result_details))
                 }
             }
 
             TextButton(onClick = onDismiss) {
-                Text("OK")
+                Text(stringResource(DesignR.string.common_ok))
             }
         }
     }
@@ -156,9 +163,9 @@ private fun ImportResultRow(
                 else -> AppSymbol.Success
             },
             contentDescription = when {
-                isAlert -> "Alerte"
-                isDuplicate -> "Doublon"
-                else -> "Réussi"
+                isAlert -> stringResource(R.string.import_result_alert)
+                isDuplicate -> stringResource(R.string.import_result_duplicate)
+                else -> stringResource(R.string.import_result_success)
             },
             modifier = Modifier.size(20.dp),
             tint = when {
@@ -180,7 +187,7 @@ private fun ImportResultRow(
             val reason = importFailureReason(entry.resultType)
             if (reason != null) {
                 Text(
-                    text = reason,
+                    text = stringResource(reason),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -194,7 +201,7 @@ private fun ImportResultRow(
                 onClick = { onOpenPublication(entry.existingPublicationId!!) },
                 contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
-                Text("Ouvrir", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.import_result_open), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -204,9 +211,10 @@ private fun ImportResultRow(
  * Motif d'échec d'un fichier importé, lisible par tous : le message stocké
  * vient du parseur (chemin, exception) et ne s'affiche pas (audit UI P1-13).
  */
-internal fun importFailureReason(resultType: String): String? = when (resultType) {
-    "drm_protected" -> "Protégé par DRM : ne peut pas être ouvert."
-    "corrupted" -> "Fichier endommagé ou illisible."
-    "unsupported_format" -> "Format non pris en charge."
+@StringRes
+internal fun importFailureReason(resultType: String): Int? = when (resultType) {
+    "drm_protected" -> R.string.import_failure_drm
+    "corrupted" -> R.string.import_failure_corrupted
+    "unsupported_format" -> R.string.import_failure_unsupported
     else -> null
 }

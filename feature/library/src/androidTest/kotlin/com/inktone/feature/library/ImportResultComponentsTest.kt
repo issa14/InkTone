@@ -5,10 +5,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.service.ImportResultEntry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+private fun text(id: Int): String = context.getString(id)
 
 /**
  * Tâche 5.7 — tests de l'interface de retour d'import (Palier B).
@@ -49,9 +55,8 @@ class ImportResultComponentsTest {
             )
         }
 
-        composeTestRule.onNodeWithText("2 importés").assertIsDisplayed()
-        composeTestRule.onNodeWithText("0 doublon", substring = true).assertDoesNotExist()
-        composeTestRule.onNodeWithText("0 échec", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.resources.getQuantityString(R.plurals.import_result_imported, 2, 2)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.resources.getQuantityString(R.plurals.import_result_duplicates, 0, 0), substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -68,8 +73,8 @@ class ImportResultComponentsTest {
         }
 
         // Registre informationnel (doublon) vs registre alerte (corrompu)
-        composeTestRule.onNodeWithContentDescription("Doublon").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Alerte").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(R.string.import_result_duplicate)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(R.string.import_result_alert)).assertIsDisplayed()
     }
 
     @Test
@@ -86,7 +91,7 @@ class ImportResultComponentsTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Détails").performClick()
+        composeTestRule.onNodeWithText(text(R.string.import_result_details)).performClick()
         assertEquals(true, detailsClicked)
     }
 
@@ -102,8 +107,8 @@ class ImportResultComponentsTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Détails").assertDoesNotExist()
-        composeTestRule.onNodeWithText("OK").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.import_result_details)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(DesignR.string.common_ok)).assertExists()
     }
 
     @Test
@@ -122,7 +127,7 @@ class ImportResultComponentsTest {
         composeTestRule.onNodeWithText("mon-livre.epub").assertIsDisplayed()
         composeTestRule.onNodeWithText("autre.epub").assertIsDisplayed()
         // Motif fermé, jamais le message brut du parseur (audit UI P1-13).
-        composeTestRule.onNodeWithText("Fichier endommagé ou illisible.").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text(R.string.import_failure_corrupted)).assertIsDisplayed()
         composeTestRule.onNodeWithText("Echec de lecture").assertDoesNotExist()
     }
 
@@ -140,7 +145,7 @@ class ImportResultComponentsTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Ouvrir").performClick()
+        composeTestRule.onNodeWithText(text(R.string.import_result_open)).performClick()
         assertEquals("pub-123", openedId)
     }
 
@@ -159,10 +164,10 @@ class ImportResultComponentsTest {
         }
 
         // Ni "Ouvrir" ni "Réessayer" sur des cas qui échoueront à l'identique
-        composeTestRule.onNodeWithText("Ouvrir").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.import_result_open)).assertDoesNotExist()
         composeTestRule.onNodeWithText("Réessayer").assertDoesNotExist()
 
         // La raison reste lisible même sur un cas non réessayable
-        composeTestRule.onNodeWithText("Format non pris en charge.").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text(R.string.import_failure_unsupported)).assertIsDisplayed()
     }
 }
