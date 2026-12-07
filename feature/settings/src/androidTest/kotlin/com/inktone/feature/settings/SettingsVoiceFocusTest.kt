@@ -20,7 +20,8 @@ class SettingsVoiceFocusTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val voiceRowText = "Voix naturelle (Jessica et Pierre) · 183 Mo"
+    // Espace fine insécable avant l'unité, comme à l'écran (NARROW_NBSP).
+    private val voiceRowText = "Voix naturelle (Jessica et Pierre) · 183\u202FMo"
 
     private fun voiceRowTop(focusVoiceDownload: Boolean) = run {
         composeTestRule.setContent {
