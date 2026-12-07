@@ -1,6 +1,6 @@
 package com.inktone.feature.reader
 
-import com.inktone.core.designsystem.formatDecimal
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.background
@@ -46,12 +46,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.InkToneSlider
+import com.inktone.core.ui.R as UiR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.readingThemeNameText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.FontFamily as DomainFontFamily
 import com.inktone.domain.model.UserPreferences
 import kotlin.math.roundToInt
@@ -135,6 +141,12 @@ fun ReaderSettingsPanel(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val resources = LocalContext.current.resources
+    // Libellés des menus déroulants, résolus ici : leur lambda n'est pas composable.
+    val fontLabels = FONT_FAMILY_CHOICES.associateWith { stringResource(fontFamilyLabel(it)) }
+    val autoScrollLabels = UserPreferences.AUTO_SCROLL_SPEED_RANGE.associateWith { speed ->
+        autoScrollSpeedLabel(speed)?.let { stringResource(it) }
+    }
 
     var fontSizeDraft by remember(currentFontSize) { mutableFloatStateOf(currentFontSize.toFloat()) }
     var lineHeightDraft by remember(currentLineHeightMultiplier) { mutableFloatStateOf(currentLineHeightMultiplier) }
@@ -153,17 +165,21 @@ fun ReaderSettingsPanel(
                 .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.lg),
         ) {
             Text(
-                "Apparence",
+                stringResource(R.string.reader_appearance),
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(Modifier.height(InkToneSpacing.lg))
 
             // En tête pour un PDF : c'est l'affichage de ses pages, pas le texte, qu'on y règle d'abord.
             if (showPdfMargins) {
-                Text("Affichage", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.appearance_display), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val layouts = listOf(PdfLayout.PAGED to "Page", PdfLayout.CONTINUOUS to "Continu", PdfLayout.TEXT to "Texte")
+                    val layouts = listOf(
+                        PdfLayout.PAGED to stringResource(R.string.appearance_pdf_layout_page),
+                        PdfLayout.CONTINUOUS to stringResource(R.string.appearance_pdf_layout_continuous),
+                        PdfLayout.TEXT to stringResource(R.string.appearance_pdf_layout_text),
+                    )
                     layouts.forEachIndexed { index, (layout, label) ->
                         SegmentedButton(
                             selected = pdfLayout == layout,
@@ -178,10 +194,10 @@ fun ReaderSettingsPanel(
                 Spacer(Modifier.height(InkToneSpacing.lg))
                 // Le rognage porte sur l'image des pages : sans objet en mode Texte, qui a ses propres marges.
                 if (pdfLayout != PdfLayout.TEXT) {
-                    Text("Marges", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.appearance_margins), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(InkToneSpacing.sm))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to "Originales", true to "Rognées").forEachIndexed { index, (cropped, label) ->
+                        listOf(false to stringResource(R.string.appearance_pdf_margins_original), true to stringResource(R.string.appearance_pdf_margins_cropped)).forEachIndexed { index, (cropped, label) ->
                             SegmentedButton(
                                 selected = cropsPdfMargins == cropped,
                                 onClick = { onPdfMarginsCroppedChange(cropped) },
@@ -196,8 +212,8 @@ fun ReaderSettingsPanel(
                 // Page à page seulement : en continu ou en mode Texte, les pages ne se tournent pas.
                 if (pdfLayout == PdfLayout.PAGED) {
                     SettingSwitchRow(
-                        label = "Double page en paysage",
-                        supporting = "Deux pages côte à côte, couverture seule",
+                        label = stringResource(R.string.appearance_spreads),
+                        supporting = stringResource(R.string.appearance_spreads_supporting),
                         checked = showsPdfSpreads,
                         onCheckedChange = onPdfSpreadsChange,
                     )
@@ -225,15 +241,15 @@ fun ReaderSettingsPanel(
 
             // En tête : il décide où s'enregistre tout ce qui suit.
             SettingSwitchRow(
-                label = "Pour ce livre uniquement",
+                label = stringResource(R.string.appearance_book_specific),
                 // Décrit l'option, pas son état : le texte ne change pas de sens à la bascule.
-                supporting = "Taille et thème propres à ce livre",
+                supporting = stringResource(R.string.appearance_book_specific_supporting),
                 checked = isBookSpecific,
                 onCheckedChange = onBookSpecificChange,
             )
 
             // ── Page ──
-            InkToneSectionHeader("Page", startPadding = 0.dp)
+            InkToneSectionHeader(stringResource(R.string.appearance_section_page), startPadding = 0.dp)
             if (themes.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.lg)) {
                     themes.forEach { theme ->
@@ -242,33 +258,33 @@ fun ReaderSettingsPanel(
                 }
                 Spacer(Modifier.height(InkToneSpacing.lg))
             }
-            Text("Luminosité", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.appearance_brightness), style = MaterialTheme.typography.bodyLarge)
             ReaderBrightnessControl(value = brightness, onValueChange = onBrightnessChange)
 
             if (showTextSettings) {
                 // ── Texte ──
-                InkToneSectionHeader("Texte", startPadding = 0.dp)
+                InkToneSectionHeader(stringResource(R.string.appearance_section_text), startPadding = 0.dp)
                 // `onValueChangeFinished` : appliquer chaque valeur intermédiaire
                 // repaginerait le chapitre à chaque pixel du geste.
                 InkToneSlider(
-                    label = "Taille du texte",
+                    label = stringResource(R.string.appearance_text_size),
                     value = fontSizeDraft,
                     range = 12f..32f,
                     onValueChange = { fontSizeDraft = it },
                     onValueChangeFinished = { onFontSizeChange(fontSizeDraft.roundToInt()) },
                 )
                 InkToneSlider(
-                    label = "Interligne",
+                    label = stringResource(R.string.appearance_line_spacing),
                     value = lineHeightDraft,
                     range = 1.0f..2.0f,
                     onValueChange = { lineHeightDraft = it },
                     onValueChangeFinished = { onLineHeightChange(lineHeightDraft) },
-                    displayFormatter = { "${formatDecimal(it.toDouble(), 1)}×" },
+                    displayFormatter = { UiText(UiR.string.format_multiplier_one_decimal, it).resolve(resources) },
                 )
                 SettingsDropdown(
-                    label = "Police",
+                    label = stringResource(R.string.appearance_font),
                     current = currentFontFamily,
-                    optionLabel = { fontFamilyLabel(it) },
+                    optionLabel = { fontLabels.getValue(it) },
                     // Chaque police s'affiche en elle-même : la comparaison se fait à l'œil.
                     optionFontFamily = { if (it == DomainFontFamily.DEFAULT) null else ThemeColors.toComposeFontFamily(it) },
                     options = FONT_FAMILY_CHOICES,
@@ -276,7 +292,7 @@ fun ReaderSettingsPanel(
                 )
                 // Le segment coché dit déjà la valeur : le libellé ne la répète pas.
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                Text("Marges", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.appearance_margins), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     UserPreferences.MARGIN_STEP_RANGE.forEachIndexed { index, step ->
@@ -288,65 +304,65 @@ fun ReaderSettingsPanel(
                                 count = UserPreferences.MARGIN_STEP_RANGE.count(),
                             ),
                         ) {
-                            Text(readerMarginLabel(step))
+                            Text(stringResource(readerMarginLabel(step)))
                         }
                     }
                 }
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 // La césure vient avec la justification, jamais séparément.
                 SettingSwitchRow(
-                    label = "Texte justifié",
-                    supporting = "Aligne les deux bords, avec césure",
+                    label = stringResource(R.string.appearance_justified),
+                    supporting = stringResource(R.string.appearance_justified_supporting),
                     checked = isTextJustified,
                     onCheckedChange = onTextJustifiedChange,
                 )
             }
 
             // ── Confort ──
-            InkToneSectionHeader("Confort", startPadding = 0.dp)
+            InkToneSectionHeader(stringResource(R.string.appearance_section_comfort), startPadding = 0.dp)
             // Mode défilement seulement, jamais sous mouvement réduit : l'explication
             // n'apparaît que lorsque le réglage est indisponible.
             SettingsDropdown(
-                label = "Défilement automatique",
+                label = stringResource(R.string.appearance_auto_scroll),
                 current = autoScrollSpeed,
-                optionLabel = { autoScrollSpeedLabel(it) },
+                optionLabel = { autoScrollLabels[it] ?: it.toString() },
                 options = UserPreferences.AUTO_SCROLL_SPEED_RANGE.toList(),
                 onSelect = onAutoScrollSpeedChange,
                 enabled = isScrollMode && !reduceMotion,
                 supporting = when {
-                    !isScrollMode -> "En mode défilement uniquement"
-                    reduceMotion -> "Désactivé par le mouvement réduit"
+                    !isScrollMode -> stringResource(R.string.appearance_auto_scroll_scroll_only)
+                    reduceMotion -> stringResource(R.string.appearance_auto_scroll_reduced_motion)
                     else -> null
                 },
             )
             SettingSwitchRow(
-                label = "Réglette de lecture",
-                supporting = "Une bande suit la ligne narrée",
+                label = stringResource(R.string.appearance_reading_ruler),
+                supporting = stringResource(R.string.appearance_reading_ruler_supporting),
                 checked = isReadingRulerEnabled,
                 onCheckedChange = onReadingRulerChange,
             )
             SettingSwitchRow(
-                label = "Garder l'écran allumé",
-                supporting = "Pendant la lecture visuelle",
+                label = stringResource(R.string.appearance_keep_screen_on),
+                supporting = stringResource(R.string.appearance_keep_screen_on_supporting),
                 checked = keepScreenOn,
                 onCheckedChange = onKeepScreenOnChange,
             )
             SettingSwitchRow(
-                label = "Touches de volume",
-                supporting = "Tournent la page ou font défiler le texte",
+                label = stringResource(R.string.appearance_volume_keys),
+                supporting = stringResource(R.string.appearance_volume_keys_supporting),
                 checked = volumeKeysTurnPages,
                 onCheckedChange = onVolumeKeysChange,
             )
             SettingSwitchRow(
-                label = "Afficher l'heure",
-                supporting = "En bas de la page",
+                label = stringResource(R.string.appearance_show_clock),
+                supporting = stringResource(R.string.appearance_show_clock_supporting),
                 checked = statusLineShowsClock,
                 onCheckedChange = onStatusLineShowsClockChange,
             )
             if (showPdfInversion) {
                 SettingSwitchRow(
-                    label = "Inverser les pages scannées",
-                    supporting = "Pour lire un PDF scanné en thème sombre",
+                    label = stringResource(R.string.appearance_invert_scans),
+                    supporting = stringResource(R.string.appearance_invert_scans_supporting),
                     checked = forcePdfInversion,
                     onCheckedChange = onForcePdfInversionChange,
                 )
@@ -366,26 +382,28 @@ fun ReaderSettingsPanel(
 private val FONT_FAMILY_CHOICES = DomainFontFamily.entries.toList()
 
 /** Correctif Lot 21 — libellé court d'une police pour le menu déroulant. */
-private fun fontFamilyLabel(family: DomainFontFamily): String = when (family) {
+@StringRes
+private fun fontFamilyLabel(family: DomainFontFamily): Int = when (family) {
     // DEFAULT ne désigne pas la police du téléphone : il suit celle du thème
     // de lecture (ThemeColors.effectiveFontFamily).
-    DomainFontFamily.DEFAULT -> "Selon le thème"
-    DomainFontFamily.SERIF -> "Classique"
-    DomainFontFamily.SANS_SERIF -> "Moderne"
-    DomainFontFamily.OPEN_DYSLEXIC -> "Adaptée à la dyslexie"
-    DomainFontFamily.SOURCE_SERIF -> "Source Serif"
+    DomainFontFamily.DEFAULT -> R.string.appearance_font_theme
+    DomainFontFamily.SERIF -> R.string.appearance_font_serif
+    DomainFontFamily.SANS_SERIF -> R.string.appearance_font_sans
+    DomainFontFamily.OPEN_DYSLEXIC -> R.string.appearance_font_dyslexic
+    DomainFontFamily.SOURCE_SERIF -> R.string.appearance_font_source_serif
 }
 
 /**
  * Lot 21, tâche 9 — libellé d'un cran de vitesse d'auto-scroll.
  * `0` = désactivé, puis trois crans croissants.
  */
-private fun autoScrollSpeedLabel(speed: Int): String = when (speed) {
-    0 -> "Désactivé"
-    1 -> "Lente"
-    2 -> "Moyenne"
-    3 -> "Rapide"
-    else -> speed.toString()
+@StringRes
+private fun autoScrollSpeedLabel(speed: Int): Int? = when (speed) {
+    0 -> R.string.appearance_auto_scroll_off
+    1 -> R.string.appearance_auto_scroll_slow
+    2 -> R.string.appearance_auto_scroll_medium
+    3 -> R.string.appearance_auto_scroll_fast
+    else -> null
 }
 
 /**
@@ -509,10 +527,10 @@ private fun ThemeSwatch(theme: ReadingTheme, selected: Boolean, onClick: () -> U
                     shape = CircleShape,
                 ),
         ) {
-            Text("Aa", color = text, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.appearance_swatch_sample), color = text, style = MaterialTheme.typography.titleMedium)
         }
         Text(
-            theme.displayName,
+            readingThemeNameText(theme.id, theme.displayName).resolve(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = InkToneSpacing.xs),

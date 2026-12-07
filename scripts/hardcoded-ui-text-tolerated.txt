@@ -6,9 +6,7 @@ feature/reader/src/main/kotlin/com/inktone/feature/reader/AnnotationTapPopup.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/BookmarkPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/EyeRestReminderDialog.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/GoToPageDialog.kt
-feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderBrightnessBar.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderScreen.kt
-feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderSettingsPanel.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/ReaderTopBar.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/SelectionActionPopup.kt
 feature/reader/src/main/kotlin/com/inktone/feature/reader/TableOfContentsSheet.kt

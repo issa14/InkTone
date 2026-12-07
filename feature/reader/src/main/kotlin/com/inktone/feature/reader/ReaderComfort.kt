@@ -2,6 +2,7 @@ package com.inktone.feature.reader
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
@@ -38,10 +39,11 @@ fun readerMarginFor(step: Int): Dp = when (step.coerceIn(UserPreferences.MARGIN_
 val ReaderMaxMeasure: Dp = 640.dp
 
 /** Libellé du cran de marge, pour le panneau de réglages. */
-fun readerMarginLabel(step: Int): String = when (step.coerceIn(UserPreferences.MARGIN_STEP_RANGE)) {
-    0 -> "Étroites"
-    2 -> "Larges"
-    else -> "Normales"
+@StringRes
+fun readerMarginLabel(step: Int): Int = when (step.coerceIn(UserPreferences.MARGIN_STEP_RANGE)) {
+    0 -> R.string.appearance_margins_narrow
+    2 -> R.string.appearance_margins_wide
+    else -> R.string.appearance_margins_normal
 }
 
 /**

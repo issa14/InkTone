@@ -97,7 +97,7 @@ class UnifiedControlPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Luminosité").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(R.string.appearance_brightness)).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_previous_chapter)).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(text(DesignR.string.common_next_chapter)).assertDoesNotExist()
     }

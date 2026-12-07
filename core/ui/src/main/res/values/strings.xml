@@ -66,4 +66,11 @@
     <string name="voice_language_fr_ch">Swiss French</string>
     <string name="voice_language_fr_be">Belgian French</string>
     <string name="voice_language_fr_ca">Canadian French</string>
+    <!-- Noms des thèmes de lecture intégrés -->
+    <string name="reading_theme_papier_clair">Light paper</string>
+    <string name="reading_theme_obsidienne">Obsidian</string>
+    <string name="reading_theme_sepia_vintage">Vintage sepia</string>
+    <string name="reading_theme_sauge_olive">Sage and olive</string>
+    <string name="reading_theme_open_dyslexic">OpenDyslexic and spacing</string>
+    <string name="reading_theme_noir_absolu">AMOLED black</string>
 </resources>

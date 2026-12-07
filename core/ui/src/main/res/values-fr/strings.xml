@@ -65,4 +65,11 @@
     <string name="voice_language_fr_ch">Français de Suisse</string>
     <string name="voice_language_fr_be">Français de Belgique</string>
     <string name="voice_language_fr_ca">Français du Canada</string>
+    <!-- Noms des thèmes de lecture intégrés -->
+    <string name="reading_theme_papier_clair">Papier Clair</string>
+    <string name="reading_theme_obsidienne">Obsidienne</string>
+    <string name="reading_theme_sepia_vintage">Sépia Vintage</string>
+    <string name="reading_theme_sauge_olive">Sauge &amp; Olive</string>
+    <string name="reading_theme_open_dyslexic">OpenDyslexic &amp; Espacement</string>
+    <string name="reading_theme_noir_absolu">Noir Absolu AMOLED</string>
 </resources>

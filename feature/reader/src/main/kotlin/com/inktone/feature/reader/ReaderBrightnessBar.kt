@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import android.view.View
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 
 /**
@@ -100,12 +101,13 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
     ) {
         // Retour au réglage du système : un libellé « Auto », distinct du soleil
         // de droite (luminosité maximale) qui lui ressemblait trait pour trait.
+        val systemLabel = stringResource(R.string.brightness_system)
         Text(
-            "Auto",
+            stringResource(R.string.brightness_auto),
             style = MaterialTheme.typography.labelLarge,
             color = if (live == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .semantics { contentDescription = "Luminosité du système" }
+                .semantics { contentDescription = systemLabel }
                 .combinedClickable(onClick = { live = null })
                 .background(
                     if (live == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
@@ -122,13 +124,13 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
             // Le plancher est conservé : à zéro l'écran serait noir, et
             // l'utilisateur n'aurait plus de quoi viser pour remonter.
             onValueChange = { live = it.coerceAtLeast(MIN_BRIGHTNESS) },
-            contentDescription = "Luminosité",
+            contentDescription = stringResource(R.string.appearance_brightness),
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(InkToneSpacing.sm))
         AppIcon(
             AppSymbol.Brightness,
-            contentDescription = "Luminosité maximale",
+            contentDescription = stringResource(R.string.brightness_maximum),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

@@ -10,10 +10,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.FontFamily
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
 /**
  * 3d.6, tests 5 et 6 — panneau TT reconstruit (3d.2) : plus de cartes de
@@ -148,15 +152,15 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Défilement automatique").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll)).assertExists()
         // Valeur courante (autoScrollSpeed = 2 → « Moyenne ») affichée.
-        composeTestRule.onNodeWithText("Moyenne").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll_medium)).assertExists()
         // Les autres options sont derrière le menu déroulant : on l'ouvre.
         // Le panneau défile ; le menu est en bas, hors de la zone visible.
-        composeTestRule.onNodeWithText("Défilement automatique").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Désactivé").assertExists()
-        composeTestRule.onNodeWithText("Lente").assertExists()
-        composeTestRule.onNodeWithText("Rapide").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll)).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll_off)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll_slow)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_auto_scroll_fast)).assertExists()
     }
 
     // ───── Correctif Lot 21 — sélecteur de police, jusqu'ici inatteignable
@@ -188,15 +192,15 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Police").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font)).assertExists()
         // Valeur courante (DEFAULT → « Selon le thème ») affichée.
-        composeTestRule.onNodeWithText("Selon le thème").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_theme)).assertExists()
         // Les autres options sont derrière le menu déroulant : on l'ouvre.
-        composeTestRule.onNodeWithText("Police").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Classique").assertExists()
-        composeTestRule.onNodeWithText("Moderne").assertExists()
-        composeTestRule.onNodeWithText("Adaptée à la dyslexie").assertExists()
-        composeTestRule.onNodeWithText("Source Serif").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font)).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_serif)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_sans)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_dyslexic)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_source_serif)).assertExists()
     }
 
     @Test
@@ -227,8 +231,8 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Police").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Source Serif").performClick()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font)).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(text(R.string.appearance_font_source_serif)).performClick()
         assertEquals(FontFamily.SOURCE_SERIF, chosen)
     }
 
@@ -265,8 +269,8 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Taille et thème propres à ce livre").assertExists()
-        composeTestRule.onNodeWithText("Pour ce livre uniquement").performClick()
+        composeTestRule.onNodeWithText(text(R.string.appearance_book_specific_supporting)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.appearance_book_specific)).performClick()
 
         assertEquals(true, bookSpecific)
     }
@@ -300,8 +304,8 @@ class ReaderSettingsPanelTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Luminosité").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Luminosité du système").performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.appearance_brightness)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(text(R.string.brightness_system)).performClick()
         // L'écriture en base attend la fin du geste (BRIGHTNESS_PERSIST_DELAY_MS).
         composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.waitForIdle()

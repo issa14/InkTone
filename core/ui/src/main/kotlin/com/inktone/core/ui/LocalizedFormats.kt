@@ -41,6 +41,20 @@ fun multiplierText(value: Float): UiText {
 }
 
 /**
+ * Nom d'un thème de lecture : traduit pour un thème intégré, reconnu à son [id] ; celui
+ * que l'utilisateur a donné ([displayName]) pour un thème personnalisé.
+ */
+fun readingThemeNameText(id: String, displayName: String): UiText = when (id) {
+    "papier_clair" -> UiText(R.string.reading_theme_papier_clair)
+    "obsidienne" -> UiText(R.string.reading_theme_obsidienne)
+    "sepia_vintage" -> UiText(R.string.reading_theme_sepia_vintage)
+    "sauge_olive" -> UiText(R.string.reading_theme_sauge_olive)
+    "open_dyslexic_espacement" -> UiText(R.string.reading_theme_open_dyslexic)
+    "noir_absolu_amoled" -> UiText(R.string.reading_theme_noir_absolu)
+    else -> UiText.Verbatim(displayName)
+}
+
+/**
  * « Page N » pour une page de PDF, « Chapitre N » sinon (audit UX B3) ; [chapterIndex]
  * compte à partir de 0. Valeurs simples : core/ui ne dépend pas du domaine.
  */
