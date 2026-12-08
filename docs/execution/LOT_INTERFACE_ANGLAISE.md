@@ -247,6 +247,21 @@ Hors lot : le panneau d'un jour du journal d'activité affiche pour certains
 livres un identifiant au lieu du titre (livres probablement supprimés) ;
 défaut antérieur, à traiter après le lot.
 
+Groupe C validé par Issa (2026-12-08).
+
+**Groupe D, constats (2026-12-08).** La liste tolérée du garde-fou est vide.
+La cause d'un téléchargement de catalogue échoué n'est plus une phrase écrite
+par le worker : `OpdsDownloadEvent` porte un `OpdsDownloadFailure`. Le journal
+d'activité de synchronisation, partagé entre appareils, ne stocke plus de
+phrase mais un type, le motif d'un échec et un nombre (nouveau type
+`SESSIONS_SKIPPED`) ; les événements des versions antérieures se lisent sans
+leur phrase. Le libellé enregistré du compte Google (« Compte Google
+connecté ») n'est plus affiché : l'écran nomme le compte. `Locator.positionLabel`
+n'a plus d'appelant (retrait au palier 3). Relevé `en-XA` de Claude propre :
+catalogues (liste, menu, formulaire, flux, fiche d'un livre), synchronisation
+(tableau de bord et configuration). Non relevée : la feuille de conflit de
+synchronisation, qui demande un vrai conflit entre deux appareils.
+
 ### Palier 3 — Nettoyage et vérification complète
 
 1. Liste tolérée vide ; relevé `en-XA` de tous les écrans sans un texte en dur.
