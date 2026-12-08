@@ -1511,7 +1511,14 @@ SelectionActionPopup(
                 shareContext = buildShareContext(
                     title = state.title,
                     author = state.author,
-                    chapterTitle = state.currentChapter?.title,
+                    // Chemin complet du sommaire : « Chapitre 3 » seul ne dit pas de quel tome d'une intégrale.
+                    chapterTitle = tableOfContentsPath(
+                        entries = state.tableOfContents,
+                        chapterIndex = state.currentChapterIndex,
+                        offset = freeSelectedRange.first,
+                        anchorsOf = { index -> state.chapters.getOrNull(index)?.anchors.orEmpty() },
+                        bookTitle = state.title,
+                    ).joinToString(" › ").ifEmpty { state.currentChapter?.title.orEmpty() },
                     positionLabel = positionText(isFixedPage = isPdf, chapterIndex = state.currentChapterIndex).resolve(),
                 ),
                 recentColors = state.recentAnnotationColors,

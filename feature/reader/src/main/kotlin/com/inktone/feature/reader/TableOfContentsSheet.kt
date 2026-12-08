@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.domain.model.cleanedForDisplay
 
 import com.inktone.core.designsystem.emphasized
 import androidx.compose.foundation.background
@@ -270,3 +271,42 @@ internal fun currentPageTocEntryIndex(entries: List<TableOfContentsEntry>, curre
     }
     return best
 }
+
+/**
+ * Titres du sommaire, de la racine à l'entrée la plus profonde atteinte à [offset] du chapitre
+ * [chapterIndex] : « Tome 1 › Livre 2 › Chapitre 3 » situe un passage d'une intégrale, là où
+ * « Chapitre 3 » revient dans chaque tome. L'entrée retenue est la dernière qui commence au plus
+ * tard à cette position, même dans un chapitre précédent ; à position égale, la plus profonde.
+ * Une racine qui ne fait que redire le titre du livre est omise. Vide avant la première entrée.
+ */
+internal fun tableOfContentsPath(
+    entries: List<TableOfContentsEntry>,
+    chapterIndex: Int,
+    offset: Int,
+    anchorsOf: (chapterIndex: Int) -> Map<String, Int>,
+    bookTitle: String? = null,
+): List<String> {
+    val target = position(chapterIndex, offset)
+    var best: List<TableOfContentsEntry> = emptyList()
+    var bestPosition = Long.MIN_VALUE
+    fun visit(entry: TableOfContentsEntry, ancestors: List<TableOfContentsEntry>) {
+        val path = ancestors + entry
+        if (entry.chapterIndex >= 0) {
+            val entryPosition = position(entry.chapterIndex, entry.fragment?.let { anchorsOf(entry.chapterIndex)[it] } ?: 0)
+            // Parcours en profondeur : à position égale, l'enfant, visité après son parent, l'emporte.
+            if (entryPosition in bestPosition..target) {
+                best = path
+                bestPosition = entryPosition
+            }
+        }
+        entry.children.forEach { visit(it, path) }
+    }
+    entries.forEach { visit(it, emptyList()) }
+    val titles = best.map { it.title.cleanedForDisplay() }.filter { it.isNotEmpty() }
+    val book = bookTitle?.cleanedForDisplay()?.lowercase().orEmpty()
+    val root = titles.firstOrNull()?.lowercase()
+    val rootRepeatsBook = titles.size > 1 && root != null && book.isNotEmpty() && (book.contains(root) || root.contains(book))
+    return if (rootRepeatsBook) titles.drop(1) else titles
+}
+
+private fun position(chapterIndex: Int, offset: Int): Long = chapterIndex.toLong() shl 32 or offset.toLong()
