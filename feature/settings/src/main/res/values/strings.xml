@@ -183,10 +183,9 @@
     <string name="themes_delete_title">Delete this theme?</string>
     <string name="themes_delete_message">If this theme is active, reading switches back to %1$s. This can\'t be undone.</string>
     <string name="themes_preview_chapter">Chapter 3 — The Arrival</string>
-    <string name="themes_preview_line1">The light filtered softly through the shutters, drawing</string>
-    <string name="themes_preview_line2_start">stripes of gold on the\u0020</string>
-    <string name="themes_preview_line2_highlight">old parquet</string>
-    <string name="themes_preview_line2_end">, motionless.</string>
+    <string name="themes_preview_start">The light filtered softly through the shutters, drawing stripes of gold on the\u0020</string>
+    <string name="themes_preview_highlight">old parquet</string>
+    <string name="themes_preview_end">, motionless.</string>
     <string name="themes_preview_position">%1$s · %2$s</string>
     <string name="themes_contrast_very_readable">Very readable (%1$.1f:1)</string>
     <string name="themes_contrast_readable">Readable (%1$.1f:1)</string>

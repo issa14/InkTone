@@ -56,7 +56,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.InkToneTextField
@@ -249,25 +252,17 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
         Spacer(Modifier.height(InkToneSpacing.sm))
         // Texte du livre simulé : bodyLarge (16 sp), proche de la lecture, que
         // le corps de l'interface (bodyMedium, 14 sp) ferait paraître trop petit.
-        Column {
-            Text(
-                stringResource(R.string.themes_preview_line1),
-                style = MaterialTheme.typography.bodyLarge,
-                color = state.textColorHex.toColor(),
-            )
-            Row {
-                Text(stringResource(R.string.themes_preview_line2_start), style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
-                Text(
-                    stringResource(R.string.themes_preview_line2_highlight),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = state.textColorHex.toColor(),
-                    modifier = Modifier
-                        .background(state.highlightColorHex.toColor().copy(alpha = 0.55f), RoundedCornerShape(2.dp))
-                        .padding(horizontal = 2.dp),
-                )
-                Text(stringResource(R.string.themes_preview_line2_end), style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
-            }
-        }
+        // Un seul paragraphe : le surlignage suit le retour à la ligne, quelle que soit la langue.
+        val highlight = SpanStyle(background = state.highlightColorHex.toColor().copy(alpha = 0.55f))
+        Text(
+            buildAnnotatedString {
+                append(stringResource(R.string.themes_preview_start))
+                withStyle(highlight) { append(stringResource(R.string.themes_preview_highlight)) }
+                append(stringResource(R.string.themes_preview_end))
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = state.textColorHex.toColor(),
+        )
         Spacer(Modifier.height(InkToneSpacing.lg))
         androidx.compose.material3.LinearProgressIndicator(
             progress = { 0.35f },

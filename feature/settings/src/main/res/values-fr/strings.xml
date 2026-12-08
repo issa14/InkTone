@@ -188,10 +188,9 @@
     <string name="themes_delete_title">Supprimer ce thème ?</string>
     <string name="themes_delete_message">Si ce thème est actif, la lecture repasse automatiquement sur %1$s. Cette action est irréversible.</string>
     <string name="themes_preview_chapter">Chapitre 3 — L\'Arrivée</string>
-    <string name="themes_preview_line1">La lumière filtrait doucement à travers les persiennes, dessinant des</string>
-    <string name="themes_preview_line2_start">rayures d\'or sur le\u0020</string>
-    <string name="themes_preview_line2_highlight">parquet ancien</string>
-    <string name="themes_preview_line2_end">, immobile.</string>
+    <string name="themes_preview_start">La lumière filtrait doucement à travers les persiennes, dessinant des rayures d\'or sur le\u0020</string>
+    <string name="themes_preview_highlight">parquet ancien</string>
+    <string name="themes_preview_end">, immobile.</string>
     <string name="themes_preview_position">%1$s · %2$s</string>
     <string name="themes_contrast_very_readable">Très lisible (%1$.1f:1)</string>
     <string name="themes_contrast_readable">Lisible (%1$.1f:1)</string>
