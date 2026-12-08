@@ -1,5 +1,3 @@
 # Fichiers pas encore extraits (Lot Interface anglaise, palier 2). La liste ne fait que diminuer.
-feature/opds/src/main/kotlin/com/inktone/feature/opds/CatalogDashboardScreen.kt
-feature/opds/src/main/kotlin/com/inktone/feature/opds/OpdsFeedScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConfigurationScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConflictBottomSheet.kt

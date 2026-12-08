@@ -1,7 +1,9 @@
 package com.inktone.feature.opds
 
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.model.OpdsItem
+import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.service.OpdsFailureReason
 
 /**
@@ -19,8 +21,7 @@ sealed interface OpdsUiState {
     ) : OpdsUiState
 
     data class Feed(
-        val title: String,
-        val breadcrumb: List<String> = emptyList(),
+        val title: UiText,
         val items: List<OpdsItem> = emptyList(),
         val nextPageUrl: String? = null,
         val searchTemplateUrl: String? = null,
@@ -37,21 +38,37 @@ sealed interface OpdsUiState {
 /** Erreur affichable d'un flux OPDS — cause typée + message humain. */
 data class OpdsErrorUi(
     val reason: OpdsFailureReason,
-    val message: String,
+    val message: UiText,
 )
 
 /**
  * Message montré pour un échec OPDS : dérivé du motif, jamais du texte
  * technique du client HTTP ou du parseur (audit UI P1-13).
  */
-internal fun opdsFailureMessage(reason: OpdsFailureReason): String = when (reason) {
-    OpdsFailureReason.UNAUTHORIZED -> "Ce catalogue demande un nom d'utilisateur et un mot de passe valides."
-    OpdsFailureReason.NOT_FOUND -> "Cette page du catalogue est introuvable."
-    OpdsFailureReason.MALFORMED_FEED -> "Le catalogue a renvoyé une page illisible."
-    OpdsFailureReason.UNSUPPORTED_FORMAT -> "Ce format de livre n'est pas pris en charge."
-    OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION -> "Ce livre ne peut pas être téléchargé directement."
-    OpdsFailureReason.NETWORK -> "Le catalogue est injoignable. Vérifiez la connexion."
-    OpdsFailureReason.UNKNOWN -> "Le catalogue n'a pas pu être chargé."
+internal fun opdsFailureMessage(reason: OpdsFailureReason): UiText = UiText(
+    when (reason) {
+        OpdsFailureReason.UNAUTHORIZED -> R.string.opds_error_unauthorized
+        OpdsFailureReason.NOT_FOUND -> R.string.opds_error_not_found
+        OpdsFailureReason.MALFORMED_FEED -> R.string.opds_error_malformed
+        OpdsFailureReason.UNSUPPORTED_FORMAT -> R.string.opds_error_unsupported
+        OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION -> R.string.opds_error_not_downloadable
+        OpdsFailureReason.NETWORK -> R.string.opds_error_network
+        OpdsFailureReason.UNKNOWN -> R.string.opds_error_unknown
+    },
+)
+
+/** Message d'un téléchargement échoué : le titre, puis la cause quand elle est connue. */
+internal fun downloadFailureMessage(bookTitle: String, failure: OpdsDownloadFailure?): UiText {
+    val cause = when (failure) {
+        OpdsDownloadFailure.CREDENTIALS_REFUSED -> R.string.opds_cause_credentials
+        OpdsDownloadFailure.FILE_NOT_FOUND -> R.string.opds_cause_not_found
+        OpdsDownloadFailure.NETWORK -> R.string.opds_cause_network
+        OpdsDownloadFailure.DRM_PROTECTED -> R.string.opds_cause_drm
+        OpdsDownloadFailure.CORRUPTED -> R.string.opds_cause_corrupted
+        OpdsDownloadFailure.UNSUPPORTED_FORMAT -> R.string.opds_cause_unsupported
+        null -> return UiText(R.string.opds_download_failed, bookTitle)
+    }
+    return UiText(R.string.opds_download_failed_cause, bookTitle, UiText(cause))
 }
 
 sealed interface OpdsIntent {
@@ -82,7 +99,7 @@ sealed interface OpdsIntent {
 /** Effets ponctuels (canal dédié MVI) — jamais dérivés de l'état. */
 sealed interface OpdsEffect {
     data object CloseScreen : OpdsEffect
-    data class ShowMessage(val message: String) : OpdsEffect
+    data class ShowMessage(val message: UiText) : OpdsEffect
     data class DownloadComplete(val bookTitle: String, val publicationId: String) : OpdsEffect
 }
 

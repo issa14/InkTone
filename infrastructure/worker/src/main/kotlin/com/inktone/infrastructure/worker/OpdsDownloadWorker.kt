@@ -8,6 +8,7 @@ import androidx.work.WorkerParameters
 import com.inktone.domain.model.detectPublicationFormat
 import com.inktone.domain.model.fileExtension
 import com.inktone.domain.service.OpdsDownloadEvent
+import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFailureReason
@@ -108,19 +109,19 @@ class OpdsDownloadWorker @AssistedInject constructor(
     }
 
     companion object {
-        /** Cause lisible d'un échec de téléchargement (audit UX D64). */
-        internal fun causeOf(reason: OpdsFailureReason): String? = when (reason) {
-            OpdsFailureReason.UNAUTHORIZED -> "le catalogue a refusé les identifiants"
-            OpdsFailureReason.NOT_FOUND -> "fichier introuvable sur le catalogue"
-            OpdsFailureReason.NETWORK -> "réseau indisponible"
+        /** Cause d'un échec de téléchargement, nommée par l'écran (audit UX D64). */
+        internal fun causeOf(reason: OpdsFailureReason): OpdsDownloadFailure? = when (reason) {
+            OpdsFailureReason.UNAUTHORIZED -> OpdsDownloadFailure.CREDENTIALS_REFUSED
+            OpdsFailureReason.NOT_FOUND -> OpdsDownloadFailure.FILE_NOT_FOUND
+            OpdsFailureReason.NETWORK -> OpdsDownloadFailure.NETWORK
             else -> null
         }
 
-        /** Cause lisible d'un échec d'import d'un fichier téléchargé (audit UX D64). */
-        internal fun causeOf(result: ImportResult): String? = when (result) {
-            is ImportResult.DrmProtected -> "livre protégé par DRM, InkTone ne peut pas le lire"
-            is ImportResult.Corrupted -> "fichier invalide ou corrompu"
-            is ImportResult.UnsupportedFormat -> "format non pris en charge"
+        /** Cause d'un échec d'import d'un fichier téléchargé (audit UX D64). */
+        internal fun causeOf(result: ImportResult): OpdsDownloadFailure? = when (result) {
+            is ImportResult.DrmProtected -> OpdsDownloadFailure.DRM_PROTECTED
+            is ImportResult.Corrupted -> OpdsDownloadFailure.CORRUPTED
+            is ImportResult.UnsupportedFormat -> OpdsDownloadFailure.UNSUPPORTED_FORMAT
             else -> null
         }
 

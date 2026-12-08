@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
@@ -58,6 +59,7 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneErrorState
 import com.inktone.core.designsystem.withBottomBarInset
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.service.OpdsHttpClient
 
@@ -98,8 +100,8 @@ fun OpdsFeedScreen(
             }
             // Un flux qui échoue est le plus souvent une coupure réseau : sans
             // « Réessayer », il fallait quitter le catalogue et y revenir.
-            state.error != null && state.items.isEmpty() -> InkToneErrorState(state.error.message ?: "", onRetry)
-            state.items.isEmpty() -> InkToneEmptyState(icon = AppSymbol.Library, title = "Ce dossier est vide")
+            state.error != null && state.items.isEmpty() -> InkToneErrorState(state.error.message.resolve(), onRetry)
+            state.items.isEmpty() -> InkToneEmptyState(icon = AppSymbol.Library, title = stringResource(R.string.opds_empty_folder))
             else -> FeedGrid(
                 state = state,
                 onOpenNavigation = onOpenNavigation,
@@ -171,12 +173,12 @@ private fun FeedGrid(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "La suite de la liste n'a pas pu être chargée.",
+                        stringResource(R.string.opds_next_page_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                    TextButton(onClick = { onLoadNextPage(nextPageUrl) }) { Text("Réessayer") }
+                    TextButton(onClick = { onLoadNextPage(nextPageUrl) }) { Text(stringResource(R.string.opds_retry)) }
                 }
             }
         }
@@ -222,17 +224,18 @@ private fun BookCard(
     onOpenDetail: () -> Unit,
 ) {
     val coverUrl = item.coverUrl
+    val detailLabel = stringResource(R.string.opds_view_details, item.title)
     // onClick de la carte et non clickable posé dessus : l'ondulation suit les
     // coins arrondis et la carte réagit à l'appui.
     InkToneCard(
         onClick = onOpenDetail,
-        modifier = Modifier.semantics { onClick(label = "Voir la fiche de ${item.title}", action = null) },
+        modifier = Modifier.semantics { onClick(label = detailLabel, action = null) },
     ) {
         Column(Modifier.fillMaxWidth()) {
             if (coverUrl != null) {
                 AsyncImage(
                     model = OpdsCoverKey(coverUrl, catalogId),
-                    contentDescription = "Couverture de ${item.title}",
+                    contentDescription = stringResource(R.string.opds_cover_of, item.title),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                 )
@@ -282,15 +285,15 @@ private fun DownloadControl(
                         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text("Téléchargement…", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.opds_downloading), style = MaterialTheme.typography.bodySmall)
                     }
                     OpdsBookDownload.DONE -> Text(
-                        "Téléchargé",
+                        stringResource(R.string.opds_downloaded),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     null -> androidx.compose.material3.IconButton(onClick = { onDownloadBook(item) }) {
-                        AppIcon(AppSymbol.Download, contentDescription = "Télécharger ${item.title}")
+                        AppIcon(AppSymbol.Download, contentDescription = stringResource(R.string.opds_download_named, item.title))
                     }
                 }
 }
@@ -314,7 +317,7 @@ private fun BookDetailSheet(
                 item.coverUrl?.let { url ->
                     AsyncImage(
                         model = OpdsCoverKey(url, catalogId),
-                        contentDescription = "Couverture de ${item.title}",
+                        contentDescription = stringResource(R.string.opds_cover_of, item.title),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(width = 96.dp, height = 144.dp),
                     )
@@ -335,7 +338,7 @@ private fun BookDetailSheet(
             }
             DownloadControl(item, download, onDownloadBook)
             Text(
-                item.summary ?: "Aucune description fournie par le catalogue.",
+                item.summary ?: stringResource(R.string.opds_no_description),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(InkToneSpacing.xl))

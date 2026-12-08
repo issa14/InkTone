@@ -2,6 +2,7 @@ package com.inktone.feature.opds
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.usecase.AddCatalogUseCase
@@ -93,9 +94,7 @@ class OpdsViewModel @Inject constructor(
                         _effects.emit(OpdsEffect.DownloadComplete(event.bookTitle, publicationId))
                     }
                 } else {
-                    // Cause déjà fermée et lisible (OpdsDownloadWorker.causeOf).
-                    val cause = event.failureCause?.let { " : $it" }.orEmpty()
-                    _effects.emit(OpdsEffect.ShowMessage("Échec du téléchargement de « ${event.bookTitle} »$cause"))
+                    _effects.emit(OpdsEffect.ShowMessage(downloadFailureMessage(event.bookTitle, event.failure)))
                 }
             }
         }
@@ -126,7 +125,7 @@ class OpdsViewModel @Inject constructor(
                 is com.inktone.domain.usecase.DownloadOpdsBookResult.Scheduled -> {
                     hrefByTitle[item.title] = item.acquisitionHref
                     downloads.value = downloads.value + (item.acquisitionHref to OpdsBookDownload.IN_PROGRESS)
-                    _effects.emit(OpdsEffect.ShowMessage("Téléchargement de « ${item.title} » démarré"))
+                    _effects.emit(OpdsEffect.ShowMessage(UiText(R.string.opds_download_started, item.title)))
                 }
                 is com.inktone.domain.usecase.DownloadOpdsBookResult.Failure ->
                     _effects.emit(OpdsEffect.ShowMessage(opdsFailureMessage(result.reason)))
@@ -178,10 +177,9 @@ class OpdsViewModel @Inject constructor(
     }
 
     private fun loadFeed(url: String) {
-        val breadcrumb = titleStack.toList()
+        val parentTitle = titleStack.lastOrNull().orEmpty()
         navigation.value = OpdsUiState.Feed(
-            title = breadcrumb.lastOrNull() ?: "",
-            breadcrumb = breadcrumb,
+            title = UiText.Verbatim(parentTitle),
             isLoading = true,
             catalogId = currentCatalogId,
         )
@@ -190,7 +188,7 @@ class OpdsViewModel @Inject constructor(
                 is OpdsBrowseResult.Success -> {
                     val s = navigation.value as? OpdsUiState.Feed ?: return@launch
                     navigation.value = s.copy(
-                        title = result.feed.title.ifBlank { breadcrumb.lastOrNull() ?: "" },
+                        title = UiText.Verbatim(result.feed.title.ifBlank { parentTitle }),
                         items = result.feed.items,
                         nextPageUrl = result.feed.nextPageUrl,
                         searchTemplateUrl = result.feed.searchTemplateUrl,
@@ -241,8 +239,7 @@ class OpdsViewModel @Inject constructor(
         val template = current.searchTemplateUrl ?: return
         isSearchResult = true
         navigation.value = current.copy(
-            title = "Recherche : $query",
-            breadcrumb = current.breadcrumb + "Recherche",
+            title = UiText(R.string.opds_search_title, query),
             items = emptyList(),
             isLoading = true,
             isLoadingMore = false,

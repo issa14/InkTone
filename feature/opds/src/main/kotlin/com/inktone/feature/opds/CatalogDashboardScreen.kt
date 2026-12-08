@@ -52,6 +52,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +63,8 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.InkToneEmptyState
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.OpdsCatalog
 
 /**
@@ -83,16 +87,17 @@ fun CatalogDashboardScreen(
     var showSheet by remember { mutableStateOf(false) }
     var editingCatalog by remember { mutableStateOf<OpdsCatalog?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 OpdsEffect.CloseScreen -> onBack()
-                is OpdsEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
+                is OpdsEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
                 is OpdsEffect.DownloadComplete -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = "« ${effect.bookTitle} » ajouté à la bibliothèque",
-                        actionLabel = "Lire maintenant",
+                        message = resources.getString(R.string.opds_added_to_library, effect.bookTitle),
+                        actionLabel = resources.getString(R.string.opds_read_now),
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         onOpenPublication(effect.publicationId)
@@ -111,8 +116,8 @@ fun CatalogDashboardScreen(
                 title = {
                     Text(
                         when (val s = state) {
-                            is OpdsUiState.Feed -> s.title
-                            is OpdsUiState.Dashboard -> "Catalogues en ligne"
+                            is OpdsUiState.Feed -> s.title.resolve()
+                            is OpdsUiState.Dashboard -> stringResource(R.string.opds_title)
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -127,14 +132,14 @@ fun CatalogDashboardScreen(
                             if (state is OpdsUiState.Dashboard) onBack() else viewModel.onIntent(OpdsIntent.GoBack)
                         },
                     ) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 actions = {
                     val s = state
                     if (s is OpdsUiState.Feed && s.searchTemplateUrl != null) {
                         IconButton(onClick = { showSearch = true }) {
-                            AppIcon(AppSymbol.Search, contentDescription = "Rechercher")
+                            AppIcon(AppSymbol.Search, contentDescription = stringResource(R.string.opds_search))
                         }
                     }
                 },
@@ -147,7 +152,7 @@ fun CatalogDashboardScreen(
                     onClick = { editingCatalog = null; showSheet = true },
                     modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
                 ) {
-                    AppIcon(AppSymbol.Add, contentDescription = "Ajouter un catalogue")
+                    AppIcon(AppSymbol.Add, contentDescription = stringResource(R.string.opds_add_catalog))
                 }
             }
         },
@@ -195,14 +200,14 @@ fun CatalogDashboardScreen(
         LaunchedEffect(Unit) { searchFocusRequester.requestFocus() }
         AlertDialog(
             onDismissRequest = { showSearch = false },
-            title = { Text("Rechercher") },
+            title = { Text(stringResource(R.string.opds_search)) },
             text = {
                 OutlinedTextField(
                     shape = InkToneTextField.shape,
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     singleLine = true,
-                    label = { Text("Titre, auteur…") },
+                    label = { Text(stringResource(R.string.opds_search_hint)) },
                     modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
                 )
             },
@@ -214,10 +219,10 @@ fun CatalogDashboardScreen(
                         searchQuery = ""
                     },
                     enabled = searchQuery.isNotBlank(),
-                ) { Text("Rechercher") }
+                ) { Text(stringResource(R.string.opds_search)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSearch = false }) { Text("Annuler") }
+                TextButton(onClick = { showSearch = false }) { Text(stringResource(DesignR.string.common_cancel)) }
             },
         )
     }
@@ -237,8 +242,8 @@ private fun CatalogDashboardContent(
         }
         state.catalogs.isEmpty() -> InkToneEmptyState(
             icon = AppSymbol.Library,
-            title = "Aucun catalogue",
-            message = "Ajoutez-en un avec le bouton +, ou choisissez une suggestion.",
+            title = stringResource(R.string.opds_no_catalog),
+            message = stringResource(R.string.opds_no_catalog_message),
         ) {
             DefaultCatalogSuggestion(
                 label = DefaultCatalogs.EBOOKS_GRATUITS.first,
@@ -326,16 +331,16 @@ private fun CatalogCard(
                 // destructive n'est plus à un doigt de l'édition (audit UI P2-10).
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        AppIcon(AppSymbol.MoreActions, contentDescription = "Actions sur ${catalog.name}")
+                        AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.opds_catalog_actions, catalog.name))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Modifier") },
+                            text = { Text(stringResource(R.string.opds_edit)) },
                             leadingIcon = { AppIcon(AppSymbol.Edit, contentDescription = null) },
                             onClick = { menuOpen = false; onEdit() },
                         )
                         DropdownMenuItem(
-                            text = { Text("Supprimer") },
+                            text = { Text(stringResource(R.string.opds_delete)) },
                             leadingIcon = { AppIcon(AppSymbol.Delete, contentDescription = null) },
                             onClick = { menuOpen = false; confirmRemove = true },
                         )
@@ -360,7 +365,7 @@ private fun CatalogCard(
                     )
                     Spacer(Modifier.width(InkToneSpacing.xs))
                     Text(
-                        "Protégé",
+                        stringResource(R.string.opds_protected),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -372,13 +377,13 @@ private fun CatalogCard(
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text("Supprimer le catalogue ?") },
-            text = { Text("« ${catalog.name} » sera retiré de vos catalogues.") },
+            title = { Text(stringResource(R.string.opds_delete_title)) },
+            text = { Text(stringResource(R.string.opds_delete_message, catalog.name)) },
             confirmButton = {
-                TextButton(onClick = { confirmRemove = false; onRemove() }) { Text("Supprimer") }
+                TextButton(onClick = { confirmRemove = false; onRemove() }) { Text(stringResource(R.string.opds_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRemove = false }) { Text("Annuler") }
+                TextButton(onClick = { confirmRemove = false }) { Text(stringResource(DesignR.string.common_cancel)) }
             },
         )
     }
@@ -414,7 +419,7 @@ private fun AddCatalogBottomSheet(
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             Text(
-                if (isEdit) "Modifier le catalogue" else "Ajouter un catalogue",
+                stringResource(if (isEdit) R.string.opds_edit_catalog else R.string.opds_add_catalog),
                 style = MaterialTheme.typography.titleLarge,
             )
 
@@ -425,11 +430,11 @@ private fun AddCatalogBottomSheet(
                     OutlinedButton(onClick = {
                         name = DefaultCatalogs.EBOOKS_GRATUITS.first
                         rootUrl = DefaultCatalogs.EBOOKS_GRATUITS.second
-                    }) { Text("Ebooks gratuits") }
+                    }) { Text(DefaultCatalogs.EBOOKS_GRATUITS.first) }
                     OutlinedButton(onClick = {
                         name = DefaultCatalogs.UNGLUE_IT.first
                         rootUrl = DefaultCatalogs.UNGLUE_IT.second
-                    }) { Text("Unglue.it") }
+                    }) { Text(DefaultCatalogs.UNGLUE_IT.first) }
                 }
             }
 
@@ -437,7 +442,7 @@ private fun AddCatalogBottomSheet(
                 shape = InkToneTextField.shape,
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Nom") },
+                label = { Text(stringResource(R.string.opds_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -445,7 +450,7 @@ private fun AddCatalogBottomSheet(
                 shape = InkToneTextField.shape,
                 value = rootUrl,
                 onValueChange = { rootUrl = it },
-                label = { Text("Adresse du catalogue") },
+                label = { Text(stringResource(R.string.opds_address)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -453,8 +458,8 @@ private fun AddCatalogBottomSheet(
                 shape = InkToneTextField.shape,
                 value = username,
                 onValueChange = { username = it },
-                label = { Text("Nom d'utilisateur") },
-                supportingText = { Text(if (isEdit) "Laisser vide pour ne pas le changer" else "Facultatif") },
+                label = { Text(stringResource(R.string.opds_username)) },
+                supportingText = { Text(stringResource(if (isEdit) R.string.opds_keep_blank else R.string.opds_optional)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -462,15 +467,15 @@ private fun AddCatalogBottomSheet(
                 shape = InkToneTextField.shape,
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Mot de passe") },
-                supportingText = { Text(if (isEdit) "Laisser vide pour ne pas le changer" else "Facultatif") },
+                label = { Text(stringResource(R.string.opds_password)) },
+                supportingText = { Text(stringResource(if (isEdit) R.string.opds_keep_blank else R.string.opds_optional)) },
                 singleLine = true,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         AppIcon(
                             if (passwordVisible) AppSymbol.VisibilityOff else AppSymbol.Visibility,
-                            contentDescription = if (passwordVisible) "Masquer le mot de passe" else "Afficher le mot de passe",
+                            contentDescription = stringResource(if (passwordVisible) R.string.opds_hide_password else R.string.opds_show_password),
                         )
                     }
                 },
@@ -480,7 +485,7 @@ private fun AddCatalogBottomSheet(
             // Avertissement cleartext — non désactivable (décision actée §10).
             if (rootUrl.trim().startsWith("http://")) {
                 Text(
-                    "Connexion non chiffrée : à réserver à un serveur de confiance sur votre réseau local.",
+                    stringResource(R.string.opds_http_warning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -493,7 +498,7 @@ private fun AddCatalogBottomSheet(
 
             if (!credentialsValid) {
                 Text(
-                    "Renseignez le nom d'utilisateur et le mot de passe ensemble.",
+                    stringResource(R.string.opds_credentials_together),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -503,7 +508,7 @@ private fun AddCatalogBottomSheet(
                 onClick = { onConfirm(name.trim(), rootUrl.trim(), username.trim().ifBlank { null }, password.ifBlank { null }) },
                 enabled = formValid,
                 modifier = Modifier.align(Alignment.End),
-            ) { Text(if (isEdit) "Enregistrer" else "Ajouter") }
+            ) { Text(stringResource(if (isEdit) R.string.opds_save else R.string.opds_add)) }
         }
     }
 }

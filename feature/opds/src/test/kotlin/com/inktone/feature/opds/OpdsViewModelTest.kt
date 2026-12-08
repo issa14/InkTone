@@ -6,6 +6,7 @@ import com.inktone.core.testing.fake.FakeOpdsDownloadObserver
 import com.inktone.core.testing.fake.FakeOpdsDownloadScheduler
 import com.inktone.core.testing.fake.FakeOpdsFeedParser
 import com.inktone.core.testing.fake.FakeOpdsHttpClient
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.service.OpdsParseResult
 import com.inktone.domain.service.OpdsFailureReason
@@ -13,6 +14,7 @@ import com.inktone.domain.service.OpdsFetchResult
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.model.OpdsFeed
 import com.inktone.domain.service.OpdsDownloadEvent
+import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
@@ -134,14 +136,14 @@ class OpdsViewModelTest {
         val effectJob = launch(dispatcher) { vm.effects.collect { effects += it } }
         dispatcher.scheduler.advanceUntilIdle()
 
-        observer.publish(OpdsDownloadEvent("Dune", null, false, "livre protégé par DRM"))
+        observer.publish(OpdsDownloadEvent("Dune", null, false, OpdsDownloadFailure.DRM_PROTECTED))
         observer.publish(OpdsDownloadEvent("Emma", null, false))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(
             listOf(
-                OpdsEffect.ShowMessage("Échec du téléchargement de « Dune » : livre protégé par DRM"),
-                OpdsEffect.ShowMessage("Échec du téléchargement de « Emma »"),
+                OpdsEffect.ShowMessage(UiText(R.string.opds_download_failed_cause, "Dune", UiText(R.string.opds_cause_drm))),
+                OpdsEffect.ShowMessage(UiText(R.string.opds_download_failed, "Emma")),
             ),
             effects,
         )
@@ -176,7 +178,7 @@ class OpdsViewModelTest {
         vm.onIntent(OpdsIntent.LoadNextPage(NEXT_PAGE))
         dispatcher.scheduler.advanceUntilIdle()
         // Message fermé, dérivé du motif : jamais le texte du client HTTP (P1-13).
-        assertEquals("Cette page du catalogue est introuvable.", (vm.state.value as OpdsUiState.Feed).error?.message)
+        assertEquals(UiText(R.string.opds_error_not_found), (vm.state.value as OpdsUiState.Feed).error?.message)
 
         nextPageFails = false
         vm.onIntent(OpdsIntent.LoadNextPage(NEXT_PAGE))
