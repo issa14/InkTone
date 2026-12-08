@@ -146,11 +146,26 @@ class JsoupChapterParserTest {
     }
 
     @Test
-    fun `chaque cellule d'un tableau est un bloc`() {
+    fun `chaque rangee d'un tableau est un bloc, cellules cote a cote`() {
         val html = "<html><body><table><thead><tr><th>Nom</th><th>Age</th></tr></thead>" +
-            "<tbody><tr><td>Anne</td><td>12</td></tr></tbody></table></body></html>"
+            "<tbody><tr><td>Anne</td><td> </td><td>12</td></tr></tbody></table></body></html>"
         val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>()
-        assertEquals(listOf("Nom", "Age", "Anne", "12"), blocks.map { it.richText.plainText })
+        assertEquals(listOf("Nom\u2003Age", "Anne\u200312"), blocks.map { it.richText.plainText })
+        assertEquals(blocks[0].globalOffsetRange!!.last + 2, blocks[1].globalOffsetRange!!.first)
+    }
+
+    @Test
+    fun `les styles d'une cellule suivent sa place dans la rangee`() {
+        val html = "<html><body><table><tr><td>x</td><td><i>captures</i></td></tr></table></body></html>"
+        val row = richBlocks(parse(html)).single() as BookBlock.ParagraphBlock
+        assertEquals(listOf(Span(SpanStyles.EMPHASIS, 2, 10)), row.richText.spans)
+    }
+
+    @Test
+    fun `une rangee dont une cellule porte des paragraphes se decoupe par cellule`() {
+        val html = "<html><body><table><tr><td><p>Un.</p><p>Deux.</p></td><td>Trois</td></tr></table></body></html>"
+        val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>()
+        assertEquals(listOf("Un.", "Deux.", "Trois"), blocks.map { it.richText.plainText })
     }
 
     @Test

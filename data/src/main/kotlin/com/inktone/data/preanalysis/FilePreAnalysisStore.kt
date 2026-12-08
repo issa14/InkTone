@@ -170,7 +170,9 @@ class FilePreAnalysisStore @Inject constructor(
          *     offsets inchangés.
          * 14 : figurines et symboles placés dans la ligne, sur une espace « chiffre » (images
          *     en ligne) ; le texte des paragraphes qui en contiennent change.
+         * 15 : une rangée de tableau forme un paragraphe, cellules côte à côte ; les blocs et
+         *     les offsets des tableaux changent.
          */
-        const val PARSER_VERSION = 14
+        const val PARSER_VERSION = 15
     }
 }

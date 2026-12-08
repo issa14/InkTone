@@ -416,13 +416,15 @@ class JsoupChapterParser {
                     ),
                 )
             }
+            "tr" -> listOfNotNull(tableRowBlock(element, runningOffset))
+                .ifEmpty { extractContainerBlocks(element, runningOffset, chapterHref) }
             // Listes, tableaux : chaque élément devient son propre bloc (audit UX D13).
-            "ul", "ol", "dl", "table", "thead", "tbody", "tfoot", "tr" ->
+            "ul", "ol", "dl", "table", "thead", "tbody", "tfoot" ->
                 extractContainerBlocks(element, runningOffset, chapterHref)
             "p", "blockquote", "li", "td", "th" -> {
-                if ((tagName == "blockquote" || tagName == "li") && hasBlockLevelChild(element)) {
-                    // Citation à plusieurs paragraphes, élément de liste contenant des
-                    // paragraphes ou une sous-liste : un bloc par enfant.
+                if (tagName != "p" && hasBlockLevelChild(element)) {
+                    // Citation à plusieurs paragraphes, élément de liste ou cellule contenant
+                    // des paragraphes ou une sous-liste : un bloc par enfant.
                     extractContainerBlocks(element, runningOffset, chapterHref).map { block ->
                         if (tagName == "blockquote" && block is BookBlock.ParagraphBlock) block.copy(isBlockquote = true) else block
                     }
@@ -533,6 +535,28 @@ class JsoupChapterParser {
      */
     private fun extractContainerBlocks(container: Element, startOffset: Int, chapterHref: String): List<BookBlock> =
         extractBlocksFromChildren(container.childNodes(), startOffset, chapterHref)
+
+    /**
+     * Une rangée de tableau en un paragraphe, cellules côte à côte (« x  captures ») ; `null`
+     * si une cellule porte des blocs ou des images, la rangée se découpant alors par cellule.
+     */
+    private fun tableRowBlock(row: Element, offset: Int): BookBlock.ParagraphBlock? {
+        val cells = row.children()
+        val inlineOnly = cells.all { it.normalName() in TABLE_CELL_TAGS && !hasBlockLevelChild(it) && it.selectFirst("img, svg") == null }
+        if (cells.isEmpty() || !inlineOnly) return null
+        val texts = cells.map { extractRichText(it) }.filter { it.plainText.isNotBlank() }
+        if (texts.isEmpty()) return null
+        val text = StringBuilder()
+        val spans = mutableListOf<Span>()
+        texts.forEachIndexed { index, cell ->
+            if (index > 0) text.append(TABLE_CELL_SEPARATOR)
+            val base = text.length
+            text.append(cell.plainText)
+            cell.spans.mapTo(spans) { it.copy(start = it.start + base, end = it.end + base) }
+        }
+        val richText = StyledText(text.toString(), spans)
+        return BookBlock.ParagraphBlock(richText = richText, globalOffsetRange = offset until (offset + richText.plainText.length))
+    }
 
     /**
      * Extrait un [BookBlock.ImageBlock] depuis un `<svg><image xlink:href="…"/></svg>`
@@ -1032,6 +1056,11 @@ class JsoupChapterParser {
     private companion object {
         /** Séparateur inséré entre deux blocs de texte consécutifs (offsets ET tokenisation). */
         const val BLOCK_SEPARATOR = "\n"
+
+        private val TABLE_CELL_TAGS = setOf("td", "th")
+
+        /** Espace cadratin entre deux cellules d'une rangée : un écart net, lu comme un blanc. */
+        private const val TABLE_CELL_SEPARATOR = '\u2003'
 
         /** Côté au-delà duquel une image entourée de texte reste une illustration. */
         private const val MAX_INLINE_IMAGE_PX = 96
