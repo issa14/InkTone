@@ -19,7 +19,6 @@ data class UserPreferences(
     // sans modèle installé.
     val defaultTtsEngine: TtsEngineId = TtsEngineId.SHERPA_ONNX,
     val crashReportingEnabled: Boolean = false,
-    val language: String = "fr",
     val fontFamily: FontFamily = FontFamily.DEFAULT,
     val reduceMotion: Boolean = false,
     // Tache 9bis.1.2 — s'applique uniquement au chrome de l'app

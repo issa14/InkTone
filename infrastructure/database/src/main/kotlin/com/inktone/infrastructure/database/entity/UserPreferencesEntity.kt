@@ -12,7 +12,9 @@ data class UserPreferencesEntity(
     val fontSize: Int,
     val defaultTtsEngine: String,
     val crashReportingEnabled: Boolean,
-    val language: String,
+    // Plus lue : l'interface suit la langue du téléphone. Garder la colonne évite
+    // de reconstruire la table (Lot Interface anglaise, critique du plan, point 7).
+    val language: String = "fr",
     val fontFamily: String = "DEFAULT",
     val reduceMotion: Boolean = false,
     val dynamicColorEnabled: Boolean = false,

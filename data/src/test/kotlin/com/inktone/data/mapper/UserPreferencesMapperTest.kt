@@ -39,7 +39,7 @@ class UserPreferencesMapperTest {
     fun `un nom d'enum inconnu est ignore plutot que de faire planter la lecture`() {
         val entity = UserPreferencesEntity(
             theme = "papier-clair", fontSize = 18, defaultTtsEngine = "SHERPA_ONNX",
-            crashReportingEnabled = false, language = "fr",
+            crashReportingEnabled = false,
             recentAnnotationColors = "YELLOW,VALEUR_FUTURE_INCONNUE,BLUE",
         )
 

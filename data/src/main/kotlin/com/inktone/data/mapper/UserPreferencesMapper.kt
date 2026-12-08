@@ -12,7 +12,7 @@ import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 
 fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     theme = theme, fontSize = fontSize, defaultTtsEngine = defaultTtsEngine.name,
-    crashReportingEnabled = crashReportingEnabled, language = language,
+    crashReportingEnabled = crashReportingEnabled,
     fontFamily = fontFamily.name, reduceMotion = reduceMotion,
     dynamicColorEnabled = dynamicColorEnabled, readingRulerEnabled = readingRulerEnabled,
     dailyGoalMinutes = dailyGoalMinutes, activeVoiceProfileId = activeVoiceProfileId,
@@ -53,7 +53,7 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     // d'enum (LIGHT/DARK/SEPIA/SYSTEM), aucun lookup/valueOf ici.
     theme = theme, fontSize = fontSize,
     defaultTtsEngine = TtsEngineId.valueOf(defaultTtsEngine),
-    crashReportingEnabled = crashReportingEnabled, language = language,
+    crashReportingEnabled = crashReportingEnabled,
     fontFamily = FontFamily.valueOf(fontFamily), reduceMotion = reduceMotion,
     dynamicColorEnabled = dynamicColorEnabled, readingRulerEnabled = readingRulerEnabled,
     dailyGoalMinutes = dailyGoalMinutes, activeVoiceProfileId = activeVoiceProfileId,
