@@ -2,7 +2,6 @@ package com.inktone.feature.sync
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.PaddingValues
-import com.inktone.core.designsystem.formatRelativeTime
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
@@ -67,14 +66,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.relativeTimeText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.DeviceFleetEntry
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncActivityEvent
 import com.inktone.domain.model.SyncActivityEventType
 import com.inktone.domain.model.SyncProviderId
 import com.inktone.domain.model.SyncUiState
+import com.inktone.domain.service.SyncFailureReason
 
 /**
  * Écran Synchronisation (drawer, b5 ; tâches 11.6/11.8) — module piloté
@@ -111,10 +116,10 @@ fun SyncConfigurationScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Synchronisation") },
+                title = { Text(stringResource(R.string.sync_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 actions = {
@@ -124,9 +129,9 @@ fun SyncConfigurationScreen(
                     // configuration. « Terminé » ramène au tableau de bord,
                     // seulement quand on y est venu par « Gérer ».
                     if (showOperational) {
-                        TextButton(onClick = { manualShowConfig = true }) { Text("Gérer") }
+                        TextButton(onClick = { manualShowConfig = true }) { Text(stringResource(R.string.sync_manage)) }
                     } else if (isConfigured) {
-                        TextButton(onClick = { manualShowConfig = false }) { Text("Terminé") }
+                        TextButton(onClick = { manualShowConfig = false }) { Text(stringResource(R.string.sync_done)) }
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -176,7 +181,7 @@ private fun AuthenticatingContent() {
     ) {
         CircularProgressIndicator()
         Spacer(Modifier.height(InkToneSpacing.lg))
-        Text("Connexion…")
+        Text(stringResource(R.string.sync_connecting))
     }
 }
 
@@ -210,7 +215,7 @@ private fun SyncConfigurationContent(
         // un message à montrer à chaque visite : la carte n'est pas composée
         // (audit UI P2-14). Un compte déjà connecté reste visible.
         if (isGoogleConfigured || isGoogleActive) {
-            InkToneSectionHeader("Google Drive")
+            InkToneSectionHeader(GOOGLE_DRIVE)
             GoogleDriveCard(
                 syncUiState = state.syncUiState,
                 isAuthenticating = isGoogleAuthenticating,
@@ -219,7 +224,7 @@ private fun SyncConfigurationContent(
                 onDisconnect = onDisconnectGoogle,
             )
         }
-        InkToneSectionHeader("WebDAV")
+        InkToneSectionHeader(WEBDAV)
         WebDavCard(
             isActive = isWebDavActive,
             isOtherProviderActive = isGoogleActive,
@@ -228,7 +233,7 @@ private fun SyncConfigurationContent(
             onConnect = onConnectWebDav,
             onDisconnect = onDisconnectWebDav,
         )
-        InkToneSectionHeader("Fichier local")
+        InkToneSectionHeader(stringResource(R.string.sync_local_file))
         LocalBackupCard(onOpenLocalBackup)
     }
 }
@@ -274,7 +279,7 @@ private fun GoogleDriveCard(
                         // qu'un e-mail inventé ou une portée élargie en douce.
                         Text(account.accountLabel, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Connecté",
+                            stringResource(R.string.sync_connected),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -282,7 +287,7 @@ private fun GoogleDriveCard(
                 }
                 Spacer(Modifier.height(InkToneSpacing.md))
                 OutlinedButton(onClick = { showDisconnectConfirm = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Déconnecter")
+                    Text(stringResource(R.string.sync_disconnect))
                 }
             } else {
                 if (isOtherProviderActive) {
@@ -290,7 +295,7 @@ private fun GoogleDriveCard(
                     // (décision actée) : la carte est grisée, pas un
                     // contrôle décoratif — le message explique pourquoi.
                     Text(
-                        "Désactivez WebDAV pour connecter Google Drive.",
+                        stringResource(R.string.sync_disable_webdav_first),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -305,7 +310,7 @@ private fun GoogleDriveCard(
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(InkToneSpacing.xs))
                     }
-                    Text("Se connecter avec Google")
+                    Text(stringResource(R.string.sync_sign_in_google))
                 }
             }
         }
@@ -317,17 +322,17 @@ private fun GoogleDriveCard(
         // rompre le lien. Même patron que ConfirmDialog (feature/settings).
         AlertDialog(
             onDismissRequest = { showDisconnectConfirm = false },
-            title = { Text("Déconnecter Google Drive ?") },
-            text = { Text("La synchronisation s'arrêtera. Vous pourrez vous reconnecter à tout moment.") },
+            title = { Text(stringResource(R.string.sync_disconnect_drive_title)) },
+            text = { Text(stringResource(R.string.sync_disconnect_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDisconnectConfirm = false
                         onDisconnect()
                     },
-                ) { Text("Déconnecter", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.sync_disconnect), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDisconnectConfirm = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showDisconnectConfirm = false }) { Text(stringResource(DesignR.string.common_cancel)) } },
         )
     }
 }
@@ -360,19 +365,19 @@ private fun WebDavCard(
                 // même discipline que le jeton OAuth) : l'état actif montre
                 // l'hôte lié + « Connecté », pas les champs d'édition.
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                Text("Connecté", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.sync_connected), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 host?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(InkToneSpacing.md))
                 OutlinedButton(onClick = { showDisconnectConfirm = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Déconnecter")
+                    Text(stringResource(R.string.sync_disconnect))
                 }
             } else {
                 Spacer(Modifier.height(InkToneSpacing.md))
                 if (isOtherProviderActive) {
                     Text(
-                        "Désactivez Google Drive pour connecter WebDAV.",
+                        stringResource(R.string.sync_disable_drive_first),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -382,8 +387,8 @@ private fun WebDavCard(
                     shape = InkToneTextField.shape,
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Adresse du serveur") },
-                    placeholder = { Text("https://exemple.com/webdav/") },
+                    label = { Text(stringResource(R.string.sync_server_address)) },
+                    placeholder = { Text(stringResource(R.string.sync_server_placeholder)) },
                     singleLine = true,
                     enabled = !isOtherProviderActive,
                     modifier = Modifier.fillMaxWidth(),
@@ -393,7 +398,7 @@ private fun WebDavCard(
                     shape = InkToneTextField.shape,
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("Identifiant") },
+                    label = { Text(stringResource(R.string.sync_username)) },
                     singleLine = true,
                     enabled = !isOtherProviderActive,
                     modifier = Modifier.fillMaxWidth(),
@@ -403,7 +408,7 @@ private fun WebDavCard(
                     shape = InkToneTextField.shape,
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Mot de passe") },
+                    label = { Text(stringResource(R.string.sync_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     enabled = !isOtherProviderActive,
@@ -419,7 +424,7 @@ private fun WebDavCard(
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(InkToneSpacing.xs))
                     }
-                    Text("Tester et connecter")
+                    Text(stringResource(R.string.sync_test_and_connect))
                 }
             }
         }
@@ -428,17 +433,17 @@ private fun WebDavCard(
     if (showDisconnectConfirm) {
         AlertDialog(
             onDismissRequest = { showDisconnectConfirm = false },
-            title = { Text("Déconnecter WebDAV ?") },
-            text = { Text("La synchronisation s'arrêtera. Vous pourrez vous reconnecter à tout moment.") },
+            title = { Text(stringResource(R.string.sync_disconnect_webdav_title)) },
+            text = { Text(stringResource(R.string.sync_disconnect_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDisconnectConfirm = false
                         onDisconnect()
                     },
-                ) { Text("Déconnecter", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.sync_disconnect), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDisconnectConfirm = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showDisconnectConfirm = false }) { Text(stringResource(DesignR.string.common_cancel)) } },
         )
     }
 }
@@ -448,12 +453,12 @@ private fun LocalBackupCard(onOpenLocalBackup: () -> Unit) {
     InkToneCard {
         Column(Modifier.padding(InkToneSpacing.lg)) {
             Text(
-                "Sauvegarde chiffrée dans un fichier, sans compte en ligne.",
+                stringResource(R.string.sync_local_backup_detail),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(InkToneSpacing.md))
-            OutlinedButton(onClick = onOpenLocalBackup, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir dans les Réglages") }
+            OutlinedButton(onClick = onOpenLocalBackup, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_open_in_settings)) }
         }
     }
 }
@@ -517,14 +522,14 @@ private fun AutoSyncFailedBanner(onRetry: () -> Unit) {
             AppIcon(AppSymbol.Error, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.width(InkToneSpacing.md))
             Text(
-                "La synchronisation automatique a échoué.",
+                stringResource(R.string.sync_auto_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
             // La relance dans le bandeau même, plutôt qu'un renvoi « ci-dessous » (audit UI P2-12).
             TextButton(onClick = onRetry) {
-                Text("Réessayer", color = MaterialTheme.colorScheme.onErrorContainer)
+                Text(stringResource(R.string.sync_retry), color = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
     }
@@ -535,8 +540,8 @@ private fun ProfileHeader(account: SyncAccount) {
     // Le libellé Google est une phrase fixe (portée drive.appdata, pas d'e-mail) :
     // on nomme le fournisseur, et l'hôte seulement pour WebDAV.
     val (providerName, detail) = when (account.provider) {
-        SyncProviderId.GOOGLE_DRIVE -> "Google Drive" to "Connecté"
-        SyncProviderId.WEBDAV -> "WebDAV" to "Connecté à ${account.accountLabel}"
+        SyncProviderId.GOOGLE_DRIVE -> GOOGLE_DRIVE to stringResource(R.string.sync_connected)
+        SyncProviderId.WEBDAV -> WEBDAV to stringResource(R.string.sync_connected_to, account.accountLabel)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -561,7 +566,7 @@ private fun ProfileHeader(account: SyncAccount) {
 private fun QuickSyncAction(lastSyncAt: Long?, isSyncing: Boolean, onSynchronizeNow: () -> Unit) {
     Column {
         Text(
-            lastSyncAt?.let { "Dernière synchronisation : ${formatRelativeTime(it)}" } ?: "Jamais synchronisé",
+            lastSyncAt?.let { stringResource(R.string.sync_last_sync, relativeTimeText(it).resolve()) } ?: stringResource(R.string.sync_never),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -573,9 +578,9 @@ private fun QuickSyncAction(lastSyncAt: Long?, isSyncing: Boolean, onSynchronize
             if (isSyncing) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(InkToneSpacing.sm))
-                Text("Synchronisation…")
+                Text(stringResource(R.string.sync_syncing))
             } else {
-                Text("Synchroniser maintenant")
+                Text(stringResource(R.string.sync_now))
             }
         }
     }
@@ -585,12 +590,12 @@ private fun QuickSyncAction(lastSyncAt: Long?, isSyncing: Boolean, onSynchronize
 private fun DeviceFleetCard(fleet: List<DeviceFleetEntry>, currentDeviceId: String?, onRemoveDevice: (String) -> Unit) {
     // En-tête et carte empilés : un item de LazyColumn superposerait ses enfants.
     Column {
-        InkToneSectionHeader("Appareils (${fleet.size})")
+        InkToneSectionHeader(stringResource(R.string.sync_devices, fleet.size))
         InkToneCard {
             Column(Modifier.padding(InkToneSpacing.lg)) {
                 if (fleet.isEmpty()) {
                     Text(
-                        "Aucun appareil synchronisé pour l'instant.",
+                        stringResource(R.string.sync_no_device),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -623,14 +628,14 @@ private fun DeviceRow(entry: DeviceFleetEntry, isCurrent: Boolean, onRemove: () 
                 if (isCurrent) {
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "(Cet appareil)",
+                        stringResource(R.string.sync_this_device),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
             Text(
-                "Vu ${formatRelativeTime(entry.lastActiveAt)}",
+                stringResource(R.string.sync_seen, relativeTimeText(entry.lastActiveAt).resolve()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -644,7 +649,7 @@ private fun DeviceRow(entry: DeviceFleetEntry, isCurrent: Boolean, onRemove: () 
         if (!isCurrent) {
             Spacer(Modifier.width(InkToneSpacing.sm))
             IconButton(onClick = { showRemoveConfirm = true }) {
-                AppIcon(AppSymbol.Delete, contentDescription = "Retirer ${entry.displayName} de la liste")
+                AppIcon(AppSymbol.Delete, contentDescription = stringResource(R.string.sync_remove_device, entry.displayName))
             }
         } else {
             // Garde les points de fraîcheur alignés d'une ligne à l'autre.
@@ -655,17 +660,17 @@ private fun DeviceRow(entry: DeviceFleetEntry, isCurrent: Boolean, onRemove: () 
     if (showRemoveConfirm) {
         AlertDialog(
             onDismissRequest = { showRemoveConfirm = false },
-            title = { Text("Retirer de la liste ?") },
+            title = { Text(stringResource(R.string.sync_remove_title)) },
             // Libellé volontairement pas "Révoquer" (tâche 11.8) : sans
             // serveur, ce n'est qu'un nettoyage de liste, aucune sécurité
             // n'est retirée — l'appareil réapparaît s'il se synchronise à nouveau.
-            text = { Text("${entry.displayName} disparaîtra de cette liste. Il réapparaîtra automatiquement s'il se synchronise à nouveau.") },
+            text = { Text(stringResource(R.string.sync_remove_message, entry.displayName)) },
             confirmButton = {
                 TextButton(onClick = { showRemoveConfirm = false; onRemove() }) {
-                    Text("Retirer de la liste", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.sync_remove), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { showRemoveConfirm = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showRemoveConfirm = false }) { Text(stringResource(DesignR.string.common_cancel)) } },
         )
     }
 }
@@ -675,7 +680,7 @@ private fun SyncTogglesCard(autoEnabled: Boolean, wifiOnly: Boolean, onSetAutoEn
     InkToneCard {
         Column(Modifier.padding(vertical = InkToneSpacing.sm)) {
             ToggleRow(
-                label = "Synchronisation automatique",
+                label = stringResource(R.string.sync_auto),
                 checked = autoEnabled,
                 enabled = true,
                 onCheckedChange = onSetAutoEnabled,
@@ -684,7 +689,7 @@ private fun SyncTogglesCard(autoEnabled: Boolean, wifiOnly: Boolean, onSetAutoEn
             // l'intervalle de repos oculaire (feature/settings, lot 6) :
             // rien à restreindre s'il n'y a pas de synchro automatique.
             ToggleRow(
-                label = "Wi-Fi uniquement",
+                label = stringResource(R.string.sync_wifi_only),
                 checked = wifiOnly,
                 enabled = autoEnabled,
                 onCheckedChange = onSetWifiOnly,
@@ -713,12 +718,12 @@ private fun ToggleRow(label: String, checked: Boolean, enabled: Boolean, onCheck
 private fun ActivityLogCard(events: List<SyncActivityEvent>) {
     // En-tête et carte empilés : un item de LazyColumn superposerait ses enfants.
     Column {
-        InkToneSectionHeader("Journal d'activité")
+        InkToneSectionHeader(stringResource(R.string.sync_activity_log))
         InkToneCard {
             Column(Modifier.padding(InkToneSpacing.lg)) {
                 if (events.isEmpty()) {
                     Text(
-                        "Aucun événement pour l'instant.",
+                        stringResource(R.string.sync_no_event),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -740,6 +745,7 @@ private fun ActivityRow(event: SyncActivityEvent) {
         SyncActivityEventType.SUCCESS -> AppSymbol.Success to MaterialTheme.colorScheme.primary
         SyncActivityEventType.NETWORK_FAILURE -> AppSymbol.Error to MaterialTheme.colorScheme.error
         SyncActivityEventType.MANUAL_SYNC -> AppSymbol.Refresh to MaterialTheme.colorScheme.onSurfaceVariant
+        SyncActivityEventType.SESSIONS_SKIPPED -> AppSymbol.Warning to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm),
@@ -747,7 +753,27 @@ private fun ActivityRow(event: SyncActivityEvent) {
     ) {
         AppIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(InkToneSpacing.md))
-        Text(event.message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(formatRelativeTime(event.occurredAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(activityText(event).resolve(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(relativeTimeText(event.occurredAt).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Texte d'un événement du journal, dans la langue de cet appareil. */
+internal fun activityText(event: SyncActivityEvent): UiText = when (event.type) {
+    SyncActivityEventType.SUCCESS -> UiText(R.string.sync_event_success)
+    SyncActivityEventType.MANUAL_SYNC -> UiText(R.string.sync_event_manual)
+    SyncActivityEventType.SESSIONS_SKIPPED -> UiText.Plural(R.plurals.sync_event_sessions_skipped, event.count)
+    SyncActivityEventType.NETWORK_FAILURE -> UiText(
+        when (event.failureReason) {
+            SyncFailureReason.INVALID_TOKEN -> R.string.sync_event_failed_token
+            SyncFailureReason.QUOTA_EXCEEDED -> R.string.sync_event_failed_quota
+            SyncFailureReason.NETWORK -> R.string.sync_event_failed_network
+            SyncFailureReason.NOT_FOUND -> R.string.sync_event_failed_not_found
+            SyncFailureReason.UNKNOWN, null -> R.string.sync_event_failed
+        },
+    )
+}
+
+// Noms propres des fournisseurs, identiques dans toutes les langues.
+private const val GOOGLE_DRIVE = "Google Drive"
+private const val WEBDAV = "WebDAV"

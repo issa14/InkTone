@@ -117,13 +117,13 @@ class SyncNowManager @Inject constructor(
                         DeviceFleetEntry(deviceId = device.id, displayName = device.displayName, lastActiveAt = now),
                     )
                     syncActivityLogRepository.appendEvent(
-                        SyncActivityEvent(UUID.randomUUID().toString(), SyncActivityEventType.SUCCESS, "Synchronisation réussie", now),
+                        SyncActivityEvent(UUID.randomUUID().toString(), SyncActivityEventType.SUCCESS, now),
                     )
                     syncAccountRepository.markSyncSucceeded(now)
                 }
                 is SyncOperationResult.Failed -> {
                     syncActivityLogRepository.appendEvent(
-                        SyncActivityEvent(UUID.randomUUID().toString(), SyncActivityEventType.NETWORK_FAILURE, result.message, now),
+                        SyncActivityEvent(UUID.randomUUID().toString(), SyncActivityEventType.NETWORK_FAILURE, now, failureReason = result.reason),
                     )
                     syncAccountRepository.markSyncFailed()
                 }
@@ -255,9 +255,9 @@ class SyncNowManager @Inject constructor(
             syncActivityLogRepository.appendEvent(
                 SyncActivityEvent(
                     UUID.randomUUID().toString(),
-                    SyncActivityEventType.SUCCESS,
-                    "$skippedOrphanSessions session(s) de lecture ignorée(s) : livre absent localement",
+                    SyncActivityEventType.SESSIONS_SKIPPED,
                     System.currentTimeMillis(),
+                    count = skippedOrphanSessions,
                 ),
             )
         }

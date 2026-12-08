@@ -1,6 +1,6 @@
 package com.inktone.feature.sync
 
-import com.inktone.core.designsystem.formatRelativeTime
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -23,14 +23,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.relativeTimeText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.ReadingPositionSnapshot
-import java.util.Locale
-import com.inktone.domain.valueobject.positionLabel
 import com.inktone.domain.valueobject.isFixedPage
 import com.inktone.domain.valueobject.Locator
+import kotlin.math.roundToInt
 
 /**
  * Conçu directement en code, sans maquette préalable (tâche 11.10,
@@ -65,26 +69,26 @@ fun SyncConflictBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(AppSymbol.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Row(Modifier.padding(start = InkToneSpacing.sm)) {
-                    Text("Conflit de synchronisation", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.sync_conflict_title), style = MaterialTheme.typography.titleLarge)
                 }
             }
             Text(conflict.bookTitle, style = MaterialTheme.typography.titleMedium)
             Text(
-                "Ce livre a été lu sur deux appareils à des endroits différents. Choisissez où reprendre.",
+                stringResource(R.string.sync_conflict_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             PositionOption(
-                originLabel = "Sur cet appareil",
+                originLabel = stringResource(R.string.sync_on_this_device),
                 snapshot = conflict.local,
-                actionLabel = "Reprendre ${conflict.local.locator.resumeLabel()}",
+                actionLabel = stringResource(conflict.local.locator.resumeLabel(), conflict.local.locator.chapterIndex + 1),
                 onChoose = { viewModel.resolve(conflict, conflict.local.locator) },
             )
             PositionOption(
-                originLabel = "Depuis ${conflict.remote.deviceLabel}",
+                originLabel = stringResource(R.string.sync_from_device, conflict.remote.deviceLabel),
                 snapshot = conflict.remote,
-                actionLabel = "Reprendre ${conflict.remote.locator.resumeLabel()}",
+                actionLabel = stringResource(conflict.remote.locator.resumeLabel(), conflict.remote.locator.chapterIndex + 1),
                 onChoose = { viewModel.resolve(conflict, conflict.remote.locator) },
             )
         }
@@ -100,12 +104,16 @@ private fun PositionOption(originLabel: String, snapshot: ReadingPositionSnapsho
         Column(Modifier.padding(InkToneSpacing.lg), verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
             Text(originLabel, style = MaterialTheme.typography.titleSmall)
             Text(
-                formatRelativeTime(snapshot.at),
+                relativeTimeText(snapshot.at).resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "${snapshot.locator.positionLabel()}, ${formatPercent(snapshot.progressFraction)}",
+                stringResource(
+                    R.string.sync_position_progress,
+                    positionText(snapshot.locator.isFixedPage, snapshot.locator.chapterIndex).resolve(),
+                    percentText((snapshot.progressFraction * 100).roundToInt()).resolve(),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = onChoose, modifier = Modifier.fillMaxWidth().padding(top = InkToneSpacing.sm)) {
@@ -115,8 +123,7 @@ private fun PositionOption(originLabel: String, snapshot: ReadingPositionSnapsho
     }
 }
 
-private fun formatPercent(fraction: Float): String = String.format(Locale.FRANCE, "%.1f %%", fraction * 100)
-
-/** « à la page N » ou « au chapitre N », pour le bouton de reprise. */
-private fun Locator.resumeLabel(): String =
-    if (isFixedPage) "à la page ${chapterIndex + 1}" else "au chapitre ${chapterIndex + 1}"
+/** « Reprendre à la page N » ou « au chapitre N » ; N est passé par l'appelant. */
+@StringRes
+private fun Locator.resumeLabel(): Int =
+    if (isFixedPage) R.string.sync_resume_page else R.string.sync_resume_chapter

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Synchronisation -->
+    <string name="sync_title">Synchronisation</string>
+    <string name="sync_manage">Gérer</string>
+    <string name="sync_done">Terminé</string>
+    <string name="sync_connecting">Connexion…</string>
+    <string name="sync_local_file">Fichier local</string>
+    <string name="sync_connected">Connecté</string>
+    <string name="sync_connected_to">Connecté à %1$s</string>
+    <string name="sync_disconnect">Déconnecter</string>
+    <string name="sync_disable_webdav_first">Désactivez WebDAV pour connecter Google Drive.</string>
+    <string name="sync_disable_drive_first">Désactivez Google Drive pour connecter WebDAV.</string>
+    <string name="sync_sign_in_google">Se connecter avec Google</string>
+    <string name="sync_disconnect_drive_title">Déconnecter Google Drive ?</string>
+    <string name="sync_disconnect_webdav_title">Déconnecter WebDAV ?</string>
+    <string name="sync_disconnect_message">La synchronisation s\'arrêtera. Vous pourrez vous reconnecter à tout moment.</string>
+    <string name="sync_server_address">Adresse du serveur</string>
+    <string name="sync_server_placeholder">https://exemple.com/webdav/</string>
+    <string name="sync_username">Identifiant</string>
+    <string name="sync_password">Mot de passe</string>
+    <string name="sync_test_and_connect">Tester et connecter</string>
+    <string name="sync_local_backup_detail">Sauvegarde chiffrée dans un fichier, sans compte en ligne.</string>
+    <string name="sync_open_in_settings">Ouvrir dans les Réglages</string>
+    <string name="sync_auto_failed">La synchronisation automatique a échoué.</string>
+    <string name="sync_retry">Réessayer</string>
+    <string name="sync_last_sync">Dernière synchronisation : %1$s</string>
+    <string name="sync_never">Jamais synchronisé</string>
+    <string name="sync_syncing">Synchronisation…</string>
+    <string name="sync_now">Synchroniser maintenant</string>
+    <string name="sync_devices">Appareils (%1$d)</string>
+    <string name="sync_no_device">Aucun appareil synchronisé pour l\'instant.</string>
+    <string name="sync_this_device">(Cet appareil)</string>
+    <string name="sync_seen">Vu %1$s</string>
+    <string name="sync_remove_device">Retirer %1$s de la liste</string>
+    <string name="sync_remove_title">Retirer de la liste ?</string>
+    <string name="sync_remove_message">%1$s disparaîtra de cette liste. Il réapparaîtra automatiquement s\'il se synchronise à nouveau.</string>
+    <string name="sync_remove">Retirer de la liste</string>
+    <string name="sync_auto">Synchronisation automatique</string>
+    <string name="sync_wifi_only">Wi-Fi uniquement</string>
+    <string name="sync_activity_log">Journal d\'activité</string>
+    <string name="sync_no_event">Aucun événement pour l\'instant.</string>
+    <string name="sync_event_success">Synchronisation réussie</string>
+    <string name="sync_event_manual">Synchronisation manuelle</string>
+    <string name="sync_event_failed">Échec de la synchronisation</string>
+    <string name="sync_event_failed_token">Échec de la synchronisation : reconnectez votre compte.</string>
+    <string name="sync_event_failed_quota">Échec de la synchronisation : l\'espace du compte est plein.</string>
+    <string name="sync_event_failed_network">Échec de la synchronisation : serveur injoignable.</string>
+    <string name="sync_event_failed_not_found">Échec de la synchronisation : données introuvables sur le serveur.</string>
+    <plurals name="sync_event_sessions_skipped">
+        <item quantity="one">%1$d session de lecture ignorée : livre absent de cet appareil</item>
+        <item quantity="many">%1$d sessions de lecture ignorées : livres absents de cet appareil</item>
+        <item quantity="other">%1$d sessions de lecture ignorées : livres absents de cet appareil</item>
+    </plurals>
+    <string name="sync_conflict_title">Conflit de synchronisation</string>
+    <string name="sync_conflict_message">Ce livre a été lu sur deux appareils à des endroits différents. Choisissez où reprendre.</string>
+    <string name="sync_on_this_device">Sur cet appareil</string>
+    <string name="sync_from_device">Depuis %1$s</string>
+    <string name="sync_resume_page">Reprendre à la page %1$d</string>
+    <string name="sync_resume_chapter">Reprendre au chapitre %1$d</string>
+    <string name="sync_position_progress">%1$s, %2$s</string>
+</resources>

@@ -143,7 +143,9 @@ class SyncNowManagerTest {
         val result = fixture.manager.synchronizeNow()
 
         assertTrue(result is SyncOperationResult.Failed)
-        assertEquals(SyncActivityEventType.NETWORK_FAILURE, fixture.activityLogRepository.listEvents().first().type)
+        val event = fixture.activityLogRepository.listEvents().first()
+        assertEquals(SyncActivityEventType.NETWORK_FAILURE, event.type)
+        assertEquals((result as SyncOperationResult.Failed).reason, event.failureReason)
     }
 
     @Test
@@ -587,7 +589,7 @@ class SyncNowManagerTest {
 
         // Jamais insérée (violerait la clé étrangère), mais journalisée.
         assertTrue(readingSessionRepository.getAll().isEmpty())
-        assertTrue(fixture.activityLogRepository.listEvents().any { it.message.contains("ignorée") })
+        assertTrue(fixture.activityLogRepository.listEvents().any { it.type == SyncActivityEventType.SESSIONS_SKIPPED && it.count == 1 })
     }
 
     @Test

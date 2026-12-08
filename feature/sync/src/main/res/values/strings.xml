@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Synchronisation -->
+    <string name="sync_title">Sync</string>
+    <string name="sync_manage">Manage</string>
+    <string name="sync_done">Done</string>
+    <string name="sync_connecting">Connecting…</string>
+    <string name="sync_local_file">Local file</string>
+    <string name="sync_connected">Connected</string>
+    <string name="sync_connected_to">Connected to %1$s</string>
+    <string name="sync_disconnect">Disconnect</string>
+    <string name="sync_disable_webdav_first">Turn off WebDAV to connect Google Drive.</string>
+    <string name="sync_disable_drive_first">Turn off Google Drive to connect WebDAV.</string>
+    <string name="sync_sign_in_google">Sign in with Google</string>
+    <string name="sync_disconnect_drive_title">Disconnect Google Drive?</string>
+    <string name="sync_disconnect_webdav_title">Disconnect WebDAV?</string>
+    <string name="sync_disconnect_message">Sync will stop. You can reconnect at any time.</string>
+    <string name="sync_server_address">Server address</string>
+    <string name="sync_server_placeholder">https://example.com/webdav/</string>
+    <string name="sync_username">Username</string>
+    <string name="sync_password">Password</string>
+    <string name="sync_test_and_connect">Test and connect</string>
+    <string name="sync_local_backup_detail">Encrypted backup in a file, without an online account.</string>
+    <string name="sync_open_in_settings">Open in Settings</string>
+    <string name="sync_auto_failed">Automatic sync failed.</string>
+    <string name="sync_retry">Retry</string>
+    <string name="sync_last_sync">Last sync: %1$s</string>
+    <string name="sync_never">Never synced</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_devices">Devices (%1$d)</string>
+    <string name="sync_no_device">No devices synced yet.</string>
+    <string name="sync_this_device">(This device)</string>
+    <string name="sync_seen">Seen %1$s</string>
+    <string name="sync_remove_device">Remove %1$s from the list</string>
+    <string name="sync_remove_title">Remove from the list?</string>
+    <string name="sync_remove_message">%1$s will disappear from this list. It will reappear automatically if it syncs again.</string>
+    <string name="sync_remove">Remove from the list</string>
+    <string name="sync_auto">Automatic sync</string>
+    <string name="sync_wifi_only">Wi-Fi only</string>
+    <string name="sync_activity_log">Activity log</string>
+    <string name="sync_no_event">No events yet.</string>
+    <string name="sync_event_success">Sync complete</string>
+    <string name="sync_event_manual">Manual sync</string>
+    <string name="sync_event_failed">Sync failed</string>
+    <string name="sync_event_failed_token">Sync failed: reconnect your account.</string>
+    <string name="sync_event_failed_quota">Sync failed: the account storage is full.</string>
+    <string name="sync_event_failed_network">Sync failed: server unreachable.</string>
+    <string name="sync_event_failed_not_found">Sync failed: data not found on the server.</string>
+    <plurals name="sync_event_sessions_skipped">
+        <item quantity="one">%1$d reading session skipped: book not on this device</item>
+        <item quantity="other">%1$d reading sessions skipped: books not on this device</item>
+    </plurals>
+    <string name="sync_conflict_title">Sync conflict</string>
+    <string name="sync_conflict_message">This book was read on two devices at different places. Choose where to resume.</string>
+    <string name="sync_on_this_device">On this device</string>
+    <string name="sync_from_device">From %1$s</string>
+    <string name="sync_resume_page">Resume at page %1$d</string>
+    <string name="sync_resume_chapter">Resume at chapter %1$d</string>
+    <string name="sync_position_progress">%1$s, %2$s</string>
+</resources>

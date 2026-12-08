@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.service.SyncFailureReason
+
 /**
  * Une entrée de la flotte d'appareils liés au compte de synchronisation
  * (tâche 11.8) — fichier de registre distant, pas de serveur. `deviceType`
@@ -24,11 +26,18 @@ data class DeviceFleetEntry(
  * icône de **forme** distincte côté UI (`AppSymbol`), la couleur ne vient
  * qu'en renfort (accessibilité daltonisme/TalkBack, jamais seule).
  */
-enum class SyncActivityEventType { SUCCESS, NETWORK_FAILURE, MANUAL_SYNC }
+enum class SyncActivityEventType { SUCCESS, NETWORK_FAILURE, MANUAL_SYNC, SESSIONS_SKIPPED }
 
+/**
+ * Événement du journal, partagé entre appareils : il porte un type et des
+ * valeurs, jamais une phrase, pour que chaque appareil le dise dans sa langue.
+ */
 data class SyncActivityEvent(
     val id: String,
     val type: SyncActivityEventType,
-    val message: String,
     val occurredAt: Long,
+    /** Cause d'un [SyncActivityEventType.NETWORK_FAILURE] ; null pour un événement d'une version antérieure. */
+    val failureReason: SyncFailureReason? = null,
+    /** Sessions de lecture ignorées ([SyncActivityEventType.SESSIONS_SKIPPED]). */
+    val count: Int = 0,
 )
