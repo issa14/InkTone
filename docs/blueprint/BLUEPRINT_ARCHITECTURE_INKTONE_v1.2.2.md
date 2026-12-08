@@ -78,13 +78,12 @@ InkTone doit permettre de :
 
 InkTone est un produit **francophone-first** : l'interface, les voix de référence et le traitement du texte (découpage en phrases, abréviations, ponctuation) sont conçus et validés pour le français en priorité.
 
-L'internationalisation est un objectif, pas un acquis. État constaté le 2026-12-07 :
+Deux langues sont prises en charge, le français et l'anglais, pour la lecture comme pour l'interface. État au 2026-12-08 :
 
-* les chaînes de l'interface sont écrites en français directement dans le code Compose : aucun `strings.xml`, aucun appel à `stringResource` ;
-* le découpage en phrases était français ; il suit la langue du livre depuis le palier 2 du Lot Lecture anglaise (`domain/service/SentenceSplitter.kt`). Les trois moteurs TTS déclarent `languages = listOf("fr")` ;
-* la langue du livre (`Publication.language`, remplie à l'import) ne sert qu'à la voix système et à l'avertissement de langue (`VoiceProfile.withBookLanguage`, `readsOtherLanguageThan`).
+* lecture (Lot Lecture anglaise, `docs/execution/LOT_LECTURE_ANGLAISE.md`) : le découpage en phrases et la césure suivent la langue du livre (`domain/service/SentenceSplitter.kt`) ; la voix naturelle et la voix en ligne lisent le français et l'anglais (`languages = listOf("fr", "en")`), la voix du téléphone les langues qu'il a installées ; la langue d'un livre se corrige dans sa fiche ;
+* interface : aucun texte d'interface en dur, vérifié par `scripts/check-no-hardcoded-ui-text.sh` (liste tolérée vide) et par lint (`MissingTranslation`, `MissingDefaultResource`, `ExtraTranslation` en erreur) ; les termes des deux langues sont fixés par `docs/design/GLOSSAIRE_INTERFACE.md`.
 
-Ordre retenu le 2026-12-07 : la lecture des livres en anglais d'abord (`docs/execution/LOT_LECTURE_ANGLAISE.md`), l'interface en anglais ensuite. Ces deux lots doivent faire de l'ajout d'une langue une extension, jamais une refonte.
+Ajouter une langue d'interface ne demande que ses fichiers `values-xx/strings.xml` ; ajouter une langue de lecture demande son découpage en phrases et une voix.
 
 Interface (Lot Interface anglaise, `docs/execution/LOT_INTERFACE_ANGLAISE.md`) : les chaînes vivent dans les ressources de chaque module, l'anglais dans `values/` (langue par défaut), le français dans `values-fr/` ; l'app suit la langue du téléphone et le réglage « Langue de l'application » d'Android 13 ; un ViewModel renvoie un `UiText` (`core/ui`), jamais un texte déjà traduit. Règles détaillées dans `CONTRIBUTING.md`.
 
