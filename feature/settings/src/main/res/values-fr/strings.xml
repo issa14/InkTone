@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onglet Plus -->
+    <string name="plus_reading">Lecture</string>
+    <string name="plus_statistics">Statistiques</string>
+    <string name="plus_month_total">%1$s en %2$s</string>
+    <string name="plus_reading_calendar">Calendrier de lecture</string>
+    <string name="plus_no_read_day">Aucun jour lu en %1$s</string>
+    <plurals name="plus_read_days">
+        <item quantity="one">%1$d jour lu en %2$s</item>
+        <item quantity="many">%1$d jours lus en %2$s</item>
+        <item quantity="other">%1$d jours lus en %2$s</item>
+    </plurals>
+    <string name="plus_library">Bibliothèque</string>
+    <string name="plus_online_catalogs">Catalogues en ligne</string>
+    <string name="plus_no_catalog">Aucun catalogue</string>
+    <plurals name="plus_catalogs">
+        <item quantity="one">%1$d catalogue</item>
+        <item quantity="many">%1$d catalogues</item>
+        <item quantity="other">%1$d catalogues</item>
+    </plurals>
+    <string name="plus_sync">Synchronisation</string>
+    <string name="plus_sync_not_configured">Non configurée</string>
+    <string name="plus_sync_never">Jamais synchronisée</string>
+    <string name="plus_sync_failed">Échec de la dernière synchronisation</string>
+    <string name="plus_app">Application</string>
+    <string name="plus_settings">Réglages</string>
+    <string name="plus_settings_summary">Narration, apparence…</string>
+    <string name="plus_about">À propos</string>
+    <string name="plus_about_summary">Version, licences</string>
+</resources>

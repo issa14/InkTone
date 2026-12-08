@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.inktone.core.designsystem.InkToneSectionHeader
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.designsystem.InkToneCard
@@ -24,7 +25,11 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEntryDivider
 import com.inktone.core.designsystem.InkToneEntryRow
 import com.inktone.core.designsystem.InkToneSpacing
-import com.inktone.core.designsystem.formatRelativeTime
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
+import com.inktone.core.ui.relativeTimeText
+import com.inktone.core.ui.resolve
+import java.time.ZoneId
 
 /**
  * Onglet Plus (Lot Navigation basse, tâche C.2) : Statistiques en carte large, puis
@@ -60,31 +65,48 @@ fun PlusScreen(
             // Une seule forme pour les entrées : des rangées à chevron, rangées en trois groupes
             // titrés. Les statistiques comme le reste : une carte pleine de chiffres ne disait
             // pas qu'elle menait ailleurs.
-            EntryGroup("Lecture") {
-                InkToneEntryRow(AppSymbol.Stats, "Statistiques", state.stats?.let { "${it.monthTotalFormatted} en ${it.monthName}" } ?: "…", onOpenStatistics)
+            EntryGroup(stringResource(R.string.plus_reading)) {
+                InkToneEntryRow(
+                    AppSymbol.Stats,
+                    stringResource(R.string.plus_statistics),
+                    state.stats?.let { monthTotalText(it).resolve() } ?: "…",
+                    onOpenStatistics,
+                )
                 InkToneEntryDivider()
-                InkToneEntryRow(AppSymbol.Calendar, "Calendrier de lecture", state.stats?.let { readDaysLabel(it) } ?: "…", onOpenJournal)
+                InkToneEntryRow(
+                    AppSymbol.Calendar,
+                    stringResource(R.string.plus_reading_calendar),
+                    state.stats?.let { readDaysText(it).resolve() } ?: "…",
+                    onOpenJournal,
+                )
             }
-            EntryGroup("Bibliothèque") {
-                InkToneEntryRow(AppSymbol.Article, "Catalogues en ligne", catalogLabel(state.catalogCount), onOpenCatalogs)
+            EntryGroup(stringResource(R.string.plus_library)) {
+                InkToneEntryRow(AppSymbol.Article, stringResource(R.string.plus_online_catalogs), catalogText(state.catalogCount).resolve(), onOpenCatalogs)
                 InkToneEntryDivider()
-                InkToneEntryRow(AppSymbol.Sync, "Synchronisation", state.sync.label(), onOpenSync)
+                InkToneEntryRow(AppSymbol.Sync, stringResource(R.string.plus_sync), state.sync.label(), onOpenSync)
             }
-            EntryGroup("Application") {
-                InkToneEntryRow(AppSymbol.Settings, "Réglages", "Narration, apparence…", onOpenSettings)
+            EntryGroup(stringResource(R.string.plus_app)) {
+                InkToneEntryRow(AppSymbol.Settings, stringResource(R.string.plus_settings), stringResource(R.string.plus_settings_summary), onOpenSettings)
                 InkToneEntryDivider()
-                InkToneEntryRow(AppSymbol.Info, "À propos", "Version, licences", onOpenAbout)
+                InkToneEntryRow(AppSymbol.Info, stringResource(R.string.plus_about), stringResource(R.string.plus_about_summary), onOpenAbout)
             }
         }
     }
 }
 
+/** « 51 h 05 en novembre ». */
+private fun monthTotalText(stats: PlusStats): UiText =
+    UiText(R.string.plus_month_total, durationText(stats.monthTotalMinutes), monthNameText(stats))
+
 /** « 12 jours lus en novembre », « Aucun jour lu en novembre ». */
-private fun readDaysLabel(stats: PlusStats): String = when (stats.monthReadDays) {
-    0 -> "Aucun jour lu en ${stats.monthName}"
-    1 -> "1 jour lu en ${stats.monthName}"
-    else -> "${stats.monthReadDays} jours lus en ${stats.monthName}"
+private fun readDaysText(stats: PlusStats): UiText = when (stats.monthReadDays) {
+    0 -> UiText(R.string.plus_no_read_day, monthNameText(stats))
+    else -> UiText.Plural(R.plurals.plus_read_days, stats.monthReadDays, listOf(stats.monthReadDays, monthNameText(stats)))
 }
+
+/** Nom du mois dans une phrase : « novembre » ; “November”. */
+private fun monthNameText(stats: PlusStats): UiText =
+    UiText.Date(stats.month.atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "MMMM")
 
 /** Groupe d'entrées : un titre de section, puis ses rangées sous un même cadre. */
 @Composable
@@ -97,15 +119,15 @@ private fun EntryGroup(title: String, content: @Composable ColumnScope.() -> Uni
     }
 }
 
+@Composable
 private fun PlusSyncStatus.label(): String = when (this) {
-    PlusSyncStatus.NotConfigured -> "Non configurée"
-    PlusSyncStatus.NeverSynced -> "Jamais synchronisée"
-    PlusSyncStatus.Failed -> "Échec de la dernière synchronisation"
-    is PlusSyncStatus.Synced -> formatRelativeTime(at).replaceFirstChar { it.uppercase() }
+    PlusSyncStatus.NotConfigured -> stringResource(R.string.plus_sync_not_configured)
+    PlusSyncStatus.NeverSynced -> stringResource(R.string.plus_sync_never)
+    PlusSyncStatus.Failed -> stringResource(R.string.plus_sync_failed)
+    is PlusSyncStatus.Synced -> relativeTimeText(at).resolve().replaceFirstChar { it.uppercase() }
 }
 
-private fun catalogLabel(count: Int): String = when (count) {
-    0 -> "Aucun catalogue"
-    1 -> "1 catalogue"
-    else -> "$count catalogues"
+private fun catalogText(count: Int): UiText = when (count) {
+    0 -> UiText(R.string.plus_no_catalog)
+    else -> UiText.Plural(R.plurals.plus_catalogs, count)
 }

@@ -2,7 +2,6 @@ package com.inktone.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.inktone.core.designsystem.formatDurationMinutes
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.repository.OpdsCatalogRepository
 import com.inktone.domain.repository.SyncAccountRepository
@@ -22,8 +21,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Clock
 import java.time.YearMonth
-import java.util.Locale
-import java.time.format.TextStyle
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -70,8 +67,8 @@ class PlusViewModel @Inject constructor(
             // Les statistiques couvrent les soixante derniers jours : le mois en cours y est entier.
             val days = result.dailyStats.filter { YearMonth.from(LocalDate.parse(it.date)) == month }
             PlusStats(
-                monthName = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH),
-                monthTotalFormatted = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(days.sumOf { it.visualMs + it.ttsMs })),
+                month = month,
+                monthTotalMinutes = TimeUnit.MILLISECONDS.toMinutes(days.sumOf { it.visualMs + it.ttsMs }),
                 monthReadDays = days.count { it.visualMs + it.ttsMs > 0 },
             )
         },

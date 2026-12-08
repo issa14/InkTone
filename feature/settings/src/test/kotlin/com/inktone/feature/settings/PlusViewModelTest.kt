@@ -83,7 +83,7 @@ class PlusViewModelTest {
 
         val stats = viewModel().withStats()
 
-        assertEquals("12\u202Fmin", stats.monthTotalFormatted)
+        assertEquals(12L, stats.monthTotalMinutes)
         assertEquals(1, stats.monthReadDays)
     }
 

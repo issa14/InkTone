@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import java.time.YearMonth
 
 /**
  * Onglet Plus : un menu dont chaque ligne mène ailleurs et en donne un aperçu d'une ligne.
@@ -15,10 +16,10 @@ data class PlusUiState(
 
 /** Aperçu du mois en cours, pour les lignes Statistiques et Calendrier de lecture. */
 data class PlusStats(
-    /** « novembre ». */
-    val monthName: String,
-    /** Temps lu et écouté dans le mois (« 51 h 05 »). */
-    val monthTotalFormatted: String,
+    /** Mois en cours, nommé à l'affichage dans la langue de l'interface. */
+    val month: YearMonth,
+    /** Temps lu et écouté dans le mois, en minutes. */
+    val monthTotalMinutes: Long,
     val monthReadDays: Int,
 )
 
