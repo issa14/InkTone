@@ -7,6 +7,7 @@ import com.inktone.domain.valueobject.ContentLanguage
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.usecase.RegenerateCoversUseCase
@@ -230,7 +231,7 @@ class SettingsViewModel @Inject constructor(
                 is SettingsIntent.RegenerateCovers -> regenerateAllCovers()
                 is SettingsIntent.RestoreDefaultCovers -> {
                     publicationRepository.resetAllCoversToDefault()
-                    _state.value = _state.value.copy(coverStatus = "Couvertures remplacées par des dégradés.")
+                    _state.value = _state.value.copy(coverStatus = UiText(R.string.settings_covers_replaced))
                 }
 
                 // Lot 6, Palier B — carte Prononciation inline
@@ -309,7 +310,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isPreviewing = false,
-                    previewError = "L'extrait n'a pas pu être lu.",
+                    previewError = UiText(R.string.settings_preview_failed),
                 )
             }
         }
@@ -342,7 +343,7 @@ class SettingsViewModel @Inject constructor(
         val succeeded = result.processed - result.failed
         _state.value = _state.value.copy(
             coverRegeneration = null,
-            coverStatus = "Couvertures régénérées : $succeeded sur ${result.processed}.",
+            coverStatus = UiText(R.string.settings_covers_regenerated, succeeded, result.processed),
         )
     }
 

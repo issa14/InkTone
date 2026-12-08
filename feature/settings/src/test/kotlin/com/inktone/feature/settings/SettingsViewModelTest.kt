@@ -15,6 +15,7 @@ import com.inktone.core.testing.fake.FakeVoiceModelDownloadScheduler
 import com.inktone.core.testing.fake.FakeTtsEngine
 import com.inktone.core.testing.fake.FakeVoiceModelDownloadService
 import com.inktone.core.testing.fake.FakeVoiceProfileRepository
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.PronunciationRule
@@ -641,7 +642,7 @@ class SettingsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(false, vm.state.value.isPreviewing)
-        assertEquals("L'extrait n'a pas pu être lu.", vm.state.value.previewError)
+        assertEquals(UiText(R.string.settings_preview_failed), vm.state.value.previewError)
     }
 
     @Test
@@ -724,7 +725,7 @@ class SettingsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(null, repository.getById("pub-1")?.coverUri)
-        assertEquals("Couvertures remplacées par des dégradés.", vm.state.value.coverStatus)
+        assertEquals(UiText(R.string.settings_covers_replaced), vm.state.value.coverStatus)
     }
 
     @Test
@@ -741,7 +742,7 @@ class SettingsViewModelTest {
 
         assertEquals("cover-reconstruit.jpg", repository.getById("pub-1")?.coverUri)
         assertEquals(null, vm.state.value.coverRegeneration)
-        assertEquals("Couvertures régénérées : 1 sur 1.", vm.state.value.coverStatus)
+        assertEquals(UiText(R.string.settings_covers_regenerated, 1, 1), vm.state.value.coverStatus)
     }
 
     // ---- Lot Lecture anglaise : la carte Narration règle la voix de chaque langue ----

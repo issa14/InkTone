@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.FontFamily
@@ -33,14 +34,14 @@ data class SettingsUiState(
     // lecture de la phrase d'exemple ; `previewError` porte un échec
     // éventuel (jamais un échec silencieux).
     val isPreviewing: Boolean = false,
-    val previewError: String? = null,
+    val previewError: UiText? = null,
     // Moteurs qui appliquent réellement l'intonation (TtsCapabilities
     // .pitchControl) : le curseur ne s'affiche que pour eux.
     val pitchEngines: Set<TtsEngineId> = emptySet(),
     // Maintenance des couvertures (audit UI P1-17, venue de la Bibliothèque) :
     // progression pendant la reconstruction, puis bilan de la dernière opération.
     val coverRegeneration: CoverProgress? = null,
-    val coverStatus: String? = null,
+    val coverStatus: UiText? = null,
 ) {
     /** Téléchargement de la voix de la langue affichée. */
     val voiceDownloadProgress: VoiceDownloadProgress? get() = voiceDownloads[narrationLanguage]
@@ -58,10 +59,13 @@ data class CoverProgress(val processed: Int, val total: Int)
  */
 sealed interface DataOperationResult {
     data object ExportSuccess : DataOperationResult
-    data class ExportFailed(val message: String) : DataOperationResult
+    data object ExportFailed : DataOperationResult
     data class ImportSuccess(val restored: Int, val skippedOrphans: Int) : DataOperationResult
-    data class ImportFailed(val message: String) : DataOperationResult
+    data class ImportFailed(val reason: BackupImportFailure) : DataOperationResult
 }
+
+/** Motif d'échec d'un import de sauvegarde ; l'écran en choisit le texte. */
+enum class BackupImportFailure { UNREADABLE, PASSWORD_REQUIRED, WRONG_PASSWORD, INVALID }
 
 sealed interface SettingsIntent {
     // Lot 9 — id d'un ReadingTheme (intégré ou personnalisé), plus un enum fermé.

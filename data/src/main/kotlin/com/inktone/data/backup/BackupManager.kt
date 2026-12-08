@@ -18,7 +18,10 @@ import javax.inject.Inject
 
 sealed interface ImportBackupResult {
     data class Success(val restored: Int, val skippedOrphans: Int) : ImportBackupResult
-    data class Failed(val message: String) : ImportBackupResult
+    data class Failed(val reason: Reason) : ImportBackupResult {
+        /** L'écran qui affiche l'échec en choisit le texte, dans la langue de l'interface. */
+        enum class Reason { UNREADABLE, PASSWORD_REQUIRED, WRONG_PASSWORD, INVALID }
+    }
 }
 
 /** `internal` (tâche 11.8) : réutilisée par `com.inktone.data.sync.SyncNowManager` pour sérialiser le même [BackupPayload] vers l'instantané distant — une seule définition de charge utile. */
@@ -100,23 +103,23 @@ class BackupManager @Inject constructor(
     /** @param password ignoré si le fichier est un export antérieur en clair (compatibilité ascendante). */
     suspend fun importFrom(sourceUri: String, password: String?): ImportBackupResult {
         val bytes = fileStorageService.openInputStream(sourceUri)?.use { it.readBytes() }
-            ?: return ImportBackupResult.Failed("Impossible de lire le fichier")
+            ?: return ImportBackupResult.Failed(ImportBackupResult.Failed.Reason.UNREADABLE)
 
         val jsonBytes = if (BackupCrypto.isEncryptedEnvelope(bytes)) {
             if (password.isNullOrBlank()) {
-                return ImportBackupResult.Failed("Cette sauvegarde est chiffrée : un mot de passe est requis")
+                return ImportBackupResult.Failed(ImportBackupResult.Failed.Reason.PASSWORD_REQUIRED)
             }
             try {
                 BackupCrypto.decrypt(bytes, password)
             } catch (e: BackupCrypto.WrongPasswordException) {
-                return ImportBackupResult.Failed("Mot de passe incorrect")
+                return ImportBackupResult.Failed(ImportBackupResult.Failed.Reason.WRONG_PASSWORD)
             }
         } else {
             bytes
         }
 
         val payload = runCatching { backupJson.decodeFromString<BackupPayload>(jsonBytes.decodeToString()) }
-            .getOrElse { return ImportBackupResult.Failed("Fichier de sauvegarde invalide ou corrompu") }
+            .getOrElse { return ImportBackupResult.Failed(ImportBackupResult.Failed.Reason.INVALID) }
 
         var restored = 0
         var skippedOrphans = 0

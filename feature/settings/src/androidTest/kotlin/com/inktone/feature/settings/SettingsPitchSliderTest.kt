@@ -4,10 +4,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Audit UX A16 : le curseur « Intonation » s'affichait quel que soit le
@@ -33,8 +38,8 @@ class SettingsPitchSliderTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Intonation").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Vitesse d'élocution").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.settings_pitch)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.settings_speech_rate)).assertExists()
     }
 
     @Test
@@ -49,6 +54,6 @@ class SettingsPitchSliderTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Intonation").assertExists()
+        composeTestRule.onNodeWithText(text(R.string.settings_pitch)).assertExists()
     }
 }

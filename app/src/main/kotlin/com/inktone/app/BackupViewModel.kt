@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.data.backup.BackupManager
 import com.inktone.data.backup.ImportBackupResult
+import com.inktone.feature.settings.BackupImportFailure
 import com.inktone.feature.settings.DataOperationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,7 @@ class BackupViewModel @Inject constructor(
             _lastResult.value = if (success) {
                 DataOperationResult.ExportSuccess
             } else {
-                DataOperationResult.ExportFailed("Impossible d'écrire le fichier de sauvegarde.")
+                DataOperationResult.ExportFailed
             }
         }
     }
@@ -60,7 +61,14 @@ class BackupViewModel @Inject constructor(
             }) {
                 is ImportBackupResult.Success ->
                     DataOperationResult.ImportSuccess(result.restored, result.skippedOrphans)
-                is ImportBackupResult.Failed -> DataOperationResult.ImportFailed(result.message)
+                is ImportBackupResult.Failed -> DataOperationResult.ImportFailed(
+                    when (result.reason) {
+                        ImportBackupResult.Failed.Reason.UNREADABLE -> BackupImportFailure.UNREADABLE
+                        ImportBackupResult.Failed.Reason.PASSWORD_REQUIRED -> BackupImportFailure.PASSWORD_REQUIRED
+                        ImportBackupResult.Failed.Reason.WRONG_PASSWORD -> BackupImportFailure.WRONG_PASSWORD
+                        ImportBackupResult.Failed.Reason.INVALID -> BackupImportFailure.INVALID
+                    },
+                )
             }
         }
     }

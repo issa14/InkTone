@@ -53,6 +53,7 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.PronunciationRule
 
 /**
@@ -67,7 +68,7 @@ fun PronunciationRulesScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     PronunciationRulesContent(
         rules = state.pronunciationRules,
         isPreviewing = state.isPreviewing,
-        previewError = state.previewError,
+        previewError = state.previewError?.resolve(),
         onIntent = viewModel::onIntent,
     )
 }

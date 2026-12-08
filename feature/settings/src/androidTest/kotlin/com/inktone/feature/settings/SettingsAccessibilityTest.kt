@@ -17,10 +17,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.UserPreferences
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Tache 9.1 — audit d'accessibilite reel sur `SettingsContent` (pas une
@@ -93,14 +98,14 @@ class SettingsAccessibilityTest {
         }
 
         // Première ligne de l'écran : visible aux deux échelles, ses bornes ne sont pas rognées.
-        val nodesAtScale1 = composeTestRule.onAllNodesWithText("Type de voix", useUnmergedTree = true).fetchSemanticsNodes()
+        val nodesAtScale1 = composeTestRule.onAllNodesWithText(text(R.string.settings_voice_type), useUnmergedTree = true).fetchSemanticsNodes()
         val boundsAtScale1 = nodesAtScale1.first().boundsInRoot
         val heightAtScale1 = boundsAtScale1.bottom - boundsAtScale1.top
 
         composeTestRule.runOnIdle { fontScaleState.floatValue = 2f }
         composeTestRule.waitForIdle()
 
-        val nodesAtScale2 = composeTestRule.onAllNodesWithText("Type de voix", useUnmergedTree = true).fetchSemanticsNodes()
+        val nodesAtScale2 = composeTestRule.onAllNodesWithText(text(R.string.settings_voice_type), useUnmergedTree = true).fetchSemanticsNodes()
         check(nodesAtScale2.size == nodesAtScale1.size) {
             "nombre de noeuds different apres changement d'echelle : ${nodesAtScale1.size} -> ${nodesAtScale2.size}, " +
                 "bounds: ${nodesAtScale2.map { it.boundsInRoot }}"

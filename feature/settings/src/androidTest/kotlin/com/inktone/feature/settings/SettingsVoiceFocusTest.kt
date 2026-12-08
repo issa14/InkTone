@@ -6,10 +6,15 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.UserPreferences
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Audit UX A7 : la proposition du Lecteur ouvrait les Réglages en haut de page,
@@ -21,7 +26,7 @@ class SettingsVoiceFocusTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     // Espace fine insécable avant l'unité, comme à l'écran (NARROW_NBSP).
-    private val voiceRowText = "Voix naturelle (Siwis) · 169\u202FMo"
+    private val voiceRowText get() = text(R.string.settings_natural_voice_offer, text(R.string.settings_size_megabytes, 169))
 
     private fun voiceRowTop(focusVoiceDownload: Boolean) = run {
         composeTestRule.setContent {
@@ -47,7 +52,7 @@ class SettingsVoiceFocusTest {
     @Test
     fun ouverture_ordinaire_laisse_la_page_en_haut() {
         voiceRowTop(focusVoiceDownload = false)
-        val firstSectionTop = composeTestRule.onNodeWithText("Narration").getUnclippedBoundsInRoot().top
+        val firstSectionTop = composeTestRule.onNodeWithText(text(R.string.settings_narration)).getUnclippedBoundsInRoot().top
         // Négatif si la page avait défilé : borne basse comprise.
         assertTrue("page laissée en haut, premier titre trouvé à $firstSectionTop", firstSectionTop >= 0.dp && firstSectionTop < 48.dp)
     }

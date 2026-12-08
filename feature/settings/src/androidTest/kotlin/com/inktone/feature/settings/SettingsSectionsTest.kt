@@ -6,11 +6,16 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inktone.domain.model.UserPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// Textes lus dans les ressources : le test suit la langue du téléphone.
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /** Audit UI P1-12 : cinq sections, règles de prononciation en une ligne, plus de préréglage Mode sombre. */
 class SettingsSectionsTest {
@@ -24,14 +29,14 @@ class SettingsSectionsTest {
             MaterialTheme { SettingsContent(preferences = UserPreferences(), onIntent = {}) }
         }
 
-        for (section in listOf("Narration", "Apparence", "Habitudes de lecture", "Données", "Confidentialité")) {
+        for (section in listOf(R.string.settings_narration, R.string.settings_appearance, R.string.settings_reading_habits, R.string.settings_data, R.string.settings_privacy).map { text(it) }) {
             composeTestRule.onNodeWithText(section).performScrollTo()
         }
         // À propos a rejoint l'onglet Plus : la section « InkTone » qui ne contenait que lui disparaît.
         composeTestRule.onNodeWithText("InkTone").assertDoesNotExist()
         composeTestRule.onNodeWithText("Préréglages").assertDoesNotExist()
         composeTestRule.onNodeWithText("Mode sombre").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Profil Accessibilité").performScrollTo()
+        composeTestRule.onNodeWithText(text(R.string.settings_accessibility_profile)).performScrollTo()
     }
 
     @Test
@@ -47,8 +52,8 @@ class SettingsSectionsTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Aucune règle").performScrollTo()
-        composeTestRule.onNodeWithText("Règles de prononciation").performScrollTo().performClick()
+        composeTestRule.onNodeWithText(text(R.string.settings_no_rule)).performScrollTo()
+        composeTestRule.onNodeWithText(text(R.string.settings_pronunciation_rules)).performScrollTo().performClick()
         assertTrue(opened)
     }
 
@@ -69,10 +74,10 @@ class SettingsSectionsTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Thèmes").performScrollTo().performClick()
+        composeTestRule.onNodeWithText(text(R.string.settings_themes)).performScrollTo().performClick()
         assertEquals(listOf("themes"), opened)
-        composeTestRule.onNodeWithText("À propos").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Synchronisation").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Catalogues en ligne").assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.plus_about)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.plus_sync)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.plus_online_catalogs)).assertDoesNotExist()
     }
 }

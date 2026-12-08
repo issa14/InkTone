@@ -8,14 +8,11 @@ import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.inkToneTopAppBarColors
-import com.inktone.core.designsystem.NARROW_NBSP
-import com.inktone.core.designsystem.formatDecimal
-import com.inktone.core.designsystem.formatFileSize
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.InkToneSectionHeader
 import android.os.Build
-import com.inktone.core.designsystem.formatMultiplier
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSlider
@@ -65,12 +62,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import com.inktone.core.designsystem.formatDurationMinutes
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.R as UiR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
+import com.inktone.core.ui.fileSizeText
+import com.inktone.core.ui.multiplierText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.PronunciationRule
@@ -79,6 +84,7 @@ import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.model.availableVoicesFor
+import com.inktone.domain.model.isSystemVoice
 import com.inktone.domain.model.voiceLabel
 
 /**
@@ -122,10 +128,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Réglages") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -174,10 +180,10 @@ internal fun SettingsContent(
     narrationLanguage: ContentLanguage = ContentLanguage.FRENCH,
     alignmentInstalled: Boolean = false,
     isPreviewing: Boolean = false,
-    previewError: String? = null,
+    previewError: UiText? = null,
     pitchEngines: Set<TtsEngineId> = emptySet(),
     coverRegeneration: CoverProgress? = null,
-    coverStatus: String? = null,
+    coverStatus: UiText? = null,
     focusVoiceDownload: Boolean = false,
     onIntent: (SettingsIntent) -> Unit,
     dataOperationResult: DataOperationResult? = null,
@@ -188,6 +194,7 @@ internal fun SettingsContent(
     onOpenThemes: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+    val resources = LocalContext.current.resources
     // Arrivée depuis la proposition du Lecteur : la page défile jusqu'à la voix
     // neuronale au lieu de s'ouvrir en haut (audit UX A7).
     val scrolledContent = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -221,12 +228,12 @@ internal fun SettingsContent(
         // Profil qui lit les livres de la langue choisie : même résolution que le Lecteur.
         val activeVoiceProfile = voiceProfiles.find { it.id == preferences.voiceProfileIdFor(narrationLanguage) }
             ?: VoiceProfile.defaultFor(preferences, narrationLanguage)
-        val activeVoiceName = voiceLabel(activeVoiceProfile.voice)
+        val activeVoiceName = voiceName(activeVoiceProfile.voice)
         val activeSpeed = activeVoiceProfile.speed
         val activePitch = activeVoiceProfile.pitch
         val selectedEngine = activeVoiceProfile.engine
 
-        SectionGroup("Narration") {
+        SectionGroup(stringResource(R.string.settings_narration)) {
             // Lot Lecture anglaise : chaque langue a sa voix ; les lignes suivantes règlent celle choisie ici.
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier
@@ -239,26 +246,26 @@ internal fun SettingsContent(
                         onClick = { onIntent(SettingsIntent.SelectNarrationLanguage(language)) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = ContentLanguage.SUPPORTED.size),
                         icon = {},
-                    ) { Text(narrationLanguageLabel(language)) }
+                    ) { Text(stringResource(narrationLanguageLabel(language))) }
                 }
             }
             SettingRow(
-                label = "Type de voix",
-                value = ttsEngineLabel(selectedEngine),
+                label = stringResource(R.string.settings_voice_type),
+                value = stringResource(ttsEngineLabel(selectedEngine)),
                 onClick = { showEnginePicker = true },
             )
             // Lot 14 — signaler les capacités du moteur sélectionné (§8.10) :
             // jamais un changement silencieux. Edge (cloud) porte
             // l'avertissement réseau ; les moteurs locaux sont explicites.
             Text(
-                text = ttsEngineDescription(selectedEngine),
+                text = ttsEngineDescription(selectedEngine)?.let { stringResource(it) }.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
             )
             // Passage du cycle au dialogue : avec plusieurs profils, cycler devient impraticable.
             SettingRow(
-                label = "Voix",
+                label = stringResource(R.string.settings_voice),
                 value = activeVoiceName,
                 onClick = { showVoicePicker = true },
             )
@@ -279,10 +286,10 @@ internal fun SettingsContent(
             // Lot 6 — vitesse : même cible VoiceProfile.speed que le panneau Voix du lecteur (Tâche 3d).
             InkToneSlider(
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md),
-                label = "Vitesse d'élocution",
+                label = stringResource(R.string.settings_speech_rate),
                 value = activeSpeed.coerceIn(VoiceProfile.SPEED_RANGE),
                 range = VoiceProfile.SPEED_RANGE,
-                displayFormatter = ::formatMultiplier,
+                displayFormatter = { multiplierText(it).resolve(resources) },
                 onValueChange = { onIntent(SettingsIntent.SetVoiceSpeed(it)) },
             )
             // Audit UX A15 — curseur « Gain audio » retiré : aucun moteur ni
@@ -294,17 +301,17 @@ internal fun SettingsContent(
             if (selectedEngine in pitchEngines) {
                 InkToneSlider(
                     modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md),
-                    label = "Intonation",
+                    label = stringResource(R.string.settings_pitch),
                     value = activePitch.coerceIn(VoiceProfile.PITCH_RANGE),
                     range = VoiceProfile.PITCH_RANGE,
-                    displayFormatter = ::formatMultiplier,
+                    displayFormatter = { multiplierText(it).resolve(resources) },
                     onValueChange = { onIntent(SettingsIntent.SetVoicePitch(it)) },
                 )
             }
             // Une ligne vers l'écran dédié plutôt qu'une carte de plus (audit UI P1-12).
             SettingRow(
-                label = "Règles de prononciation",
-                value = pronunciationRuleCountText(pronunciationRules.size),
+                label = stringResource(R.string.settings_pronunciation_rules),
+                value = pronunciationRuleCountText(pronunciationRules.size).resolve(),
                 onClick = onOpenPronunciationRules,
             )
             // Lot 6 — Écouter un extrait. Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md,
@@ -323,11 +330,11 @@ internal fun SettingsContent(
                     contentDescription = null,
                 )
                 Spacer(Modifier.width(InkToneSpacing.sm))
-                Text(if (isPreviewing) "Arrêter l'extrait" else "Écouter un extrait")
+                Text(stringResource(if (isPreviewing) R.string.settings_stop_preview else R.string.settings_play_preview))
             }
             if (previewError != null) {
                 Text(
-                    text = previewError,
+                    text = previewError.resolve(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
@@ -338,19 +345,15 @@ internal fun SettingsContent(
         // ── Apparence ──
         var showAppThemePicker by remember { mutableStateOf(false) }
 
-        SectionGroup("Apparence") {
+        SectionGroup(stringResource(R.string.settings_appearance)) {
             // Synchronisation et Catalogues vivent dans l'onglet Plus (Lot Navigation basse, D7).
-            DestinationRow("Thèmes", AppSymbol.Theme, onOpenThemes)
+            DestinationRow(stringResource(R.string.settings_themes), AppSymbol.Theme, onOpenThemes)
             // ─ Apparence ─
             // Lot 6 — thème système de l'app (SYSTEM/LIGHT/DARK).
             // Ne pas confondre avec preferences.theme (ReadingTheme de lecture).
             SettingRow(
-                label = "Thème de l'interface",
-                value = when (preferences.appTheme) {
-                    AppTheme.SYSTEM -> "Système"
-                    AppTheme.LIGHT -> "Clair"
-                    AppTheme.DARK -> "Sombre"
-                },
+                label = stringResource(R.string.settings_app_theme),
+                value = stringResource(appThemeLabel(preferences.appTheme)),
                 onClick = { showAppThemePicker = true },
             )
             // Tâche 9bis.1.2/9bis.5 — consommé par AppThemeViewModel (module app, MainActivity),
@@ -361,8 +364,8 @@ internal fun SettingsContent(
             // aurait aucun effet.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 ToggleSetting(
-                    label = "Couleurs dynamiques",
-                    description = "Reprend les couleurs de votre fond d'écran.",
+                    label = stringResource(R.string.settings_dynamic_colors),
+                    description = stringResource(R.string.settings_dynamic_colors_detail),
                     checked = preferences.dynamicColorEnabled,
                     onCheckedChange = { onIntent(SettingsIntent.SetDynamicColorEnabled(it)) },
                 )
@@ -372,13 +375,13 @@ internal fun SettingsContent(
 
             // ─ Accessibilité ─
             ToggleSetting(
-                label = "Profil Accessibilité",
-                description = "Police pour la dyslexie, grand texte, animations réduites, vue en liste",
+                label = stringResource(R.string.settings_accessibility_profile),
+                description = stringResource(R.string.settings_accessibility_profile_detail),
                 checked = isAccessibilityPresetActive,
                 onCheckedChange = { onIntent(SettingsIntent.SetAccessibilityPreset(it)) },
             )
             ToggleSetting(
-                label = "Réduire les animations",
+                label = stringResource(R.string.settings_reduce_motion),
                 checked = preferences.reduceMotion,
                 onCheckedChange = { onIntent(SettingsIntent.SetReduceMotion(it)) },
             )
@@ -391,10 +394,10 @@ internal fun SettingsContent(
         // ── Habitudes de lecture ──
         var showGoalPicker by remember { mutableStateOf(false) }
 
-        SectionGroup("Habitudes de lecture") {
+        SectionGroup(stringResource(R.string.settings_reading_habits)) {
             SettingRow(
-                label = "Objectif quotidien de lecture",
-                value = formatDurationMinutes(preferences.dailyGoalMinutes.toLong()),
+                label = stringResource(R.string.settings_daily_goal),
+                value = durationText(preferences.dailyGoalMinutes.toLong()).resolve(),
                 onClick = { showGoalPicker = true },
             )
             // Le repos oculaire se règle au seul Lecteur, panneau Minuteur, là
@@ -407,19 +410,19 @@ internal fun SettingsContent(
         var showResetConfirm by remember { mutableStateOf(false) }
         var showRestoreCoversConfirm by remember { mutableStateOf(false) }
 
-        SectionGroup("Données") {
+        SectionGroup(stringResource(R.string.settings_data)) {
             // Action directe, sans confirmation — n'écrase rien de local.
             ActionRow(
                 icon = AppSymbol.Upload,
-                title = "Exporter les données",
-                subtitle = "Vos données de lecture, sans les livres.",
+                title = stringResource(R.string.settings_export_data),
+                subtitle = stringResource(R.string.settings_export_data_detail),
                 onClick = onExportData,
             )
             // Avertissement préalable — l'import écrase la configuration courante.
             ActionRow(
                 icon = AppSymbol.Download,
-                title = "Importer une sauvegarde",
-                subtitle = "Ajoute les données d'un fichier de sauvegarde.",
+                title = stringResource(R.string.settings_import_backup),
+                subtitle = stringResource(R.string.settings_import_backup_detail),
                 onClick = { showImportWarning = true },
             )
 
@@ -428,8 +431,12 @@ internal fun SettingsContent(
             // Taille réelle calculée (Context.cacheDir), pas estimée ; même forme que les lignes voisines.
             ActionRow(
                 icon = AppSymbol.DeleteSweep,
-                title = "Vider le cache",
-                subtitle = if (cacheSizeBytes > 0) "${formatFileSize(cacheSizeBytes)} occupés" else "Cache vide",
+                title = stringResource(R.string.settings_clear_cache),
+                subtitle = if (cacheSizeBytes > 0) {
+                    stringResource(R.string.settings_cache_used, fileSizeText(cacheSizeBytes).resolve())
+                } else {
+                    stringResource(R.string.settings_cache_empty)
+                },
                 onClick = { if (cacheSizeBytes > 0) showClearCacheConfirm = true },
             )
 
@@ -439,16 +446,16 @@ internal fun SettingsContent(
             // qu'au même rang qu'« Importer » dans la Bibliothèque (P1-17).
             ActionRow(
                 icon = AppSymbol.Refresh,
-                title = "Réextraire les couvertures",
-                subtitle = coverRegeneration?.let { "En cours… ${it.processed} sur ${it.total}" }
-                    ?: coverStatus
-                    ?: "Relit la couverture dans le fichier de chaque livre.",
+                title = stringResource(R.string.settings_reextract_covers),
+                subtitle = coverRegeneration?.let { stringResource(R.string.settings_covers_progress, it.processed, it.total) }
+                    ?: coverStatus?.resolve()
+                    ?: stringResource(R.string.settings_reextract_covers_detail),
                 onClick = { if (coverRegeneration == null) onIntent(SettingsIntent.RegenerateCovers) },
             )
             ActionRow(
                 icon = AppSymbol.CoverOnly,
-                title = "Remplacer par des dégradés",
-                subtitle = "Chaque livre affiche un dégradé de couleur au lieu de sa couverture.",
+                title = stringResource(R.string.settings_use_gradients),
+                subtitle = stringResource(R.string.settings_use_gradients_detail),
                 onClick = { showRestoreCoversConfirm = true },
             )
 
@@ -457,14 +464,14 @@ internal fun SettingsContent(
             // Couleur d'alerte + icône triangle : signale le côté destructif.
             ActionRow(
                 icon = AppSymbol.WarningAmber,
-                title = "Réinitialiser les réglages",
-                subtitle = "Vos livres et vos données ne sont pas touchés.",
+                title = stringResource(R.string.settings_reset),
+                subtitle = stringResource(R.string.settings_reset_detail),
                 tint = MaterialTheme.colorScheme.error,
                 onClick = { showResetConfirm = true },
             )
         }
 
-        SectionGroup("Confidentialité") {
+        SectionGroup(stringResource(R.string.settings_privacy)) {
             // Audit UX A1 — ligne « Langue de l'interface » retirée : aucune
             // traduction n'existe (libellés français en dur), et la valeur
             // choisie devenait la langue des profils vocaux créés ensuite.
@@ -475,9 +482,8 @@ internal fun SettingsContent(
             // d'onboarding CrashConsent (Tâche 10.3) : cette description
             // doit porter l'explication à elle seule.
             ToggleSetting(
-                label = "Rapports de plantage",
-                description = "Envoie uniquement la trace d'erreur, la version de l'app et le modèle d'appareil. " +
-                    "Jamais le contenu de vos livres ni vos annotations.",
+                label = stringResource(R.string.settings_crash_reports),
+                description = stringResource(R.string.settings_crash_reports_detail),
                 checked = preferences.crashReportingEnabled,
                 onCheckedChange = { onIntent(SettingsIntent.SetCrashReportingEnabled(it)) },
             )
@@ -488,10 +494,10 @@ internal fun SettingsContent(
         // ── Dialogues ──────────────────────────────────────────────────────────
         if (showEnginePicker) {
             PickerDialog(
-                title = "Type de voix",
+                title = stringResource(R.string.settings_voice_type),
                 options = TtsEngineId.entries.filter { it != TtsEngineId.PIPER },
                 selected = selectedEngine,
-                label = { ttsEngineLabel(it) },
+                label = { stringResource(ttsEngineLabel(it)) },
                 onSelect = { onIntent(SettingsIntent.SetDefaultTtsEngine(it)); showEnginePicker = false },
                 onDismiss = { showEnginePicker = false },
             )
@@ -500,26 +506,20 @@ internal fun SettingsContent(
             // Lot 14 — liste les VOIX du moteur sélectionné (pas les profils).
             val engineVoices = availableVoicesFor(selectedEngine, narrationLanguage)
             PickerDialog(
-                title = "Voix",
+                title = stringResource(R.string.settings_voice),
                 options = engineVoices,
                 selected = activeVoiceProfile.voice,
-                label = { voiceLabel(it) },
+                label = { voiceName(it) },
                 onSelect = { onIntent(SettingsIntent.SetActiveVoiceProfileVoice(it)); showVoicePicker = false },
                 onDismiss = { showVoicePicker = false },
             )
         }
         if (showAppThemePicker) {
             PickerDialog(
-                title = "Thème de l'interface",
+                title = stringResource(R.string.settings_app_theme),
                 options = AppTheme.entries.toList(),
                 selected = preferences.appTheme,
-                label = {
-                    when (it) {
-                        AppTheme.SYSTEM -> "Système"
-                        AppTheme.LIGHT -> "Clair"
-                        AppTheme.DARK -> "Sombre"
-                    }
-                },
+                label = { stringResource(appThemeLabel(it)) },
                 onSelect = { onIntent(SettingsIntent.SetAppTheme(it)); showAppThemePicker = false },
                 onDismiss = { showAppThemePicker = false },
             )
@@ -533,24 +533,22 @@ internal fun SettingsContent(
         }
         if (showImportWarning) {
             ConfirmDialog(
-                title = "Importer une sauvegarde",
+                title = stringResource(R.string.settings_import_backup),
                 // Décrit ce que fait réellement BackupManager.importFrom : il
                 // n'efface rien. Signets, notes, surlignages et statistiques
                 // absents sont ajoutés, ceux déjà présents conservés ; les
                 // positions, règles et thèmes du fichier écrasent les leurs.
-                message = "Les signets, notes et statistiques du fichier s'ajoutent aux vôtres. " +
-                    "Les positions de lecture, règles et thèmes du fichier remplacent ceux de l'appareil.",
-                confirmLabel = "Importer",
+                message = stringResource(R.string.settings_import_backup_message),
+                confirmLabel = stringResource(R.string.settings_import),
                 onConfirm = { showImportWarning = false; onImportData() },
                 onDismiss = { showImportWarning = false },
             )
         }
         if (showClearCacheConfirm) {
             ConfirmDialog(
-                title = "Vider le cache",
-                message = "${formatFileSize(cacheSizeBytes)} de fichiers temporaires seront supprimés. " +
-                    "Vos livres, signets et réglages ne sont pas concernés.",
-                confirmLabel = "Vider",
+                title = stringResource(R.string.settings_clear_cache),
+                message = stringResource(R.string.settings_clear_cache_message, fileSizeText(cacheSizeBytes).resolve()),
+                confirmLabel = stringResource(R.string.settings_clear),
                 destructive = true,
                 onConfirm = { showClearCacheConfirm = false; onIntent(SettingsIntent.ClearCache) },
                 onDismiss = { showClearCacheConfirm = false },
@@ -558,10 +556,9 @@ internal fun SettingsContent(
         }
         if (showRestoreCoversConfirm) {
             ConfirmDialog(
-                title = "Remplacer toutes les couvertures ?",
-                message = "Chaque livre affiche un dégradé de couleur au lieu de sa couverture. " +
-                    "« Réextraire les couvertures » les rétablit.",
-                confirmLabel = "Remplacer",
+                title = stringResource(R.string.settings_replace_covers_title),
+                message = stringResource(R.string.settings_replace_covers_message),
+                confirmLabel = stringResource(R.string.settings_replace),
                 destructive = true,
                 onConfirm = { showRestoreCoversConfirm = false; onIntent(SettingsIntent.RestoreDefaultCovers) },
                 onDismiss = { showRestoreCoversConfirm = false },
@@ -569,10 +566,9 @@ internal fun SettingsContent(
         }
         if (showResetConfirm) {
             ConfirmDialog(
-                title = "Réinitialiser les réglages",
-                message = "Tous les réglages reviennent à leurs valeurs par défaut. " +
-                    "Vos livres, signets et notes ne sont pas touchés.",
-                confirmLabel = "Réinitialiser",
+                title = stringResource(R.string.settings_reset),
+                message = stringResource(R.string.settings_reset_message),
+                confirmLabel = stringResource(R.string.settings_reset_confirm),
                 destructive = true,
                 onConfirm = { showResetConfirm = false; onIntent(SettingsIntent.ResetPreferences) },
                 onDismiss = { showResetConfirm = false },
@@ -582,30 +578,35 @@ internal fun SettingsContent(
             val (title, message) = dataOperationResultText(result)
             AlertDialog(
                 onDismissRequest = onDismissDataOperationResult,
-                title = { Text(title) },
-                text = { Text(message) },
-                confirmButton = { TextButton(onClick = onDismissDataOperationResult) { Text("OK") } },
+                title = { Text(stringResource(title)) },
+                text = { Text(message.resolve()) },
+                confirmButton = { TextButton(onClick = onDismissDataOperationResult) { Text(stringResource(R.string.settings_ok)) } },
             )
         }
     }
 }
 
 /** Lot 6, Palier B — les résultats doivent remonter, jamais être jetés (même défaut corrigé au lot 5). */
-private fun dataOperationResultText(result: DataOperationResult): Pair<String, String> = when (result) {
-    is DataOperationResult.ExportSuccess -> "Export réussi" to "La sauvegarde a été créée."
-    is DataOperationResult.ExportFailed -> "Échec de l'export" to result.message
-    is DataOperationResult.ImportSuccess -> "Import terminé" to buildString {
-        val restored = result.restored
-        append(if (restored > 1) "$restored éléments restaurés." else "$restored élément restauré.")
-        val skipped = result.skippedOrphans
-        if (skipped > 0) {
-            append(
-                if (skipped > 1) " $skipped éléments concernaient des livres absents de la bibliothèque."
-                else " 1 élément concernait un livre absent de la bibliothèque.",
-            )
+internal fun dataOperationResultText(result: DataOperationResult): Pair<Int, UiText> = when (result) {
+    is DataOperationResult.ExportSuccess -> R.string.settings_export_done to UiText(R.string.settings_export_done_message)
+    is DataOperationResult.ExportFailed -> R.string.settings_export_failed to UiText(R.string.settings_export_failed_message)
+    is DataOperationResult.ImportSuccess -> {
+        val restored = UiText.Plural(R.plurals.settings_items_restored, result.restored)
+        val message = if (result.skippedOrphans > 0) {
+            UiText(R.string.settings_sentences, restored, UiText.Plural(R.plurals.settings_items_orphaned, result.skippedOrphans))
+        } else {
+            restored
         }
+        R.string.settings_import_done to message
     }
-    is DataOperationResult.ImportFailed -> "Échec de l'import" to result.message
+    is DataOperationResult.ImportFailed -> R.string.settings_import_failed to UiText(
+        when (result.reason) {
+            BackupImportFailure.UNREADABLE -> R.string.settings_import_failed_unreadable
+            BackupImportFailure.PASSWORD_REQUIRED -> R.string.settings_import_failed_password_required
+            BackupImportFailure.WRONG_PASSWORD -> R.string.settings_import_failed_wrong_password
+            BackupImportFailure.INVALID -> R.string.settings_import_failed_invalid
+        },
+    )
 }
 
 
@@ -700,17 +701,21 @@ private fun VoiceDownloadRow(
     var showConfirmDialog by remember { mutableStateOf(false) }
     val english = language == ContentLanguage.ENGLISH
     // La voix seule (67 Mo, siwis comme kristin) si l'alignement est déjà là, sinon avec lui (102 Mo).
-    val size = if (alignmentInstalled) "67${NARROW_NBSP}Mo" else "169${NARROW_NBSP}Mo"
+    val size = stringResource(R.string.settings_size_megabytes, if (alignmentInstalled) 67 else 169)
 
     Column(Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm)) {
         Text(
             when (progress) {
                 is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
-                    "Téléchargement : ${formatMegabytes(progress.bytesDownloaded)} / ${formatMegabytes(progress.totalBytes)}"
-                is com.inktone.domain.service.VoiceDownloadProgress.Failed -> "Le téléchargement a échoué. Vérifiez la connexion et réessayez."
+                    stringResource(
+                        R.string.settings_download_progress,
+                        megabytesText(progress.bytesDownloaded),
+                        megabytesText(progress.totalBytes),
+                    )
+                is com.inktone.domain.service.VoiceDownloadProgress.Failed -> stringResource(R.string.settings_download_failed)
                 com.inktone.domain.service.VoiceDownloadProgress.Complete ->
-                    if (english) "Voix naturelle anglaise installée" else "Voix naturelle installée"
-                null -> if (english) "Voix naturelle anglaise (Kristin) · $size" else "Voix naturelle (Siwis) · $size"
+                    stringResource(if (english) R.string.settings_english_voice_installed else R.string.settings_natural_voice_installed)
+                null -> stringResource(if (english) R.string.settings_english_voice_offer else R.string.settings_natural_voice_offer, size)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -722,7 +727,7 @@ private fun VoiceDownloadRow(
         when (progress) {
             is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
                 OutlinedButton(onClick = onCancel) {
-                    Text("Annuler le téléchargement")
+                    Text(stringResource(R.string.settings_cancel_download))
                 }
             com.inktone.domain.service.VoiceDownloadProgress.Complete -> Unit
             // null (jamais lancé) ou Failed (réessayer) : bouton de téléchargement.
@@ -730,7 +735,7 @@ private fun VoiceDownloadRow(
                 OutlinedButton(onClick = { showConfirmDialog = true }) {
                     AppIcon(AppSymbol.Download, contentDescription = null)
                     Spacer(Modifier.width(InkToneSpacing.sm))
-                    Text(if (english) "Télécharger la voix anglaise" else "Télécharger la voix naturelle")
+                    Text(stringResource(if (english) R.string.settings_download_english_voice else R.string.settings_download_natural_voice))
                 }
         }
     }
@@ -738,32 +743,29 @@ private fun VoiceDownloadRow(
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = { Text(if (english) "Télécharger la voix anglaise ?" else "Télécharger la voix naturelle ?") },
-            text = {
-                Text(
-                    "$size, une seule fois. Elle fonctionne ensuite sans connexion " +
-                        "et surligne chaque mot prononcé.",
-                )
+            title = {
+                Text(stringResource(if (english) R.string.settings_download_english_voice_title else R.string.settings_download_natural_voice_title))
             },
+            text = { Text(stringResource(R.string.settings_download_voice_message, size)) },
             confirmButton = {
-                TextButton(onClick = { showConfirmDialog = false; onStart() }) { Text("Télécharger") }
+                TextButton(onClick = { showConfirmDialog = false; onStart() }) { Text(stringResource(R.string.settings_download)) }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmDialog = false }) { Text("Annuler") }
+                TextButton(onClick = { showConfirmDialog = false }) { Text(stringResource(DesignR.string.common_cancel)) }
             },
         )
     }
 }
 
 /** Nombre de règles de prononciation, sous la ligne qui ouvre leur écran. */
-internal fun pronunciationRuleCountText(count: Int): String = when (count) {
-    0 -> "Aucune règle"
-    1 -> "1 règle"
-    else -> "$count règles"
+internal fun pronunciationRuleCountText(count: Int): UiText = when (count) {
+    0 -> UiText(R.string.settings_no_rule)
+    else -> UiText.Plural(R.plurals.settings_rules, count)
 }
 
 /** Retour Issa : Mo lisibles plutôt que des octets bruts ("345566/132111222"). */
-private fun formatMegabytes(bytes: Long): String = "${formatDecimal(bytes / 1_000_000.0, 1)}${NARROW_NBSP}Mo"
+@Composable
+private fun megabytesText(bytes: Long): String = stringResource(R.string.settings_size_megabytes_decimal, bytes / 1_000_000.0)
 
 /**
  * Ligne entière basculable (rôle Switch, libellé fusionné) plutôt que le
@@ -806,7 +808,7 @@ private fun ConfirmDialog(
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
@@ -817,28 +819,42 @@ private fun ConfirmDialog(
  */
 
 /** Lot 14 — libellé lisible du moteur TTS (jamais `enum.name` brut, K12 : pas d'emoji). */
-private fun ttsEngineLabel(engine: TtsEngineId): String = when (engine) {
-    TtsEngineId.SHERPA_ONNX -> "Voix naturelle"
-    TtsEngineId.ANDROID_NATIVE -> "Voix du téléphone"
-    TtsEngineId.EDGE_TTS -> "Voix en ligne"
-    TtsEngineId.PIPER -> "Piper (indisponible)"
+@StringRes
+private fun ttsEngineLabel(engine: TtsEngineId): Int = when (engine) {
+    TtsEngineId.SHERPA_ONNX -> UiR.string.voice_type_natural
+    TtsEngineId.ANDROID_NATIVE -> UiR.string.voice_type_device
+    TtsEngineId.EDGE_TTS -> UiR.string.voice_type_online
+    TtsEngineId.PIPER -> R.string.settings_engine_piper
 }
 
 /** Lot 14 — description des capacités par moteur (§8.10 : signaler pertes/gains, jamais silencieux). */
-private fun ttsEngineDescription(engine: TtsEngineId): String = when (engine) {
-    TtsEngineId.SHERPA_ONNX -> "Hors ligne. Chaque mot prononcé est surligné."
-    TtsEngineId.ANDROID_NATIVE -> "Hors ligne. Mot à mot si le téléphone le permet, sinon phrase par phrase."
+@StringRes
+private fun ttsEngineDescription(engine: TtsEngineId): Int? = when (engine) {
+    TtsEngineId.SHERPA_ONNX -> R.string.settings_engine_natural_detail
+    TtsEngineId.ANDROID_NATIVE -> R.string.settings_engine_device_detail
     // Confidentialité : dire où part le texte, pas seulement qu'il faut du réseau.
-    TtsEngineId.EDGE_TTS -> "Le texte est envoyé à Microsoft. Sans connexion, une voix hors ligne prend le relais."
-    TtsEngineId.PIPER -> ""
+    TtsEngineId.EDGE_TTS -> R.string.settings_engine_online_detail
+    TtsEngineId.PIPER -> null
 }
+
+@StringRes
+private fun appThemeLabel(theme: AppTheme): Int = when (theme) {
+    AppTheme.SYSTEM -> R.string.settings_app_theme_system
+    AppTheme.LIGHT -> R.string.settings_app_theme_light
+    AppTheme.DARK -> R.string.settings_app_theme_dark
+}
+
+/** Nom d'une voix ; seule la voix du téléphone se traduit, les autres sont des noms propres. */
+@Composable
+private fun voiceName(voice: String): String =
+    if (isSystemVoice(voice)) stringResource(UiR.string.voice_system) else voiceLabel(voice)
 
 @Composable
 private fun <T> PickerDialog(
     title: String,
     options: List<T>,
     selected: T?,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -863,7 +879,7 @@ private fun <T> PickerDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
@@ -878,27 +894,28 @@ private fun GoalPickerDialog(
     onDismiss: () -> Unit,
 ) {
     var value by remember { mutableStateOf(current.coerceIn(GOAL_MIN_MINUTES, GOAL_MAX_MINUTES).toFloat()) }
+    val resources = LocalContext.current.resources
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Objectif quotidien de lecture") },
+        title = { Text(stringResource(R.string.settings_daily_goal)) },
         text = {
             Column {
                 InkToneSlider(
-                    label = "Minutes par jour",
+                    label = stringResource(R.string.settings_minutes_per_day),
                     value = value,
                     range = GOAL_MIN_MINUTES.toFloat()..GOAL_MAX_MINUTES.toFloat(),
                     onValueChange = { value = it },
                     steps = (GOAL_MAX_MINUTES - GOAL_MIN_MINUTES) / GOAL_STEP_MINUTES - 1,
-                    displayFormatter = { formatDurationMinutes(it.roundToInt().toLong()) },
+                    displayFormatter = { durationText(it.roundToInt().toLong()).resolve(resources) },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatDurationMinutes(GOAL_MIN_MINUTES.toLong()), style = MaterialTheme.typography.labelSmall)
-                    Text(formatDurationMinutes(GOAL_MAX_MINUTES.toLong()), style = MaterialTheme.typography.labelSmall)
+                    Text(durationText(GOAL_MIN_MINUTES.toLong()).resolve(), style = MaterialTheme.typography.labelSmall)
+                    Text(durationText(GOAL_MAX_MINUTES.toLong()).resolve(), style = MaterialTheme.typography.labelSmall)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value.roundToInt()) }) { Text("Enregistrer") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        confirmButton = { TextButton(onClick = { onConfirm(value.roundToInt()) }) { Text(stringResource(R.string.settings_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
@@ -907,7 +924,8 @@ private const val GOAL_MAX_MINUTES = 6 * 60
 private const val GOAL_STEP_MINUTES = 5
 
 /** Libellé d'une langue dans le sélecteur de la carte Narration. */
-internal fun narrationLanguageLabel(language: ContentLanguage): String = when (language) {
-    ContentLanguage.ENGLISH -> "Anglais"
-    else -> "Français"
+@StringRes
+internal fun narrationLanguageLabel(language: ContentLanguage): Int = when (language) {
+    ContentLanguage.ENGLISH -> R.string.settings_language_english
+    else -> R.string.settings_language_french
 }
