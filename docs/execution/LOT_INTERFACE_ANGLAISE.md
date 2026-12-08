@@ -276,18 +276,20 @@ tolérée vide (be15b2ef), relevés `en-XA` des quatre groupes propres. Point 2 
 `Locator.positionLabel` retirée aussi (dbe456ad). Point 3 : Blueprint §1.3
 (d1912109). Changement de langue à chaud vérifié par Claude sur les
 Statistiques : textes des ViewModels compris, tout passe en `en-XA` sans
-relancer l'app. Reste : point 4 (parcours d'Issa) et le build complet, lancé
-sur demande d'Issa.
+relancer l'app. Termes revus après le parcours : « Search inside books »
+(fc8221de) et onglet « Notebook » en anglais (5ff91da2). Point 4 validé par
+Issa (2026-12-08). Reste le build complet, lancé sur demande d'Issa.
 
 ## Sortie du lot
 
-- [ ] Aucune chaîne d'interface en dur : liste tolérée vide, relevé `en-XA`
-      propre sur tous les écrans.
-- [ ] L'app est entièrement en anglais quand l'app est en anglais, et
-      inchangée en français (vérifié sur appareil par Issa).
-- [ ] Un changement de langue à chaud met à jour tous les textes, y compris
-      ceux des ViewModels.
-- [ ] Ajouter une langue ne demande que ses fichiers `values-xx/strings.xml`.
+- [x] Aucune chaîne d'interface en dur : liste tolérée vide, relevé `en-XA`
+      propre sur tous les écrans (be15b2ef, constats des groupes A à D).
+- [x] L'app est entièrement en anglais quand l'app est en anglais, et
+      inchangée en français (vérifié sur appareil par Issa, 2026-12-08).
+- [x] Un changement de langue à chaud met à jour tous les textes, y compris
+      ceux des ViewModels (textes en `UiText`, vérifié sur appareil).
+- [x] Ajouter une langue ne demande que ses fichiers `values-xx/strings.xml`
+      (`generateLocaleConfig`, `InkToneApplicationConventionPlugin.kt`).
 - [ ] `./gradlew build` vert sur `HEAD`.
 
 ## Hors périmètre
