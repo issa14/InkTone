@@ -161,7 +161,7 @@
     <string name="library_display_and_sort">Display and sort</string>
     <string name="library_title">Library</string>
     <string name="library_import_books">Import books</string>
-    <string name="library_search_books">Search books</string>
+    <string name="library_search_books">Search inside books</string>
     <string name="library_random_book">Open a random book</string>
     <string name="library_sync_now">Sync with the cloud</string>
     <string name="library_loading">Loading library</string>

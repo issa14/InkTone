@@ -20,7 +20,7 @@ L'anglais de l'app est l'anglais américain (*color*, *favorite*, *catalog*).
 | Écran des statistiques | **Statistiques** | **Statistics** | statistiques de lecture ; *stats* |
 | Historique jour par jour | **Journal d'activité** | **Activity log** | *history*, *journal* |
 | Objectif de temps de lecture | **Objectif quotidien** | **Daily goal** | *target* |
-| Recherche plein texte | **Rechercher dans les livres** / **Rechercher dans ce livre** | **Search books** / **Search this book** | rechercher dans le texte des livres, dans vos livres ; *full-text search* |
+| Recherche plein texte | **Rechercher dans les livres** / **Rechercher dans ce livre** | **Search inside books** / **Search this book** | rechercher dans le texte des livres, dans vos livres ; *Search books* (se lit « chercher un livre », que fait déjà « Search for a book »), *full-text search* |
 | Table des matières | **Sommaire** | **Contents** | *table of contents*, *TOC*, *index* |
 | Catégorie d'un livre | **Genre** | **Genre** | étiquette, tag ; *category*, *tag* |
 | Filtres d'état | **Non lus**, **En cours**, **Terminés** (pluriel : ce sont des ensembles) | **Unread**, **In progress**, **Finished** | non lu, terminé ; *read*, *completed*, *done* |
