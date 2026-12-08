@@ -277,7 +277,7 @@ private fun GoogleDriveCard(
                         // actée) : aucune adresse e-mail réelle n'est disponible
                         // sans étendre la portée OAuth — écart déclaré plutôt
                         // qu'un e-mail inventé ou une portée élargie en douce.
-                        Text(account.accountLabel, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.sync_google_account), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             stringResource(R.string.sync_connected),
                             style = MaterialTheme.typography.bodySmall,

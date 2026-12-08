@@ -24,7 +24,7 @@
     <string name="sync_open_in_settings">Open in Settings</string>
     <string name="sync_auto_failed">Automatic sync failed.</string>
     <string name="sync_retry">Retry</string>
-    <string name="sync_last_sync">Last sync: %1$s</string>
+    <string name="sync_last_sync">Last synced %1$s</string>
     <string name="sync_never">Never synced</string>
     <string name="sync_syncing">Syncing…</string>
     <string name="sync_now">Sync now</string>
@@ -58,4 +58,5 @@
     <string name="sync_resume_page">Resume at page %1$d</string>
     <string name="sync_resume_chapter">Resume at chapter %1$d</string>
     <string name="sync_position_progress">%1$s, %2$s</string>
+    <string name="sync_google_account">Google account</string>
 </resources>

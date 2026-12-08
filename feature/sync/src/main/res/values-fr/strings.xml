@@ -24,7 +24,7 @@
     <string name="sync_open_in_settings">Ouvrir dans les Réglages</string>
     <string name="sync_auto_failed">La synchronisation automatique a échoué.</string>
     <string name="sync_retry">Réessayer</string>
-    <string name="sync_last_sync">Dernière synchronisation : %1$s</string>
+    <string name="sync_last_sync">Dernière synchronisation %1$s</string>
     <string name="sync_never">Jamais synchronisé</string>
     <string name="sync_syncing">Synchronisation…</string>
     <string name="sync_now">Synchroniser maintenant</string>
@@ -59,4 +59,5 @@
     <string name="sync_resume_page">Reprendre à la page %1$d</string>
     <string name="sync_resume_chapter">Reprendre au chapitre %1$d</string>
     <string name="sync_position_progress">%1$s, %2$s</string>
+    <string name="sync_google_account">Compte Google</string>
 </resources>

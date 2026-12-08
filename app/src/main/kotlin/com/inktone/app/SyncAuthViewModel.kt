@@ -60,7 +60,7 @@ class SyncAuthViewModel @Inject constructor(
         _isAuthenticating.value = true
         viewModelScope.launch {
             when (val result = googleAuthRepository.handleAuthorizationResponse(intent)) {
-                is GoogleAuthResult.Success -> googleSyncLinker.link(accountLabel = "Compte Google connecté")
+                is GoogleAuthResult.Success -> googleSyncLinker.link(accountLabel = GOOGLE_ACCOUNT_LABEL)
                 is GoogleAuthResult.Failed -> _authError.value = UiText(R.string.sync_google_connection_failed)
             }
             _isAuthenticating.value = false
@@ -98,3 +98,6 @@ class SyncAuthViewModel @Inject constructor(
         _webDavError.value = null
     }
 }
+
+// Jamais affiché : sans adresse e-mail (portée drive.appdata), l'écran nomme le compte lui-même.
+private const val GOOGLE_ACCOUNT_LABEL = "Google"
