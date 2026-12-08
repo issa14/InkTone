@@ -49,7 +49,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.padding
@@ -1350,14 +1349,10 @@ fun ReaderScreen(
                                 // vérification device).
                                 contentPadding = PaddingValues(readerMargin),
                             ) {
-                                items(
+                                itemsIndexed(
                                     items = blocks,
-                                    key = { block ->
-                                        val range = block.globalOffsetRange
-                                        if (range != null) "${state.currentChapterIndex}-${range.first}"
-                                        else "${state.currentChapterIndex}-img-${(block as? com.inktone.domain.model.BookBlock.ImageBlock)?.href ?: "sep"}"
-                                    },
-                                ) { block ->
+                                    key = { index, block -> scrollBlockKey(state.currentChapterIndex, index, block) },
+                                ) { _, block ->
                                     BookBlockItem(
                                         block = block,
                                         baseTextStyle = textStyle,
@@ -2382,3 +2377,13 @@ internal fun scrollTextStyle(
     // ne pas l'appliquer hors justification.
     localeList = if (state.isTextJustified) LocaleList(state.contentLanguage.code) else null,
 )
+
+/**
+ * Clé d'un bloc dans la liste du mode défilement, préfixée du chapitre (lue par
+ * l'avance au volume). Un bloc de texte a sa plage ; une image ou un séparateur
+ * prend sa place dans le chapitre, car la même image peut y figurer deux fois.
+ */
+internal fun scrollBlockKey(chapterIndex: Int, index: Int, block: com.inktone.domain.model.BookBlock): String {
+    val range = block.globalOffsetRange
+    return if (range != null) "$chapterIndex-${range.first}" else "$chapterIndex-b$index"
+}
