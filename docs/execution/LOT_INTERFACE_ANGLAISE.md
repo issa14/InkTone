@@ -270,6 +270,15 @@ synchronisation, qui demande un vrai conflit entre deux appareils.
 4. Parcours complet sur le V2206 en anglais, puis en français. La lecture et la
    narration d'un livre ne dépendent pas de la langue de l'interface.
 
+**Palier 3, état (2026-12-08).** Groupe D validé par Issa. Point 1 : liste
+tolérée vide (be15b2ef), relevés `en-XA` des quatre groupes propres. Point 2 :
+`UserPreferences.language` retirée (374fc899), colonne gardée ;
+`Locator.positionLabel` retirée aussi (dbe456ad). Point 3 : Blueprint §1.3
+(d1912109). Changement de langue à chaud vérifié par Claude sur les
+Statistiques : textes des ViewModels compris, tout passe en `en-XA` sans
+relancer l'app. Reste : point 4 (parcours d'Issa) et le build complet, lancé
+sur demande d'Issa.
+
 ## Sortie du lot
 
 - [ ] Aucune chaîne d'interface en dur : liste tolérée vide, relevé `en-XA`
