@@ -139,6 +139,13 @@ data class UserPreferences(
     val accessibilityPresetBackup: AccessibilityPresetBackup? = null,
     /** L'heure s'affiche dans la ligne de statut du Lecteur ; activé par défaut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
+    /**
+     * Application dictionnaire choisie pour chaque langue de livre, désignée par son
+     * composant Android aplati (`paquet/classe`) : un dictionnaire ne sert qu'une langue.
+     */
+    val dictionaryApps: Map<ContentLanguage, String> = emptyMap(),
+    /** Application d'IA choisie pour « Demander à l'IA », même désignation ; `null` : pas encore choisie. */
+    val assistantApp: String? = null,
 ) {
     init {
         require(fontSize > 0) { "fontSize doit être strictement positif" }
@@ -155,6 +162,8 @@ data class UserPreferences(
         require(readerBrightness == null || readerBrightness in 0.01f..1.0f) {
             "readerBrightness doit être compris entre 0.01 et 1.0, ou null"
         }
+        require(dictionaryApps.values.none { it.isBlank() }) { "dictionaryApps ne peut contenir de composant vide" }
+        require(assistantApp == null || assistantApp.isNotBlank()) { "assistantApp doit être non vide ou null" }
         require(eyeRestReminderIntervalMinutes > 0) { "eyeRestReminderIntervalMinutes doit être strictement positif" }
         require((syncProvider == null) == (syncAccountLabel == null && syncLinkedAt == null)) {
             "syncProvider, syncAccountLabel et syncLinkedAt doivent être renseignés ensemble ou tous absents"

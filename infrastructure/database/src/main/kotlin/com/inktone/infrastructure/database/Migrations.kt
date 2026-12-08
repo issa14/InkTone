@@ -833,3 +833,11 @@ val MIGRATION_54_55 = object : Migration(54, 55) {
         db.execSQL("UPDATE user_preferences SET hasPromptedVoiceDownload = 0")
     }
 }
+
+/** Applications choisies pour « Définir » (une par langue de livre) et « Demander à l'IA ». */
+val MIGRATION_55_56 = object : Migration(55, 56) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE user_preferences ADD COLUMN dictionaryApps TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE user_preferences ADD COLUMN assistantApp TEXT DEFAULT NULL")
+    }
+}

@@ -6,6 +6,7 @@ import com.inktone.domain.model.DarkModePresetBackup
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.UserPreferences
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -61,5 +62,35 @@ class UserPreferencesMapperTest {
 
         assertEquals(original, original.toEntity().toDomain())
         assertEquals(UserPreferences(), UserPreferences().toEntity().toDomain())
+    }
+
+    @Test
+    fun `les applications Definir et Demander a l'IA font l'aller-retour`() {
+        val original = UserPreferences(
+            dictionaryApps = mapOf(
+                ContentLanguage.FRENCH to "livio.pack.lang.fr_FR/.DictionaryTextSelected",
+                ContentLanguage.ENGLISH to "livio.pack.lang.en_US/.DictionaryTextSelected",
+            ),
+            assistantApp = "com.anthropic.claude/.deeplink.DeepLinkActivity",
+        )
+
+        val roundTripped = original.toEntity().toDomain()
+
+        assertEquals(original.dictionaryApps, roundTripped.dictionaryApps)
+        assertEquals(original.assistantApp, roundTripped.assistantApp)
+    }
+
+    @Test
+    fun `une entree de dictionnaire illisible est ignoree`() {
+        val entity = UserPreferencesEntity(
+            theme = "papier-clair", fontSize = 18, defaultTtsEngine = "SHERPA_ONNX",
+            crashReportingEnabled = false,
+            dictionaryApps = "fr=livio.pack.lang.fr_FR/.DictionaryTextSelected;??=x/y;en=;sans-egal",
+        )
+
+        assertEquals(
+            mapOf(ContentLanguage.FRENCH to "livio.pack.lang.fr_FR/.DictionaryTextSelected"),
+            entity.toDomain().dictionaryApps,
+        )
     }
 }

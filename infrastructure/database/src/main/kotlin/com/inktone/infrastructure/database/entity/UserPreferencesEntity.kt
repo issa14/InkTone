@@ -62,4 +62,7 @@ data class UserPreferencesEntity(
     val volumeKeysTurnPages: Boolean = false,
     // Audit UI P2-4 (MIGRATION_41_42) — heure dans la ligne de statut, affichée par défaut.
     val statusLineShowsClock: Boolean = true,
+    // MIGRATION_55_56 — dictionnaire par langue (`fr=paquet/classe;en=…`) et application d'IA.
+    val dictionaryApps: String = "",
+    val assistantApp: String? = null,
 )

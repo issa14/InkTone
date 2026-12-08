@@ -8,6 +8,7 @@ import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.toHex
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 
 fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
@@ -45,6 +46,8 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     accessibilityPresetBackup = accessibilityPresetBackup?.encode(),
     volumeKeysTurnPages = volumeKeysTurnPages,
     statusLineShowsClock = statusLineShowsClock,
+    dictionaryApps = encodeDictionaryApps(dictionaryApps),
+    assistantApp = assistantApp,
 )
 
 fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
@@ -90,4 +93,18 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     accessibilityPresetBackup = AccessibilityPresetBackup.decode(accessibilityPresetBackup),
     volumeKeysTurnPages = volumeKeysTurnPages,
     statusLineShowsClock = statusLineShowsClock,
+    dictionaryApps = decodeDictionaryApps(dictionaryApps),
+    assistantApp = assistantApp?.takeIf { it.isNotBlank() },
 )
+
+// `fr=paquet/classe;en=paquet/classe` : un nom de composant Android ne contient ni `=` ni `;`.
+private fun encodeDictionaryApps(apps: Map<ContentLanguage, String>): String =
+    apps.entries.sortedBy { it.key.code }.joinToString(";") { (language, component) -> "${language.code}=$component" }
+
+// Une entrée illisible est ignorée, comme les couleurs récentes : jamais d'échec de lecture des préférences.
+private fun decodeDictionaryApps(encoded: String): Map<ContentLanguage, String> =
+    encoded.split(";").mapNotNull { entry ->
+        val language = ContentLanguage.parse(entry.substringBefore('=', ""))
+        val component = entry.substringAfter('=', "")
+        if (language == null || component.isBlank()) null else language to component
+    }.toMap()

@@ -45,7 +45,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 55, // siwis remplace upmc (MIGRATION_54_55)
+    version = 56, // applications Définir et Demander à l'IA (MIGRATION_55_56)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
