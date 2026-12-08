@@ -134,6 +134,7 @@ fun BookBlockItem(
             }
             ParagraphBlockText(
                 blockText = blockText,
+                publicationId = publicationId.takeIf { resolver != null },
                 blockOffsetRange = block.globalOffsetRange,
                 plainText = block.richText.plainText,
                 textStyle = textStyle,
@@ -286,6 +287,7 @@ internal fun annotationAtOffset(annotations: List<Annotation>, chapterIndex: Int
 @Composable
 private fun ParagraphBlockText(
     blockText: AnnotatedString,
+    publicationId: String?,
     blockOffsetRange: IntRange,
     plainText: String,
     textStyle: TextStyle,
@@ -310,6 +312,7 @@ private fun ParagraphBlockText(
     val selectLabel = stringResource(R.string.block_select)
     var textLayoutResult by remember(blockOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
+    val inlineImagePainters = rememberInlineImagePainters(blockText, publicationId)
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
     val narrationDrawState = rememberNarrationDrawState(
@@ -419,6 +422,7 @@ private fun ParagraphBlockText(
                 val selectionPath = layout?.let { l ->
                     freeSelectedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
                 }
+                val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(blockText, layout)
                 onDrawWithContent {
                     narrationDrawState.draw(
                         scope = this,
@@ -427,6 +431,7 @@ private fun ParagraphBlockText(
                         selectionPath = selectionPath,
                         selectionColor = selectionColor,
                     )
+                    drawInlineImages(imageSlots, inlineImagePainters)
                 }
             },
     )

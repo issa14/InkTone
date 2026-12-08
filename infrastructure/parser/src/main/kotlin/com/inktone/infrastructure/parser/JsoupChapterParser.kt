@@ -5,6 +5,7 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -75,6 +76,9 @@ class JsoupChapterParser {
      * @param chapterIndex Index du chapitre dans le spine.
      * @param chapterHref Href du chapitre.
      * @param fragment Fragment optionnel (ex: "#prologue").
+     * @param loadImageSize Taille en pixels d'une image de la publication (href relatif à la
+     *   racine), pour reconnaître une figurine écrite dans la phrase ; sans elle, toute image
+     *   reste un bloc.
      */
     fun parse(
         inputStream: InputStream,
@@ -84,6 +88,7 @@ class JsoupChapterParser {
         fragment: String? = null,
         loadStyleSheet: ((String) -> String?)? = null,
         language: ContentLanguage = ContentLanguage.FRENCH,
+        loadImageSize: ((String) -> ImageSize?)? = null,
     ): Chapter {
         val document = Jsoup.parse(inputStream, "UTF-8", baseUrl)
         val body = document.body()
@@ -92,10 +97,12 @@ class JsoupChapterParser {
         // Ancres collectées seulement pour un chapitre entier : un fragment fait repartir les offsets de 0.
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
         anchorSink.set(anchors)
+        imageSizeSource.set(loadImageSize)
         val blocks = try {
             extractBlocks(body, fragment, chapterHref)
         } finally {
             anchorSink.remove()
+            imageSizeSource.remove()
         }
         val sentences = tokenizeSentences(blocks, language)
 
@@ -174,6 +181,9 @@ class JsoupChapterParser {
 
     /** Collecteur d'ancres de l'analyse en cours, propre au thread : le parseur est partagé. */
     private val anchorSink = ThreadLocal<MutableMap<String, Int>?>()
+
+    /** Lecteur de taille d'image du chapitre en cours, par fil comme [anchorSink]. */
+    private val imageSizeSource = ThreadLocal<((String) -> ImageSize?)?>()
 
     /**
      * Note l'offset de l'`id` et du `name` de [node] (et de ses descendants si [withDescendants]),
@@ -574,7 +584,8 @@ class JsoupChapterParser {
 
     /**
      * Extrait les blocs d'un élément de paragraphe contenant des images
-     * inline. Parcourt les enfants en ordre de document et scinde le flux
+     * inline. Une image entourée de texte sur sa ligne reste dans le
+     * paragraphe ([InlineImage]) ; les autres scindent le flux
      * en [BookBlock.ParagraphBlock] autour des [BookBlock.ImageBlock], avec
      * des [BookBlock.globalOffsetRange] consécutifs — même convention de
      * séparateur ([BLOCK_SEPARATOR]) que [tokenizeSentences] et
@@ -588,6 +599,8 @@ class JsoupChapterParser {
         val blocks = mutableListOf<BookBlock>()
         val textBuilder = StringBuilder()
         val rawSpans = mutableListOf<RawSpan>()
+        val inlineImages = mutableListOf<InlineImage>()
+        val withinText = imagesWithinText(element, chapterHref)
         var runningOffset = startOffset
 
         fun flushText() {
@@ -596,7 +609,7 @@ class JsoupChapterParser {
             if (plainText.isNotBlank()) {
                 blocks.add(
                     BookBlock.ParagraphBlock(
-                        richText = StyledText(plainText, normalizeSpans(plainText, rawSpans)),
+                        richText = StyledText(plainText, normalizeSpans(plainText, rawSpans), inlineImages.toList()),
                         globalOffsetRange = runningOffset until (runningOffset + plainText.length),
                         isBlockquote = element.normalName() == "blockquote",
                     ),
@@ -605,15 +618,67 @@ class JsoupChapterParser {
             }
             textBuilder.setLength(0)
             rawSpans.clear()
+            inlineImages.clear()
         }
 
         collectInlineContent(element, SpanStyles.NONE, null, textBuilder, rawSpans) { imageEl ->
-            flushText()
-            extractImageBlock(imageEl, chapterHref)?.let { blocks.add(it) }
+            val src = imageEl.attr("src").takeIf { imageEl in withinText && it.isNotBlank() }
+            if (src != null) {
+                inlineImages.add(InlineImage(textBuilder.length, resolveHref(chapterHref, src), imageEl.attr("alt").takeIf { it.isNotBlank() }))
+                textBuilder.append(StyledText.IMAGE_PLACEHOLDER)
+            } else {
+                flushText()
+                extractImageBlock(imageEl, chapterHref)?.let { blocks.add(it) }
+            }
         }
         flushText()
 
         return blocks
+    }
+
+    /**
+     * Les `<img>` de [element] écrits dans la phrase, figurines et symboles : du texte avant
+     * ou après eux sur la même ligne (pas de `<br>` entre les deux), et une taille de lettre,
+     * déclarée ou lue dans l'image. Une illustration glissée dans une phrase reste un bloc,
+     * comme une image dont la taille est inconnue.
+     */
+    private fun imagesWithinText(element: Element, chapterHref: String): Set<Element> {
+        val tokens = mutableListOf<Any>()
+        fun walk(node: Node) {
+            when (node) {
+                is TextNode -> if (node.wholeText.isNotBlank()) tokens.add(TEXT_TOKEN)
+                is Element -> when (node.normalName()) {
+                    "img" -> tokens.add(node)
+                    "svg", "script", "style" -> Unit
+                    "br" -> tokens.add(LINE_BREAK_TOKEN)
+                    else -> node.childNodes().forEach(::walk)
+                }
+            }
+        }
+        element.childNodes().forEach(::walk)
+
+        fun textOnLine(from: Int, step: Int): Boolean {
+            var i = from + step
+            while (i in tokens.indices && tokens[i] !== LINE_BREAK_TOKEN) {
+                if (tokens[i] === TEXT_TOKEN) return true
+                i += step
+            }
+            return false
+        }
+        return tokens.indices
+            .filter { i ->
+                val image = tokens[i] as? Element ?: return@filter false
+                (textOnLine(i, -1) || textOnLine(i, +1)) && isGlyphSized(image, chapterHref)
+            }
+            .mapTo(mutableSetOf()) { tokens[it] as Element }
+    }
+
+    private fun isGlyphSized(image: Element, chapterHref: String): Boolean {
+        val declared = listOfNotNull(image.attr("width").toIntOrNull(), image.attr("height").toIntOrNull()).maxOrNull()
+        val side = declared ?: image.attr("src").takeIf { it.isNotBlank() }
+            ?.let { imageSizeSource.get()?.invoke(resolveHref(chapterHref, it)) }
+            ?.let { maxOf(it.width, it.height) }
+        return side != null && side <= MAX_INLINE_IMAGE_PX
     }
 
     /**
@@ -968,6 +1033,11 @@ class JsoupChapterParser {
         /** Séparateur inséré entre deux blocs de texte consécutifs (offsets ET tokenisation). */
         const val BLOCK_SEPARATOR = "\n"
 
+        /** Côté au-delà duquel une image entourée de texte reste une illustration. */
+        private const val MAX_INLINE_IMAGE_PX = 96
+        private val TEXT_TOKEN = Any()
+        private val LINE_BREAK_TOKEN = Any()
+
         /**
          * Éléments de niveau bloc déclenchant la récursion d'un conteneur
          * (`<div>`, `<section>`, …). `<img>`/`<svg>` en sont exclus
@@ -1005,3 +1075,6 @@ class JsoupChapterParser {
         private const val MAX_CACHED_STYLE_SHEETS = 16
     }
 }
+
+/** Taille en pixels d'une image de la publication. */
+data class ImageSize(val width: Int, val height: Int)

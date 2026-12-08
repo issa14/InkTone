@@ -5,6 +5,7 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -73,6 +74,20 @@ class FilePreAnalysisStoreTest {
         val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich
         assertEquals(BlockAlignment.CENTER, reloaded.blocks.single().alignment)
         assertEquals(1.5f, reloaded.blocks.single().firstLineIndentEm)
+    }
+
+    @Test
+    fun `les images en ligne d'un paragraphe survivent au round-trip`() = runTest {
+        val store = tempStore()
+        val text = "2 ${StyledText.IMAGE_PLACEHOLDER} f3!"
+        val images = listOf(InlineImage(2, "OEBPS/Image00003.jpg", alt = "cavalier"))
+        val block = BookBlock.ParagraphBlock(StyledText(text, inlineImages = images), 0 until text.length)
+        val withImage = chapter(0, "chap1.xhtml", text).copy(content = ChapterContent.Rich(listOf(block)))
+
+        store.save("pub-1", "hash-abc", listOf(withImage))
+
+        val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich
+        assertEquals(images, (reloaded.blocks.single() as BookBlock.ParagraphBlock).richText.inlineImages)
     }
 
     @Test

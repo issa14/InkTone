@@ -19,6 +19,24 @@ class StyledTextTest {
         assertTrue(st.approxByteSize > 0)
     }
 
+    @Test
+    fun `une image en ligne occupe son caractère réservé`() {
+        val text = "2 ${StyledText.IMAGE_PLACEHOLDER} f3!"
+        val st = StyledText(text, inlineImages = listOf(InlineImage(2, "Image00003.jpg")))
+        assertEquals(1, st.inlineImages.size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `une image en ligne sur un autre caractere leve une exception`() {
+        StyledText("2 N f3!", inlineImages = listOf(InlineImage(2, "Image00003.jpg")))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `des images en ligne non triees levent une exception`() {
+        val p = StyledText.IMAGE_PLACEHOLDER
+        StyledText("$p et $p", inlineImages = listOf(InlineImage(5, "b.jpg"), InlineImage(0, "a.jpg")))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `texte vide avec spans leve une exception`() {
         StyledText("", listOf(Span(SpanStyles.STRONG, 0, 1)))

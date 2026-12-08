@@ -1,6 +1,5 @@
 package com.inktone.feature.reader.pagination
 
-import com.inktone.feature.reader.rendering.withUnbreakableElisions
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
@@ -19,9 +18,8 @@ import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
-import com.inktone.domain.model.SpanStyles
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
-import com.inktone.feature.reader.rendering.appendLinkable
+import com.inktone.feature.reader.rendering.hasInlineImages
 
 /**
  * Résultat de la mesure d'un chapitre — entier ou d'un préfixe borné
@@ -389,24 +387,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                     sentenceStartOffsets.add(blockStartInBatch)
                 }
 
-                val appendRichText = {
-                    val plainText = richText.plainText.withUnbreakableElisions()
-                    var lastEnd = 0
-                    for (span in richText.spans) {
-                        if (span.start > lastEnd) {
-                            append(plainText.substring(lastEnd, span.start))
-                        }
-                        appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
-                            withStyle(BookBlockStyleMapper.spanStyleFor(span.styles)) {
-                                append(plainText.substring(span.start, span.end))
-                            }
-                        }
-                        lastEnd = span.end
-                    }
-                    if (lastEnd < plainText.length) {
-                        append(plainText.substring(lastEnd))
-                    }
-                }
+                val appendRichText = { with(BookBlockStyleMapper) { appendStyledText(richText) } }
                 if (block is BookBlock.HeadingBlock) {
                     // Titre mis en forme comme en défilement (D48), par des
                     // styles qui ne changent aucun offset ; l'interligne suit
@@ -420,7 +401,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                     }
                 } else if (hasOwnParagraphStyle(block)) {
                     val indent = if (block.firstLineIndentEm > 0f) TextIndent(firstLine = block.firstLineIndentEm.em) else null
-                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent)) {
+                    val align = if (block.hasInlineImages() && block.alignment == BlockAlignment.START) TextAlign.Start else block.alignment.toTextAlign()
+                    withStyle(ParagraphStyle(textAlign = align, textIndent = indent)) {
                         appendRichText()
                         appendSeparator()
                     }
@@ -434,7 +416,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
     }
 
     private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
-        block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START || block.firstLineIndentEm > 0f
+        block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START || block.firstLineIndentEm > 0f ||
+            block.hasInlineImages()
 
     /**
      * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`

@@ -71,7 +71,8 @@ object BookBlockStyleMapper {
         val aligned = when (block.alignment) {
             BlockAlignment.CENTER -> styled.copy(textAlign = TextAlign.Center)
             BlockAlignment.END -> styled.copy(textAlign = TextAlign.End)
-            BlockAlignment.START -> styled
+            BlockAlignment.START ->
+                if (block.hasInlineImages() && styled.textAlign == TextAlign.Justify) styled.copy(textAlign = TextAlign.Start) else styled
         }
         return if (block.firstLineIndentEm > 0f) {
             aligned.copy(textIndent = TextIndent(firstLine = block.firstLineIndentEm.em))
@@ -139,23 +140,27 @@ object BookBlockStyleMapper {
      */
     internal fun buildAnnotatedString(richText: StyledText): androidx.compose.ui.text.AnnotatedString =
         buildAnnotatedString {
-            val plainText = richText.plainText.withUnbreakableElisions()
-            val spans = richText.spans
-            var lastEnd = 0
-            for (span in spans) {
-                if (span.start > lastEnd) {
-                    append(plainText.substring(lastEnd, span.start))
-                }
-                val spanStyle = spanStyleFor(span.styles)
-                appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
-                    withStyle(spanStyle) {
-                        append(plainText.substring(span.start, span.end))
-                    }
-                }
-                lastEnd = span.end
-            }
-            if (lastEnd < plainText.length) {
-                append(plainText.substring(lastEnd))
-            }
+            appendStyledText(richText)
         }
+
+    /** Ajoute [richText] avec ses spans et ses images en ligne ; partagé avec `ChapterTextMeasurer`. */
+    internal fun androidx.compose.ui.text.AnnotatedString.Builder.appendStyledText(richText: StyledText) {
+        val plainText = richText.plainText.withUnbreakableElisions()
+        val images = richText.inlineImages
+        var lastEnd = 0
+        for (span in richText.spans) {
+            if (span.start > lastEnd) {
+                appendWithInlineImages(plainText, lastEnd, span.start, images)
+            }
+            appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
+                withStyle(spanStyleFor(span.styles)) {
+                    appendWithInlineImages(plainText, span.start, span.end, images)
+                }
+            }
+            lastEnd = span.end
+        }
+        if (lastEnd < plainText.length) {
+            appendWithInlineImages(plainText, lastEnd, plainText.length, images)
+        }
+    }
 }

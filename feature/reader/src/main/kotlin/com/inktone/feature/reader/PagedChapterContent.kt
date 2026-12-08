@@ -88,6 +88,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import com.inktone.feature.reader.rendering.drawInlineImages
+import com.inktone.feature.reader.rendering.inlineImageSlots
+import com.inktone.feature.reader.rendering.rememberInlineImagePainters
 import kotlinx.coroutines.launch
 
 /**
@@ -535,6 +538,7 @@ fun PagedChapterContent(
                     }
                     PageBlock(
                         pageText = pageText,
+                        publicationId = publicationId,
                         pageOffsetRange = pageOffsetRange,
                         textStyle = renderTextStyle,
                         highlightedRange = highlightedRangeState,
@@ -634,6 +638,7 @@ private fun PagedImage(image: BookBlock.ImageBlock, publicationId: String?, onCl
 @Composable
 private fun PageBlock(
     pageText: AnnotatedString,
+    publicationId: String?,
     pageOffsetRange: IntRange,
     textStyle: TextStyle,
     highlightedRange: State<IntRange?>,
@@ -664,6 +669,7 @@ private fun PageBlock(
     val lastDown = remember(pageOffsetRange) { arrayOfNulls<Offset>(1) }
     val linkSlopX = with(density) { LINK_SLOP_X.toPx() }
     val linkSlopY = with(density) { LINK_SLOP_Y.toPx() }
+    val inlineImagePainters = rememberInlineImagePainters(pageText, publicationId)
     val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
         narratedSentenceRange = narratedSentenceRange,
@@ -954,6 +960,7 @@ private fun PageBlock(
                     val selectionPath = layout?.let { l ->
                         freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
                     }
+                    val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(pageText, layout)
                     onDrawWithContent {
                         narrationDrawState.draw(
                             scope = this,
@@ -962,6 +969,7 @@ private fun PageBlock(
                             selectionPath = selectionPath,
                             selectionColor = selectionColors.backgroundColor,
                         )
+                        drawInlineImages(imageSlots, inlineImagePainters)
                     }
                 },
         )

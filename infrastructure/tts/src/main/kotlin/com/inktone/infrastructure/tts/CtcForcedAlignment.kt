@@ -36,12 +36,15 @@ internal fun loadTokens(lines: List<String>): TokenTable {
     return TokenTable(sym2id, id2sym, blankId)
 }
 
+private val WORD_SEPARATORS = Regex("[\\s\\p{Z}]+")
+
 internal fun textToTokenIds(text: String, table: TokenTable): List<Int> {
     var t = text.lowercase().trim()
     for (ch in ".,!?;:…\"«»()") {
         t = t.replace(ch.toString(), " ")
     }
-    t = t.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    // Tout blanc Unicode sépare les mots : l'espace d'une image en ligne n'est pas un mot.
+    t = t.split(WORD_SEPARATORS).filter { it.isNotEmpty() }.joinToString(" ")
     t = "▁" + t.replace(" ", "▁")
 
     val tokenIds = mutableListOf<Int>()

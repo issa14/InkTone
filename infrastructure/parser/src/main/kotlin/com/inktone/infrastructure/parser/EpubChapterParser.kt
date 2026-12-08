@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import android.graphics.BitmapFactory
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterOpening
@@ -159,6 +160,7 @@ class EpubChapterParser @Inject constructor(
                         chapterHref = chapterHref,
                         fragment = fragment,
                         loadStyleSheet = styleSheetLoader(publication),
+                        loadImageSize = imageSizeLoader(publication),
                         language = languageOf(publicationId),
                     )
                 }
@@ -257,6 +259,7 @@ class EpubChapterParser @Inject constructor(
                         chapterIndex = chapterIndex,
                         chapterHref = chapterHref,
                         loadStyleSheet = styleSheetLoader(publication),
+                        loadImageSize = imageSizeLoader(publication),
                         language = languageOf(publicationId),
                     )
                 }
@@ -293,6 +296,7 @@ class EpubChapterParser @Inject constructor(
                         chapterIndex = chapterIndex,
                         chapterHref = chapterHref,
                         loadStyleSheet = styleSheetLoader(publication),
+                        loadImageSize = imageSizeLoader(publication),
                         language = language,
                     )
                 }
@@ -403,6 +407,26 @@ class EpubChapterParser @Inject constructor(
         if (resource == null || length == null) null
         else resource.read(0L until length).getOrNull()?.toString(Charsets.UTF_8)
     }
+
+    /** Taille des images, lue une fois par publication ouverte : une figurine revient des centaines de fois. */
+    private fun imageSizeLoader(publication: Publication): (String) -> ImageSize? = { path ->
+        val sizes = imageSizes.getOrPut(publication) { ConcurrentHashMap() }
+        sizes.getOrPut(path) { Optional.ofNullable(readImageSize(publication, path)) }.orElse(null)
+    }
+
+    private fun readImageSize(publication: Publication, path: String): ImageSize? = runBlocking {
+        val resource = Url(path)?.let { publication.linkWithHref(it) }?.let { publication.get(it) }
+        val length = resource?.length()?.getOrNull()?.toLong()
+        val bytes = if (resource == null || length == null) null else resource.read(0L until length).getOrNull()
+        bytes?.let {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(it, 0, it.size, options)
+            ImageSize(options.outWidth, options.outHeight).takeIf { size -> size.width > 0 && size.height > 0 }
+        }
+    }
+
+    private val imageSizes: MutableMap<Publication, ConcurrentHashMap<String, Optional<ImageSize>>> =
+        Collections.synchronizedMap(WeakHashMap())
 
     /** Par identité de publication, oubliées avec elle : une ouverture détachée ne reste pas en mémoire. */
     private val styleSheetTexts: MutableMap<Publication, ConcurrentHashMap<String, Optional<String>>> =

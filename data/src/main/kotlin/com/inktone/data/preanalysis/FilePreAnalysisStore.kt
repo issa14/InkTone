@@ -168,7 +168,9 @@ class FilePreAnalysisStore @Inject constructor(
          *     texte et offsets inchangés.
          * 13 : phrases découpées dans la langue du livre (Lot Lecture anglaise), texte et
          *     offsets inchangés.
+         * 14 : figurines et symboles placés dans la ligne, sur une espace « chiffre » (images
+         *     en ligne) ; le texte des paragraphes qui en contiennent change.
          */
-        const val PARSER_VERSION = 13
+        const val PARSER_VERSION = 14
     }
 }

@@ -4,6 +4,7 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
@@ -398,6 +399,54 @@ class JsoupChapterParserTest {
         val suite = blocks[3] as BookBlock.ParagraphBlock
         assertEquals("Suite.", suite.richText.plainText)
         assertEquals(apres.globalOffsetRange!!.last + 2, suite.globalOffsetRange!!.first)
+    }
+
+    @Test
+    fun `une figurine de la taille d'une lettre reste dans la phrase`() {
+        val html = """<html><body><p><b>2 <img src="../Images/n.jpg" alt="N"/>
+ f3!</b> Le cavalier sort.</p><p>Suite.</p></body></html>"""
+        val blocks = richBlocks(parse(html, imageSizes = mapOf("Images/n.jpg" to ImageSize(18, 22))))
+
+        assertEquals(2, blocks.size)
+        val paragraph = blocks[0] as BookBlock.ParagraphBlock
+        assertEquals("2 ${StyledText.IMAGE_PLACEHOLDER} f3! Le cavalier sort.", paragraph.richText.plainText)
+        assertEquals(listOf(InlineImage(2, "Images/n.jpg", "N")), paragraph.richText.inlineImages)
+        assertEquals(paragraph.globalOffsetRange!!.last + 2, blocks[1].globalOffsetRange!!.first)
+    }
+
+    @Test
+    fun `une figurine en tete de phrase reste dans la phrase`() {
+        val html = """<html><body><p><img src="n.jpg"/> for knight.</p></body></html>"""
+        val paragraph = richBlocks(parse(html, imageSizes = mapOf("n.jpg" to ImageSize(18, 22)))).single() as BookBlock.ParagraphBlock
+
+        assertEquals("${StyledText.IMAGE_PLACEHOLDER} for knight.", paragraph.richText.plainText)
+        assertEquals(0, paragraph.richText.inlineImages.single().offset)
+    }
+
+    @Test
+    fun `une taille declaree de lettre suffit sans lire l'image`() {
+        val html = """<html><body><p>Le roi <img src="k.png" width="16" height="16"/> avance.</p></body></html>"""
+        val paragraph = richBlocks(parse(html)).single() as BookBlock.ParagraphBlock
+
+        assertEquals("k.png", paragraph.richText.inlineImages.single().href)
+    }
+
+    @Test
+    fun `une illustration glissee dans une phrase reste un bloc`() {
+        val html = """<html><body><p>Voici la carte <img src="carte.jpg"/> ci-dessous.</p></body></html>"""
+        val blocks = richBlocks(parse(html, imageSizes = mapOf("carte.jpg" to ImageSize(600, 400))))
+
+        assertEquals(3, blocks.size)
+        assertTrue(blocks[1] is BookBlock.ImageBlock)
+    }
+
+    @Test
+    fun `une petite image seule sur sa ligne reste un bloc`() {
+        val html = """<html><body><p>Diagramme :<br/><img src="n.jpg"/><br/>Suite.</p></body></html>"""
+        val blocks = richBlocks(parse(html, imageSizes = mapOf("n.jpg" to ImageSize(18, 22))))
+
+        assertTrue(blocks.any { it is BookBlock.ImageBlock })
+        assertTrue(blocks.filterIsInstance<BookBlock.ParagraphBlock>().all { it.richText.inlineImages.isEmpty() })
     }
 
     @Test
@@ -810,9 +859,9 @@ class JsoupChapterParserTest {
         english.sentences.forEach { assertEquals(it.text, english.plainText().substring(it.startOffset, it.endOffset)) }
     }
 
-    private fun parse(html: String, fragment: String? = null): Chapter {
+    private fun parse(html: String, fragment: String? = null, imageSizes: Map<String, ImageSize> = emptyMap()): Chapter {
         val stream = ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
-        return parser.parse(stream, "http://example.com/chapter.xhtml", 0, "chapter.xhtml", fragment)
+        return parser.parse(stream, "http://example.com/chapter.xhtml", 0, "chapter.xhtml", fragment, loadImageSize = imageSizes::get)
     }
 
     private fun richBlocks(chapter: Chapter): List<BookBlock> {

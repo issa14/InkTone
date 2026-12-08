@@ -4,6 +4,7 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -70,6 +71,14 @@ internal data class BookBlockDto(
 internal data class StyledTextDto(
     val plainText: String,
     val spans: List<SpanDto>,
+    val inlineImages: List<InlineImageDto> = emptyList(),
+)
+
+@Serializable
+internal data class InlineImageDto(
+    val offset: Int,
+    val href: String,
+    val alt: String? = null,
 )
 
 @Serializable
@@ -170,11 +179,17 @@ private fun BookBlockDto.range(): IntRange {
 
 // ── StyledText / Span ─────────────────────────────────────────────────
 
-private fun StyledText.toDto(): StyledTextDto =
-    StyledTextDto(plainText, spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href) })
+private fun StyledText.toDto(): StyledTextDto = StyledTextDto(
+    plainText = plainText,
+    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href) },
+    inlineImages = inlineImages.map { InlineImageDto(it.offset, it.href, it.alt) },
+)
 
-private fun StyledTextDto.toDomain(): StyledText =
-    StyledText(plainText, spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href) })
+private fun StyledTextDto.toDomain(): StyledText = StyledText(
+    plainText = plainText,
+    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href) },
+    inlineImages = inlineImages.map { InlineImage(it.offset, it.href, it.alt) },
+)
 
 /** Alignement relu ; une valeur inconnue (fichier d'une version plus récente) se lit comme le début. */
 private fun BookBlockDto.alignmentOrStart(): BlockAlignment =
