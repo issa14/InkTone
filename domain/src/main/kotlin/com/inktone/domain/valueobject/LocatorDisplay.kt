@@ -9,7 +9,3 @@ private val FIXED_PAGE_HREF = Regex("page-\\d+")
  * connaître le format de son livre (vue globale des signets, conflit de synchro).
  */
 val Locator.isFixedPage: Boolean get() = FIXED_PAGE_HREF.matches(resourceHref)
-
-/** « Page N » pour un PDF, « Chapitre N » sinon : un PDF n'a pas de chapitres (audit UX B3). */
-fun Locator.positionLabel(): String =
-    if (isFixedPage) "Page ${chapterIndex + 1}" else "Chapitre ${chapterIndex + 1}"
