@@ -47,13 +47,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.toColor
+import com.inktone.core.ui.readingThemeNameText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.ReadingTheme
-
-private const val PREVIEW_EXCERPT = "La lumière filtrait doucement à travers les persiennes…"
 
 /**
  * Lot 9, Tâche 9.4 — Galerie de thèmes (UX §Galerie de thèmes). Pas de
@@ -81,11 +83,11 @@ fun ThemeGalleryScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Galerie de thèmes", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.themes_gallery), style = MaterialTheme.typography.titleLarge)
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -99,7 +101,7 @@ fun ThemeGalleryScreen(
         ) {
             item {
                 // Les vignettes partent de la marge d'écran : titre aligné sur elles.
-                InkToneSectionHeader("Ambiances de lecture", startPadding = 0.dp)
+                InkToneSectionHeader(stringResource(R.string.themes_moods), startPadding = 0.dp)
             }
             items(state.ambiances.chunked(2)) { row ->
                 ThemeCardRow(
@@ -110,7 +112,7 @@ fun ThemeGalleryScreen(
             }
 
             item {
-                InkToneSectionHeader("Confort et accessibilité", startPadding = 0.dp)
+                InkToneSectionHeader(stringResource(R.string.themes_comfort), startPadding = 0.dp)
             }
             items(state.accessibility, key = { it.id }) { theme ->
                 AccessibilityRow(
@@ -121,7 +123,7 @@ fun ThemeGalleryScreen(
             }
 
             item {
-                InkToneSectionHeader("Mes thèmes personnalisés", startPadding = 0.dp)
+                InkToneSectionHeader(stringResource(R.string.themes_custom), startPadding = 0.dp)
             }
             items((listOf<ReadingTheme?>(null) + state.customThemes).chunked(2)) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
@@ -141,7 +143,7 @@ fun ThemeGalleryScreen(
                                         onClick = { viewModel.onIntent(ThemeGalleryIntent.OpenStudio(theme.id)) },
                                         modifier = Modifier.align(Alignment.BottomEnd),
                                     ) {
-                                        AppIcon(AppSymbol.Edit,  contentDescription = "Modifier « ${theme.displayName} »", tint = theme.textColorHex.toColor())
+                                        AppIcon(AppSymbol.Edit,  contentDescription = stringResource(R.string.themes_edit_named, theme.displayName), tint = theme.textColorHex.toColor())
                                     }
                                 },
                                 onClick = { viewModel.onIntent(ThemeGalleryIntent.SelectTheme(theme.id)) },
@@ -200,7 +202,7 @@ private fun ThemeMiniPreviewCard(
     ) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Text(
-                theme.displayName,
+                readingThemeNameText(theme.id, theme.displayName).resolve(),
                 style = MaterialTheme.typography.labelMedium,
                 color = theme.textColorHex.toColor(),
                 fontFamily = theme.fontFamily.toComposeFontFamily(),
@@ -209,7 +211,7 @@ private fun ThemeMiniPreviewCard(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                PREVIEW_EXCERPT,
+                stringResource(R.string.themes_preview_excerpt),
                 style = MaterialTheme.typography.bodySmall,
                 color = theme.textColorHex.toColor(),
                 fontFamily = theme.fontFamily.toComposeFontFamily(),
@@ -230,7 +232,7 @@ private fun ThemeMiniPreviewCard(
             ) {
                 // Casse normale : des capitales sont épelées par TalkBack (audit UI P2-11).
                 Text(
-                    "Actif",
+                    stringResource(R.string.themes_active),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.sm, vertical = 3.dp),
@@ -254,8 +256,8 @@ private fun CreateThemeCard(modifier: Modifier = Modifier, onClick: () -> Unit) 
         ) {
             AppIcon(AppSymbol.AddCircle,  contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             Spacer(Modifier.height(InkToneSpacing.sm))
-            Text("Créer un thème", style = MaterialTheme.typography.labelMedium)
-            Text("Studio de création", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.themes_create), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.themes_create_detail), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -264,8 +266,8 @@ private fun CreateThemeCard(modifier: Modifier = Modifier, onClick: () -> Unit) 
 @Composable
 private fun AccessibilityRow(theme: ReadingTheme, isActive: Boolean, onClick: () -> Unit) {
     val subtitle = when (theme.id) {
-        ReadingTheme.OPEN_DYSLEXIC_ESPACEMENT.id -> "Police adaptée aux troubles de la lecture"
-        ReadingTheme.NOIR_ABSOLU_AMOLED.id -> "Contraste maximal et économie d'énergie"
+        ReadingTheme.OPEN_DYSLEXIC_ESPACEMENT.id -> stringResource(R.string.themes_dyslexic_detail)
+        ReadingTheme.NOIR_ABSOLU_AMOLED.id -> stringResource(R.string.themes_amoled_detail)
         else -> null
     }
     // Ligne entière sélectionnable : un chevron disait « ouvrir », pas « appliquer » (audit UI P2-15).
@@ -294,7 +296,7 @@ private fun AccessibilityRow(theme: ReadingTheme, isActive: Boolean, onClick: ()
             )
         }
         Column(Modifier.weight(1f).padding(horizontal = InkToneSpacing.md)) {
-            Text(theme.displayName, style = MaterialTheme.typography.bodyMedium)
+            Text(readingThemeNameText(theme.id, theme.displayName).resolve(), style = MaterialTheme.typography.bodyMedium)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         if (isActive) {

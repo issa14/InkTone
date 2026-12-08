@@ -1,7 +1,7 @@
 package com.inktone.feature.settings
 
+import androidx.annotation.StringRes
 import com.inktone.core.designsystem.withBottomBarInset
-import com.inktone.core.designsystem.formatDecimal
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.AppIcon
@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +60,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.toColor
+import com.inktone.core.ui.R as UiR
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.positionText
+import com.inktone.core.ui.resolve
 
 /**
  * Lot 9, Tâche 9.5 — Studio de thème personnalisé (UX §Studio de thème
@@ -78,6 +84,7 @@ fun ThemeStudioScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var colorFieldBeingEdited by remember { mutableStateOf<ColorField?>(null) }
+    val defaultName = stringResource(R.string.themes_default_name)
 
     LaunchedEffect(themeId) { viewModel.onIntent(ThemeStudioIntent.Load(themeId)) }
     LaunchedEffect(Unit) {
@@ -92,15 +99,15 @@ fun ThemeStudioScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Studio de thème") },
+                title = { Text(stringResource(R.string.themes_studio)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.onIntent(ThemeStudioIntent.Save) }) {
-                        Text("Enregistrer")
+                    TextButton(onClick = { viewModel.onIntent(ThemeStudioIntent.Save(defaultName)) }) {
+                        Text(stringResource(R.string.settings_save))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -120,33 +127,33 @@ fun ThemeStudioScreen(
                         shape = InkToneTextField.shape,
                         value = state.name,
                         onValueChange = { viewModel.onIntent(ThemeStudioIntent.SetName(it)) },
-                        label = { Text("Nom du thème") },
+                        label = { Text(stringResource(R.string.themes_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 item {
-                    ColorSelectorRow("Fond de page", state.backgroundColorHex) { colorFieldBeingEdited = ColorField.BACKGROUND }
+                    ColorSelectorRow(stringResource(R.string.themes_page_background), state.backgroundColorHex) { colorFieldBeingEdited = ColorField.BACKGROUND }
                 }
                 item {
-                    ColorSelectorRow("Texte principal", state.textColorHex) { colorFieldBeingEdited = ColorField.TEXT }
+                    ColorSelectorRow(stringResource(R.string.themes_main_text), state.textColorHex) { colorFieldBeingEdited = ColorField.TEXT }
                 }
                 item {
-                    ColorSelectorRow("Couleur d'accent", state.accentColorHex) { colorFieldBeingEdited = ColorField.ACCENT }
+                    ColorSelectorRow(stringResource(R.string.themes_accent), state.accentColorHex) { colorFieldBeingEdited = ColorField.ACCENT }
                 }
                 item {
-                    ColorSelectorRow("Surlignage d'annotation", state.highlightColorHex) { colorFieldBeingEdited = ColorField.HIGHLIGHT }
+                    ColorSelectorRow(stringResource(R.string.themes_highlight), state.highlightColorHex) { colorFieldBeingEdited = ColorField.HIGHLIGHT }
                 }
                 item {
                     Column {
-                        Text("Palette de départ", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.themes_starting_palette), style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.height(InkToneSpacing.sm))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
                             items(StarterPalette.entries) { palette ->
                                 FilterChip(
                                     selected = false,
                                     onClick = { viewModel.onIntent(ThemeStudioIntent.ApplyStarterPalette(palette)) },
-                                    label = { Text(palette.label()) },
+                                    label = { Text(stringResource(palette.label())) },
                                 )
                             }
                         }
@@ -159,7 +166,7 @@ fun ThemeStudioScreen(
                             TextButton(onClick = { showDeleteConfirm = true }) {
                                 AppIcon(AppSymbol.Delete,  contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                 Spacer(Modifier.width(InkToneSpacing.sm))
-                                Text("Supprimer ce thème", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.themes_delete), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -194,26 +201,27 @@ fun ThemeStudioScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Supprimer ce thème ?") },
-            text = { Text("Si ce thème est actif, la lecture repasse automatiquement sur Papier Clair. Cette action est irréversible.") },
+            title = { Text(stringResource(R.string.themes_delete_title)) },
+            text = { Text(stringResource(R.string.themes_delete_message, stringResource(UiR.string.reading_theme_papier_clair))) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     viewModel.onIntent(ThemeStudioIntent.ConfirmDelete)
-                }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.pronunciation_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(DesignR.string.common_cancel)) } },
         )
     }
 }
 
 private enum class ColorField { BACKGROUND, TEXT, ACCENT, HIGHLIGHT }
 
-private fun StarterPalette.label(): String = when (this) {
-    StarterPalette.SOMBRE -> "Sombre"
-    StarterPalette.CLAIR -> "Clair"
-    StarterPalette.CHAUD -> "Chaud"
-    StarterPalette.NEON -> "Néon"
+@StringRes
+private fun StarterPalette.label(): Int = when (this) {
+    StarterPalette.SOMBRE -> R.string.themes_palette_dark
+    StarterPalette.CLAIR -> R.string.themes_palette_light
+    StarterPalette.CHAUD -> R.string.themes_palette_warm
+    StarterPalette.NEON -> R.string.themes_palette_neon
 }
 
 /**
@@ -233,7 +241,7 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
         WcagBadge(state)
         Spacer(Modifier.height(InkToneSpacing.md))
         Text(
-            "Chapitre 3 — L'Arrivée",
+            stringResource(R.string.themes_preview_chapter),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, // texte du livre : aperçu d'un titre de chapitre
             color = state.textColorHex.toColor(),
@@ -243,21 +251,21 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
         // le corps de l'interface (bodyMedium, 14 sp) ferait paraître trop petit.
         Column {
             Text(
-                "La lumière filtrait doucement à travers les persiennes, dessinant des",
+                stringResource(R.string.themes_preview_line1),
                 style = MaterialTheme.typography.bodyLarge,
                 color = state.textColorHex.toColor(),
             )
             Row {
-                Text("rayures d'or sur le ", style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
+                Text(stringResource(R.string.themes_preview_line2_start), style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
                 Text(
-                    "parquet ancien",
+                    stringResource(R.string.themes_preview_line2_highlight),
                     style = MaterialTheme.typography.bodyLarge,
                     color = state.textColorHex.toColor(),
                     modifier = Modifier
                         .background(state.highlightColorHex.toColor().copy(alpha = 0.55f), RoundedCornerShape(2.dp))
                         .padding(horizontal = 2.dp),
                 )
-                Text(", immobile.", style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
+                Text(stringResource(R.string.themes_preview_line2_end), style = MaterialTheme.typography.bodyLarge, color = state.textColorHex.toColor())
             }
         }
         Spacer(Modifier.height(InkToneSpacing.lg))
@@ -269,7 +277,7 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
         )
         Spacer(Modifier.height(InkToneSpacing.xs))
         Text(
-            "35\u202F% · Page 42",
+            stringResource(R.string.themes_preview_position, percentText(35).resolve(), positionText(isFixedPage = true, chapterIndex = 41).resolve()),
             style = MaterialTheme.typography.labelSmall,
             color = state.textColorHex.toColor().copy(alpha = 0.7f),
         )
@@ -284,9 +292,13 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
 @Composable
 private fun WcagBadge(state: ThemeStudioUiState) {
     val (label, color, icon) = when (state.wcagLevel) {
-        WcagLevel.AAA -> Triple("Très lisible (${formatDecimal(state.contrastRatio, 1)}:1)", Color4Ok, AppSymbol.Success)
-        WcagLevel.AA -> Triple("Lisible (${formatDecimal(state.contrastRatio, 1)}:1)", Color4Ok, AppSymbol.Success)
-        WcagLevel.BELOW_THRESHOLD -> Triple("Peu lisible (${formatDecimal(state.contrastRatio, 1)}:1)", MaterialTheme.colorScheme.error, AppSymbol.Warning)
+        WcagLevel.AAA -> Triple(stringResource(R.string.themes_contrast_very_readable, state.contrastRatio), Color4Ok, AppSymbol.Success)
+        WcagLevel.AA -> Triple(stringResource(R.string.themes_contrast_readable, state.contrastRatio), Color4Ok, AppSymbol.Success)
+        WcagLevel.BELOW_THRESHOLD -> Triple(
+            stringResource(R.string.themes_contrast_hard, state.contrastRatio),
+            MaterialTheme.colorScheme.error,
+            AppSymbol.Warning,
+        )
     }
     Surface(color = color.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -297,7 +309,7 @@ private fun WcagBadge(state: ThemeStudioUiState) {
     }
     if (state.wcagLevel == WcagLevel.BELOW_THRESHOLD) {
         Text(
-            "Ce thème peut être difficile à lire pour certaines personnes — vous pouvez tout de même l'enregistrer.",
+            stringResource(R.string.themes_contrast_warning),
             style = MaterialTheme.typography.bodySmall,
             color = state.textColorHex.toColor().copy(alpha = 0.8f),
             modifier = Modifier.padding(top = InkToneSpacing.xs),
@@ -325,7 +337,7 @@ private fun ColorSelectorRow(label: String, hex: String, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(InkToneSpacing.xs))
         IconButton(onClick = onClick) {
-            AppIcon(AppSymbol.Edit,  contentDescription = "Modifier $label")
+            AppIcon(AppSymbol.Edit,  contentDescription = stringResource(R.string.themes_edit_color, label))
         }
     }
 }
@@ -341,18 +353,19 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onConfi
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choisir une couleur") },
+        title = { Text(stringResource(R.string.themes_choose_color)) },
         text = {
             Column {
                 LazyRow {
                     items(PRESET_SWATCHES) { swatch ->
                         val isSelected = swatch.equals(draft, ignoreCase = true)
+                        val swatchLabel = stringResource(R.string.themes_color_swatch, swatch)
                         // Zone tactile de 48 dp autour d'un disque de 36 dp, comme les couleurs d'annotation.
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
                                 .selectable(selected = isSelected, role = Role.RadioButton) { draft = swatch }
-                                .semantics { contentDescription = "Couleur $swatch" },
+                                .semantics { contentDescription = swatchLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             Box(
@@ -377,16 +390,16 @@ private fun ColorPickerDialog(initialHex: String, onDismiss: () -> Unit, onConfi
                     shape = InkToneTextField.shape,
                     value = draft,
                     onValueChange = { draft = it },
-                    label = { Text("Valeur hexadécimale") },
+                    label = { Text(stringResource(R.string.themes_hex_value)) },
                     isError = !isValid,
                     singleLine = true,
-                    supportingText = { if (!isValid) Text("Format attendu : #RRGGBB") },
+                    supportingText = { if (!isValid) Text(stringResource(R.string.themes_hex_format)) },
                 )
             }
         },
         confirmButton = {
-            TextButton(enabled = isValid, onClick = { onConfirm(draft) }) { Text("Appliquer") }
+            TextButton(enabled = isValid, onClick = { onConfirm(draft) }) { Text(stringResource(R.string.themes_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }

@@ -132,7 +132,7 @@ class ThemeStudioViewModelTest {
         vm.onIntent(ThemeStudioIntent.SetTextColor("#FEFEFE"))
         assertEquals(WcagLevel.BELOW_THRESHOLD, vm.state.value.wcagLevel)
 
-        vm.onIntent(ThemeStudioIntent.Save)
+        vm.onIntent(ThemeStudioIntent.Save("Thème personnalisé"))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(ThemeStudioEffect.SavedAndClose, vm.effects.first())
@@ -147,11 +147,11 @@ class ThemeStudioViewModelTest {
         val vm = viewModel(themeRepository)
         // Nom jamais renseigne (reste "").
 
-        vm.onIntent(ThemeStudioIntent.Save)
+        vm.onIntent(ThemeStudioIntent.Save("Thème personnalisé"))
         dispatcher.scheduler.advanceUntilIdle()
 
         val saved = themeRepository.observeAll().first().first { !it.isBuiltIn }
-        assertTrue(saved.displayName.isNotBlank())
+        assertEquals("Thème personnalisé", saved.displayName)
     }
 
     // ───── Tâche 9.6, point 6 — suppression du thème actif ─────
@@ -192,7 +192,7 @@ class ThemeStudioViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         vm.onIntent(ThemeStudioIntent.SetName("Renomme"))
-        vm.onIntent(ThemeStudioIntent.Save)
+        vm.onIntent(ThemeStudioIntent.Save("Thème personnalisé"))
         dispatcher.scheduler.advanceUntilIdle()
 
         val all = themeRepository.observeAll().first().filterNot { it.isBuiltIn }

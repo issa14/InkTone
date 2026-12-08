@@ -45,7 +45,8 @@ sealed interface ThemeStudioIntent {
     data class SetAccentColor(val hex: String) : ThemeStudioIntent
     data class SetHighlightColor(val hex: String) : ThemeStudioIntent
     data class ApplyStarterPalette(val palette: StarterPalette) : ThemeStudioIntent
-    data object Save : ThemeStudioIntent
+    /** [defaultName] : nom donné à un thème laissé sans nom, dans la langue de l'interface. */
+    data class Save(val defaultName: String) : ThemeStudioIntent
     data object ConfirmDelete : ThemeStudioIntent
 }
 

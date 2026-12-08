@@ -39,7 +39,7 @@ class ThemeStudioViewModel @Inject constructor(
             is ThemeStudioIntent.SetAccentColor -> _state.value = _state.value.copy(accentColorHex = intent.hex)
             is ThemeStudioIntent.SetHighlightColor -> _state.value = _state.value.copy(highlightColorHex = intent.hex)
             is ThemeStudioIntent.ApplyStarterPalette -> applyStarterPalette(intent.palette)
-            is ThemeStudioIntent.Save -> save()
+            is ThemeStudioIntent.Save -> save(intent.defaultName)
             is ThemeStudioIntent.ConfirmDelete -> delete()
         }
     }
@@ -78,9 +78,9 @@ class ThemeStudioViewModel @Inject constructor(
      * bloquer (Sauvegarder reste toujours actionnable, cohérent avec le
      * badge WCAG jamais bloquant non plus).
      */
-    private fun save() {
+    private fun save(defaultName: String) {
         val s = _state.value
-        val name = s.name.ifBlank { "Thème personnalisé" }
+        val name = s.name.ifBlank { defaultName }
         viewModelScope.launch {
             val id = s.editingThemeId ?: "custom_${UUID.randomUUID()}"
             themeRepository.saveCustom(
