@@ -290,7 +290,7 @@ Issa (2026-12-08). Reste le build complet, lancé sur demande d'Issa.
       ceux des ViewModels (textes en `UiText`, vérifié sur appareil).
 - [x] Ajouter une langue ne demande que ses fichiers `values-xx/strings.xml`
       (`generateLocaleConfig`, `InkToneApplicationConventionPlugin.kt`).
-- [ ] `./gradlew build` vert sur `HEAD`.
+- [x] `./gradlew build` vert sur `HEAD` (e14f8f8f, 2026-12-08).
 
 ## Hors périmètre
 
