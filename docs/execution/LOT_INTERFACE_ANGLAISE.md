@@ -223,6 +223,30 @@ Retour d'Issa et décisions (2026-12-07) :
   du livre (« Chapitre 2 ») et non la section du sommaire ; défaut antérieur,
   à traiter après le lot.
 
+**Groupe C, constats (2026-12-08).** L'état de l'écran des statistiques
+(`StatisticsUiState`) quitte le domaine pour `feature/statistics` : il portait
+des textes, et le domaine ne connaît pas `UiText` ; le domaine garde
+`CurrentBookState`, sans texte. Les mois et jours du journal sont formatés par
+la plateforme (`UiText.Date`) : l'historique d'un livre affiche l'heure au
+format du téléphone (« 08:25 » au lieu de « 08h25 ») ; la semaine du journal
+commence toujours le lundi, initiales des jours dans la langue de
+l'interface. L'onglet Plus, absent de la liste tolérée, était resté en
+français : traduit (61be2400). Les échecs d'import d'une sauvegarde ne portent
+plus de message rédigé dans `data` : `ImportBackupResult.Failed` donne un
+motif, l'écran le nomme. Un thème laissé sans nom reçoit le nom par défaut
+dans la langue du moment, enregistré tel quel. Le diagnostic copiable
+d'« À propos » (nom du moteur) reste en français, exception du glossaire.
+L'aperçu du studio de thèmes est devenu un seul paragraphe : ses trois textes
+côte à côte s'empilaient lettre par lettre dès que la phrase s'allongeait
+(24cbb060). Relevé `en-XA` de Claude propre : Statistiques, journal
+d'activité, statistiques d'un livre, onglet Plus, Réglages, règles de
+prononciation (liste et fiche), galerie et studio de thèmes, sélecteur de
+couleur.
+
+Hors lot : le panneau d'un jour du journal d'activité affiche pour certains
+livres un identifiant au lieu du titre (livres probablement supprimés) ;
+défaut antérieur, à traiter après le lot.
+
 ### Palier 3 — Nettoyage et vérification complète
 
 1. Liste tolérée vide ; relevé `en-XA` de tous les écrans sans un texte en dur.
