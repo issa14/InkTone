@@ -143,6 +143,16 @@
     <string name="selection_done">Done</string>
     <string name="selection_share">Share</string>
     <string name="selection_save">Save</string>
+    <string name="selection_define">Define</string>
+    <string name="selection_ask_ai">Ask AI</string>
+    <string name="selection_pick_dictionary">Look up with</string>
+    <string name="selection_pick_assistant">Ask with</string>
+    <string name="selection_no_dictionary">No app on this phone can look up a word. Install a dictionary app.</string>
+    <string name="selection_no_assistant">No AI app found on this phone (Claude, ChatGPT, Gemini…).</string>
+    <string name="selection_change_dictionary">Change dictionary</string>
+    <string name="selection_change_assistant">Change AI app</string>
+    <string name="selection_assistant_prompt">Explain this passage to me, from %1$s:\n\n“%2$s”</string>
+    <string name="selection_assistant_prompt_plain">Explain this passage to me:\n\n“%1$s”</string>
     <!-- Navigation dans le livre -->
     <string name="nav_go_to_page">Go to page</string>
     <string name="nav_go_to_chapter">Go to this chapter</string>

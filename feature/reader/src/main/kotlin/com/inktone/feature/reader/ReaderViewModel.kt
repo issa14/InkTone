@@ -508,6 +508,12 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetStatusLineShowsClock -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(statusLineShowsClock = intent.enabled) }
             }
+            is ReaderIntent.ChooseDictionaryApp -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(dictionaryApps = it.dictionaryApps + (intent.language to intent.component)) }
+            }
+            is ReaderIntent.ChooseAssistantApp -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(assistantApp = intent.component) }
+            }
             is ReaderIntent.SetFontFamily -> setFontFamily(intent.fontFamily)
             is ReaderIntent.SetKeepScreenOn -> setKeepScreenOn(intent.enabled)
             is ReaderIntent.SetAutoScrollSpeed -> setAutoScrollSpeed(intent.speed)
@@ -2577,6 +2583,8 @@ class ReaderViewModel @Inject constructor(
         reduceMotion = preferences.reduceMotion,
         autoScrollSpeed = preferences.autoScrollSpeed,
         recentAnnotationColors = preferences.recentAnnotationColors,
+        dictionaryApps = preferences.dictionaryApps,
+        assistantApp = preferences.assistantApp,
     )
 
     companion object {

@@ -133,6 +133,9 @@ enum class AppSymbol(
     Note(R.drawable.ic_symbol_note),
     // Lot 21, tâche 7 — partage du texte sélectionné (ACTION_SEND).
     Share(R.drawable.ic_symbol_share),
+    // Définir et Demander à l'IA, menu de sélection du Lecteur.
+    Dictionary(R.drawable.ic_symbol_dictionary),
+    Assistant(R.drawable.ic_symbol_assistant),
     Accessibility(R.drawable.ic_symbol_accessibility),
     Pronunciation(R.drawable.ic_symbol_pronunciation),
     AddCircle(R.drawable.ic_symbol_add_circle),

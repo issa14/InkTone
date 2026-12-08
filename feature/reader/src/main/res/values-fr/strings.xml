@@ -143,6 +143,16 @@
     <string name="selection_done">Terminé</string>
     <string name="selection_share">Partager</string>
     <string name="selection_save">Enregistrer</string>
+    <string name="selection_define">Définir</string>
+    <string name="selection_ask_ai">Demander à l\'IA</string>
+    <string name="selection_pick_dictionary">Chercher avec</string>
+    <string name="selection_pick_assistant">Demander à</string>
+    <string name="selection_no_dictionary">Aucune application de ce téléphone ne peut chercher un mot. Installez une application de dictionnaire.</string>
+    <string name="selection_no_assistant">Aucune application d\'IA sur ce téléphone (Claude, ChatGPT, Gemini…).</string>
+    <string name="selection_change_dictionary">Changer de dictionnaire</string>
+    <string name="selection_change_assistant">Changer d\'application d\'IA</string>
+    <string name="selection_assistant_prompt">Explique-moi ce passage, tiré de %1$s\u00A0:\n\n«\u00A0%2$s\u00A0»</string>
+    <string name="selection_assistant_prompt_plain">Explique-moi ce passage\u00A0:\n\n«\u00A0%1$s\u00A0»</string>
     <!-- Navigation dans le livre -->
     <string name="nav_go_to_page">Aller à une page</string>
     <string name="nav_go_to_chapter">Aller à ce chapitre</string>

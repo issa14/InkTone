@@ -1523,6 +1523,12 @@ SelectionActionPopup(
                         viewModel.onIntent(ReaderIntent.SetFreeSelection(extended.first, extended.last))
                     }
                 },
+                dictionaryApp = state.dictionaryApps[state.contentLanguage],
+                assistantApp = state.assistantApp,
+                onDictionaryAppChosen = { component ->
+                    viewModel.onIntent(ReaderIntent.ChooseDictionaryApp(state.contentLanguage, component))
+                },
+                onAssistantAppChosen = { component -> viewModel.onIntent(ReaderIntent.ChooseAssistantApp(component)) },
             )
 }
         }

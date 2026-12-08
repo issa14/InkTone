@@ -82,6 +82,10 @@ data class ReaderUiState(
     // Lot 22, tâche 12 — réglage global (UserPreferences.recentAnnotationColors),
     // observé en continu, même patron que readerMarginStep/isTextJustified.
     val recentAnnotationColors: List<AnnotationColor> = emptyList(),
+    // Applications de « Définir » (une par langue de livre) et « Demander à l'IA » du menu de
+    // sélection, réglages globaux ; composant Android aplati (`paquet/classe`).
+    val dictionaryApps: Map<ContentLanguage, String> = emptyMap(),
+    val assistantApp: String? = null,
     val bookmarks: List<Bookmark> = emptyList(),
     val isBookmarkListVisible: Boolean = false,
     // Lot 21, tâche 5 — id du signet venant d'être créé par le toggle, en
@@ -625,6 +629,12 @@ sealed interface ReaderIntent {
     /** Touches de volume pour tourner la page, réglage global désactivé par défaut. */
     data class SetVolumeKeysTurnPages(val enabled: Boolean) : ReaderIntent
     data class SetStatusLineShowsClock(val enabled: Boolean) : ReaderIntent
+
+    /** Application dictionnaire retenue pour les livres en [language] (menu de sélection). */
+    data class ChooseDictionaryApp(val language: ContentLanguage, val component: String) : ReaderIntent
+
+    /** Application d'IA retenue pour « Demander à l'IA » (menu de sélection). */
+    data class ChooseAssistantApp(val component: String) : ReaderIntent
 
     /**
      * Correctif Lot 21 — jusqu'ici aucun écran ne permettait de choisir

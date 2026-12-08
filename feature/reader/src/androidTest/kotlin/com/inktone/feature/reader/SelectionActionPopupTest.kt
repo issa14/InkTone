@@ -276,4 +276,40 @@ class SelectionActionPopupTest {
 
         composeTestRule.onNodeWithText(text(R.string.selection_copy)).assertDoesNotExist()
     }
+
+    @Test
+    fun definir_n_apparait_que_sur_un_mot_ou_une_courte_locution() {
+        var selected by mutableStateOf("chandelier")
+        composeTestRule.setContent {
+            SelectionActionPopup(
+                selectedText = selected,
+                selectionBoundsInWindow = someBounds,
+                onHighlight = { _, _ -> },
+                onSaveNote = { _, _, _ -> },
+                onDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText(text(R.string.selection_define)).assertExists()
+        selected = "Il était une fois un roi."
+        composeTestRule.onNodeWithText(text(R.string.selection_define)).assertDoesNotExist()
+    }
+
+    @Test
+    fun demander_a_l_ia_est_dans_plus_d_actions() {
+        composeTestRule.setContent {
+            SelectionActionPopup(
+                selectedText = "Un passage sélectionné.",
+                selectionBoundsInWindow = someBounds,
+                onHighlight = { _, _ -> },
+                onSaveNote = { _, _, _ -> },
+                onDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText(text(R.string.selection_ask_ai)).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_ask_ai)).assertExists()
+        composeTestRule.onNodeWithText(text(R.string.selection_share)).assertExists()
+    }
 }
