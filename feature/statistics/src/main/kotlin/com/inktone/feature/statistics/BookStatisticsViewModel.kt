@@ -1,9 +1,10 @@
 package com.inktone.feature.statistics
 
-import com.inktone.core.designsystem.formatDurationMinutes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.model.authorForDisplay
 import com.inktone.domain.repository.PublicationRepository
@@ -18,11 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.Duration
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -56,9 +52,9 @@ import javax.inject.Inject
  *    l'historique d'activité, pas l'historique de progression.
  */
 data class SessionHistoryItem(
-    val dateFormatted: String,
-    val timeRange: String,
-    val durationFormatted: String,
+    val date: UiText,
+    val timeRange: UiText,
+    val duration: UiText,
     val isVisual: Boolean,
     val isTts: Boolean,
     // Tache 7.3 — ventilation par mode pour les sessions mixtes. Arrondies
@@ -67,7 +63,7 @@ data class SessionHistoryItem(
     val totalMinutes: Int,
     val visualMinutes: Int,
     val ttsMinutes: Int,
-    val accessibilityLabel: String,
+    val accessibilityLabel: UiText,
 ) {
     val isMixed: Boolean get() = isVisual && isTts
 }
@@ -81,8 +77,9 @@ sealed interface BookDetailUiState {
         val bookTitle: String,
         val bookAuthor: String,
         val availableBooks: List<BookSelectorItem>,
-        val wpmFormatted: String,
-        val remainingTimeFormatted: String,
+        val wpm: UiText,
+        /** Temps restant estimé, `null` sans estimation possible. */
+        val remainingTime: UiText?,
         val history: List<SessionHistoryItem>,
     ) : BookDetailUiState
 }
@@ -120,21 +117,18 @@ class BookStatisticsViewModel @Inject constructor(
         val progression = publication?.let { pub ->
             readingStateRepository.get(pub.id)?.locator?.let(pub::progressionAt)
         }
-        val remainingFormatted = estimatedRemainingReadingMs(
+        val remainingTime = estimatedRemainingReadingMs(
             timeSpentMs = sessions.sumOf { it.durationMs },
             progression = progression,
             totalChars = publication?.chapterLengths?.total,
             averageWpm = wpm,
         )
-            ?.let(::formatDuration) ?: "—"
+            ?.let(::duration)
 
-        // Historique — DateTimeFormatter (thread-safe, API 26+)
-        val dateFmt = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
-        val timeFmt = DateTimeFormatter.ofPattern("HH'h'mm", Locale.FRENCH)
-        val zone = ZoneId.systemDefault()
+        // Heures au format de la langue (« 14:05 », “2:05 PM”).
         val history = sessions.sortedByDescending { it.startedAt }.map { session ->
-            val start = Instant.ofEpochMilli(session.startedAt).atZone(zone)
-            val end = session.endedAt?.let { Instant.ofEpochMilli(it).atZone(zone) }
+            val start = UiText.Date(session.startedAt, "jmm")
+            val end = session.endedAt?.let { UiText.Date(it, "jmm") }
             val isVisual = session.visualDurationMs > 0
             val isTts = session.ttsDurationMs > 0
 
@@ -147,19 +141,20 @@ class BookStatisticsViewModel @Inject constructor(
             val ttsMinutes = totalMinutes - visualMinutes
 
             SessionHistoryItem(
-                dateFormatted = dateFmt.format(start),
-                timeRange = if (end != null) "${timeFmt.format(start)} - ${timeFmt.format(end)}"
-                else timeFmt.format(start),
-                durationFormatted = formatDuration(session.durationMs),
+                date = UiText.Date(session.startedAt, "dMMMMy"),
+                timeRange = if (end != null) UiText(R.string.stats_time_range, start, end) else start,
+                duration = duration(session.durationMs),
                 isVisual = isVisual,
                 isTts = isTts,
                 totalMinutes = totalMinutes,
                 visualMinutes = visualMinutes,
                 ttsMinutes = ttsMinutes,
                 accessibilityLabel = when {
-                    isVisual && isTts -> "$totalMinutes minutes, dont $visualMinutes en lecture et $ttsMinutes en écoute"
-                    isVisual -> "$totalMinutes minutes de lecture visuelle"
-                    else -> "$totalMinutes minutes d'écoute audio"
+                    isVisual && isTts -> UiText.Plural(
+                        R.plurals.stats_session_mixed, totalMinutes, listOf(totalMinutes, visualMinutes, ttsMinutes),
+                    )
+                    isVisual -> UiText.Plural(R.plurals.stats_session_reading, totalMinutes)
+                    else -> UiText.Plural(R.plurals.stats_session_listening, totalMinutes)
                 },
             )
         }
@@ -169,8 +164,8 @@ class BookStatisticsViewModel @Inject constructor(
                 bookTitle = publication?.title ?: bookId,
                 bookAuthor = publication?.authors?.firstOrNull()?.authorForDisplay() ?: "",
                 availableBooks = availableBooks,
-                wpmFormatted = "$wpm mots/min",
-                remainingTimeFormatted = remainingFormatted,
+                wpm = UiText(R.string.stats_words_per_minute, wpm),
+                remainingTime = remainingTime,
                 history = history,
             )
         )
@@ -193,5 +188,5 @@ class BookStatisticsViewModel @Inject constructor(
         return if (totalMinutes > 0) (totalWords / totalMinutes).toInt() else 0
     }
 
-    private fun formatDuration(ms: Long): String = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(ms))
+    private fun duration(ms: Long): UiText = durationText(TimeUnit.MILLISECONDS.toMinutes(ms))
 }

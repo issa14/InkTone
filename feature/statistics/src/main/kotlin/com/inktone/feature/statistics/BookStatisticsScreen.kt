@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.durationText
+import com.inktone.core.ui.resolve
 
 /**
  * Écran de détail par ouvrage (Lot Statistiques Palier 4).
@@ -69,7 +73,7 @@ fun BookStatisticsScreen(
             TopAppBar(
                 title = {
                     when (val s = state) {
-                        is BookDetailUiState.Loading -> Text("Chargement…")
+                        is BookDetailUiState.Loading -> Text(stringResource(R.string.stats_loading))
                         is BookDetailUiState.Ready -> BookSelectorTitle(
                             currentTitle = s.bookTitle,
                             books = s.availableBooks,
@@ -79,7 +83,7 @@ fun BookStatisticsScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -109,12 +113,12 @@ fun BookStatisticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
                         ) {
                             KpiCard(
-                                icon = AppSymbol.Speed, label = "Vitesse",
-                                value = s.wpmFormatted, modifier = Modifier.weight(1f),
+                                icon = AppSymbol.Speed, label = stringResource(R.string.stats_speed),
+                                value = s.wpm.resolve(), modifier = Modifier.weight(1f),
                             )
                             KpiCard(
-                                icon = AppSymbol.Timer, label = "Temps restant",
-                                value = s.remainingTimeFormatted, modifier = Modifier.weight(1f),
+                                icon = AppSymbol.Timer, label = stringResource(R.string.stats_time_left),
+                                value = s.remainingTime?.resolve() ?: "—", modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -122,7 +126,7 @@ fun BookStatisticsScreen(
                     // Historique
                     item {
                         InkToneSectionHeader(
-                            "Historique des sessions",
+                            stringResource(R.string.stats_session_history),
                             modifier = Modifier.padding(top = InkToneSpacing.sm),
                         )
                     }
@@ -207,9 +211,10 @@ private fun KpiCard(
 
 @Composable
 private fun SessionHistoryRow(item: SessionHistoryItem) {
+    val accessibilityLabel = item.accessibilityLabel.resolve()
     ListItem(
-        headlineContent = { Text(item.dateFormatted) },
-        supportingContent = { Text(item.timeRange) },
+        headlineContent = { Text(item.date.resolve()) },
+        supportingContent = { Text(item.timeRange.resolve()) },
         leadingContent = {
             // Tache 7.3 — icône(s) de mode à taille pleine (24 dp, taille par
             // défaut d'Icon) : une session mixte affiche les deux icônes,
@@ -233,17 +238,17 @@ private fun SessionHistoryRow(item: SessionHistoryItem) {
             // unique — ex. "45 minutes, dont 30 en lecture et 15 en écoute".
             Column(
                 horizontalAlignment = Alignment.End,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = item.accessibilityLabel },
+                modifier = Modifier.clearAndSetSemantics { contentDescription = accessibilityLabel },
             ) {
-                Text(item.durationFormatted, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(item.duration.resolve(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (item.isMixed) {
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${item.visualMinutes} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(durationText(item.visualMinutes.toLong()).resolve(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(2.dp))
                         AppIcon(AppSymbol.VisualReading,  contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(6.dp))
-                        Text("${item.ttsMinutes} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(durationText(item.ttsMinutes.toLong()).resolve(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(2.dp))
                         AppIcon(AppSymbol.TtsListening,  contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                     }

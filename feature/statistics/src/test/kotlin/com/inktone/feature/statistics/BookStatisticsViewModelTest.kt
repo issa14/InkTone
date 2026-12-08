@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
 import com.inktone.core.testing.fake.FakeReadingStateRepository
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingMode
@@ -129,7 +131,7 @@ class BookStatisticsViewModelTest {
         assertTrue(item.isVisual)
         assertTrue(!item.isTts)
         assertTrue(!item.isMixed)
-        assertTrue(item.accessibilityLabel.contains("lecture visuelle"))
+        assertEquals(UiText.Plural(R.plurals.stats_session_reading, item.totalMinutes), item.accessibilityLabel)
     }
 
     /**
@@ -166,6 +168,6 @@ class BookStatisticsViewModelTest {
 
         val state = vm.state.first { it is BookDetailUiState.Ready } as BookDetailUiState.Ready
 
-        assertEquals("1\u202Fh\u202F00", state.remainingTimeFormatted)
+        assertEquals(durationText(60), state.remainingTime)
     }
 }

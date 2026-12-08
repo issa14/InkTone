@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Statistiques -->
+    <string name="stats_title">Statistiques</string>
+    <string name="stats_export">Exporter les statistiques</string>
+    <string name="stats_share">Partager les statistiques</string>
+    <string name="stats_no_app_for_file">Aucune application ne peut recevoir ce fichier</string>
+    <string name="stats_export_failed">L\'export n\'a pas pu être créé.</string>
+    <string name="stats_empty">Aucune lecture enregistrée pour l\'instant : vos statistiques apparaîtront ici dès votre première session.</string>
+    <string name="stats_activity">Activité</string>
+    <string name="stats_no_reading_in">Aucune lecture en %1$s</string>
+    <string name="stats_listening_time">%1$s d\'écoute</string>
+    <string name="stats_reading_speed">%1$d mots/min en lecture</string>
+    <string name="stats_book_read">livre lu</string>
+    <string name="stats_books_read">livres lus</string>
+    <string name="stats_finished_one">terminé</string>
+    <string name="stats_finished_other">terminés</string>
+    <string name="stats_of_reading">de lecture</string>
+    <string name="stats_reading_calendar">Calendrier de lecture</string>
+    <string name="stats_book_finished">%1$s, %2$s, terminé</string>
+    <string name="stats_book_time">%1$s, %2$s</string>
+    <string name="stats_open_book_details">Ouvrir la fiche du livre</string>
+    <string name="stats_choose_period">Choisir cette période</string>
+    <string name="stats_month">Mois</string>
+    <string name="stats_year">Année</string>
+    <string name="stats_current_book">Livre en cours</string>
+    <string name="stats_remaining_estimate">encore ≈ %1$s estimées</string>
+    <string name="stats_progress_and_remaining">%1$s · %2$s</string>
+    <string name="stats_export_format">Format d\'export</string>
+    <string name="stats_export_csv">Tableur (CSV)</string>
+    <string name="stats_export_csv_detail">Une ligne par séance de lecture</string>
+    <string name="stats_export_json">Données complètes (JSON)</string>
+    <string name="stats_export_json_detail">Pour un traitement automatique</string>
+    <!-- Statistiques d'un livre -->
+    <string name="stats_time_range">%1$s – %2$s</string>
+    <plurals name="stats_session_mixed">
+        <item quantity="one">%1$d minute, dont %2$d en lecture et %3$d en écoute</item>
+        <item quantity="many">%1$d minutes, dont %2$d en lecture et %3$d en écoute</item>
+        <item quantity="other">%1$d minutes, dont %2$d en lecture et %3$d en écoute</item>
+    </plurals>
+    <plurals name="stats_session_reading">
+        <item quantity="one">%1$d minute de lecture visuelle</item>
+        <item quantity="many">%1$d minutes de lecture visuelle</item>
+        <item quantity="other">%1$d minutes de lecture visuelle</item>
+    </plurals>
+    <plurals name="stats_session_listening">
+        <item quantity="one">%1$d minute d\'écoute audio</item>
+        <item quantity="many">%1$d minutes d\'écoute audio</item>
+        <item quantity="other">%1$d minutes d\'écoute audio</item>
+    </plurals>
+    <string name="stats_words_per_minute">%1$d mots/min</string>
+    <string name="stats_loading">Chargement…</string>
+    <string name="stats_speed">Vitesse</string>
+    <string name="stats_time_left">Temps restant</string>
+    <string name="stats_session_history">Historique des sessions</string>
+    <!-- Calendrier de lecture -->
+    <string name="journal_previous_year">Année précédente</string>
+    <string name="journal_next_year">Année suivante</string>
+    <string name="journal_day_upcoming">%1$d : à venir</string>
+    <string name="journal_day_no_book">%1$d : aucun livre</string>
+    <string name="journal_day_books">%1$d : %2$s</string>
+    <string name="journal_see_day_books">Voir les livres du jour</string>
+</resources>

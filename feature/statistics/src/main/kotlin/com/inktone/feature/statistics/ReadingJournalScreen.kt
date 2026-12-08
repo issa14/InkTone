@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -57,9 +59,13 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
+import com.inktone.core.ui.resolve
 import com.inktone.domain.usecase.JournalBook
 import java.io.File
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 
 /**
  * Journal de lecture : chaque jour d'une année montre les couvertures des livres lus ce
@@ -76,9 +82,9 @@ fun ReadingJournalScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Calendrier de lecture") },
+                title = { Text(stringResource(R.string.stats_reading_calendar)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { AppIcon(AppSymbol.Back, contentDescription = "Retour") }
+                    IconButton(onClick = onBack) { AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back)) }
                 },
                 colors = inkToneTopAppBarColors(),
             )
@@ -111,7 +117,7 @@ fun ReadingJournalScreen(
 private fun DayPanel(day: SelectedJournalDay, onBookClick: (String) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            day.title,
+            day.title.resolve(),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = InkToneSpacing.xl),
         )
@@ -121,6 +127,9 @@ private fun DayPanel(day: SelectedJournalDay, onBookClick: (String) -> Unit, onD
             horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             items(day.books, key = { it.publicationId }) { book ->
+                val duration = book.duration.resolve()
+                val description = stringResource(R.string.stats_book_time, book.title, duration)
+                val openLabel = stringResource(R.string.stats_open_book_details)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
@@ -128,9 +137,9 @@ private fun DayPanel(day: SelectedJournalDay, onBookClick: (String) -> Unit, onD
                         .clip(RoundedCornerShape(6.dp))
                         .clickable { onBookClick(book.publicationId) }
                         .clearAndSetSemantics {
-                            contentDescription = "${book.title}, ${book.durationFormatted}"
+                            contentDescription = description
                             role = Role.Button
-                            onClick(label = "Ouvrir la fiche du livre") { onBookClick(book.publicationId); true }
+                            onClick(label = openLabel) { onBookClick(book.publicationId); true }
                         },
                 ) {
                     JournalCover(
@@ -138,7 +147,7 @@ private fun DayPanel(day: SelectedJournalDay, onBookClick: (String) -> Unit, onD
                         Modifier.size(PanelCoverWidth, PanelCoverHeight).clip(RoundedCornerShape(6.dp)),
                     )
                     Text(
-                        book.durationFormatted,
+                        duration,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -162,7 +171,7 @@ private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (Readin
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { onIntent(ReadingJournalIntent.PreviousYear) }) {
-                AppIcon(AppSymbol.ChevronLeft, contentDescription = "Année précédente")
+                AppIcon(AppSymbol.ChevronLeft, contentDescription = stringResource(R.string.journal_previous_year))
             }
             Text(
                 state.year.toString(),
@@ -173,7 +182,7 @@ private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (Readin
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (state.canGoNextYear) {
                     IconButton(onClick = { onIntent(ReadingJournalIntent.NextYear) }) {
-                        AppIcon(AppSymbol.ChevronRight, contentDescription = "Année suivante")
+                        AppIcon(AppSymbol.ChevronRight, contentDescription = stringResource(R.string.journal_next_year))
                     }
                 }
             }
@@ -202,9 +211,9 @@ private fun JournalContent(state: ReadingJournalUiState.Ready, onIntent: (Readin
 @Composable
 private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDate) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text(month.title, style = MaterialTheme.typography.titleMedium)
+        Text(month.title.resolve(), style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().padding(top = InkToneSpacing.sm, bottom = InkToneSpacing.xs)) {
-            WeekdayInitials.forEach {
+            weekdayInitials().forEach {
                 Text(
                     it,
                     style = MaterialTheme.typography.labelSmall,
@@ -235,10 +244,11 @@ private fun JournalMonthGrid(month: JournalMonth, onDayClick: (java.time.LocalDa
 private fun JournalDayCell(day: JournalDay, showCovers: Boolean, onDayClick: (java.time.LocalDate) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val description = when {
-        day.isFuture -> "${day.date.dayOfMonth} : à venir"
-        day.books.isEmpty() -> "${day.date.dayOfMonth} : aucun livre"
-        else -> "${day.date.dayOfMonth} : " + day.books.joinToString(", ") { it.title }
+        day.isFuture -> stringResource(R.string.journal_day_upcoming, day.date.dayOfMonth)
+        day.books.isEmpty() -> stringResource(R.string.journal_day_no_book, day.date.dayOfMonth)
+        else -> stringResource(R.string.journal_day_books, day.date.dayOfMonth, day.books.joinToString(", ") { it.title })
     }
+    val seeBooksLabel = stringResource(R.string.journal_see_day_books)
     val hasBooks = day.books.isNotEmpty()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -251,7 +261,7 @@ private fun JournalDayCell(day: JournalDay, showCovers: Boolean, onDayClick: (ja
                 contentDescription = description
                 if (hasBooks) {
                     role = Role.Button
-                    onClick(label = "Voir les livres du jour") { onDayClick(day.date); true }
+                    onClick(label = seeBooksLabel) { onDayClick(day.date); true }
                 }
             },
     ) {
@@ -347,5 +357,12 @@ private fun JournalCover(coverUri: String?, modifier: Modifier) {
     )
 }
 
-private val WeekdayInitials = listOf("L", "M", "M", "J", "V", "S", "D")
+/** Initiales des jours, du lundi au dimanche, dans la langue de l'interface : « L M M J V S D » ; “M T W T F S S”. */
+@Composable
+private fun weekdayInitials(): List<String> {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) {
+        DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale) }
+    }
+}
 private val DayNumberSize: Dp = 20.dp

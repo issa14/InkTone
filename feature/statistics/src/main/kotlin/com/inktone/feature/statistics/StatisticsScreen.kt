@@ -53,12 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
-import com.inktone.domain.usecase.PeriodChoice
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
-import com.inktone.domain.usecase.ShelfBook
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -78,12 +76,15 @@ import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
-import com.inktone.core.designsystem.formatDurationMinutes
-import com.inktone.core.designsystem.formatPercent
 import com.inktone.domain.service.ExportFormat
-import com.inktone.domain.usecase.PeriodState
 import com.inktone.domain.model.ReadingPeriod
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.percentText
+import com.inktone.core.ui.resolve
+import com.inktone.domain.usecase.CurrentBookState
 import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 
@@ -123,13 +124,13 @@ fun StatisticsScreen(
                     // Sélecteur de partage, et aucun plantage sans application cible
                     // (audit UX D38).
                     try {
-                        context.startActivity(Intent.createChooser(intent, "Partager les statistiques"))
+                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.stats_share)))
                     } catch (e: android.content.ActivityNotFoundException) {
-                        Toast.makeText(context, "Aucune application ne peut recevoir ce fichier", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, R.string.stats_no_app_for_file, Toast.LENGTH_LONG).show()
                     }
                 }
                 is ExportEvent.Error -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, event.message.resolve(context.resources), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -138,17 +139,17 @@ fun StatisticsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Statistiques") },
+                title = { Text(stringResource(R.string.stats_title)) },
                 // Écran de détail de l'onglet Plus (Lot Navigation basse, D8).
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = "Retour")
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
                     }
                 },
                 // Action rare : une icône de la barre, pas un bouton plein en bas de l'écran.
                 actions = {
                     IconButton(onClick = { showExportSheet = true }) {
-                        AppIcon(AppSymbol.Download, contentDescription = "Exporter les statistiques")
+                        AppIcon(AppSymbol.Download, contentDescription = stringResource(R.string.stats_export))
                     }
                 },
                 colors = inkToneTopAppBarColors(),
@@ -157,8 +158,8 @@ fun StatisticsScreen(
     ) { innerPadding ->
         Box(Modifier.padding(innerPadding)) {
             when (val s = state) {
-                is com.inktone.domain.usecase.StatisticsUiState.Loading -> LoadingContent()
-                is com.inktone.domain.usecase.StatisticsUiState.Ready -> DashboardContent(s, onNavigateToBookDetail, onOpenJournal, viewModel)
+                is StatisticsUiState.Loading -> LoadingContent()
+                is StatisticsUiState.Ready -> DashboardContent(s, onNavigateToBookDetail, onOpenJournal, viewModel)
             }
         }
     }
@@ -180,7 +181,7 @@ private fun LoadingContent() {
 
 @Composable
 private fun DashboardContent(
-    state: com.inktone.domain.usecase.StatisticsUiState.Ready,
+    state: StatisticsUiState.Ready,
     onNavigateToBookDetail: (String) -> Unit,
     onOpenJournal: (year: Int, month: Int) -> Unit,
     viewModel: StatisticsViewModel,
@@ -196,7 +197,7 @@ private fun DashboardContent(
         if (isStatisticsEmpty(state.kpi, state.currentBook)) {
             item {
                 Text(
-                    "Aucune lecture enregistrée pour l'instant : vos statistiques apparaîtront ici dès votre première session.",
+                    stringResource(R.string.stats_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal),
@@ -212,7 +213,7 @@ private fun DashboardContent(
             )
         }
         if (state.currentBook != null) {
-            item { Section3CurrentBook(state.currentBook!!, onNavigateToBookDetail) }
+            item { Section3CurrentBook(state.currentBook!!, state.currentBookRemaining, onNavigateToBookDetail) }
         }
     }
 }
@@ -241,33 +242,35 @@ private fun PeriodSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionTitle("Activité")
+            SectionTitle(stringResource(R.string.stats_activity))
             PeriodKindSelector(isYear = period.period is ReadingPeriod.Year, onIntent = onIntent)
         }
         PeriodStrip(period.choices, onSelect = { onIntent(StatisticsIntent.SelectPeriod(it)) }, modifier = inset)
         Column(inset.fillMaxWidth().padding(horizontal = InkToneSpacing.xs)) {
             if (period.emptyMessage != null) {
-                Text(period.emptyMessage!!, style = MaterialTheme.typography.titleMedium)
+                Text(period.emptyMessage!!.resolve(), style = MaterialTheme.typography.titleMedium)
             } else {
                 // Trois chiffres qui se lisent d'un regard ; « terminé » reste à 0 pour que
                 // la rangée garde ses trois colonnes d'une période à l'autre.
                 // L'écoute et la vitesse précisent la durée : elles se rangent sous elle, dans
                 // une colonne plus large que celles des comptes, aux chiffres courts.
-                val booksLabel = if (period.booksReadCount == 1) "livre lu" else "livres lus"
-                val finishedLabel = if (period.finishedCount > 1) "terminés" else "terminé"
-                val details = listOfNotNull(period.listening, period.speed)
+                val booksLabel = stringResource(if (period.booksReadCount == 1) R.string.stats_book_read else R.string.stats_books_read)
+                val finishedLabel = stringResource(if (period.finishedCount > 1) R.string.stats_finished_other else R.string.stats_finished_one)
+                val ofReading = stringResource(R.string.stats_of_reading)
+                val total = period.total.resolve()
+                val details = listOfNotNull(period.listening, period.speed).map { it.resolve() }
                 // En grande police, trois colonnes couperaient chiffres et libellés : l'un sous l'autre.
                 if (LocalDensity.current.fontScale > SummaryStackFontScale) {
                     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
                         SummaryBlock(period.booksReadCount.toString(), booksLabel)
                         SummaryBlock(period.finishedCount.toString(), finishedLabel)
-                        SummaryBlock(period.totalFormatted, "de lecture", details = details)
+                        SummaryBlock(total, ofReading, details = details)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth()) {
                         SummaryBlock(period.booksReadCount.toString(), booksLabel, Modifier.weight(0.7f))
                         SummaryBlock(period.finishedCount.toString(), finishedLabel, Modifier.weight(0.7f))
-                        SummaryBlock(period.totalFormatted, "de lecture", Modifier.weight(1.6f), details)
+                        SummaryBlock(total, ofReading, Modifier.weight(1.6f), details)
                     }
                 }
             }
@@ -285,7 +288,7 @@ private fun PeriodSection(
                 .padding(vertical = InkToneSpacing.md, horizontal = InkToneSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Calendrier de lecture", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.stats_reading_calendar), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -302,6 +305,13 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
         contentPadding = PaddingValues(horizontal = InkToneSpacing.screenHorizontal),
     ) {
         items(books, key = { it.id }) { book ->
+            val duration = book.duration.resolve()
+            val description = stringResource(
+                if (book.isFinished) R.string.stats_book_finished else R.string.stats_book_time,
+                book.title,
+                duration,
+            )
+            val openLabel = stringResource(R.string.stats_open_book_details)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -309,9 +319,9 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
                     .clip(RoundedCornerShape(6.dp))
                     .clickable { onBookClick(book.id) }
                     .clearAndSetSemantics {
-                        contentDescription = "${book.title}, ${book.durationFormatted}" + if (book.isFinished) ", terminé" else ""
+                        contentDescription = description
                         role = Role.Button
-                        onClick(label = "Ouvrir la fiche du livre") { onBookClick(book.id); true }
+                        onClick(label = openLabel) { onBookClick(book.id); true }
                     },
             ) {
                 Box {
@@ -332,7 +342,7 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
                     }
                 }
                 Text(
-                    book.durationFormatted,
+                    duration,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -393,15 +403,16 @@ private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(choices, key = { it.period.start.toString() + it.period::class.simpleName }) { choice ->
+            val chooseLabel = stringResource(R.string.stats_choose_period)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClickLabel = "Choisir cette période") { onSelect(choice.period) }
+                    .clickable(role = Role.Button, onClickLabel = chooseLabel) { onSelect(choice.period) }
                     .padding(horizontal = InkToneSpacing.md, vertical = InkToneSpacing.sm),
             ) {
                 Text(
-                    choice.label,
+                    choice.label.resolve(),
                     style = if (choice.isSelected) MaterialTheme.typography.titleSmall.emphasized() else MaterialTheme.typography.bodyMedium,
                     color = if (choice.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -434,7 +445,7 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             icon = {},
             modifier = Modifier.heightIn(min = PeriodButtonHeight),
-            label = { Text("Mois", style = MaterialTheme.typography.labelMedium) },
+            label = { Text(stringResource(R.string.stats_month), style = MaterialTheme.typography.labelMedium) },
         )
         SegmentedButton(
             selected = isYear,
@@ -442,7 +453,7 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             icon = {},
             modifier = Modifier.heightIn(min = PeriodButtonHeight),
-            label = { Text("Année", style = MaterialTheme.typography.labelMedium) },
+            label = { Text(stringResource(R.string.stats_year), style = MaterialTheme.typography.labelMedium) },
         )
     }
 }
@@ -453,12 +464,12 @@ private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookState, onNavigate: (String) -> Unit) {
+private fun Section3CurrentBook(book: CurrentBookState, remainingTime: UiText?, onNavigate: (String) -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
     ) {
-        SectionTitle("Livre en cours")
+        SectionTitle(stringResource(R.string.stats_current_book))
 
         InkToneCard(
             onClick = { onNavigate(book.id) },
@@ -486,10 +497,13 @@ private fun Section3CurrentBook(book: com.inktone.domain.usecase.CurrentBookStat
                         )
                         Spacer(Modifier.height(6.dp))
                     }
-                    val remaining = book.remainingTimeFormatted
-                    val remainingLabel = if (remaining != null) "encore ≈ $remaining estimées" else "—"
+                    val remainingLabel = remainingTime?.let { stringResource(R.string.stats_remaining_estimate, it.resolve()) } ?: "—"
                     Text(
-                        if (progress != null) "${formatPercent(progressionPercent(progress))} · $remainingLabel" else remainingLabel,
+                        if (progress != null) {
+                            stringResource(R.string.stats_progress_and_remaining, percentText(progressionPercent(progress)).resolve(), remainingLabel)
+                        } else {
+                            remainingLabel
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -540,13 +554,13 @@ private fun BookCoverThumbnail(coverUri: String?, width: Dp, height: Dp) {
 private fun ExportFormatSheet(viewModel: StatisticsViewModel, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            "Format d'export",
+            stringResource(R.string.stats_export_format),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = InkToneSpacing.screenHorizontal, vertical = InkToneSpacing.md),
         )
         ListItem(
-            headlineContent = { Text("Tableur (CSV)") },
-            supportingContent = { Text("Une ligne par séance de lecture") },
+            headlineContent = { Text(stringResource(R.string.stats_export_csv)) },
+            supportingContent = { Text(stringResource(R.string.stats_export_csv_detail)) },
             leadingContent = { AppIcon(AppSymbol.Stats, contentDescription = null) },
             modifier = Modifier.clickable {
                 onDismiss()
@@ -554,8 +568,8 @@ private fun ExportFormatSheet(viewModel: StatisticsViewModel, onDismiss: () -> U
             },
         )
         ListItem(
-            headlineContent = { Text("Données complètes (JSON)") },
-            supportingContent = { Text("Pour un traitement automatique") },
+            headlineContent = { Text(stringResource(R.string.stats_export_json)) },
+            supportingContent = { Text(stringResource(R.string.stats_export_json_detail)) },
             leadingContent = { AppIcon(AppSymbol.ReadingModeScroll, contentDescription = null) },
             modifier = Modifier.clickable {
                 onDismiss()
@@ -567,8 +581,6 @@ private fun ExportFormatSheet(viewModel: StatisticsViewModel, onDismiss: () -> U
 }
 
 /** Vrai pour un compte sans aucune lecture : ni temps, ni livre fini, ni livre en cours (audit UX C13). */
-internal fun isStatisticsEmpty(kpi: com.inktone.domain.usecase.KpiState, currentBook: com.inktone.domain.usecase.CurrentBookState?): Boolean =
+internal fun isStatisticsEmpty(kpi: KpiState, currentBook: CurrentBookState?): Boolean =
     currentBook == null && kpi.booksFinished == 0 && kpi.todayReadingMinutes == 0L &&
-        kpi.totalVisualTimeFormatted == EMPTY_DURATION && kpi.totalTtsTimeFormatted == EMPTY_DURATION
-
-private val EMPTY_DURATION = formatDurationMinutes(0)
+        kpi.totalVisualMinutes == 0L && kpi.totalTtsMinutes == 0L

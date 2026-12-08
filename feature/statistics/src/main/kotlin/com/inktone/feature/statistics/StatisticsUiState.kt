@@ -1,14 +1,14 @@
-package com.inktone.domain.usecase
+package com.inktone.feature.statistics
 
+import com.inktone.core.ui.UiText
 import com.inktone.domain.model.ReadingPeriod
+import com.inktone.domain.usecase.CurrentBookState
 import java.time.YearMonth
 
 /**
- * État du tableau de bord statistiques (Lot Statistiques Palier 2).
- *
- * UDF strict : un seul état immuable par écran. Le ViewModel le produit
- * via `combine()` entre les stats brutes et la publication en cours,
- * avec `stateIn(WhileSubscribed(5000))`.
+ * État du tableau de bord statistiques : un seul état immuable, produit par
+ * `combine()` entre les statistiques brutes et le livre en cours. Les textes sont des
+ * [UiText], résolus à l'affichage dans la langue de l'interface.
  */
 sealed interface StatisticsUiState {
     data object Loading : StatisticsUiState
@@ -16,23 +16,24 @@ sealed interface StatisticsUiState {
         val kpi: KpiState,
         val period: PeriodState,
         val currentBook: CurrentBookState?,
+        /** Temps restant estimé du livre en cours, `null` sans estimation possible. */
+        val currentBookRemaining: UiText? = null,
     ) : StatisticsUiState
 }
 
 /**
  * Totaux généraux, qui ne servent plus qu'à reconnaître un compte sans aucune lecture
  * (audit UX C13) : l'objectif du jour et la série vivent dans l'onglet Lecture.
- * Durées déjà formatées par le ViewModel.
  */
 data class KpiState(
-    val totalVisualTimeFormatted: String,
-    val totalTtsTimeFormatted: String,
+    val totalVisualMinutes: Long,
+    val totalTtsMinutes: Long,
     val booksFinished: Int,
     val todayReadingMinutes: Long,
 )
 
 /**
- * Période choisie et son résumé, déjà formatés par le ViewModel.
+ * Période choisie et son résumé.
  *
  * @property title « Novembre 2026 » ou « 2026 ».
  * @property choices périodes proposées au choix, de la plus ancienne lue à la période en cours.
@@ -40,7 +41,7 @@ data class KpiState(
  *   le résumé en colonnes n'est alors pas affiché.
  * @property booksReadCount livres lus, terminés compris.
  * @property finishedCount livres terminés dans la période.
- * @property totalFormatted temps de lecture et d'écoute de la période (« 51 h 05 »).
+ * @property total temps de lecture et d'écoute de la période (« 51 h 05 »).
  * @property listening « 45 h 21 d'écoute », `null` sans écoute.
  * @property speed « 235 mots/min en lecture », `null` sans lecture à l'écran mesurée.
  * @property books livres lus dans la période, du plus lu au moins lu.
@@ -48,14 +49,14 @@ data class KpiState(
  */
 data class PeriodState(
     val period: ReadingPeriod,
-    val title: String,
+    val title: UiText,
     val choices: List<PeriodChoice>,
-    val emptyMessage: String?,
+    val emptyMessage: UiText?,
     val booksReadCount: Int,
     val finishedCount: Int,
-    val totalFormatted: String,
-    val listening: String?,
-    val speed: String?,
+    val total: UiText,
+    val listening: UiText?,
+    val speed: UiText?,
     val books: List<ShelfBook>,
     val journalMonth: YearMonth,
 )
@@ -66,7 +67,7 @@ data class PeriodState(
  */
 data class PeriodChoice(
     val period: ReadingPeriod,
-    val label: String,
+    val label: UiText,
     val isSelected: Boolean,
 )
 
@@ -75,23 +76,6 @@ data class ShelfBook(
     val id: String,
     val title: String,
     val coverUri: String?,
-    val durationFormatted: String,
+    val duration: UiText,
     val isFinished: Boolean = false,
-)
-
-/**
- * Section 3 — Carte résumé du Livre en cours.
- *
- * Peut être null s'il n'y a aucune session en base (pas de livre en cours).
- */
-data class CurrentBookState(
-    val id: String,
-    val title: String,
-    val coverUri: String?,
-    /** Progression 0..1 (`Publication.progressionAt`), `null` si inconnue. */
-    val progressPercent: Float?,
-    val totalBookTimeMs: Long = 0,
-    /** Longueur du livre en caractères (`ChapterLengths.total`), `null` si inconnue. */
-    val totalChars: Int? = null,
-    val remainingTimeFormatted: String?,
 )

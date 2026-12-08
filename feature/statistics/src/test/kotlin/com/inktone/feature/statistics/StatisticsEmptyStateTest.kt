@@ -1,15 +1,14 @@
 package com.inktone.feature.statistics
 
 import com.inktone.domain.usecase.CurrentBookState
-import com.inktone.domain.usecase.KpiState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StatisticsEmptyStateTest {
 
-    private fun kpi(visual: String = "0\u202Fmin", tts: String = "0\u202Fmin", finished: Int = 0, todayMinutes: Long = 0L) = KpiState(
-        totalVisualTimeFormatted = visual, totalTtsTimeFormatted = tts, booksFinished = finished,
+    private fun kpi(visual: Long = 0L, tts: Long = 0L, finished: Int = 0, todayMinutes: Long = 0L) = KpiState(
+        totalVisualMinutes = visual, totalTtsMinutes = tts, booksFinished = finished,
         todayReadingMinutes = todayMinutes,
     )
 
@@ -20,14 +19,14 @@ class StatisticsEmptyStateTest {
 
     @Test
     fun `la moindre lecture rend les statistiques non vides`() {
-        assertFalse(isStatisticsEmpty(kpi(visual = "5\u202Fmin"), null))
-        assertFalse(isStatisticsEmpty(kpi(tts = "1\u202Fh\u202F00"), null))
+        assertFalse(isStatisticsEmpty(kpi(visual = 5L), null))
+        assertFalse(isStatisticsEmpty(kpi(tts = 60L), null))
         assertFalse(isStatisticsEmpty(kpi(finished = 1), null))
         assertFalse(isStatisticsEmpty(kpi(todayMinutes = 3L), null))
         assertFalse(
             isStatisticsEmpty(
                 kpi(),
-                CurrentBookState(id = "b", title = "T", coverUri = null, progressPercent = 0.1f, remainingTimeFormatted = null),
+                CurrentBookState(id = "b", title = "T", coverUri = null, progressPercent = 0.1f),
             ),
         )
     }

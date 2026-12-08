@@ -3,6 +3,8 @@ package com.inktone.feature.statistics
 import androidx.lifecycle.SavedStateHandle
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingMode
@@ -137,8 +139,9 @@ class ReadingJournalViewModelTest {
 
         vm.onIntent(ReadingJournalIntent.SelectDay(LocalDate.of(2026, 8, 5)))
         val panel = vm.state.first { (it as? ReadingJournalUiState.Ready)?.selectedDay != null } as ReadingJournalUiState.Ready
-        assertEquals("Mercredi 5 août", panel.selectedDay?.title)
-        assertEquals("1 h 10", panel.selectedDay?.books?.single()?.durationFormatted?.replace('\u202F', ' '))
+        val wednesday = LocalDate.of(2026, 8, 5).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(UiText.Date(wednesday, "EEEEdMMMM", capitalized = true), panel.selectedDay?.title)
+        assertEquals(durationText(70), panel.selectedDay?.books?.single()?.duration)
 
         vm.onIntent(ReadingJournalIntent.DismissDay)
         vm.state.first { (it as? ReadingJournalUiState.Ready)?.selectedDay == null }

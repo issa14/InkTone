@@ -5,8 +5,5 @@ feature/settings/src/main/kotlin/com/inktone/feature/settings/PronunciationRules
 feature/settings/src/main/kotlin/com/inktone/feature/settings/SettingsScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/ThemeGalleryScreen.kt
 feature/settings/src/main/kotlin/com/inktone/feature/settings/ThemeStudioScreen.kt
-feature/statistics/src/main/kotlin/com/inktone/feature/statistics/BookStatisticsScreen.kt
-feature/statistics/src/main/kotlin/com/inktone/feature/statistics/ReadingJournalScreen.kt
-feature/statistics/src/main/kotlin/com/inktone/feature/statistics/StatisticsScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConfigurationScreen.kt
 feature/sync/src/main/kotlin/com/inktone/feature/sync/SyncConflictBottomSheet.kt

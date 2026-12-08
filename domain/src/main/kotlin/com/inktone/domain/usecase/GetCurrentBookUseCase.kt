@@ -42,7 +42,6 @@ class GetCurrentBookUseCase(
             progressPercent = readingState?.let { publication.progressionAt(it.locator) },
             totalBookTimeMs = totalBookTimeMs,
             totalChars = publication.chapterLengths?.total,
-            remainingTimeFormatted = null,
         )
     }
 }

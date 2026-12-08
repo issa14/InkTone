@@ -2,8 +2,8 @@ package com.inktone.feature.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.inktone.core.designsystem.NARROW_NBSP
-import com.inktone.core.designsystem.formatDurationMinutes
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.model.estimatedRemainingReadingMs
 import com.inktone.domain.service.ExportFormat
 import com.inktone.domain.service.StatisticsExportService
@@ -11,14 +11,9 @@ import com.inktone.domain.usecase.CurrentBookState
 import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
-import com.inktone.domain.usecase.PeriodState
 import com.inktone.domain.usecase.PeriodStatistics
-import com.inktone.domain.usecase.ShelfBook
-import com.inktone.domain.usecase.PeriodChoice
 import com.inktone.domain.model.ReadingPeriod
-import com.inktone.domain.usecase.KpiState
 import com.inktone.domain.usecase.StatisticsResult
-import com.inktone.domain.usecase.StatisticsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -34,8 +29,6 @@ import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -75,7 +68,8 @@ class StatisticsViewModel @Inject constructor(
         StatisticsUiState.Ready(
             kpi = rawStats.toKpiState(),
             period = getPeriodStatistics(period).toPeriodState(),
-            currentBook = book?.withRemainingTime(rawStats.averageWpm),
+            currentBook = book,
+            currentBookRemaining = book?.remainingTime(rawStats.averageWpm),
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatisticsUiState.Loading)
@@ -101,40 +95,40 @@ class StatisticsViewModel @Inject constructor(
     // ───── Formatage ─────
 
     private fun StatisticsResult.toKpiState() = KpiState(
-        totalVisualTimeFormatted = formatDuration(totalVisualMs),
-        totalTtsTimeFormatted = formatDuration(totalTtsMs),
+        totalVisualMinutes = TimeUnit.MILLISECONDS.toMinutes(totalVisualMs),
+        totalTtsMinutes = TimeUnit.MILLISECONDS.toMinutes(totalTtsMs),
         booksFinished = booksFinished,
         todayReadingMinutes = todayReadingMinutes,
     )
 
-    private fun formatDuration(ms: Long): String = formatDurationMinutes(TimeUnit.MILLISECONDS.toMinutes(ms))
+    private fun duration(ms: Long): UiText = durationText(TimeUnit.MILLISECONDS.toMinutes(ms))
 
     // ───── Période ─────
 
     private fun PeriodStatistics.toPeriodState(): PeriodState {
         val totalMs = visualMs + ttsMs
         val today = LocalDate.now(clock)
-        val inPeriod = when (val p = period) {
-            is ReadingPeriod.Month -> "en ${monthName(p.yearMonth)} ${p.yearMonth.year}"
-            is ReadingPeriod.Year -> "en ${p.year}"
+        val periodName = when (val p = period) {
+            is ReadingPeriod.Month -> monthYearText(p.yearMonth, capitalized = false)
+            is ReadingPeriod.Year -> UiText.Verbatim(p.year.toString())
         }
         return PeriodState(
             period = period,
             title = when (val p = period) {
-                is ReadingPeriod.Month -> monthName(p.yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) } + " " + p.yearMonth.year
-                is ReadingPeriod.Year -> p.year.toString()
+                is ReadingPeriod.Month -> monthYearText(p.yearMonth, capitalized = true)
+                is ReadingPeriod.Year -> UiText.Verbatim(p.year.toString())
             },
             choices = periodChoices(period, firstReadingDate, today),
-            emptyMessage = if (totalMs == 0L) "Aucune lecture $inPeriod" else null,
+            emptyMessage = if (totalMs == 0L) UiText(R.string.stats_no_reading_in, periodName) else null,
             booksReadCount = booksRead.size,
             finishedCount = booksRead.count { it.finishedInPeriod },
-            totalFormatted = formatDuration(totalMs),
-            listening = ttsMs.takeIf { it > 0 }?.let { "${formatDuration(it)} d'écoute" },
+            total = duration(totalMs),
+            listening = ttsMs.takeIf { it > 0 }?.let { UiText(R.string.stats_listening_time, duration(it)) },
             // Rattachée à la lecture à l'écran, seule à la mesurer : sous un total surtout
             // écouté, un chiffre nu laisserait croire l'inverse.
-            speed = averageWpm?.let { "$it${NARROW_NBSP}mots/min en lecture" },
+            speed = averageWpm?.let { UiText(R.string.stats_reading_speed, it) },
             books = booksRead.map {
-                ShelfBook(it.publicationId, it.title, it.coverUri, formatDuration(it.durationMs), isFinished = it.finishedInPeriod)
+                ShelfBook(it.publicationId, it.title, it.coverUri, duration(it.durationMs), isFinished = it.finishedInPeriod)
             },
             journalMonth = when (val p = period) {
                 is ReadingPeriod.Month -> p.yearMonth
@@ -152,35 +146,27 @@ class StatisticsViewModel @Inject constructor(
                 .map { yearMonth ->
                     val isSelected = yearMonth == selected.yearMonth
                     val label = when {
-                        isSelected -> monthName(yearMonth).replaceFirstChar { it.titlecase(Locale.FRENCH) } + " " + yearMonth.year
-                        yearMonth.year == selected.yearMonth.year -> shortMonthName(yearMonth)
-                        else -> shortMonthName(yearMonth) + " " + yearMonth.year
+                        isSelected -> monthYearText(yearMonth, capitalized = true)
+                        yearMonth.year == selected.yearMonth.year -> shortMonthText(yearMonth, withYear = false)
+                        else -> shortMonthText(yearMonth, withYear = true)
                     }
                     PeriodChoice(ReadingPeriod.Month(yearMonth), label, isSelected)
                 }.toList()
             is ReadingPeriod.Year -> (first.year..today.year).map {
-                PeriodChoice(ReadingPeriod.Year(it), it.toString(), it == selected.year)
+                PeriodChoice(ReadingPeriod.Year(it), UiText.Verbatim(it.toString()), it == selected.year)
             }
         }
     }
-
-    private fun shortMonthName(yearMonth: YearMonth): String =
-        yearMonth.month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.FRENCH).replaceFirstChar { it.titlecase(Locale.FRENCH) }
 
     /** L'année en cours s'ouvre sur ce mois-ci, une année passée sur son dernier mois. */
     private fun monthOpenedFromYear(year: Int, today: LocalDate): YearMonth =
         if (year == today.year) YearMonth.from(today) else YearMonth.of(year, 12)
 
-    private fun monthName(yearMonth: YearMonth): String =
-        yearMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
-
     // ───── Livre en cours (formatage, pas de query) ─────
 
     /** Temps restant estimé — règle et seuils dans `estimatedRemainingReadingMs`. */
-    private fun CurrentBookState.withRemainingTime(averageWpm: Int): CurrentBookState {
-        val remainingMs = estimatedRemainingReadingMs(totalBookTimeMs, progressPercent, totalChars, averageWpm)
-        return copy(remainingTimeFormatted = remainingMs?.let(::formatDuration))
-    }
+    private fun CurrentBookState.remainingTime(averageWpm: Int): UiText? =
+        estimatedRemainingReadingMs(totalBookTimeMs, progressPercent, totalChars, averageWpm)?.let(::duration)
 
     // ───── Export ─────
 
@@ -193,7 +179,7 @@ class StatisticsViewModel @Inject constructor(
                 }
                 _effects.send(ExportEvent.Share(file, format))
             } catch (e: Exception) {
-                _effects.send(ExportEvent.Error("L'export n'a pas pu être créé."))
+                _effects.send(ExportEvent.Error(UiText(R.string.stats_export_failed)))
             }
         }
     }
@@ -210,5 +196,5 @@ sealed interface StatisticsIntent {
 
 sealed interface ExportEvent {
     data class Share(val file: File, val format: ExportFormat) : ExportEvent
-    data class Error(val message: String) : ExportEvent
+    data class Error(val message: UiText) : ExportEvent
 }

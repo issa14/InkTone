@@ -4,6 +4,8 @@ import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
 import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeStatisticsExportService
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingMode
@@ -11,7 +13,6 @@ import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.GetPeriodStatisticsUseCase
-import com.inktone.domain.usecase.StatisticsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -115,9 +116,8 @@ class StatisticsViewModelTest {
         val state = vm.state.first { it is StatisticsUiState.Ready }
         val ready = state as StatisticsUiState.Ready
 
-        // Les durées brutes sont transformées en Strings formatées
-        assertEquals("0\u202Fmin", ready.kpi.totalVisualTimeFormatted)
-        assertEquals("0\u202Fmin", ready.kpi.totalTtsTimeFormatted)
+        assertEquals(0L, ready.kpi.totalVisualMinutes)
+        assertEquals(0L, ready.kpi.totalTtsMinutes)
     }
 
     @Test
@@ -180,8 +180,8 @@ class StatisticsViewModelTest {
         val state = vm.state.first { it is StatisticsUiState.Ready }
         val ready = state as StatisticsUiState.Ready
 
-        assertEquals("1\u202Fh\u202F00", ready.kpi.totalVisualTimeFormatted)
-        assertEquals("30\u202Fmin", ready.kpi.totalTtsTimeFormatted)
+        assertEquals(60L, ready.kpi.totalVisualMinutes)
+        assertEquals(30L, ready.kpi.totalTtsMinutes)
     }
 
     // ───── Tache 7.1 — objectif quotidien branché sur les préférences ─────
@@ -195,16 +195,21 @@ class StatisticsViewModelTest {
             clock = clock,
         )
 
-    private suspend fun StatisticsViewModel.readyFor(title: String) =
+    private suspend fun StatisticsViewModel.readyFor(title: UiText) =
         state.first { (it as? StatisticsUiState.Ready)?.period?.title == title } as StatisticsUiState.Ready
+
+    private fun month(year: Int, month: Int) = monthYearText(YearMonth.of(year, month), capitalized = true)
 
     @Test
     fun l_ecran_s_ouvre_sur_le_mois_en_cours() = runTest {
-        val ready = periodViewModel(FakeReadingSessionRepository()).readyFor("Août 2026")
+        val ready = periodViewModel(FakeReadingSessionRepository()).readyFor(month(2026, 8))
 
-        assertEquals("Aucune lecture en août 2026", ready.period.emptyMessage)
+        assertEquals(
+            UiText(R.string.stats_no_reading_in, monthYearText(YearMonth.of(2026, 8), capitalized = false)),
+            ready.period.emptyMessage,
+        )
         // Sans lecture, la frise ne propose que le mois en cours.
-        assertEquals(listOf("Août 2026"), ready.period.choices.map { it.label })
+        assertEquals(listOf(month(2026, 8)), ready.period.choices.map { it.label })
     }
 
     @Test
@@ -213,12 +218,12 @@ class StatisticsViewModelTest {
         val start = LocalDate.of(2025, 11, 20).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
         sessions.insert(session("a", "pub-1", start, visualMs = 60_000L))
 
-        val choices = periodViewModel(sessions).readyFor("Août 2026").period.choices
+        val choices = periodViewModel(sessions).readyFor(month(2026, 8)).period.choices
 
         assertEquals(10, choices.size)
-        assertEquals("Nov. 2025", choices.first().label)
-        assertEquals("Juil.", choices[8].label)
-        assertEquals("Août 2026", choices.last().label)
+        assertEquals(shortMonthText(YearMonth.of(2025, 11), withYear = true), choices.first().label)
+        assertEquals(shortMonthText(YearMonth.of(2026, 7), withYear = false), choices[8].label)
+        assertEquals(month(2026, 8), choices.last().label)
         assertTrue(choices.last().isSelected)
     }
 
@@ -230,41 +235,41 @@ class StatisticsViewModelTest {
         sessions.insert(session("a", "pub-1", fixedNow, wordsRead = 4_000, visualMs = 20 * 60_000L))
         sessions.insert(session("b", "pub-1", fixedNow + 1, ttsMs = 100 * 60_000L))
 
-        val ready = periodViewModel(sessions, publications).readyFor("Août 2026")
+        val ready = periodViewModel(sessions, publications).readyFor(month(2026, 8))
 
         assertEquals(null, ready.period.emptyMessage)
         assertEquals(1, ready.period.booksReadCount)
-        assertEquals("2 h 00", ready.period.totalFormatted.replace('\u202F', ' '))
-        assertEquals("1 h 40 d'écoute", ready.period.listening?.replace('\u202F', ' '))
-        assertEquals("200 mots/min en lecture", ready.period.speed?.replace('\u202F', ' '))
+        assertEquals(durationText(120), ready.period.total)
+        assertEquals(UiText(R.string.stats_listening_time, durationText(100)), ready.period.listening)
+        assertEquals(UiText(R.string.stats_reading_speed, 200), ready.period.speed)
     }
 
     @Test
     fun choisir_une_periode_l_affiche_et_jamais_au_dela_d_aujourd_hui() = runTest {
         val vm = periodViewModel(FakeReadingSessionRepository())
-        vm.readyFor("Août 2026")
+        vm.readyFor(month(2026, 8))
 
         vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Month(YearMonth.of(2026, 9))))
         vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Month(YearMonth.of(2026, 7))))
 
-        vm.readyFor("Juillet 2026")
+        vm.readyFor(month(2026, 7))
     }
 
     @Test
     fun passer_a_l_annee_puis_aux_mois_revient_au_mois_en_cours_ou_a_decembre() = runTest {
         val vm = periodViewModel(FakeReadingSessionRepository())
-        vm.readyFor("Août 2026")
+        vm.readyFor(month(2026, 8))
 
         vm.onIntent(StatisticsIntent.ShowYears)
-        vm.readyFor("2026")
+        vm.readyFor(UiText.Verbatim("2026"))
         vm.onIntent(StatisticsIntent.ShowMonths)
-        vm.readyFor("Août 2026")
+        vm.readyFor(month(2026, 8))
 
         vm.onIntent(StatisticsIntent.ShowYears)
         vm.onIntent(StatisticsIntent.SelectPeriod(ReadingPeriod.Year(2025)))
-        vm.readyFor("2025")
+        vm.readyFor(UiText.Verbatim("2025"))
         vm.onIntent(StatisticsIntent.ShowMonths)
-        vm.readyFor("Décembre 2025")
+        vm.readyFor(month(2025, 12))
     }
 
     @Test
@@ -278,10 +283,10 @@ class StatisticsViewModelTest {
         sessions.insert(session("b", "long", fixedNow + 1, ttsMs = 90 * 60_000L))
         sessions.insert(session("c", "survole", fixedNow + 2, visualMs = 5 * 60_000L))
 
-        val books = periodViewModel(sessions, publications).readyFor("Août 2026").period.books
+        val books = periodViewModel(sessions, publications).readyFor(month(2026, 8)).period.books
 
         assertEquals(listOf("long", "court"), books.map { it.id })
-        assertEquals("1 h 30", books.first().durationFormatted.replace('\u202F', ' '))
+        assertEquals(durationText(90), books.first().duration)
     }
 
     @Test
@@ -293,7 +298,7 @@ class StatisticsViewModelTest {
         sessions.insert(session("a", "fini", fixedNow - 1, visualMs = 20 * 60_000L))
         sessions.insert(session("b", "en-cours", fixedNow, visualMs = 40 * 60_000L))
 
-        val period = periodViewModel(sessions, publications).readyFor("Août 2026").period
+        val period = periodViewModel(sessions, publications).readyFor(month(2026, 8)).period
 
         assertEquals(2, period.booksReadCount)
         assertEquals(1, period.finishedCount)

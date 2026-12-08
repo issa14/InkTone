@@ -3,7 +3,8 @@ package com.inktone.feature.statistics
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.inktone.core.designsystem.formatDurationMinutes
+import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.domain.usecase.GetReadingJournalUseCase
 import com.inktone.domain.usecase.JournalBook
 import com.inktone.domain.usecase.ReadingJournal
@@ -17,8 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
+import java.time.ZoneId
 import javax.inject.Inject
 
 /** État du journal de lecture : une année, ses mois et les livres de chaque jour. */
@@ -41,7 +41,7 @@ sealed interface ReadingJournalUiState {
 
 /** Panneau d'un jour : « Mercredi 18 novembre », et ses livres avec le temps passé ce jour-là. */
 data class SelectedJournalDay(
-    val title: String,
+    val title: UiText,
     val books: List<SelectedJournalBook>,
 )
 
@@ -49,12 +49,12 @@ data class SelectedJournalBook(
     val publicationId: String,
     val title: String,
     val coverUri: String?,
-    val durationFormatted: String,
+    val duration: UiText,
 )
 
 data class JournalMonth(
     val month: Int,
-    val title: String,
+    val title: UiText,
     /** Cases vides avant le 1er, semaines du lundi au dimanche. */
     val leadingBlanks: Int,
     val days: List<JournalDay>,
@@ -118,13 +118,12 @@ class ReadingJournalViewModel @Inject constructor(
         val books = months.firstOrNull { it.month == date.monthValue && date.year == year }
             ?.days?.firstOrNull { it.date == date }?.books
             ?.takeIf { it.isNotEmpty() } ?: return null
-        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
-            .replaceFirstChar { it.titlecase(Locale.FRENCH) }
-        val month = date.month.getDisplayName(TextStyle.FULL, Locale.FRENCH)
         return SelectedJournalDay(
-            title = "$weekday ${date.dayOfMonth} $month",
+            title = UiText.Date(
+                date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "EEEEdMMMM", capitalized = true,
+            ),
             books = books.map {
-                SelectedJournalBook(it.publicationId, it.title, it.coverUri, formatDurationMinutes(it.durationMs / 60_000L))
+                SelectedJournalBook(it.publicationId, it.title, it.coverUri, durationText(it.durationMs / 60_000L))
             },
         )
     }
@@ -135,8 +134,7 @@ class ReadingJournalViewModel @Inject constructor(
             val yearMonth = YearMonth.of(year, monthNumber)
             JournalMonth(
                 month = monthNumber,
-                title = yearMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.FRENCH)
-                    .replaceFirstChar { it.titlecase(Locale.FRENCH) },
+                title = monthText(yearMonth),
                 leadingBlanks = yearMonth.atDay(1).dayOfWeek.value - 1,
                 days = (1..yearMonth.lengthOfMonth()).map { day ->
                     val date = yearMonth.atDay(day)
