@@ -133,7 +133,7 @@
     <string name="import_failure_corrupted">Damaged or unreadable file.</string>
     <string name="import_failure_unsupported">Unsupported format.</string>
     <!-- Onglet Notes -->
-    <string name="notes_search_rest">Search notes</string>
+    <string name="notes_search_rest">Search notebook</string>
     <string name="notes_search_active">Excerpt, note, book title…</string>
     <string name="notes_deleted_book">Deleted book</string>
     <string name="notes_empty_filtered_title">No results</string>

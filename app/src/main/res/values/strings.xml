@@ -3,7 +3,7 @@
     <!-- Onglets (glossaire) -->
     <string name="tab_reading">Reading</string>
     <string name="tab_books">Books</string>
-    <string name="tab_notes">Notes</string>
+    <string name="tab_notes">Notebook</string>
     <string name="tab_more">More</string>
     <!-- Sauvegarde -->
     <string name="backup_password">Password</string>

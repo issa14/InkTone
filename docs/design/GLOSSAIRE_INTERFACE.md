@@ -43,8 +43,12 @@ L'anglais de l'app est l'anglais américain (*color*, *favorite*, *catalog*).
 |---|---|
 | Lecture | Reading |
 | Livres | Books |
-| Notes | Notes |
+| Notes | Notebook |
 | Plus | More |
+
+L'onglet Notes réunit signets, surlignages et notes. En anglais, *Notes* n'évoque
+que des notes libres, et *Bookmarks* ou *Highlights* nommeraient aussi un de ses
+filtres : *Notebook*, nom que Kindle donne à la même vue.
 
 ## Verbes de confirmation
 
