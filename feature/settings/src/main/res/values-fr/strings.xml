@@ -132,4 +132,32 @@
     <string name="settings_size_megabytes">%1$d Mo</string>
     <string name="settings_size_megabytes_decimal">%1$.1f Mo</string>
     <string name="settings_sentences">%1$s %2$s</string>
+    <!-- Règles de prononciation -->
+    <string name="pronunciation_intro">La narration lit ces mots autrement. Le texte du livre ne change pas.</string>
+    <string name="pronunciation_empty">Aucune règle. Exemple : « M. » se prononce « Monsieur ».</string>
+    <string name="pronunciation_add">Ajouter une règle</string>
+    <string name="pronunciation_edit">Modifier la règle</string>
+    <string name="pronunciation_delete_title">Supprimer cette règle ?</string>
+    <string name="pronunciation_delete">Supprimer</string>
+    <string name="pronunciation_not_read">n\'est pas lu</string>
+    <string name="pronunciation_reads_as">se lit « %1$s »</string>
+    <string name="pronunciation_tag_disabled">désactivée</string>
+    <string name="pronunciation_tag_advanced">avancé</string>
+    <string name="pronunciation_tag_whole_word">mot entier</string>
+    <string name="pronunciation_name">Nom de la règle</string>
+    <string name="pronunciation_optional">Facultatif</string>
+    <string name="pronunciation_pattern">Motif</string>
+    <string name="pronunciation_word">Mot ou expression</string>
+    <string name="pronunciation_pattern_help">Format des expressions régulières. Pour les cas que « mot entier » ne couvre pas.</string>
+    <string name="pronunciation_pronounced">Se prononce</string>
+    <string name="pronunciation_pronounced_placeholder">Vide : n\'est pas lu</string>
+    <string name="pronunciation_stop_listening">Arrêter l\'écoute</string>
+    <string name="pronunciation_listen">Écouter la prononciation</string>
+    <string name="pronunciation_whole_word_only">Mot entier seulement</string>
+    <string name="pronunciation_whole_word_hint">Ne remplace pas l\'intérieur d\'un mot plus long.</string>
+    <string name="pronunciation_whole_word_hint_word">« %1$s » ne sera pas remplacé à l\'intérieur d\'un mot plus long.</string>
+    <string name="pronunciation_advanced_mode">Mode avancé</string>
+    <string name="pronunciation_invalid_pattern">Motif invalide</string>
+    <string name="pronunciation_matches_empty">Ce motif correspond à un texte vide : il s\'appliquerait entre chaque lettre</string>
+    <string name="pronunciation_invalid_group">Le remplacement cite un groupe absent du motif ($ ou \\ à vérifier)</string>
 </resources>

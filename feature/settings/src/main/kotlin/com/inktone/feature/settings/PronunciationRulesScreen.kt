@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -53,6 +55,8 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.LocalBottomBarInset
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.UiText
 import com.inktone.core.ui.resolve
 import com.inktone.domain.model.PronunciationRule
 
@@ -97,7 +101,7 @@ internal fun PronunciationRulesContent(
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             Text(
-                "La narration lit ces mots autrement. Le texte du livre ne change pas.",
+                stringResource(R.string.pronunciation_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xs),
@@ -105,7 +109,7 @@ internal fun PronunciationRulesContent(
             InkToneCard(modifier = Modifier.fillMaxWidth()) {
                 if (rules.isEmpty()) {
                     Text(
-                        "Aucune règle. Exemple : « M. » se prononce « Monsieur ».",
+                        stringResource(R.string.pronunciation_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(InkToneSpacing.lg),
@@ -127,7 +131,7 @@ internal fun PronunciationRulesContent(
         ExtendedFloatingActionButton(
             onClick = { editingRule = null; showRuleDialog = true },
             icon = { AppIcon(AppSymbol.Add, contentDescription = null) },
-            text = { Text("Ajouter une règle") },
+            text = { Text(stringResource(R.string.pronunciation_add)) },
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier
@@ -168,7 +172,7 @@ internal fun PronunciationRulesContent(
     ruleToDelete?.let { rule ->
         AlertDialog(
             onDismissRequest = { ruleToDelete = null },
-            title = { Text("Supprimer cette règle ?") },
+            title = { Text(stringResource(R.string.pronunciation_delete_title)) },
             text = { Text(ruleTitle(rule)) },
             confirmButton = {
                 TextButton(
@@ -178,9 +182,9 @@ internal fun PronunciationRulesContent(
                         onIntent(SettingsIntent.DeletePronunciationRule(rule.id))
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Supprimer") }
+                ) { Text(stringResource(R.string.pronunciation_delete)) }
             },
-            dismissButton = { TextButton(onClick = { ruleToDelete = null }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { ruleToDelete = null }) { Text(stringResource(DesignR.string.common_cancel)) } },
         )
     }
 }
@@ -190,14 +194,19 @@ internal fun ruleTitle(rule: PronunciationRule): String =
     rule.label?.takeIf { rule.isRegex && it.isNotBlank() } ?: rule.originalText
 
 /** Ce que la narration en fait : « se lit « Gou » », ou « n'est pas lu » pour un remplacement vide. */
-internal fun ruleReading(rule: PronunciationRule): String =
-    if (rule.replacementText.isBlank()) "n'est pas lu" else "se lit « ${rule.replacementText} »"
+internal fun ruleReading(rule: PronunciationRule): UiText =
+    if (rule.replacementText.isBlank()) {
+        UiText(R.string.pronunciation_not_read)
+    } else {
+        UiText(R.string.pronunciation_reads_as, rule.replacementText)
+    }
 
 /** Précision après la lecture : l'état désactivé prime, puis le mode de la règle. */
-internal fun ruleTag(rule: PronunciationRule): String? = when {
-    !rule.isEnabled -> "désactivée"
-    rule.isRegex -> "avancé"
-    rule.wholeWord -> "mot entier"
+@StringRes
+internal fun ruleTag(rule: PronunciationRule): Int? = when {
+    !rule.isEnabled -> R.string.pronunciation_tag_disabled
+    rule.isRegex -> R.string.pronunciation_tag_advanced
+    rule.wholeWord -> R.string.pronunciation_tag_whole_word
     else -> null
 }
 
@@ -207,7 +216,8 @@ private fun PronunciationRuleRow(
     onClick: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    val tag = ruleTag(rule)
+    val tag = ruleTag(rule)?.let { stringResource(it) }
+    val reading = ruleReading(rule).resolve()
     val tagColor = if (rule.isEnabled && rule.isRegex) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -240,7 +250,7 @@ private fun PronunciationRuleRow(
             )
             Text(
                 buildAnnotatedString {
-                    append(ruleReading(rule))
+                    append(reading)
                     if (tag != null) {
                         append(" · ")
                         withStyle(tagStyle) {
@@ -290,7 +300,7 @@ private fun PronunciationRuleDialog(
     var wholeWord by remember { mutableStateOf(editing?.wholeWord ?: true) }
     var label by remember { mutableStateOf(editing?.label ?: "") }
     val problem = PronunciationRule.problemOf(originalText, replacementText, advanced)
-    val problemMessage = problem?.message()
+    val problemMessage = problem?.message()?.let { stringResource(it) }
 
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
@@ -305,7 +315,7 @@ private fun PronunciationRuleDialog(
                 verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
             ) {
                 Text(
-                    if (editing == null) "Ajouter une règle" else "Modifier la règle",
+                    stringResource(if (editing == null) R.string.pronunciation_add else R.string.pronunciation_edit),
                     style = MaterialTheme.typography.titleLarge,
                 )
                 if (advanced) {
@@ -313,8 +323,8 @@ private fun PronunciationRuleDialog(
                         shape = InkToneTextField.shape,
                         value = label,
                         onValueChange = { label = it },
-                        label = { Text("Nom de la règle") },
-                        placeholder = { Text("Facultatif") },
+                        label = { Text(stringResource(R.string.pronunciation_name)) },
+                        placeholder = { Text(stringResource(R.string.pronunciation_optional)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -323,7 +333,7 @@ private fun PronunciationRuleDialog(
                     shape = InkToneTextField.shape,
                     value = originalText,
                     onValueChange = { originalText = it },
-                    label = { Text(if (advanced) "Motif" else "Mot ou expression") },
+                    label = { Text(stringResource(if (advanced) R.string.pronunciation_pattern else R.string.pronunciation_word)) },
                     singleLine = true,
                     textStyle = if (advanced) {
                         MaterialTheme.typography.bodyLarge.merge(TextStyle(fontFamily = FontFamily.Monospace))
@@ -331,7 +341,7 @@ private fun PronunciationRuleDialog(
                         MaterialTheme.typography.bodyLarge
                     },
                     supportingText = if (advanced) {
-                        { Text("Format des expressions régulières. Pour les cas que « mot entier » ne couvre pas.") }
+                        { Text(stringResource(R.string.pronunciation_pattern_help)) }
                     } else {
                         null
                     },
@@ -341,8 +351,8 @@ private fun PronunciationRuleDialog(
                     shape = InkToneTextField.shape,
                     value = replacementText,
                     onValueChange = { replacementText = it },
-                    label = { Text("Se prononce") },
-                    placeholder = { Text("Vide : n'est pas lu") },
+                    label = { Text(stringResource(R.string.pronunciation_pronounced)) },
+                    placeholder = { Text(stringResource(R.string.pronunciation_pronounced_placeholder)) },
                     singleLine = true,
                     trailingIcon = {
                         FilledTonalIconButton(
@@ -352,7 +362,7 @@ private fun PronunciationRuleDialog(
                         ) {
                             AppIcon(
                                 if (isPreviewing) AppSymbol.Pause else AppSymbol.Play,
-                                contentDescription = if (isPreviewing) "Arrêter l'écoute" else "Écouter la prononciation",
+                                contentDescription = stringResource(if (isPreviewing) R.string.pronunciation_stop_listening else R.string.pronunciation_listen),
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -370,9 +380,9 @@ private fun PronunciationRuleDialog(
                         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Mot entier seulement", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.pronunciation_whole_word_only), style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                wholeWordExample(originalText),
+                                wholeWordExample(originalText).resolve(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -393,14 +403,14 @@ private fun PronunciationRuleDialog(
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(InkToneSpacing.xs))
-                        Text("Mode avancé")
+                        Text(stringResource(R.string.pronunciation_advanced_mode))
                     }
                     Spacer(Modifier.weight(1f))
                     if (editing != null) {
                         TextButton(
                             onClick = { onDelete(editing) },
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        ) { Text("Supprimer") }
+                        ) { Text(stringResource(R.string.pronunciation_delete)) }
                     }
                 }
                 if (problemMessage != null) {
@@ -411,11 +421,11 @@ private fun PronunciationRuleDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) { Text("Annuler") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) }
                     TextButton(
                         onClick = { onSave(RuleDraft(originalText, replacementText, advanced, wholeWord, label)) },
                         enabled = problem == null,
-                    ) { Text("Enregistrer") }
+                    ) { Text(stringResource(R.string.settings_save)) }
                 }
             }
         }
@@ -423,12 +433,12 @@ private fun PronunciationRuleDialog(
 }
 
 /** Explication sous l'option, avec le mot saisi quand il y en a un. */
-internal fun wholeWordExample(originalText: String): String {
+internal fun wholeWordExample(originalText: String): UiText {
     val word = originalText.trim()
     return if (word.isEmpty()) {
-        "Ne remplace pas l'intérieur d'un mot plus long."
+        UiText(R.string.pronunciation_whole_word_hint)
     } else {
-        "« $word » ne sera pas remplacé à l'intérieur d'un mot plus long."
+        UiText(R.string.pronunciation_whole_word_hint_word, word)
     }
 }
 

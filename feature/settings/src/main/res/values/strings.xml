@@ -127,4 +127,32 @@
     <string name="settings_size_megabytes">%1$d MB</string>
     <string name="settings_size_megabytes_decimal">%1$.1f MB</string>
     <string name="settings_sentences">%1$s %2$s</string>
+    <!-- Règles de prononciation -->
+    <string name="pronunciation_intro">Narration reads these words differently. The book\'s text doesn\'t change.</string>
+    <string name="pronunciation_empty">No rules. Example: “Mr.” is pronounced “Mister”.</string>
+    <string name="pronunciation_add">Add rule</string>
+    <string name="pronunciation_edit">Edit rule</string>
+    <string name="pronunciation_delete_title">Delete this rule?</string>
+    <string name="pronunciation_delete">Delete</string>
+    <string name="pronunciation_not_read">isn\'t read</string>
+    <string name="pronunciation_reads_as">reads as “%1$s”</string>
+    <string name="pronunciation_tag_disabled">disabled</string>
+    <string name="pronunciation_tag_advanced">advanced</string>
+    <string name="pronunciation_tag_whole_word">whole word</string>
+    <string name="pronunciation_name">Rule name</string>
+    <string name="pronunciation_optional">Optional</string>
+    <string name="pronunciation_pattern">Pattern</string>
+    <string name="pronunciation_word">Word or phrase</string>
+    <string name="pronunciation_pattern_help">Regular expression format. For cases that “whole word” doesn\'t cover.</string>
+    <string name="pronunciation_pronounced">Pronounced</string>
+    <string name="pronunciation_pronounced_placeholder">Empty: isn\'t read</string>
+    <string name="pronunciation_stop_listening">Stop listening</string>
+    <string name="pronunciation_listen">Listen to the pronunciation</string>
+    <string name="pronunciation_whole_word_only">Whole word only</string>
+    <string name="pronunciation_whole_word_hint">Doesn\'t replace inside a longer word.</string>
+    <string name="pronunciation_whole_word_hint_word">“%1$s” won\'t be replaced inside a longer word.</string>
+    <string name="pronunciation_advanced_mode">Advanced mode</string>
+    <string name="pronunciation_invalid_pattern">Invalid pattern</string>
+    <string name="pronunciation_matches_empty">This pattern matches empty text: it would apply between every letter</string>
+    <string name="pronunciation_invalid_group">The replacement refers to a group missing from the pattern (check $ or \\)</string>
 </resources>
