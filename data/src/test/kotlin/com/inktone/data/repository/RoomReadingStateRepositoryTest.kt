@@ -110,10 +110,33 @@ class RoomReadingStateRepositoryTest {
         repository.save(state(2))
         assertEquals(1_000L, publications.getById("pub")?.finishedAt)
 
-        // Relecture : retour au début puis nouvelle fin, la première date reste.
-        clock.now = 9_000L
+        // Relecture un autre jour : retour au début puis nouvelle fin, la première date reste.
+        clock.now = 1_000L + DAY_MS
         repository.save(state(0))
+        assertEquals(1_000L, publications.getById("pub")?.finishedAt)
         repository.update("pub") { state(2) }
         assertEquals(1_000L, publications.getById("pub")?.finishedAt)
+    }
+
+    @Test
+    fun `quitter la fin le jour meme retire la date, un passage a la fin n est pas une lecture achevee`() = runBlocking {
+        val publications = FakePublicationRepository()
+        pdf(publications)
+        val clock = MutableClock(1_000L)
+        val repository = RoomReadingStateRepository(SimpleDao(), publications, clock)
+
+        repository.save(state(2))
+        clock.now = DAY_MS - 1 // même jour (UTC), à la dernière milliseconde
+        repository.update("pub") { state(1) }
+        assertEquals(null, publications.getById("pub")?.finishedAt)
+
+        // La vraie fin, plus tard, est datée à son tour.
+        clock.now = 1_000L + 2 * DAY_MS
+        repository.save(state(2))
+        assertEquals(1_000L + 2 * DAY_MS, publications.getById("pub")?.finishedAt)
+    }
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
     }
 }

@@ -39,6 +39,9 @@ interface PublicationRepository {
     /** Pose la date de fin de lecture si elle manque ; une date déjà posée n'est jamais réécrite. */
     suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long)
 
+    /** Retire la date de fin de lecture : le livre n'a pas été achevé. */
+    suspend fun clearFinishedAt(id: String)
+
     /** Enregistre la version du parseur pour laquelle les positions du livre sont ancrées (ADR-027). */
     suspend fun setLocatorAnchorVersion(id: String, version: Int)
 
