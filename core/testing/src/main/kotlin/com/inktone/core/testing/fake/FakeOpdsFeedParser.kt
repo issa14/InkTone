@@ -12,5 +12,5 @@ class FakeOpdsFeedParser(
         )
     },
 ) : OpdsFeedParser {
-    override fun parse(xml: String, baseUrl: String): OpdsParseResult = onParse(xml, baseUrl)
+    override fun parse(body: String, baseUrl: String): OpdsParseResult = onParse(body, baseUrl)
 }

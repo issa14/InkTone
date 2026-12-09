@@ -69,7 +69,7 @@ class HttpCatalogProbe @Inject constructor(
         return CatalogDiscovery.WebSite(finalUrl)
     }
 
-    /** Flux annoncé par la page : Atom d'abord, seul format que l'app parcourt aujourd'hui (ADR-023). */
+    /** Flux annoncé par la page : Atom d'abord, le format le plus éprouvé, puis OPDS 2.0. */
     private fun announcedFeed(html: String, baseUrl: String): String? {
         val links = Jsoup.parse(html, baseUrl).select("link[href][type]")
         val atom = links.firstOrNull { "opds-catalog" in it.attr("type").lowercase() }

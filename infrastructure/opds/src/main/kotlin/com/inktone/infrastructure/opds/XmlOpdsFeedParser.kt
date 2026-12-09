@@ -24,12 +24,12 @@ import javax.inject.Inject
  */
 class XmlOpdsFeedParser @Inject constructor() : OpdsFeedParser {
 
-    override fun parse(xml: String, baseUrl: String): OpdsParseResult = try {
+    override fun parse(body: String, baseUrl: String): OpdsParseResult = try {
         // Certains serveurs non conformes émettent des entités HTML
         // (`&nbsp;`, `&eacute;`, …) non déclarées dans le flux —
         // `XmlPullParser` les refuse (« Undetermined entity ref »). On les
         // décode en amont pour ne pas planter (Lot 13, retour device).
-        OpdsParseResult.Success(parseFeed(decodeHtmlEntities(xml), baseUrl))
+        OpdsParseResult.Success(parseFeed(decodeHtmlEntities(body), baseUrl))
     } catch (e: Exception) {
         OpdsParseResult.Failure(OpdsFailureReason.MALFORMED_FEED, e.message ?: "Flux OPDS malformé")
     }

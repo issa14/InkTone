@@ -1,0 +1,61 @@
+{
+  "metadata": { "title": "Livres en français" },
+  "links": [
+    { "rel": "self", "href": "/2.0/publications.json", "type": "application/opds+json" },
+    { "rel": "next", "href": "publications.json?page=2", "type": "application/opds+json" },
+    { "rel": "search", "href": "/2.0/search{?query,author}", "type": "application/opds+json", "templated": true }
+  ],
+  "publications": [
+    {
+      "metadata": {
+        "@type": "http://schema.org/Book",
+        "title": "Voyage au centre de la Terre",
+        "author": "Jules Verne",
+        "description": "<p>Le professeur Lidenbrock trouve un document.</p><p>Il part pour l'Islande.</p>"
+      },
+      "links": [
+        { "rel": "http://opds-spec.org/acquisition/open-access", "href": "/assets/centredelaterre/file.epub", "type": "application/epub+zip" }
+      ],
+      "images": [
+        { "href": "/assets/centredelaterre/small.jpg", "type": "image/jpeg", "width": 146 },
+        { "href": "/assets/centredelaterre/normal.jpg", "type": "image/jpeg", "width": 260 }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Moby-Dick",
+        "author": { "name": "Herman Melville", "sortAs": "Melville, Herman" }
+      },
+      "links": [
+        { "rel": "http://opds-spec.org/acquisition/open-access", "href": "/assets/moby/file.pdf", "type": "application/pdf" },
+        { "rel": ["http://opds-spec.org/acquisition/open-access"], "href": "/assets/moby/file.epub", "type": "application/epub+zip" }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Contes à trois voix",
+        "author": ["Marie Dupont", { "name": "Jean Martin" }, { "name": { "fr": "Lise Moreau" } }]
+      },
+      "links": [
+        { "rel": "http://opds-spec.org/acquisition", "href": "/assets/contes/file.pdf", "type": "application/pdf" }
+      ]
+    },
+    {
+      "metadata": { "title": "Livre sous LCP" },
+      "links": [
+        {
+          "rel": "http://opds-spec.org/acquisition/borrow",
+          "href": "/assets/lcp/license.lcpl",
+          "type": "application/vnd.readium.lcp.license.v1.0+json",
+          "properties": { "indirectAcquisition": [{ "type": "application/epub+zip" }] }
+        }
+      ]
+    },
+    {
+      "metadata": { "title": "Fiche sans téléchargement" },
+      "links": [
+        { "rel": "self", "href": "/assets/fiche.json", "type": "application/opds-publication+json" }
+      ]
+    }
+  ]
+}

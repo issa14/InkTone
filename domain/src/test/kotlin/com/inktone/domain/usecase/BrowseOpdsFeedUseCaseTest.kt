@@ -26,7 +26,7 @@ class BrowseOpdsFeedUseCaseTest {
     }
 
     private class FakeParser : OpdsFeedParser {
-        override fun parse(xml: String, baseUrl: String): OpdsParseResult =
+        override fun parse(body: String, baseUrl: String): OpdsParseResult =
             OpdsParseResult.Success(
                 OpdsFeed(title = "t", items = emptyList(), nextPageUrl = null, searchTemplateUrl = null),
             )

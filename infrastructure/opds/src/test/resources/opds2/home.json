@@ -1,0 +1,33 @@
+{
+  "metadata": { "title": { "en": "OPDS 2.0 Test Catalog", "fr": "Catalogue de test OPDS 2.0" } },
+  "links": [
+    { "rel": "self", "href": "https://test.opds.io/2.0/home.json", "type": "application/opds+json" },
+    { "rel": "search", "href": "https://test.opds.io/2.0/opensearch.xml", "type": "application/opensearchdescription+xml" }
+  ],
+  "navigation": [
+    { "href": "navigation.json", "title": "Explorer", "type": "application/opds+json" },
+    { "href": "https://test.opds.io/2.0/publications.json", "type": "application/opds+json" }
+  ],
+  "groups": [
+    {
+      "metadata": { "title": "Classiques français", "numberOfItems": 5 },
+      "links": [{ "rel": "self", "href": "classiques.json", "type": "application/opds+json" }],
+      "publications": [
+        {
+          "metadata": { "title": "Candide" },
+          "links": [{ "rel": "http://opds-spec.org/acquisition", "href": "candide.epub", "type": "application/epub+zip" }]
+        }
+      ]
+    },
+    {
+      "metadata": { "title": "Plus de navigation" },
+      "navigation": [{ "href": "auteurs.json", "title": "Auteurs", "type": "application/opds+json" }],
+      "publications": [
+        {
+          "metadata": { "title": "Zadig" },
+          "links": [{ "rel": "http://opds-spec.org/acquisition", "href": "zadig.epub", "type": "application/epub+zip" }]
+        }
+      ]
+    }
+  ]
+}

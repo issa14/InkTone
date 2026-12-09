@@ -9,6 +9,7 @@ android {
 dependencies {
     implementation(libs.okhttp)
     implementation(libs.jsoup)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.security.crypto)
 
     testImplementation(libs.okhttp.mockwebserver)

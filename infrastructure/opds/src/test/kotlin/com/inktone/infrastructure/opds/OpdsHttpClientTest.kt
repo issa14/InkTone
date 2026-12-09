@@ -84,7 +84,7 @@ class OpdsHttpClientTest {
     }
 
     @Test
-    fun fetch_sur_un_flux_opds_json_sans_variante_atom_renvoie_unsupported_format() = runTest {
+    fun fetch_sur_un_flux_opds_2_rend_son_corps_json() = runTest {
         val http = DefaultOpdsHttpClient(client, FakeOpdsCredentialsStore(), noCookies)
         server.enqueue(
             MockResponse().setHeader("Content-Type", "application/opds+json").setBody("""{"metadata":{}}"""),
@@ -92,8 +92,7 @@ class OpdsHttpClientTest {
 
         val result = http.fetch(server.url("/catalog").toString(), "cat-1")
 
-        assertTrue(result is OpdsFetchResult.Failure)
-        assertEquals(OpdsFailureReason.UNSUPPORTED_FORMAT, (result as OpdsFetchResult.Failure).reason)
+        assertEquals("""{"metadata":{}}""", (result as OpdsFetchResult.Success).body)
     }
     @Test
     fun un_telechargement_web_reprend_page_user_agent_et_cookies_de_la_vue_web() = runTest {

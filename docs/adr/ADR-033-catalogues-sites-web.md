@@ -53,8 +53,8 @@ les sites à structure stable, la vue web restant le repli.
   celle décrite ci-dessus, à revoir à toute évolution de l'écran.
 - Les sites qui lient le téléchargement à une session (cookie, `Referer`)
   demandent que le worker reprenne le contexte de la page : tâche 1.6 du plan.
-- OPDS 2.0 (JSON) reste hors périmètre au sens d'ADR-023 jusqu'à la V2 du
-  plan, qui devra amender cet ADR-là.
+- OPDS 2.0 (JSON) est entré dans le périmètre par l'amendement d'ADR-023
+  du 2026-12-09.
 
 ## Alternatives Considered
 

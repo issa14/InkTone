@@ -1,6 +1,6 @@
 # ADR-023 : Réintégration bornée du périmètre OPDS (Volet 1 — bibliothèque distante)
 
-**Status :** Accepted ; périmètre étendu aux sites web par ADR-033
+**Status :** Accepted ; périmètre étendu aux sites web par ADR-033, à OPDS 2.0 par l'amendement ci-dessous
 **Date :** 2026-08-13
 
 ## Context
@@ -86,3 +86,24 @@ acquise sur EPUB/TXT/PDF.
 - **Abandon complet d'OPDS** : rejeté — fonctionnalité demandée, cohérente
   avec le positionnement offline-first + sources ouvertes (Gutenberg,
   Feedbooks) déjà mentionné au Blueprint §1.4 (mission d'accessibilité).
+
+## Amendement du 2026-12-09 : OPDS 2.0
+
+OPDS 2.0 (JSON) entre dans le périmètre (plan Catalogues web, tâches 2.1 et
+2.3). `CompositeFeedParser` choisit l'analyseur d'après le contenu du flux :
+un objet JSON va à `Opds2JsonFeedParser`, le reste à `XmlOpdsFeedParser`. Le
+rejet de `application/opds+json` par le client HTTP est retiré.
+
+Ce qui change de la décision d'origine : l'argument du second parseur « pour
+un bénéfice marginal » tient toujours pour les catalogues publics, qui
+servent presque tous de l'Atom. Il ne tient plus pour les serveurs
+auto-hébergés (Komga, Kavita, Stump), qui exposent OPDS 2.0, ni face au coût
+réel : un parseur borné, sans dépendance nouvelle hors
+`kotlinx-serialization-json`, déjà au catalogue de versions.
+
+Ce qui ne change pas : l'acquisition indirecte et le prêt sous DRM (LCP,
+Adobe) restent non téléchargeables depuis InkTone. Le type du lien (licence
+LCP, par exemple) est conservé, et `DownloadOpdsBookUseCase` le refuse avec un
+message clair. La recherche OPDS 2.0 (`{?query}`, RFC 6570) est ramenée au
+gabarit OpenSearch `{searchTerms}` ; une recherche annoncée seulement par un
+document OpenSearch reste sans loupe, comme en Atom.
