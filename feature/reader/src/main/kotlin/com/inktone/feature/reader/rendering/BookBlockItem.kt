@@ -197,6 +197,7 @@ fun BookBlockItem(
                         model = EpubImageKey(publicationId, block.href),
                         contentDescription = block.alt,
                         contentScale = ContentScale.Fit,
+                        colorFilter = LocalReaderImageFilter.current,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -309,6 +310,7 @@ private fun ParagraphBlockText(
     var textLayoutResult by remember(blockOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
     val inlineImagePainters = rememberInlineImagePainters(blockText, publicationId)
+    val imageFilter = LocalReaderImageFilter.current
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
     val narrationDrawState = rememberNarrationDrawState(
@@ -426,7 +428,7 @@ private fun ParagraphBlockText(
                         selectionPath = selectionPath,
                         selectionColor = selectionColor,
                     )
-                    drawInlineImages(imageSlots, inlineImagePainters)
+                    drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
                 }
             },
     )

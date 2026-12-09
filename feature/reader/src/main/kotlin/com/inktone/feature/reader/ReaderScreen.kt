@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.ensureActive
@@ -996,6 +997,7 @@ fun ReaderScreen(
             LocalImageLoader provides (epubImageLoader ?: LocalImageLoader.current),
             LocalLinkTapHandler provides onLinkTapped,
             LocalLinkColor provides ThemeColors.link(state.resolvedTheme),
+            LocalReaderImageFilter provides remember(state.resolvedTheme) { ThemeColors.imageFilter(state.resolvedTheme) },
             // Sélection et poignées à l'accent du thème de LECTURE, pas de l'app.
             LocalTextSelectionColors provides TextSelectionColors(
                 handleColor = ThemeColors.accent(state.resolvedTheme),

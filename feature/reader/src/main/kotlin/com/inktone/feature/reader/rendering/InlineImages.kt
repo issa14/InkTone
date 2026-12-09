@@ -1,5 +1,7 @@
 package com.inktone.feature.reader.rendering
 
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -81,7 +83,7 @@ internal fun inlineImageSlots(text: AnnotatedString, layout: TextLayoutResult): 
 }
 
 /** Dessine chaque image dans sa place, à ses proportions, par-dessus le texte. */
-internal fun DrawScope.drawInlineImages(slots: List<InlineImageSlot>, painters: Map<String, Painter>) {
+internal fun DrawScope.drawInlineImages(slots: List<InlineImageSlot>, painters: Map<String, Painter>, filter: ColorFilter? = null) {
     for (slot in slots) {
         val painter = painters[slot.href] ?: continue
         val intrinsic = painter.intrinsicSize
@@ -93,7 +95,7 @@ internal fun DrawScope.drawInlineImages(slots: List<InlineImageSlot>, painters: 
         if (scale == 0f) continue
         val size = Size(intrinsic.width * scale, intrinsic.height * scale)
         translate(slot.centerX - size.width / 2, slot.baseline - size.height) {
-            with(painter) { draw(size) }
+            with(painter) { draw(size, colorFilter = filter) }
         }
     }
 }
@@ -110,3 +112,6 @@ private val PLACEHOLDER_WIDENING = 0.45.em
  */
 internal fun BookBlock.hasInlineImages(): Boolean =
     this is BookBlock.ParagraphBlock && richText.inlineImages.isNotEmpty()
+
+/** Filtre des illustrations du livre, fourni par l'écran du Lecteur : [com.inktone.feature.reader.ThemeColors.imageFilter]. */
+val LocalReaderImageFilter = staticCompositionLocalOf<ColorFilter?> { null }

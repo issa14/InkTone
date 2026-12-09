@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.designsystem.InkToneSpacing
 
 import android.os.SystemClock
@@ -617,6 +618,7 @@ private fun PagedImage(image: BookBlock.ImageBlock, publicationId: String?, onCl
                 model = EpubImageKey(publicationId, image.href),
                 contentDescription = image.alt,
                 contentScale = ContentScale.Fit,
+                colorFilter = LocalReaderImageFilter.current,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -666,6 +668,7 @@ private fun PageBlock(
     val linkSlopX = with(density) { LINK_SLOP_X.toPx() }
     val linkSlopY = with(density) { LINK_SLOP_Y.toPx() }
     val inlineImagePainters = rememberInlineImagePainters(pageText, publicationId)
+    val imageFilter = LocalReaderImageFilter.current
     val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
         narratedSentenceRange = narratedSentenceRange,
@@ -964,7 +967,7 @@ private fun PageBlock(
                             selectionPath = selectionPath,
                             selectionColor = selectionColors.backgroundColor,
                         )
-                        drawInlineImages(imageSlots, inlineImagePainters)
+                        drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
                     }
                 },
         )

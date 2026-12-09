@@ -1,5 +1,8 @@
 package com.inktone.feature.reader
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
@@ -25,6 +28,16 @@ object ThemeColors {
     fun text(theme: ReadingTheme): Color = theme.textColorHex.toColor()
     fun accent(theme: ReadingTheme): Color = theme.accentColorHex.toColor()
     fun highlight(theme: ReadingTheme): Color = theme.highlightColorHex.toColor()
+
+    /**
+     * Illustrations dans un thème sombre : ramenées à 85 % de leur luminosité, sans
+     * inversion, pour qu'une image claire n'éblouisse pas au milieu d'une page noire
+     * (audit UX 18). La sombreur se lit à la luminance du fond, thèmes personnalisés compris.
+     */
+    fun imageFilter(theme: ReadingTheme): ColorFilter? {
+        if (background(theme).luminance() >= DARK_BACKGROUND_LUMINANCE) return null
+        return ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(DARK_IMAGE_BRIGHTNESS, DARK_IMAGE_BRIGHTNESS, DARK_IMAGE_BRIGHTNESS, 1f) })
+    }
 
     /**
      * Couleurs de la narration. Les thèmes intégrés ont chacun leur palette : un accent
@@ -80,6 +93,8 @@ object ThemeColors {
     }
 
     internal const val NARRATION_MIN_CONTRAST = 4.5
+    internal const val DARK_IMAGE_BRIGHTNESS = 0.85f
+    private const val DARK_BACKGROUND_LUMINANCE = 0.2f
     private const val DERIVED_SENTENCE_ALPHA = 0.16f
     private const val DERIVED_PILL_ALPHA = 0.3f
     private const val READ_SCRIM_ALPHA = 0.4f

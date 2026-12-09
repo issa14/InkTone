@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.model.AnnotationColor
 import androidx.compose.ui.graphics.Color
@@ -163,6 +165,15 @@ class ThemeColorTest {
         }
         val (la, lb) = lab(a) to lab(b)
         return Math.sqrt(la.indices.sumOf { (la[it] - lb[it]) * (la[it] - lb[it]) })
+    }
+
+    /** Audit UX 18 : les illustrations ne s'atténuent qu'en thème sombre. */
+    @Test
+    fun les_illustrations_ne_sont_attenuees_qu_en_theme_sombre() {
+        assertNull(ThemeColors.imageFilter(ReadingTheme.PAPIER_CLAIR))
+        assertNull(ThemeColors.imageFilter(ReadingTheme.SEPIA_VINTAGE))
+        assertNotNull(ThemeColors.imageFilter(ReadingTheme.OBSIDIENNE))
+        assertNotNull(ThemeColors.imageFilter(ReadingTheme.NOIR_ABSOLU_AMOLED))
     }
 
     /** Audit UI P0-2 : commandes du HUD lisibles dans chaque thème intégré (3:1, élément d'interface). */
