@@ -1,8 +1,5 @@
 package com.inktone.feature.settings
 
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SegmentedButton
 import com.inktone.domain.model.voiceProfileIdFor
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.LocalBottomBarInset
@@ -15,6 +12,7 @@ import android.os.Build
 import androidx.annotation.StringRes
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSegmentedControl
 import com.inktone.core.designsystem.InkToneSlider
 
 import androidx.compose.foundation.clickable
@@ -235,20 +233,15 @@ internal fun SettingsContent(
 
         SectionGroup(stringResource(R.string.settings_narration)) {
             // Lot Lecture anglaise : chaque langue a sa voix ; les lignes suivantes règlent celle choisie ici.
-            SingleChoiceSegmentedButtonRow(
+            InkToneSegmentedControl(
+                options = ContentLanguage.SUPPORTED,
+                selected = narrationLanguage,
+                onSelect = { onIntent(SettingsIntent.SelectNarrationLanguage(it)) },
+                optionLabel = { stringResource(narrationLanguageLabel(it)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
-            ) {
-                ContentLanguage.SUPPORTED.forEachIndexed { index, language ->
-                    SegmentedButton(
-                        selected = language == narrationLanguage,
-                        onClick = { onIntent(SettingsIntent.SelectNarrationLanguage(language)) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ContentLanguage.SUPPORTED.size),
-                        icon = {},
-                    ) { Text(stringResource(narrationLanguageLabel(language))) }
-                }
-            }
+            )
             SettingRow(
                 label = stringResource(R.string.settings_voice_type),
                 value = stringResource(ttsEngineLabel(selectedEngine)),

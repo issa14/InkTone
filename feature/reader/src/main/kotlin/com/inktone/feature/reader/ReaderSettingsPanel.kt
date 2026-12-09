@@ -31,9 +31,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inktone.core.designsystem.InkToneSectionHeader
+import com.inktone.core.designsystem.InkToneSegmentedControl
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.ui.R as UiR
 import com.inktone.core.ui.UiText
@@ -174,39 +172,38 @@ fun ReaderSettingsPanel(
             if (showPdfMargins) {
                 Text(stringResource(R.string.appearance_display), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val layouts = listOf(
-                        PdfLayout.PAGED to stringResource(R.string.appearance_pdf_layout_page),
-                        PdfLayout.CONTINUOUS to stringResource(R.string.appearance_pdf_layout_continuous),
-                        PdfLayout.TEXT to stringResource(R.string.appearance_pdf_layout_text),
-                    )
-                    layouts.forEachIndexed { index, (layout, label) ->
-                        SegmentedButton(
-                            selected = pdfLayout == layout,
-                            onClick = { onPdfLayoutChange(layout) },
-                            enabled = layout != PdfLayout.TEXT || pdfTextAvailable,
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = layouts.size),
-                        ) {
-                            Text(label)
-                        }
-                    }
-                }
+                InkToneSegmentedControl(
+                    options = listOf(PdfLayout.PAGED, PdfLayout.CONTINUOUS, PdfLayout.TEXT),
+                    selected = pdfLayout,
+                    onSelect = onPdfLayoutChange,
+                    optionLabel = {
+                        stringResource(
+                            when (it) {
+                                PdfLayout.PAGED -> R.string.appearance_pdf_layout_page
+                                PdfLayout.CONTINUOUS -> R.string.appearance_pdf_layout_continuous
+                                PdfLayout.TEXT -> R.string.appearance_pdf_layout_text
+                            },
+                        )
+                    },
+                    isEnabled = { it != PdfLayout.TEXT || pdfTextAvailable },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(InkToneSpacing.lg))
                 // Le rognage porte sur l'image des pages : sans objet en mode Texte, qui a ses propres marges.
                 if (pdfLayout != PdfLayout.TEXT) {
                     Text(stringResource(R.string.appearance_margins), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(InkToneSpacing.sm))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to stringResource(R.string.appearance_pdf_margins_original), true to stringResource(R.string.appearance_pdf_margins_cropped)).forEachIndexed { index, (cropped, label) ->
-                            SegmentedButton(
-                                selected = cropsPdfMargins == cropped,
-                                onClick = { onPdfMarginsCroppedChange(cropped) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                            ) {
-                                Text(label)
-                            }
-                        }
-                    }
+                    InkToneSegmentedControl(
+                        options = listOf(false, true),
+                        selected = cropsPdfMargins,
+                        onSelect = onPdfMarginsCroppedChange,
+                        optionLabel = { cropped ->
+                            stringResource(
+                                if (cropped) R.string.appearance_pdf_margins_cropped else R.string.appearance_pdf_margins_original,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(InkToneSpacing.lg))
                 }
                 // Page à page seulement : en continu ou en mode Texte, les pages ne se tournent pas.
@@ -290,24 +287,17 @@ fun ReaderSettingsPanel(
                     options = FONT_FAMILY_CHOICES,
                     onSelect = onFontFamilyChange,
                 )
-                // Le segment coché dit déjà la valeur : le libellé ne la répète pas.
+                // Le segment choisi dit déjà la valeur : le libellé ne la répète pas.
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 Text(stringResource(R.string.appearance_margins), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    UserPreferences.MARGIN_STEP_RANGE.forEachIndexed { index, step ->
-                        SegmentedButton(
-                            selected = currentMarginStep == step,
-                            onClick = { onMarginStepChange(step) },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = UserPreferences.MARGIN_STEP_RANGE.count(),
-                            ),
-                        ) {
-                            Text(stringResource(readerMarginLabel(step)))
-                        }
-                    }
-                }
+                InkToneSegmentedControl(
+                    options = UserPreferences.MARGIN_STEP_RANGE.toList(),
+                    selected = currentMarginStep,
+                    onSelect = onMarginStepChange,
+                    optionLabel = { stringResource(readerMarginLabel(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 // La césure vient avec la justification, jamais séparément.
                 SettingSwitchRow(

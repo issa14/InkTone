@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,6 +71,7 @@ import com.inktone.domain.model.progressionPercent
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSegmentedControl
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.domain.service.ExportFormat
 import com.inktone.domain.model.ReadingPeriod
@@ -432,30 +429,16 @@ private fun PeriodStrip(choices: List<PeriodChoice>, onSelect: (ReadingPeriod) -
     }
 }
 
-// Sélecteur secondaire : compact, sans coche, il ne doit pas peser plus que le titre à côté.
-private val PeriodButtonHeight = 32.dp
-
-@OptIn(ExperimentalMaterial3Api::class)
+// Sélecteur secondaire : compact, il ne doit pas peser plus que le titre à côté.
 @Composable
 private fun PeriodKindSelector(isYear: Boolean, onIntent: (StatisticsIntent) -> Unit) {
-    SingleChoiceSegmentedButtonRow {
-        SegmentedButton(
-            selected = !isYear,
-            onClick = { onIntent(StatisticsIntent.ShowMonths) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            icon = {},
-            modifier = Modifier.heightIn(min = PeriodButtonHeight),
-            label = { Text(stringResource(R.string.stats_month), style = MaterialTheme.typography.labelMedium) },
-        )
-        SegmentedButton(
-            selected = isYear,
-            onClick = { onIntent(StatisticsIntent.ShowYears) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            icon = {},
-            modifier = Modifier.heightIn(min = PeriodButtonHeight),
-            label = { Text(stringResource(R.string.stats_year), style = MaterialTheme.typography.labelMedium) },
-        )
-    }
+    InkToneSegmentedControl(
+        options = listOf(false, true),
+        selected = isYear,
+        onSelect = { year -> onIntent(if (year) StatisticsIntent.ShowYears else StatisticsIntent.ShowMonths) },
+        optionLabel = { year -> stringResource(if (year) R.string.stats_year else R.string.stats_month) },
+        compact = true,
+    )
 }
 
 // ═══════════════════════════════════════════════

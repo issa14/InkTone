@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.core.designsystem.InkToneSegmentedControl
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.verticalScroll
@@ -27,9 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -120,29 +118,31 @@ fun SleepTimerPanel(
 
                 Spacer(Modifier.height(InkToneSpacing.sm))
 
-                // Même forme que les marges d'Apparence ; sans coche, pour tenir sur une ligne.
-                val segmentCount = SLEEP_TIMER_CHIP_MINUTES.size + 1
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SLEEP_TIMER_CHIP_MINUTES.forEachIndexed { index, minutes ->
-                        SegmentedButton(
-                            // Comparée à la durée ARMÉE, pas au temps restant :
-                            // sinon le segment se désélectionnerait au bout d'une seconde.
-                            selected = armedMinutes == minutes && !showWheel,
-                            onClick = {
-                                showWheel = false
-                                onSetSleepTimer(minutes)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = segmentCount),
-                            icon = {},
-                        ) { Text(stringResource(R.string.timer_chip_minutes, minutes), maxLines = 1) }
-                    }
-                    SegmentedButton(
-                        selected = showWheel || armedIsCustom,
-                        onClick = { showWheel = !showWheel },
-                        shape = SegmentedButtonDefaults.itemShape(index = segmentCount - 1, count = segmentCount),
-                        icon = {},
-                    ) { Text(stringResource(R.string.timer_custom), maxLines = 1) }
-                }
+                // Même forme que les marges d'Apparence. Le choix suit la durée ARMÉE, pas le temps
+                // restant : sinon le segment se désélectionnerait au bout d'une seconde.
+                InkToneSegmentedControl<Int>(
+                    options = SLEEP_TIMER_CHIP_MINUTES + CUSTOM_DURATION_CHOICE,
+                    selected = when {
+                        showWheel || armedIsCustom -> CUSTOM_DURATION_CHOICE
+                        else -> armedMinutes
+                    },
+                    onSelect = { choice ->
+                        if (choice == CUSTOM_DURATION_CHOICE) {
+                            showWheel = !showWheel
+                        } else {
+                            showWheel = false
+                            onSetSleepTimer(choice)
+                        }
+                    },
+                    optionLabel = { choice ->
+                        if (choice == CUSTOM_DURATION_CHOICE) {
+                            stringResource(R.string.timer_custom)
+                        } else {
+                            stringResource(R.string.timer_chip_minutes, choice)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 if (showWheel) {
                     Spacer(Modifier.height(InkToneSpacing.md))
@@ -255,6 +255,9 @@ internal fun formatEyeRestInterval(totalMinutes: Int): UiText {
 }
 
 private val SLEEP_TIMER_CHIP_MINUTES = listOf(15, 30, 45)
+
+/** Segment « Autre » : aucune durée prédéfinie ne vaut zéro minute. */
+private const val CUSTOM_DURATION_CHOICE = 0
 
 internal const val WHEEL_HOURS_TAG = "sleep-timer-wheel-hours"
 internal const val WHEEL_MINUTES_TAG = "sleep-timer-wheel-minutes"
