@@ -15,7 +15,6 @@ import androidx.compose.runtime.SnapshotMutationPolicy
  */
 internal fun ReaderUiState.withoutLiveFields(): ReaderUiState = copy(
     currentSentenceIndex = 0,
-    isAudioActive = false,
     sleepTimer = null,
     eyeRestReminderCountdownS = 0,
     pageOffsetY = 0f,

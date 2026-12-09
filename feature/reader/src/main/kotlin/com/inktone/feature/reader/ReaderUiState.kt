@@ -45,13 +45,6 @@ data class ReaderUiState(
     val tableOfContents: List<TableOfContentsEntry> = emptyList(),
     val currentSentenceIndex: Int = 0,
     val isPlaying: Boolean = false,
-    // 3e.3 — distinct de isPlaying : isPlaying passe à vrai avant la
-    // synthèse (ReaderViewModel.playCurrentSentence), isAudioActive ne
-    // l'est que pendant que l'AudioTrack de la phrase en cours joue
-    // réellement. Sert l'onde sonore de TtsPillBar — K « un moteur ne
-    // fait jamais semblant » : l'indicateur ne doit pas animer pendant un
-    // blanc de synthèse.
-    val isAudioActive: Boolean = false,
     // Narration mise en pause par la lectrice : la phrase où elle reprendra reste
     // marquée, atténuée (audit UX 9). Faux dès que la lecture repart.
     val isNarrationPaused: Boolean = false,

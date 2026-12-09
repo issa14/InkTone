@@ -46,8 +46,7 @@ import com.inktone.core.designsystem.R as DesignR
  * masqués, aux extrémités du livre — une barre dont le nombre d'éléments
  * change sous le doigt est déroutante.
  *
- * Tâche 3e.3 — [isAudioActive] pilote l'onde sonore (distincte de l'icône
- * Play/Pause, voir [TtsSoundWave]) ; un balayage vers le bas déclenche
+ * Tâche 3e.3 — un balayage vers le bas déclenche
  * [onSwipeDown], redéfini en « mettre en pause » (pas un arrêt réel —
  * décision consignée dans UX_FLOW_DESIGN.md, voir le KDoc de
  * [TtsPillBarCollapsed] pour le contexte).
@@ -55,7 +54,6 @@ import com.inktone.core.designsystem.R as DesignR
 @Composable
 fun TtsPillBar(
     isPlaying: Boolean,
-    isAudioActive: Boolean,
     hasPreviousChapter: Boolean,
     hasNextChapter: Boolean,
     onPreviousChapter: () -> Unit,
@@ -109,12 +107,6 @@ fun TtsPillBar(
                     containerColor = accentColor,
                     contentColor = onAccentColor,
                 )
-                // Dans le bouton, comme à l'état replié : en bout de rangée, elle le décentrait.
-                TtsSoundWave(
-                    isActive = isAudioActive,
-                    tint = onAccentColor,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(InkToneSpacing.sm),
-                )
             }
             PillAction(
                 icon = AppSymbol.SentenceNext,
@@ -164,49 +156,6 @@ fun TtsPillBarCollapsed(
                 AppSymbol.Pause,
                 contentDescription = stringResource(DesignR.string.common_pause),
                 tint = onAccentColor,
-            )
-        }
-    }
-}
-
-/**
- * Tâche 3e.3 — indicateur d'onde sonore. Reflète [isActive]
- * (`ReaderUiState.isAudioActive`, distinct de l'état Play/Pause du
- * bouton) : barres hautes quand la voix parle, basses pendant une pause ou
- * un blanc de synthèse. Purement décoratif — pas de `contentDescription`,
- * l'état Lire/Pause du bouton central porte déjà l'information pour
- * TalkBack (même principe que le retrait des annonces redondantes en B.7).
- *
- * **Volontairement FIGÉ, jamais animé.** L'onde animée en boucle forçait le
- * redessin de TOUT l'écran à chaque image (≈ 62 images/s) tant que la voix
- * parlait, écran allumé — mesuré sur V2206, build non debuggable, 30 s de
- * lecture : ≈ 23 s de processeur pour l'app, contre ≈ 2,8 s une fois
- * l'onde figée (−88 %), RenderThread ≈ 11 s → 0,6 s. Une animation même
- * allégée (lue au dessin) garderait ce redessin continu. Le changement de
- * hauteur entre parole et silence suffit à signaler la lecture.
- */
-@Composable
-private fun TtsSoundWave(
-    isActive: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    barCount: Int = 2,
-) {
-    val fraction = if (isActive) 1f else 0.25f
-    Row(
-        modifier = modifier.clearAndSetSemantics {},
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        repeat(barCount) {
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height((4 + fraction * 8).dp)
-                    .background(
-                        tint.copy(alpha = if (isActive) 0.9f else 0.35f),
-                        RoundedCornerShape(1.dp),
-                    ),
             )
         }
     }

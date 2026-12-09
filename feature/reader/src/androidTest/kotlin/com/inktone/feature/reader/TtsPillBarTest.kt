@@ -43,7 +43,6 @@ class TtsPillBarTest {
         composeTestRule.setContent {
             TtsPillBar(
                 isPlaying = false,
-                isAudioActive = false,
                 hasPreviousChapter = true,
                 hasNextChapter = true,
                 onPreviousChapter = { clicked += "ChapitrePrecedent" },
@@ -74,7 +73,6 @@ class TtsPillBarTest {
         composeTestRule.setContent {
             TtsPillBar(
                 isPlaying = true,
-                isAudioActive = true,
                 hasPreviousChapter = true,
                 hasNextChapter = true,
                 onPreviousChapter = {},
@@ -97,7 +95,6 @@ class TtsPillBarTest {
         composeTestRule.setContent {
             TtsPillBar(
                 isPlaying = false,
-                isAudioActive = false,
                 hasPreviousChapter = false,
                 hasNextChapter = false,
                 onPreviousChapter = { clicked += "ChapitrePrecedent" },
@@ -125,7 +122,6 @@ class TtsPillBarTest {
         composeTestRule.setContent {
             TtsPillBar(
                 isPlaying = true,
-                isAudioActive = true,
                 hasPreviousChapter = true,
                 hasNextChapter = true,
                 onPreviousChapter = {},

@@ -19,7 +19,6 @@ class ReaderLiveFieldsTest {
     fun chaque_champ_vivant_seul_ne_change_pas_la_structure() {
         val variants = listOf(
             base.copy(currentSentenceIndex = 11),
-            base.copy(isAudioActive = true),
             base.copy(sleepTimer = SleepTimerState(remainingMs = 59_000, totalMs = 60_000)),
             base.copy(eyeRestReminderCountdownS = 5),
             base.copy(pageOffsetY = 0.5f),

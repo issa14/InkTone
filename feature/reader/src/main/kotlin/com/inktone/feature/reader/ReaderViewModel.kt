@@ -103,7 +103,7 @@ import com.inktone.domain.model.plainText
  * MVI complet du Reader (Tâche 4.5) — remplace le squelette à une seule
  * phrase de la Phase 3 par la navigation par chapitre, la TOC et la
  * reprise de position réelle. L'audio est joué via [PlaybackOrchestrator]
- * (pipeline gapless, Lot 15) ; `isPlaying`/`isAudioActive`/
+ * (pipeline gapless, Lot 15) ; `isPlaying`/
  * `currentSentenceIndex` dérivent de l'état de l'ordonnanceur.
  */
 @HiltViewModel
@@ -185,7 +185,7 @@ class ReaderViewModel @Inject constructor(
             }
         }
 
-        // Lot 15 (Tâche 4.1) — `isAudioActive` dérive de l'état de
+        // Lot 15 (Tâche 4.1) — `isPlaying` dérive de l'état de
         // l'ordonnanceur ; la fin naturelle d'un chapitre (Idle alors que la
         // lecture était engagée) déclenche l'auto-avance.
         viewModelScope.launch {
@@ -195,7 +195,7 @@ class ReaderViewModel @Inject constructor(
                 // son erreur.
                 if (narratesAnotherBook()) {
                     _highlightedWordRange.value = null
-                    _state.value = _state.value.copy(isPlaying = false, isAudioActive = false, isNarrationPaused = false)
+                    _state.value = _state.value.copy(isPlaying = false, isNarrationPaused = false)
                     return@collect
                 }
                 when (status) {
@@ -207,33 +207,33 @@ class ReaderViewModel @Inject constructor(
                         // signal propre (`chapterCompleted`, collecté plus bas).
                         _highlightedWordRange.value = null
                         _state.value = _state.value.copy(
-                            isPlaying = false, isAudioActive = false,
+                            isPlaying = false,
                         )
                     }
                     // La synthèse de la narration de ce livre est une lecture
                     // engagée : l'`Idle` qui la précède quand une autre narration
                     // est arrêtée ne doit pas laisser le bouton sur Play (D36).
                     PlaybackOrchestrator.PlaybackStatus.Buffering ->
-                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = true, isNarrationPaused = false)
+                        _state.value = _state.value.copy(isPlaying = true, isNarrationPaused = false)
                     PlaybackOrchestrator.PlaybackStatus.Playing -> {
                         // P1 — isPlaying = true ici (et pas seulement dans
                         // playCurrentSentence) : une reprise déclenchée par la
                         // notification (PlaybackSession.resume) doit se
                         // refléter dans l'état du Lecteur.
-                        _state.value = _state.value.copy(isAudioActive = true, isPlaying = true, isNarrationPaused = false)
+                        _state.value = _state.value.copy(isPlaying = true, isNarrationPaused = false)
                     }
                     PlaybackOrchestrator.PlaybackStatus.Paused ->
                         // P1 — vraie pause (PlaybackSession.pause) : le Lecteur
                         // doit refléter isPlaying = false sans auto-avancer
                         // (seul Idle déclenche la fin de chapitre).
-                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = false, isNarrationPaused = true)
+                        _state.value = _state.value.copy(isPlaying = false, isNarrationPaused = true)
                     is PlaybackOrchestrator.PlaybackStatus.Error -> {
                         _highlightedWordRange.value = null
                         // Message passager : un échec de la voix ne doit pas
                         // remplacer la page par l'écran d'erreur d'ouverture,
                         // dont « Réessayer » rouvre le livre (audit UX D40).
                         _state.value = _state.value.copy(
-                            isPlaying = false, isAudioActive = false, isNarrationPaused = false,
+                            isPlaying = false, isNarrationPaused = false,
                             narrationError = status.message,
                         )
                     }
@@ -1890,7 +1890,6 @@ class ReaderViewModel @Inject constructor(
             status == PlaybackOrchestrator.PlaybackStatus.Buffering
         _state.value = _state.value.copy(
             isPlaying = playing,
-            isAudioActive = status == PlaybackOrchestrator.PlaybackStatus.Playing,
         )
         if (playing) sessionTracker?.switchMode(DomainReadingMode.AUDIO)
     }
@@ -1944,7 +1943,7 @@ class ReaderViewModel @Inject constructor(
         // ───── Fin Lot Sessions ─────
 
         applyNarrationMetadata()
-        _state.value = _state.value.copy(isPlaying = true, isAudioActive = false, isNarrationPaused = false)
+        _state.value = _state.value.copy(isPlaying = true, isNarrationPaused = false)
         val startFrom = _state.value.currentSentenceIndex
 
         // P2-b — donne à l'ordonnanceur de quoi enchaîner seul les chapitres
@@ -2091,7 +2090,7 @@ class ReaderViewModel @Inject constructor(
      */
     private fun pausePlayback() {
         _highlightedWordRange.value = null
-        _state.value = _state.value.copy(isPlaying = false, isAudioActive = false)
+        _state.value = _state.value.copy(isPlaying = false)
         highlightJob?.cancel()
         // La narration d'un autre livre n'appartient pas à ce Lecteur : ses
         // navigations (position enregistrée, signet, chapitre) n'y touchent pas (D36).

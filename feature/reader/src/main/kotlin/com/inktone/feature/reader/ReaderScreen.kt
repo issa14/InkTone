@@ -240,7 +240,7 @@ fun ReaderScreen(
     //
     // Ses champs vivants sont donc PÉRIMÉS par construction : ne jamais y
     // lire `currentSentenceIndex`, `bookProgression`, `sleepTimer`,
-    // `isAudioActive`, `eyeRestReminderCountdownS`, `pageOffsetY` ni
+    // `eyeRestReminderCountdownS`, `pageOffsetY` ni
     // `isCurrentPageBookmarked` — passer par `uiState.value`.
     val state by remember(uiState) { derivedStateOf(ReaderStructuralPolicy) { uiState.value } }
     // §3.3 — le surlignage mot-à-mot est collecté séparément : sa cadence
@@ -1592,32 +1592,29 @@ SelectionActionPopup(
                         )
                         Box(modifier = Modifier.fillMaxWidth()) {
                             if (barAlpha > 0f) {
-                                WithLiveValue({ uiState.value.isAudioActive }) { live ->
-                                    TtsPillBar(
-                                        modifier = Modifier.align(Alignment.Center).graphicsLayer(alpha = barAlpha),
-                                        isPlaying = state.isPlaying,
-                                        isAudioActive = live,
-                                        hasPreviousChapter = state.hasPreviousChapter,
-                                        hasNextChapter = state.hasNextChapter,
-                                        onPreviousChapter = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.PreviousChapter) },
-                                        onPreviousSentence = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.SkipToPreviousSentence) },
-                                        onPlayPause = {
-                                            chrome.keepHudVisible()
-                                            togglePlayback()
-                                        },
-                                        onNextSentence = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.SkipToNextSentence) },
-                                        onNextChapter = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.NextChapter) },
-                                        // 3e.3 — balayage redéfini en pause (voir KDoc de
-                                        // TtsPillBarCollapsed) : pas de keepHudVisible, le
-                                        // passage à isPlaying=false referme déjà la barre
-                                        // et fait revenir le panneau unifié.
-                                        onSwipeDown = { viewModel.onIntent(ReaderIntent.Pause) },
-                                        surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
-                                        accentColor = ThemeColors.accent(state.resolvedTheme),
-                                        contentColor = ThemeColors.barContent(state.resolvedTheme),
-                                        onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
-                                    )
-                                }
+                                TtsPillBar(
+                                    modifier = Modifier.align(Alignment.Center).graphicsLayer(alpha = barAlpha),
+                                    isPlaying = state.isPlaying,
+                                    hasPreviousChapter = state.hasPreviousChapter,
+                                    hasNextChapter = state.hasNextChapter,
+                                    onPreviousChapter = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.PreviousChapter) },
+                                    onPreviousSentence = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.SkipToPreviousSentence) },
+                                    onPlayPause = {
+                                        chrome.keepHudVisible()
+                                        togglePlayback()
+                                    },
+                                    onNextSentence = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.SkipToNextSentence) },
+                                    onNextChapter = { chrome.keepHudVisible(); viewModel.onIntent(ReaderIntent.NextChapter) },
+                                    // 3e.3 — balayage redéfini en pause (voir KDoc de
+                                    // TtsPillBarCollapsed) : pas de keepHudVisible, le
+                                    // passage à isPlaying=false referme déjà la barre
+                                    // et fait revenir le panneau unifié.
+                                    onSwipeDown = { viewModel.onIntent(ReaderIntent.Pause) },
+                                    surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
+                                    accentColor = ThemeColors.accent(state.resolvedTheme),
+                                    contentColor = ThemeColors.barContent(state.resolvedTheme),
+                                    onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
+                                )
                             }
                             if (fabAlpha > 0f) {
                                 TtsPillBarCollapsed(
