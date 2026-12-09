@@ -219,10 +219,8 @@ private fun ThemeMiniPreviewCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("12", style = MaterialTheme.typography.labelSmall, color = theme.textColorHex.toColor().copy(alpha = 0.6f))
-                Box(Modifier.size(10.dp).clip(CircleShape).background(theme.accentColorHex.toColor()))
-            }
+            // La pastille d'accent seule : un « 12 » y imitait un numéro de page (audit UX 25).
+            Box(Modifier.align(Alignment.End).size(10.dp).clip(CircleShape).background(theme.accentColorHex.toColor()))
         }
         if (isActive) {
             Surface(
