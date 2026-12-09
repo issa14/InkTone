@@ -3,8 +3,6 @@ package com.inktone.feature.library
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,10 +32,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +64,6 @@ import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.annotationMarkerColor
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.domain.model.cleanedForDisplay
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +74,8 @@ fun FreeNoteEditorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var isSpeaking by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val readAloudFailedMessage = stringResource(R.string.free_note_read_aloud_failed)
     var isMenuExpanded by remember { mutableStateOf(false) }
     val contentFocusRequester = remember { FocusRequester() }
 
@@ -100,29 +99,6 @@ fun FreeNoteEditorScreen(
     val uiLanguageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val noteLanguageTag = state.availableBooks.firstOrNull { it.id == state.publicationId }?.language ?: uiLanguageTag
 
-    val tts = remember(context) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                engine?.language = Locale.getDefault()
-                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) { isSpeaking = true }
-                    override fun onDone(utteranceId: String?) { isSpeaking = false }
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) { isSpeaking = false }
-                })
-            }
-        }
-        engine
-    }
-
-    DisposableEffect(tts) {
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
-
     val speechLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -141,6 +117,7 @@ fun FreeNoteEditorScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 FreeNoteEditorEffect.NavigateBack -> onBack()
+                FreeNoteEditorEffect.ReadAloudFailed -> snackbarHostState.showSnackbar(readAloudFailedMessage)
             }
         }
     }
@@ -157,6 +134,7 @@ fun FreeNoteEditorScreen(
 
     Scaffold(
         modifier = Modifier.imePadding(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {},
@@ -168,27 +146,15 @@ fun FreeNoteEditorScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
-                            if (isSpeaking) {
-                                tts.stop()
-                                isSpeaking = false
-                            } else {
-                                val textToRead = listOf(state.title, state.content)
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(separator = ". ")
-                                if (textToRead.isNotEmpty()) {
-                                    tts.speak(textToRead, TextToSpeech.QUEUE_FLUSH, null, state.noteId)
-                                }
-                            }
-                        },
-                        enabled = state.hasContent,
+                        onClick = { viewModel.onIntent(FreeNoteEditorIntent.ToggleReadAloud(uiLanguageTag)) },
+                        enabled = state.hasContent || state.isReadingAloud,
                     ) {
                         AppIcon(
-                            if (isSpeaking) AppSymbol.Pause else AppSymbol.Speaking,
+                            if (state.isReadingAloud) AppSymbol.Pause else AppSymbol.Speaking,
                             contentDescription = stringResource(
-                                if (isSpeaking) R.string.free_note_stop_reading else R.string.free_note_read_aloud,
+                                if (state.isReadingAloud) R.string.free_note_stop_reading else R.string.free_note_read_aloud,
                             ),
-                            selected = isSpeaking,
+                            selected = state.isReadingAloud,
                         )
                     }
                     IconButton(onClick = { viewModel.onIntent(FreeNoteEditorIntent.TogglePin) }) {

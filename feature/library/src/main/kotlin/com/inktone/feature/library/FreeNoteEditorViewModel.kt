@@ -9,9 +9,12 @@ import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
+import com.inktone.domain.usecase.ReadTextAloudUseCase
+import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.feature.library.di.LibraryApplicationScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -33,6 +36,7 @@ class FreeNoteEditorViewModel @Inject constructor(
     private val deleteFreeNote: DeleteFreeNoteUseCase,
     private val publicationRepository: PublicationRepository,
     private val annotationRepository: AnnotationRepository,
+    private val readTextAloud: ReadTextAloudUseCase,
     @LibraryApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -45,6 +49,7 @@ class FreeNoteEditorViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     private var autoSaveJob: Job? = null
+    private var readAloudJob: Job? = null
     private var hasSavedOnce = false
 
     /** Modifié depuis le dernier enregistrement. */
@@ -153,6 +158,7 @@ class FreeNoteEditorViewModel @Inject constructor(
             }
             is FreeNoteEditorIntent.ConfirmDelete -> confirmDelete()
             is FreeNoteEditorIntent.SaveNowAndExit -> saveNowAndExit()
+            is FreeNoteEditorIntent.ToggleReadAloud -> toggleReadAloud(intent.fallbackLanguageTag)
         }
     }
 
@@ -169,6 +175,31 @@ class FreeNoteEditorViewModel @Inject constructor(
                 )
                 .map { QuoteCandidate(it.id, it.excerpt!!.trim(), it.publicationId, titles[it.publicationId]) }
             _state.value = _state.value.copy(isQuotePickerOpen = true, availableQuotes = quotes, quoteQuery = "")
+        }
+    }
+
+    /** Langue de la note : celle de son livre, sinon celle de l'interface. */
+    private fun toggleReadAloud(fallbackLanguageTag: String) {
+        if (readAloudJob?.isActive == true) {
+            readAloudJob?.cancel()
+            return
+        }
+        val current = _state.value
+        val bookLanguage = current.availableBooks.firstOrNull { it.id == current.publicationId }?.language
+        val language = ContentLanguage.ofBook(bookLanguage ?: fallbackLanguageTag)
+        val paragraphs = speakableParagraphs(current.title, current.content)
+        if (paragraphs.isEmpty()) return
+        _state.value = _state.value.copy(isReadingAloud = true)
+        readAloudJob = viewModelScope.launch {
+            try {
+                readTextAloud(paragraphs, language)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effects.send(FreeNoteEditorEffect.ReadAloudFailed)
+            } finally {
+                _state.value = _state.value.copy(isReadingAloud = false)
+            }
         }
     }
 
@@ -248,4 +279,13 @@ class FreeNoteEditorViewModel @Inject constructor(
         private const val NOTE_ID_KEY = "noteId"
         private const val AUTO_SAVE_DEBOUNCE_MS = 400L
     }
+}
+
+private val SpokenMarkers = Regex("^(#{1,6} |- \\[[ x]] |- |> )")
+
+/** Titre puis lignes du texte, sans les marques Markdown, qu'une voix lirait telles quelles. */
+internal fun speakableParagraphs(title: String, content: String): List<String> {
+    val heading = title.trim().takeIf { it.isNotEmpty() }?.let { if (it.last() in ".!?…") it else "$it." }
+    val lines = content.lines().map { SpokenMarkers.replace(it.trim(), "").trim() }.filter { it.isNotEmpty() }
+    return listOfNotNull(heading) + lines
 }

@@ -204,6 +204,7 @@
     <string name="free_note_back">Back</string>
     <string name="free_note_read_aloud">Read note aloud</string>
     <string name="free_note_stop_reading">Stop reading</string>
+    <string name="free_note_read_aloud_failed">The note couldn\'t be read aloud.</string>
     <string name="free_note_color">Note color</string>
     <string name="free_note_color_none">No color</string>
     <string name="free_note_more">More options</string>

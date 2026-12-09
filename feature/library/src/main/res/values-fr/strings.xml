@@ -212,6 +212,7 @@
     <string name="free_note_back">Retour</string>
     <string name="free_note_read_aloud">Écouter la note</string>
     <string name="free_note_stop_reading">Arrêter la lecture</string>
+    <string name="free_note_read_aloud_failed">La note n\'a pas pu être lue.</string>
     <string name="free_note_color">Couleur de la note</string>
     <string name="free_note_color_none">Aucune couleur</string>
     <string name="free_note_more">Plus d\'options</string>

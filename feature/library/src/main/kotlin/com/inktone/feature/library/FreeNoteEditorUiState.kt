@@ -16,6 +16,7 @@ data class FreeNoteEditorUiState(
     val isPinned: Boolean = false,
     val createdAt: Long = 0L,
     val isLoading: Boolean = true,
+    val isReadingAloud: Boolean = false,
     val isBookPickerOpen: Boolean = false,
     val isQuotePickerOpen: Boolean = false,
     val isColorPickerOpen: Boolean = false,
@@ -69,8 +70,12 @@ sealed interface FreeNoteEditorIntent {
     data object CancelDelete : FreeNoteEditorIntent
     data object ConfirmDelete : FreeNoteEditorIntent
     data object SaveNowAndExit : FreeNoteEditorIntent
+
+    /** @param fallbackLanguageTag langue de l'interface, pour une note sans livre. */
+    data class ToggleReadAloud(val fallbackLanguageTag: String) : FreeNoteEditorIntent
 }
 
 sealed interface FreeNoteEditorEffect {
     data object NavigateBack : FreeNoteEditorEffect
+    data object ReadAloudFailed : FreeNoteEditorEffect
 }

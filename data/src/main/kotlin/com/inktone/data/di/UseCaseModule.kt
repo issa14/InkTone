@@ -12,6 +12,7 @@ import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.repository.ConflictQueueRepository
 import com.inktone.domain.repository.OpdsCatalogRepository
 import com.inktone.domain.repository.SyncAccountRepository
+import com.inktone.domain.service.AudioPlayer
 import com.inktone.domain.service.SyncNowService
 import com.inktone.domain.repository.ThemeRepository
 import com.inktone.domain.repository.VoiceProfileRepository
@@ -24,6 +25,7 @@ import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PreAnalysisStore
 import com.inktone.domain.service.SearchService
 import com.inktone.domain.service.SyncOperationTracker
+import com.inktone.domain.service.TtsEngine
 import com.inktone.domain.service.TtsSegmentCache
 import com.inktone.domain.service.OpdsCredentialsStore
 import com.inktone.domain.service.OpdsDownloadScheduler
@@ -52,6 +54,7 @@ import com.inktone.domain.usecase.GetCatalogsUseCase
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
+import com.inktone.domain.usecase.ReadTextAloudUseCase
 import com.inktone.domain.usecase.RemoveCatalogUseCase
 import com.inktone.domain.usecase.SearchOpdsFeedUseCase
 import com.inktone.domain.usecase.UpdateCatalogUseCase
@@ -86,6 +89,7 @@ import java.time.Clock
 import javax.inject.Singleton
 import com.inktone.domain.usecase.PreAnalyzePublicationUseCase
 import com.inktone.domain.usecase.PublicationLocatorReanchorer
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Fournit les Use Cases du domaine a constructeur simple (Tache 1.8 :
@@ -111,6 +115,18 @@ object UseCaseModule {
     @Provides
     @Singleton
     fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    fun provideReadTextAloudUseCase(
+        ttsEngine: TtsEngine,
+        audioPlayer: AudioPlayer,
+        playbackSession: PlaybackSession,
+        voiceProfileRepository: VoiceProfileRepository,
+        preferencesRepository: PreferencesRepository,
+    ): ReadTextAloudUseCase = ReadTextAloudUseCase(
+        ttsEngine, audioPlayer, playbackSession, voiceProfileRepository, preferencesRepository,
+        synthesisDispatcher = Dispatchers.Default,
+    )
 
     @Provides
     fun provideUpdateReadingStateUseCase(

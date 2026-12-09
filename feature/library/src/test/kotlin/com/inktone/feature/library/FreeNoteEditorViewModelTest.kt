@@ -4,6 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.inktone.core.testing.fake.FakeFreeNoteRepository
 import com.inktone.core.testing.fake.FakeAnnotationRepository
+import com.inktone.core.testing.fake.FakePlaybackSession
+import com.inktone.core.testing.fake.FakePreferencesRepository
+import com.inktone.core.testing.fake.FakeTtsEngine
+import com.inktone.core.testing.fake.FakeVoiceProfileRepository
+import com.inktone.core.testing.fake.RecordingAudioPlayer
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.FreeNote
@@ -12,6 +17,7 @@ import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
+import com.inktone.domain.usecase.ReadTextAloudUseCase
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.valueobject.Locator
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +66,10 @@ class FreeNoteEditorViewModelTest {
             deleteFreeNote = DeleteFreeNoteUseCase(freeNoteRepository),
             publicationRepository = publicationRepository,
             annotationRepository = annotationRepository,
+            readTextAloud = ReadTextAloudUseCase(
+                FakeTtsEngine(), RecordingAudioPlayer(), FakePlaybackSession(), FakeVoiceProfileRepository(),
+                FakePreferencesRepository(), testDispatcher,
+            ),
             applicationScope = CoroutineScope(testDispatcher),
         )
     }
@@ -233,5 +243,26 @@ class FreeNoteEditorViewModelTest {
         advanceUntilIdle()
 
         assertEquals(vm.state.value.noteId, handle.get<String>("noteId"))
+    }
+
+    @Test
+    fun la_lecture_a_voix_haute_omet_les_marques_markdown() {
+        assertEquals(
+            listOf("Courses.", "Pain", "Lait", "Une idée", "Cité"),
+            speakableParagraphs("Courses", "# Pain\n- [ ] Lait\n\n- Une idée\n> Cité"),
+        )
+    }
+
+    @Test
+    fun ecouter_passe_en_lecture_puis_revient_a_l_arret_a_la_fin() = runTest {
+        val repo = FakeFreeNoteRepository().also(::existingNote)
+        val vm = buildViewModel(noteId = "fn-42", freeNoteRepository = repo)
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.ToggleReadAloud("fr-FR"))
+        assertTrue(vm.state.value.isReadingAloud)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isReadingAloud)
     }
 }
