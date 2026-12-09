@@ -81,7 +81,6 @@ class TxtPublicationParser @Inject constructor(
         }
 
         val fileName = fileStorageService.getFileName(fileUri) ?: fileUri.substringAfterLast('/')
-        val titleWithoutExtension = fileName.substringBeforeLast('.', fileName)
         val chapter = Chapter(
             index = 0,
             href = fileName,
@@ -99,9 +98,9 @@ class TxtPublicationParser @Inject constructor(
         return ParseResult.Success(
             documentModel = DocumentModel(chapters = listOf(chapter), tableOfContents = emptyList(), resources = emptyList()),
             isDrmProtected = false, // TXT n'a jamais de DRM par définition
-            // Un TXT n'a pas de metadonnees embarquees (pas d'OPF) — seul le
-            // nom de fichier est disponible comme titre.
-            metadata = PublicationMetadata(title = titleWithoutExtension),
+            // Aucun titre : le fichier analysé est la copie interne, nommée par son empreinte.
+            // L'import, qui connaît le nom d'origine, en tire le titre.
+            metadata = PublicationMetadata(),
         )
     }
 }

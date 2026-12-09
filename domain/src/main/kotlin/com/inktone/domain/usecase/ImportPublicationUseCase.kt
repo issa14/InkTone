@@ -236,10 +236,10 @@ class ImportPublicationUseCase(
 
         return Publication(
             id = UUID.randomUUID().toString(),
-            // Titre jamais vide (invariant du domaine, Publication.init) —
-            // repli sur le nom de fichier si le parseur n'a rien extrait
-            // (ex. TXT sans metadonnees, ou EPUB au titre absent de l'OPF).
-            title = metadata.title?.takeIf { it.isNotBlank() } ?: fileName,
+            // Titre jamais vide (invariant du domaine, Publication.init) : à défaut de
+            // métadonnées (TXT, EPUB au titre absent de l'OPF), le nom du fichier
+            // d'origine sans son extension.
+            title = metadata.title?.takeIf { it.isNotBlank() } ?: fileName.substringBeforeLast('.', fileName),
             subtitle = metadata.subtitle,
             authors = metadata.authors,
             publisher = metadata.publisher,

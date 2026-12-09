@@ -91,6 +91,33 @@ class ImportPublicationUseCaseTest {
     }
 
     @Test
+    fun `sans titre dans le fichier, le titre est le nom d'origine sans extension, jamais celui de la copie`() = runTest {
+        val importPublication = ImportPublicationUseCase(
+            publicationParser = FakePublicationParser(
+                result = ParseResult.Success(
+                    documentModel = DocumentModel(
+                        chapters = listOf(Chapter(index = 0, href = "copie.txt", title = null, content = ChapterContent.Rich(emptyList()))),
+                        tableOfContents = emptyList(),
+                        resources = emptyList(),
+                    ),
+                    isDrmProtected = false,
+                    metadata = PublicationMetadata(),
+                ),
+            ),
+            publicationRepository = FakePublicationRepository(),
+            fileStorageService = FakeFileStorageService(),
+            searchService = FakeSearchService(),
+            chapterParser = FakeChapterParser(),
+            currentParserVersion = 1,
+        )
+
+        val result = importPublication("content://fake/Notes sur Montaigne.txt")
+
+        check(result is ImportResult.Success)
+        assertEquals("Notes sur Montaigne", result.publication.title)
+    }
+
+    @Test
     fun `importer deux fois le meme fichier ne cree pas de doublon`() = runTest {
         val publicationRepository = FakePublicationRepository()
         val importPublication = ImportPublicationUseCase(
