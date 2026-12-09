@@ -39,8 +39,9 @@ data class UserPreferences(
     // Lot Lecture anglaise — profil vocal des livres anglais ; activeVoiceProfileId reste
     // celui des livres français et des langues non prises en charge.
     val englishVoiceProfileId: String? = null,
-    // B.1 — mode de lecture (SCROLL ou PAGED), persisté pour reprise
-    val readingMode: String = "SCROLL",
+    // B.1 — mode de lecture (SCROLL ou PAGED), persisté pour reprise. Pages par défaut :
+    // un appui au bord tourne la page, comme sur une liseuse (audit UX 1).
+    val readingMode: String = "PAGED",
     // D.3 — gain audio (1.0× = normal, jusqu'à 4.0×)
     val audioGain: Float = 1.0f,
     // D.3 — respecter le fontScale système Android au lieu du fontSize interne

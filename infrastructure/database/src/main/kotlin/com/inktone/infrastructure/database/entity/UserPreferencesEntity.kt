@@ -22,7 +22,7 @@ data class UserPreferencesEntity(
     val dailyGoalMinutes: Int = 20, // Tache 1.4 (Partie 1)
     val activeVoiceProfileId: String? = null, // A.5
     val englishVoiceProfileId: String? = null, // Lot Lecture anglaise
-    val readingMode: String = "SCROLL", // B.1
+    val readingMode: String = "PAGED", // B.1 ; audit UX 1
     val audioGain: Float = 1.0f, // D.3
     val useSystemFontScale: Boolean = false, // D.3
     val lineHeightMultiplier: Float = 1.4f, // 3d.2
