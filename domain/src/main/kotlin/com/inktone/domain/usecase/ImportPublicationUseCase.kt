@@ -1,5 +1,6 @@
 package com.inktone.domain.usecase
 
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.detectPublicationFormat
@@ -204,6 +205,13 @@ class ImportPublicationUseCase(
                     // chapitres déjà parsés ci-dessus (aucun accès ZIP de
                     // plus, K2), dans l'ordre de lecture des coquilles.
                     publicationRepository.setChapterLengths(publication.id, ChapterLengths.of(lengthChapters))
+                    // Repères du sommaire, situés par les ancres des mêmes chapitres : sans eux,
+                    // Notes, signets et notification nommaient le fichier (« Chapitre 9 ») jusqu'au
+                    // démarrage suivant, seul moment où le rattrapage les posait (audit UX 14).
+                    publicationRepository.setChapterHeadings(
+                        publication.id,
+                        ChapterHeadings.of(documentModel.tableOfContents, lengthChapters),
+                    )
                 }
                 chapterParser.invalidate(publication.id)
             } else {

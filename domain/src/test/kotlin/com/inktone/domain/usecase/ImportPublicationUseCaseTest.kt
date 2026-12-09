@@ -61,6 +61,40 @@ class ImportPublicationUseCaseTest {
         )
     }
 
+    /** Audit UX 14 : un livre tout juste importé nomme ses positions d'après son sommaire. */
+    @Test
+    fun `l'import pose les reperes du sommaire`() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        val shells = listOf("cover.xhtml", "ch1.xhtml", "ch2.xhtml").map { href ->
+            Chapter(index = 0, href = href, title = null, content = ChapterContent.Rich(emptyList()))
+        }
+        val toc = listOf(
+            com.inktone.domain.model.TableOfContentsEntry("1. Le départ", chapterIndex = 1),
+            com.inktone.domain.model.TableOfContentsEntry("2. Des étrangers", chapterIndex = 2),
+        )
+        val importPublication = ImportPublicationUseCase(
+            publicationParser = FakePublicationParser(
+                result = ParseResult.Success(
+                    documentModel = DocumentModel(chapters = shells, tableOfContents = toc, resources = emptyList()),
+                    isDrmProtected = false,
+                    metadata = PublicationMetadata(title = "Titre"),
+                ),
+            ),
+            publicationRepository = publicationRepository,
+            fileStorageService = FakeFileStorageService(),
+            searchService = FakeSearchService(),
+            chapterParser = FakeChapterParser(),
+            currentParserVersion = 1,
+        )
+
+        val result = importPublication("content://fake/livre.epub")
+
+        check(result is ImportResult.Success)
+        val headings = publicationRepository.getById(result.publication.id)?.chapterHeadings
+        val inChapter2 = com.inktone.domain.valueobject.Locator(resourceHref = "ch2.xhtml", chapterIndex = 2, charOffset = 40)
+        assertEquals("2. Des étrangers", headings?.titleAt(inChapter2))
+    }
+
     @Test
     fun `l'import pose les longueurs de tous les chapitres`() = runTest {
         val publicationRepository = FakePublicationRepository()
