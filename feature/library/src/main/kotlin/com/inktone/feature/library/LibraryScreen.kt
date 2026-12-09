@@ -233,6 +233,7 @@ fun LibraryScreen(
                 LibraryFilterChips(
                     activeFilter = state.activeFilter,
                     onSelectFilter = { viewModel.onIntent(LibraryIntent.ChangeFilter(it)) },
+                    counts = state.filterCounts,
                     series = state.availableSeries,
                     seriesCounts = state.seriesCounts,
                     onNavigateToSeriesDetail = onNavigateToSeriesDetail,

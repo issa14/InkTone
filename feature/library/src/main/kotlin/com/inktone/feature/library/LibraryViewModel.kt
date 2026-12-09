@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
 import com.inktone.domain.model.FilterMode
+import com.inktone.domain.model.LibraryCounts
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingStateRepository
@@ -71,16 +72,17 @@ class LibraryViewModel @Inject constructor(
 
     init {
         observePublications(FilterMode.ALL)
-        // Séries de toute la bibliothèque : tirées des livres filtrés, elles disparaissaient
-        // sous « Favoris » ou « Non lus ».
+        // Séries et comptes des filtres portent sur toute la bibliothèque, quel que soit le
+        // filtre affiché : tirées des livres filtrés, les séries disparaissaient sous « Favoris ».
         viewModelScope.launch {
-            publicationRepository.observeAll()
-                .map { publications -> publications.mapNotNull { it.seriesName } }
+            combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
+                publications.mapNotNull { it.seriesName } to LibraryCounts.of(publications, states)
+            }
                 .distinctUntilChanged()
                 // L'échec de lecture est signalé par `observePublications`.
                 .catch { }
                 .flowOn(defaultDispatcher)
-                .collect { names -> _state.update { it.withSeries(names) } }
+                .collect { (names, counts) -> _state.update { it.withSeries(names).copy(filterCounts = counts) } }
         }
         // Job independant de observeJob (Tache 6.8) - un changement de
         // filtre ne doit jamais interrompre l'observation de la

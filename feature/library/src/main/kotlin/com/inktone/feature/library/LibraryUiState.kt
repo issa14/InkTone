@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.FilterMode
+import com.inktone.domain.model.LibraryCounts
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.genres
@@ -61,6 +62,8 @@ data class LibraryUiState(
     /** Séries de TOUTE la bibliothèque, quel que soit le filtre : la liste ouvre chaque série entière. */
     val availableSeries: List<String> = emptyList(),
     val seriesCounts: Map<String, Int> = emptyMap(),
+    /** Comptes des filtres sur toute la bibliothèque ; `null` avant le premier chargement. */
+    val filterCounts: LibraryCounts? = null,
     val displayedPublications: List<Publication> = emptyList(),
 )
 

@@ -38,6 +38,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import java.text.NumberFormat
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,13 +56,15 @@ import kotlin.math.roundToInt
  * Rangée de filtres des onglets Livres et Notes. Un seul repère : la pilule du filtre
  * actif, qui glisse d'un libellé à l'autre ; les autres filtres ne sont que du texte.
  * Bord à bord, 16 dp d'entrée alignés sur le contenu, et un fondu aux bords quand la
- * rangée continue. [trailing] accueille ce qui suit les filtres (Séries, Genres).
+ * rangée continue. [countOf] ajoute au libellé le nombre d'éléments du filtre, `null` pour
+ * aucun. [trailing] accueille ce qui suit les filtres (Séries, Genres).
  */
 @Composable
 internal fun <T : Any> SlidingFilterRow(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
+    countOf: (T) -> Int? = { null },
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
@@ -76,6 +84,7 @@ internal fun <T : Any> SlidingFilterRow(
                 options.forEach { (value, label) ->
                     FilterPill(
                         label = label,
+                        count = countOf(value),
                         selected = selected == value,
                         onClick = { onSelect(value) },
                         modifier = Modifier.onPlaced { pillBounds[value] = it.boundsInParent() },
@@ -102,14 +111,26 @@ private fun SlidingIndicator(bounds: Rect) {
 }
 
 @Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun FilterPill(label: String, count: Int?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberAppHaptics()
     val color by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "pillText",
     )
+    val locale = LocalConfiguration.current.locales[0]
+    val formattedCount = remember(count, locale) { count?.let { NumberFormat.getIntegerInstance(locale).format(it) } }
+    val text = if (formattedCount == null) {
+        AnnotatedString(label)
+    } else {
+        // Le compte en retrait du libellé : il précise le filtre sans le concurrencer.
+        buildAnnotatedString {
+            append(label)
+            append('\u00A0')
+            withStyle(SpanStyle(color = color.copy(alpha = COUNT_ALPHA), fontFeatureSettings = "tnum")) { append(formattedCount) }
+        }
+    }
     Text(
-        text = label,
+        text = text,
         style = MaterialTheme.typography.labelLarge,
         color = color,
         maxLines = 1,
@@ -151,4 +172,8 @@ private fun Modifier.horizontalFadingEdges(state: ScrollState, fade: Dp = 32.dp)
     }
 
 internal val PillHorizontalPadding = 14.dp
+
+/** Atténuation du compte : reste au-dessus de 4,5:1 sur le fond de la rangée. */
+private const val COUNT_ALPHA = 0.8f
+
 internal val PillVerticalPadding = 8.dp

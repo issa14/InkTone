@@ -24,6 +24,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.domain.model.FilterMode
+import com.inktone.domain.model.LibraryCounts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ private val DirectFilters = listOf(
 internal fun LibraryFilterChips(
     activeFilter: FilterMode,
     onSelectFilter: (FilterMode) -> Unit,
+    counts: LibraryCounts?,
     series: List<String>,
     seriesCounts: Map<String, Int>,
     onNavigateToSeriesDetail: (String) -> Unit,
@@ -67,6 +69,7 @@ internal fun LibraryFilterChips(
         options = DirectFilters.map { it to stringResource(it.labelRes()) },
         selected = activeFilter,
         onSelect = onSelectFilter,
+        countOf = { counts?.of(it) },
     ) {
         // Les statuts filtrent sur place ; ce qui suit ouvre une liste.
         Box(
