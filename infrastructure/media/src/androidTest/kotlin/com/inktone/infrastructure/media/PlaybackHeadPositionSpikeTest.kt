@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  * SPIKE — Lot 16, Tâche 1.1. Instrument de mesure, pas un test d'assertion :
  * il mesure sur device la fiabilité de la position `AudioTrack` en MODE_STREAM
  * pour piloter un surlignage mot « position réelle ». Le verdict remplit
- * `docs/execution/SPIKE_SURLIGNAGE_POSITION.md` §7-8.
+ * `docs/spikes/SPIKE_SURLIGNAGE_POSITION.md` §7-8.
  *
  * Mesuré : `getPlaybackHeadPosition()` (frames écrits attendus, donc en avance)
  * vs `getTimestamp()` (frame présenté + horodatage, corrigé de la latence). PCM

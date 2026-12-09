@@ -9,7 +9,7 @@ import javax.inject.Singleton
 /**
  * Résout les chemins du modèle d'alignement forcé CTC (NeMo FastConformer
  * CTC multilingue, variante int8 — Tâche 5.2, déjà validée sur device réel
- * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md` §7) sur le stockage privé
+ * `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md` §7) sur le stockage privé
  * de l'app. Même convention que `SherpaOnnxModelPaths` (Tâche 5.6 pour le
  * téléchargement vérifié, placement manuel pour l'instant).
  *

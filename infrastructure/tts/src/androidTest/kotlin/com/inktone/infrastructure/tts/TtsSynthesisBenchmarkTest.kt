@@ -28,8 +28,7 @@ import java.io.File
  * + répétitions comptées, `System.nanoTime`), déjà éprouvée sur ce
  * pipeline dans le reste du module.
  *
- * Références (ADR-022, mesures réelles device V2206, Snapdragon 680,
- * `docs/execution/PHASE_5_TTS_ENGINE.md`) :
+ * Références (ADR-022, mesures réelles device V2206, Snapdragon 680) :
  *  - **Palier 1** (Android natif) : ~179 ms
  *  - **Palier 2** (Kokoro, CPU+4 threads, meilleure configuration mesurée
  *    après épuisement de six leviers de configuration/matériel) : RTF ~4,7×

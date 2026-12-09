@@ -13,10 +13,7 @@ import java.util.zip.ZipOutputStream
  * l'utilisateur (Tâche 6.7) — contrat fixé en Phase 1
  * (`invoke(destinationUri)`, pas de sélection livre par livre).
  *
- * **ZIP retenu après comparaison réelle avec deux alternatives** (revue
- * demandée après la décision initiale — comparaison complète et tableau
- * dans `docs/execution/PHASE_6_LIBRARY_IMPORT.md` §6.7.1, pas seulement
- * une confirmation) :
+ * **ZIP retenu après comparaison réelle avec deux alternatives** :
  * - **Arborescence SAF** (`DocumentsContract.createDocument` sous un URI
  *   d'arbre, un fichier EPUB par livre) : écartée non pas parce qu'elle
  *   exigerait d'étendre [FileStorageService] (une extension légitime

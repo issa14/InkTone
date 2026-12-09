@@ -1,9 +1,8 @@
 # CLAUDE.md
 
 Contexte permanent pour toute session Claude Code sur ce dépôt. Ce fichier
-n'est pas une documentation de référence — il ne fait qu'orienter et
-rappeler des règles non négociables. **En cas de doute ou de conflit
-apparent, les documents cités ci-dessous font foi, pas ce fichier.**
+rappelle les règles non négociables. **Le code fait foi** sur ce qu'est le
+système ; le Blueprint et les ADR disent les invariants et le pourquoi.
 
 ## Le projet
 
@@ -23,15 +22,14 @@ que de référence de comportement (voir Blueprint §13.5).
 |---|---|
 | Architecture cible, tous les chapitres | `docs/blueprint/BLUEPRINT_ARCHITECTURE_INKTONE_v1.2.2.md` |
 | Décisions d'architecture et leurs alternatives écartées | `docs/adr/ADR-XXX-*.md` |
-| Plan détaillé de la phase en cours, tâches, critères de validation | `docs/execution/PHASE_N_*.md` |
+| Plan du lot en cours, s'il y en a un | `docs/execution/` |
+| Mesures et essais techniques (voix, alignement, Edge) | `docs/spikes/` |
 | Conventions de contribution | `CONTRIBUTING.md` |
 
-Avant de commencer une tâche non triviale : lire la **section** du Blueprint
-concernée et le plan d'exécution en cours. Ne pas travailler de mémoire sur
-l'architecture — elle est écrite, longue, et précise pour une raison. Mais
-ces documents sont longs : repérer la section par sa table des matières ou
-une recherche (`grep -n`), puis lire cette section seule, jamais le document
-entier par défaut.
+Un plan vit le temps de son lot et se supprime à la clôture : ne pas chercher
+d'anciens plans pour cadrer une demande nouvelle. Une décision passée ou un
+commentaire de correction est du contexte, pas un interdit : une amélioration
+se juge sur ses mérites actuels.
 
 ## Règle fondatrice : le code fait foi (Blueprint §17.2)
 
@@ -158,11 +156,9 @@ perte serait irréversible pour toute mise à jour Play Store future.
 
 Ne pas supposer l'avancement à partir de ce fichier. Vérifier :
 
-1. `docs/execution/` — le plan de la phase la plus récente et sa
-   checklist de sortie.
-2. `git log --oneline main` — ce qui est réellement mergé.
-3. L'état des cases cochées dans la checklist de sortie de la dernière
-   phase citée dans `docs/execution/`.
+1. `git log --oneline main` — ce qui est réellement intégré.
+2. `git branch` et `git log main..<branche>` — le travail en cours.
+3. `docs/execution/` — le plan du lot en cours, s'il existe.
 
 ## Commandes utiles
 

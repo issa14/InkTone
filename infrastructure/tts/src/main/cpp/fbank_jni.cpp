@@ -2,7 +2,7 @@
 // (Tache 5.2). Reprend EXACTEMENT les parametres deja confirmes et
 // documentes dans compute_nemo_fbank() (extract_log_probs.py, prototype
 // Python valide) et dans le prototype JNI deja prouve sur device reel
-// (docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md §6). Aucun parametre
+// (docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md §6). Aucun parametre
 // invente ici.
 #include <jni.h>
 

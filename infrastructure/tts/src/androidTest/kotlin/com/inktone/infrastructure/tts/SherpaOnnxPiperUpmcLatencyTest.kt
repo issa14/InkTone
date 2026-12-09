@@ -75,7 +75,7 @@ class SherpaOnnxPiperUpmcLatencyTest {
                         dataDir = espeakDataDir.absolutePath,
                     ),
                     // Meme reglage que le diagnostic Kokoro (deja confirme optimal
-                    // sur ce device, PHASE_5_TTS_ENGINE.md) - comparable a isoconfig.
+                    // sur ce device) - comparable a isoconfig.
                     numThreads = 4,
                     provider = "cpu",
                 ),

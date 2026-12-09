@@ -21,9 +21,7 @@ import java.io.File
  * CC-BY 4.0 pur (Multilingual LibriSpeech, `openslr.org/94`, 125
  * locuteurs) : provenance de licence propre, contrairement à
  * `upmc-medium` (`SherpaOnnxPiperUpmcLatencyTest`, dataset CC-BY-SA 4.0
- * + finetune depuis la voix anglaise `lessac`). Voir
- * `docs/execution/PHASE_5_TTS_ENGINE.md`, section dédiée, pour le
- * tableau comparatif de toutes les voix françaises du catalogue.
+ * + finetune depuis la voix anglaise `lessac`).
  *
  * Fichier `.onnx` téléchargé brut depuis Hugging Face n'est PAS
  * directement utilisable par `sherpa-onnx` : il lui manque les

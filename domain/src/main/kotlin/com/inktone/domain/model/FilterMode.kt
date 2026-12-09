@@ -16,8 +16,7 @@ package com.inktone.domain.model
  * exigerait la longueur totale du texte par chapitre, absente du schéma
  * actuel (`ReadingStateEntity` ne stocke qu'un offset de caractère dans
  * la ressource courante, pas un total). Connu limité pour les livres à
- * chapitre unique (voir Blueprint §16.4, PHASE_6_LIBRARY_IMPORT.md
- * §6.5.2) — point produit non tranché, pas une vérité du domaine.
+ * chapitre unique — point produit non tranché, pas une vérité du domaine.
  */
 enum class FilterMode {
     ALL, FAVORITES, SERIES, GENRE, BY_AUTHOR, IN_PROGRESS, READ, UNREAD

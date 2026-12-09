@@ -43,8 +43,8 @@ dependencies {
 // tests instrumentes (DAO Room, Compose UI, migrations) qui s'executent
 // sur device reel hors de la portee par defaut de koverHtmlReport.
 // Seuil fixe a 10%, marge de ~5 points sous le chiffre mesure - pas un
-// chiffre arbitraire par aspiration (voir docs/execution/PHASE_9_HARDENING.md,
-// Tache 9.4.1, verifie par un test negatif volontaire avant d'etre retenu).
+// chiffre arbitraire par aspiration (verifie par un test negatif
+// volontaire avant d'etre retenu).
 kover {
     reports {
         verify {

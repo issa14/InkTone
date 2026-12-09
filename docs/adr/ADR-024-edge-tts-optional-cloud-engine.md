@@ -62,7 +62,7 @@ violer :
    §8.9) tant qu'un spike n'a pas prouvé le round-trip et le parsing des
    frontières sur device réel. Toute future activation à `true` passe par
    le même standard de preuve que le CTC (voir
-   `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md`) — jamais par une
+   `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md`) — jamais par une
    hypothèse sur le protocole.
 
 **Placement du code :** dans `infrastructure/tts` (module existant), pas

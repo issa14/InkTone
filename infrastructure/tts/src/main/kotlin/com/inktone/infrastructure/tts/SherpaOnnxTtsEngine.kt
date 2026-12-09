@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
  * Palier 2 (ADR-021) — qualité vocale neuronale **VITS Piper** : `siwis`
  * medium en français (ADR-031), `kristin` medium en anglais (ADR-030), avec de
  * vrais timestamps mot (alignement forcé CTC, Tâche 5.2 — voir
- * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md`).
+ * `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md`).
  *
  * Le sid est résolu depuis `VoiceProfile.voice` par [SherpaVoice.sidOf] —
  * jamais une constante en dur.

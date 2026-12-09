@@ -5,7 +5,7 @@
 
 ## Context
 
-Le Lot Lecture anglaise (`docs/execution/LOT_LECTURE_ANGLAISE.md`) doit lire
+Le Lot Lecture anglaise doit lire
 un livre anglais avec une voix hors ligne et un surlignage mot à mot réel
 (§8.9 : un moteur ne fait jamais semblant). La seule voix hors ligne de l'app
 est française (`vits-piper-fr_FR-upmc-medium`, `SherpaOnnxModelPaths.kt`).
@@ -19,7 +19,7 @@ Trois contraintes :
   `upmc`, alignement CTC compris.
 - **Surlignage** : l'aligneur CTC actuel doit fonctionner en anglais.
 
-Mesures et écoute : `docs/execution/SPIKE_VOIX_ANGLAISE.md`.
+Mesures et écoute : `docs/spikes/SPIKE_VOIX_ANGLAISE.md`.
 
 ## Decision
 

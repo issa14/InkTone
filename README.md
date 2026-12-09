@@ -116,7 +116,7 @@ Points ouverts, connus et assumés :
 - **L'écran de consentement OAuth de la synchronisation Google Drive est en état « Test »** côté Google : les jetons de rafraîchissement y expirent au bout de 7 jours. Le passage en Production est prévu avant la publication Play.
 - **Les voix Edge s'appuient sur une API Microsoft non officielle** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Jamais choisies par défaut, elles peuvent cesser de fonctionner sans préavis ; certaines voix du catalogue ne sont déjà plus rendues par le service.
 
-Ce dépôt applique une règle stricte : aucun document ne déclare une fonctionnalité terminée sans le commit, le fichier ou le test qui le prouve. Pour connaître l'avancement réel, lire `docs/execution/` et `git log`, jamais un résumé.
+Ce dépôt applique une règle stricte : aucun document ne déclare une fonctionnalité terminée sans le commit, le fichier ou le test qui le prouve. Pour connaître l'avancement réel, lire le code et `git log`, jamais un résumé.
 
 ## Compiler depuis les sources
 
@@ -163,7 +163,6 @@ Le détail — découpage des modules, modèle de domaine, chaîne TTS — est d
 |---|---|
 | L'architecture cible, chapitre par chapitre | [`docs/blueprint/`](docs/blueprint/) |
 | Les décisions d'architecture et les alternatives écartées | [`docs/adr/`](docs/adr/) |
-| L'avancement réel, plans et critères de validation | [`docs/execution/`](docs/execution/) |
 | Les conventions de contribution | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Ce que chaque version apporte | [CHANGELOG.md](CHANGELOG.md) |
 | Le traitement des données | [PRIVACY.md](PRIVACY.md) |

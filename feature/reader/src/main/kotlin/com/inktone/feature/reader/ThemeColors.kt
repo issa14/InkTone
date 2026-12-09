@@ -193,10 +193,8 @@ object ThemeColors {
         DomainFontFamily.DEFAULT -> ComposeFontFamily.Default
         DomainFontFamily.SERIF -> ComposeFontFamily.Serif
         DomainFontFamily.SANS_SERIF -> ComposeFontFamily.SansSerif
-        // Lot 21 — OpenDyslexic est embarquée (core/designsystem) et le
-        // préréglage d'accessibilité l'impose : on la rend réellement, plus
-        // de repli silencieux en SansSerif (écart intention↔code constaté
-        // dans STRATEGIE_PERF_UX_INSPIREE_MOONREADER.md, lot 21 tâche 1).
+        // Embarquée (core/designsystem) et imposée par le préréglage
+        // d'accessibilité : jamais de repli silencieux en SansSerif.
         DomainFontFamily.OPEN_DYSLEXIC -> OpenDyslexicFamily
         // Lot 21, tâche 10 — Source Serif 4 (OFL), police de lecture
         // française à empattements.

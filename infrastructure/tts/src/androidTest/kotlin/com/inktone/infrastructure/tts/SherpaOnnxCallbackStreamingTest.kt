@@ -19,8 +19,7 @@ import java.io.File
  * qu'une seule fois a la toute fin (API de callback sans streaming reel) ?
  * Question posee avant de conclure a une limite architecturale necessitant
  * `TtsEngine.synthesize()` -> flux de chunks (changement de contrat
- * domaine) - voir `docs/execution/PHASE_5_TTS_ENGINE.md`, section
- * "Diagnostic de la latence Kokoro". Chaque appel du callback est
+ * domaine). Chaque appel du callback est
  * horodate individuellement (pas seulement le retour final) : c'est le
  * PREMIER appel, pas le dernier, qui serait le candidat pour le budget
  * tap -> premier audio (Blueprint SS11.2, <= 1500 ms).

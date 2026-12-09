@@ -22,12 +22,10 @@ import java.io.File
  * non vide, sampleRate coherent avec siwis medium — 22 050 Hz) **avec de vrais
  * `WordTimestamp`** produits par l'alignement forcé CTC branché pour de
  * vrai (Tâche 5.2, déjà prouvée séparément —
- * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md`).
+ * `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md`).
  *
  * Les deux modèles (voix siwis `~67 Mo` + CTC int8 `~102 Mo`) ne sont PAS
- * committés — même principe que
- * `docs/execution/VALIDATION_EPUB_REEL_LES_MISERABLES.md` (Tâche 4.11)
- * pour l'EPUB réel. Ce test se saute (`assumeTrue`) tant qu'ils ne sont
+ * committés. Ce test se saute (`assumeTrue`) tant qu'ils ne sont
  * pas placés manuellement — la Tâche 5.6 (téléchargement vérifié par
  * empreinte) remplacera ce geste manuel.
  */

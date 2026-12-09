@@ -28,8 +28,6 @@ un mot (« Signet », « Réglages », « Narration »…), sans jargon techniqu
 
 ## Textes de l'interface : anglais et français
 
-Lot Interface anglaise (`docs/execution/LOT_INTERFACE_ANGLAISE.md`).
-
 - **Aucun texte écrit dans le code.** Chaque module porte ses chaînes :
   `src/main/res/values/strings.xml` en anglais (langue par défaut, affichée
   sur tout téléphone ni francophone ni anglophone) et `values-fr/strings.xml`

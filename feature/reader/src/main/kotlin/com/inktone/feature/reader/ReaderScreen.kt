@@ -370,8 +370,7 @@ fun ReaderScreen(
     )
     }
 
-    // Refonte HUD/viewport (voir NOTE_REGRESSION_CLIGNOTEMENT_PAGE_HUD.md,
-    // option 3) : Box plutôt que Column — la zone de lecture occupe
+    // Box plutôt que Column — la zone de lecture occupe
     // désormais toute la surface disponible en permanence (fillMaxSize,
     // ci-dessous), et le HUD (barre du haut, panneau/pilule, ligne de
     // statut) flotte PAR-DESSUS en pur overlay (`Modifier.align`), sans
@@ -687,11 +686,8 @@ fun ReaderScreen(
         // (fillMaxSize du Box ci-dessous, plus jamais weight(1f) partagé
         // avec le HUD) : elle ne varie plus qu'au redimensionnement réel de
         // la fenêtre (rotation...) ou au changement de padding/police —
-        // jamais à la bascule du HUD. Corrige la régression documentée dans
-        // docs/execution/NOTE_REGRESSION_CLIGNOTEMENT_PAGE_HUD.md (option 3
-        // retenue) : la remesure de pagination déclenchée par chaque
-        // masquage/réapparition du HUD, dont les étapes intermédiaires
-        // faisaient clignoter la page affichée, ne se produit plus.
+        // jamais à la bascule du HUD, dont chaque remesure de pagination
+        // faisait clignoter la page affichée.
         var measuredAreaSize by remember { mutableStateOf(IntSize.Zero) }
         // Hors premier plan (fondu de sortie), la fenêtre peut changer de
         // taille sous cet écran — barres système rétablies, mini-lecteur qui

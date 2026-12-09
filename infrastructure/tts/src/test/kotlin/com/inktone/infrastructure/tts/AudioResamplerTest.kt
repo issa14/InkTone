@@ -11,7 +11,7 @@ import kotlin.math.sin
  * Tests déterministes (signal synthétique, pas de fixture externe) pour
  * `AudioResampler`. La validation numérique contre
  * `scipy.signal.resample_poly` sur de l'audio Kokoro réel (24kHz -> 16kHz)
- * est documentée dans `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md` §9 —
+ * est documentée dans `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md` §9 —
  * pas reproductible ici sans committer un fixture volumineux, même
  * principe déjà appliqué aux autres gros fichiers de ce projet.
  */

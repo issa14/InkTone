@@ -13,7 +13,7 @@ import javax.inject.Singleton
  * Alignement forcé CTC (Tâche 5.2) — produit de vrais [WordTimestamp] à
  * partir de l'audio réellement synthétisé et du texte de la phrase, pas
  * une simulation. Pipeline déjà prouvé sur device physique avant ce
- * portage (`docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md` §1-9) :
+ * portage (`docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md` §1-9) :
  * resampling (Tâche 3.8.0/[AudioResampler]) → features fbank ([CtcFbankNative],
  * JNI/kaldi-native-fbank) → inférence ONNX (modèle NeMo CTC int8,
  * `onnxruntime-android` — même version 1.27.0 que le `.so` déjà vendoré

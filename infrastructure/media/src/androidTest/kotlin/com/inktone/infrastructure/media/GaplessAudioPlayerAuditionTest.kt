@@ -15,8 +15,7 @@ import kotlin.math.sin
 /**
  * Harnais d'audition du lecteur isolé (Tâche 2.2) — **instrument de mesure,
  * pas un test d'assertion** : il fait entendre sur device la séquence de
- * phases décrite ci-dessous, pour remplir
- * `docs/device-verification/lot15-lecteur-seul.md`. Le verdict est un acte
+ * phases décrite ci-dessous. Le verdict est un acte
  * d'Issa (écoute humaine), pas une assertion.
  *
  * Lancer uniquement ce test (sinon la suite de stress tourne en même temps) :

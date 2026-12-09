@@ -5,9 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Lot 11, tâche 11.4 — clientId/redirectUri OAuth Google fournis
-// séparément par Issa (prérequis hors périmètre de Claude Code, voir
-// docs/execution/LOT_11_SYNCHRONISATION.md), jamais codés en dur.
+// clientId/redirectUri OAuth Google fournis séparément par Issa,
+// jamais codés en dur.
 // Lus depuis local.properties (déjà gitignoré, comme keystore
 // .properties) : absents par défaut pour quiconque clone le dépôt,
 // exactement le même patron que `firebaseConfigured` dans
@@ -24,8 +23,7 @@ val syncLocalProperties = Properties().apply {
 // build signé par inktone-release.jks, et inversement. Il en faut donc un
 // par clé de signature, et le build doit choisir le bon selon le
 // buildType — sinon brancher la synchronisation en release la casse en
-// debug, ce qui est exactement ce qui est arrivé (voir
-// docs/device-verification/chemin-release-v1.0.0.md).
+// debug.
 //
 // Les clés `*_DEBUG` sont facultatives : sans elles, le debug retombe sur
 // le client release. La synchronisation n'y fonctionnera pas (le SHA-1 ne

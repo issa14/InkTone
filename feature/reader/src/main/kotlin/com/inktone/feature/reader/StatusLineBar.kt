@@ -126,8 +126,7 @@ internal fun fixedPageCounterText(page: Int, pageCount: Int): UiText =
  * (`showPageCounter = false`, mesure de pagination encore partielle),
  * seul le numéro de chapitre est affiché : jamais un total partiel
  * présenté comme final (« Chapitre 12 (54/54) » alors que le chapitre
- * continue — voir NOTE_REGRESSION_CLIGNOTEMENT_PAGE_HUD.md et la cause
- * racine de `pageIndexAt` sur mesure partielle).
+ * continue : `pageIndexAt` sur mesure partielle).
  */
 internal fun chapterCounterText(
     chapterNumber: Int,

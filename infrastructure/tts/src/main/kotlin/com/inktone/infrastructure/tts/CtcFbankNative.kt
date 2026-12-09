@@ -5,7 +5,7 @@ package com.inktone.infrastructure.tts
  * CMake/NDK, `src/main/cpp/`) — extraction des features fbank +
  * normalisation NeMo pour le modèle d'alignement forcé CTC (Tâche 5.2).
  * Déjà prouvé sur device réel avant ce portage :
- * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md` §6.
+ * `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md` §6.
  */
 internal object CtcFbankNative {
     init {

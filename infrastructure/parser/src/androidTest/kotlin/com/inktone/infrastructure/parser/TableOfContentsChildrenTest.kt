@@ -13,8 +13,7 @@ import java.io.File
 
 /**
  * Verification contre un vrai EPUB a hierarchie NCX imbriquee (Gutenberg
- * #17489, Les Miserables Tome I — meme livre que
- * `docs/execution/VALIDATION_EPUB_REEL_LES_MISERABLES.md`, Tache 4.11).
+ * #17489, Les Miserables Tome I).
  *
  * Cette note-la concluait a un `toc.ncx` PLAT pour ce livre (« aucun
  * navPoint imbrique — verifie directement dans le XML source ») et

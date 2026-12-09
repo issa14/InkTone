@@ -4,7 +4,7 @@ package com.inktone.infrastructure.tts
 // run_viterbi_prototype.py::viterbi_forced_alignment /
 // words_from_viterbi_segments — deja valides et executes reellement cote
 // Python (Tache 5.2), puis prouves sur device physique dans le scratchpad
-// de prototypage (docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md §6-8).
+// de prototypage (docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md §6-8).
 // Traduction terme a terme, aucune logique nouvelle inventee ici.
 
 internal data class TokenTable(

@@ -116,7 +116,7 @@ Known and accepted open points:
 - **The OAuth consent screen for Google Drive sync is in "Testing" state** on Google's side: refresh tokens expire after 7 days there. Moving it to Production is planned before the Play release.
 - **The Edge voices rely on an unofficial Microsoft API** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Never chosen by default, they may stop working without notice; some voices in the catalogue are already no longer rendered by the service.
 
-This repository enforces a strict rule: no document claims a feature is finished without the commit, file or test that proves it. To find out where things actually stand, read `docs/execution/` and `git log` — never a summary.
+This repository enforces a strict rule: no document claims a feature is finished without the commit, file or test that proves it. To find out where things actually stand, read the code and `git log` — never a summary.
 
 ## Building from source
 
@@ -165,7 +165,6 @@ Project documentation is written in French.
 |---|---|
 | The target architecture, chapter by chapter | [`docs/blueprint/`](docs/blueprint/) |
 | Architecture decisions and the alternatives ruled out | [`docs/adr/`](docs/adr/) |
-| Actual progress, plans and acceptance criteria | [`docs/execution/`](docs/execution/) |
 | Contribution conventions | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | What each version brings | [CHANGELOG.md](CHANGELOG.md) |
 | How data is handled | [PRIVACY.md](PRIVACY.md) |

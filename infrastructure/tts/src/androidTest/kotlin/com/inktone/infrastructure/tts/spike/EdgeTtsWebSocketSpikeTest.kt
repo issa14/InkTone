@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * infirme sur device réel le protocole WebSocket Microsoft Edge TTS
  * (`speech.platform.bing.com`), référencé par le legacy
  * (`legacy/monolith` → `service/edge/EdgeTtsClient.kt`). Le verdict remplit
- * `docs/execution/SPIKE_EDGE_TTS_WEBSOCKET.md` §6-7 et fige la valeur de
+ * `docs/spikes/SPIKE_EDGE_TTS_WEBSOCKET.md` §6-7 et fige la valeur de
  * `TtsCapabilities.wordTimestamps` pour le Palier 3 — aucune valeur supposée.
  */
 @RunWith(AndroidJUnit4::class)

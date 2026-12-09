@@ -15,7 +15,7 @@ Le Lot 20 a pourtant remplacé Kokoro par cette voix, pour sa vitesse
 télécharge depuis la release `tts-models` de sherpa-onnx
 (`SherpaVoice.FRENCH_UPMC`, archive du 2025-12-05). C'est un écart entre le
 code et deux ADR acceptés. Il a été relevé par le spike du Lot Lecture
-anglaise (`docs/execution/SPIKE_VOIX_ANGLAISE.md`, §1).
+anglaise (`docs/spikes/SPIKE_VOIX_ANGLAISE.md`, §1).
 
 Fait nouveau, vérifié le 2026-12-07 sur la fiche de la voix
 (`rhasspy/piper-voices`, `fr/fr_FR/upmc/medium/MODEL_CARD`) :
@@ -75,7 +75,7 @@ Reste à faire : la mesure sur le V2206.
 ## Option 4 : remplacer `upmc` par `siwis` (spike du 2026-12-07)
 
 L'écoute montre que l'option 1 règle la licence, mais pas la qualité. Un spike
-des voix Piper françaises a donc suivi (`docs/execution/SPIKE_VOIX_FRANCAISE.md`).
+des voix Piper françaises a donc suivi (`docs/spikes/SPIKE_VOIX_FRANCAISE.md`).
 
 - **Licence** : `siwis` medium (données SIWIS, CC BY 4.0, affinée depuis
   `hifi_tts_92`, CC BY 4.0).

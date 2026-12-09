@@ -28,7 +28,7 @@ import kotlin.math.sin
  *
  * Validation numérique contre `scipy.signal.resample_poly` sur de l'audio
  * Kokoro réel (pas synthétique) : voir
- * `docs/execution/PROTOTYPE_ALIGNEMENT_CTC.md` §9.
+ * `docs/spikes/PROTOTYPE_ALIGNEMENT_CTC.md` §9.
  */
 object AudioResampler {
 
