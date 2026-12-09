@@ -1,5 +1,9 @@
 package com.inktone.feature.library
 
+import androidx.compose.foundation.border
+import com.inktone.core.designsystem.emphasized
+import androidx.compose.ui.semantics.contentDescription
+import com.inktone.domain.model.PublicationFormat
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +66,8 @@ internal fun LibraryFilterChips(
     seriesCounts: Map<String, Int>,
     onNavigateToSeriesDetail: (String) -> Unit,
     onNavigateToGenres: () -> Unit,
+    selectedFormats: Set<PublicationFormat> = emptySet(),
+    onRemoveFormat: (PublicationFormat) -> Unit = {},
 ) {
     var isSeriesSheetOpen by remember { mutableStateOf(false) }
 
@@ -69,7 +75,10 @@ internal fun LibraryFilterChips(
         options = DirectFilters.map { it to stringResource(it.labelRes()) },
         selected = activeFilter,
         onSelect = onSelectFilter,
-        countOf = { counts?.of(it) },
+        // Les comptes portent sur toute la bibliothèque : avec un format actif, ils seraient faux.
+        countOf = { if (selectedFormats.isEmpty()) counts?.of(it) else null },
+        // Le format se choisit dans la feuille de tri ; actif, il se voit et se retire ici (audit UX 5).
+        leading = { selectedFormats.forEach { format -> ActiveFormatPill(format) { onRemoveFormat(format) } } },
     ) {
         // Les statuts filtrent sur place ; ce qui suit ouvre une liste.
         Box(
@@ -121,6 +130,31 @@ private fun GroupPill(label: String, symbol: AppSymbol, onClick: () -> Unit) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun ActiveFormatPill(format: PublicationFormat, onRemove: () -> Unit) {
+    val label = stringResource(format.labelRes())
+    val removeLabel = stringResource(R.string.library_remove_format_filter, label)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(end = InkToneSpacing.xs)
+            .clip(CircleShape)
+            // Contour, pas de fond : la pilule pleine désigne déjà le filtre de statut actif.
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = removeLabel, onClick = onRemove)
+            .semantics { contentDescription = removeLabel }
+            .padding(start = PillHorizontalPadding, end = PillHorizontalPadding - InkToneSpacing.xs, top = PillVerticalPadding, bottom = PillVerticalPadding),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge.emphasized(), color = MaterialTheme.colorScheme.onSurface)
+        AppIcon(
+            AppSymbol.Close,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = InkToneSpacing.xs).size(18.dp),
         )
     }
 }

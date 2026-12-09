@@ -37,6 +37,7 @@
     <string name="library_sort_by">Sort by</string>
     <string name="library_filter_by">Filter by</string>
     <string name="library_file_type">Document type</string>
+    <string name="library_remove_format_filter">Remove the %1$s filter</string>
     <string name="library_format_epub">Books</string>
     <string name="library_format_pdf">PDF</string>
     <string name="library_format_txt">Text</string>

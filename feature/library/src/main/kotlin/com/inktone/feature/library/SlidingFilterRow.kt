@@ -59,7 +59,8 @@ import kotlin.math.roundToInt
  * qui glisse d'un libellé à l'autre, et à son libellé gras ; les autres ne sont que du texte.
  * Bord à bord, 16 dp d'entrée alignés sur le contenu, et un fondu aux bords quand la
  * rangée continue. [countOf] ajoute au libellé le nombre d'éléments du filtre, `null` pour
- * aucun. [trailing] accueille ce qui suit les filtres (Séries, Genres).
+ * aucun. [leading] précède les filtres (filtres actifs posés ailleurs), [trailing] les suit
+ * (Séries, Genres).
  */
 @Composable
 internal fun <T : Any> SlidingFilterRow(
@@ -67,6 +68,7 @@ internal fun <T : Any> SlidingFilterRow(
     selected: T,
     onSelect: (T) -> Unit,
     countOf: (T) -> Int? = { null },
+    leading: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
@@ -83,6 +85,7 @@ internal fun <T : Any> SlidingFilterRow(
         ) {
             pillBounds[selected]?.let { bounds -> SlidingIndicator(bounds) }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                leading()
                 options.forEach { (value, label) ->
                     FilterPill(
                         label = label,

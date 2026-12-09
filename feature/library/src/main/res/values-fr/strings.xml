@@ -38,6 +38,7 @@
     <string name="library_sort_by">Trier par</string>
     <string name="library_filter_by">Filtrer par</string>
     <string name="library_file_type">Type de document</string>
+    <string name="library_remove_format_filter">Retirer le filtre %1$s</string>
     <string name="library_format_epub">Livres</string>
     <string name="library_format_pdf">PDF</string>
     <string name="library_format_txt">Textes</string>

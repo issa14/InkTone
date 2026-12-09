@@ -278,6 +278,8 @@ fun LibraryScreen(
                     seriesCounts = state.seriesCounts,
                     onNavigateToSeriesDetail = onNavigateToSeriesDetail,
                     onNavigateToGenres = onNavigateToGenres,
+                    selectedFormats = state.selectedFormats,
+                    onRemoveFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },
                 )
             }
 
