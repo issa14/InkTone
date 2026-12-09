@@ -1,6 +1,7 @@
 package com.inktone.feature.library
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
@@ -35,12 +36,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,7 +66,10 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.annotationMarkerColor
 import com.inktone.core.designsystem.inkToneTopAppBarColors
+import com.inktone.core.ui.relativeTimeText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.cleanedForDisplay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +82,8 @@ fun FreeNoteEditorScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val readAloudFailedMessage = stringResource(R.string.free_note_read_aloud_failed)
+    val dictationUnavailableMessage = stringResource(R.string.free_note_dictation_unavailable)
+    val scope = rememberCoroutineScope()
     var isMenuExpanded by remember { mutableStateOf(false) }
     val contentFocusRequester = remember { FocusRequester() }
 
@@ -166,24 +174,31 @@ fun FreeNoteEditorScreen(
                             selected = state.isPinned,
                         )
                     }
-                    IconButton(onClick = { viewModel.onIntent(FreeNoteEditorIntent.ToggleColorPicker) }) {
-                        val colorTint = state.color?.let { annotationMarkerColor(it.argb) }
-                        if (colorTint != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(InkToneSpacing.lg)
-                                    .clip(CircleShape)
-                                    .background(colorTint),
-                            )
-                        } else {
-                            AppIcon(AppSymbol.Theme, contentDescription = stringResource(R.string.free_note_color))
-                        }
-                    }
                     Box {
                         IconButton(onClick = { isMenuExpanded = true }) {
                             AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.free_note_more))
                         }
                         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.free_note_color)) },
+                                leadingIcon = {
+                                    val colorTint = state.color?.let { annotationMarkerColor(it.argb) }
+                                    if (colorTint != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(InkToneSpacing.lg)
+                                                .clip(CircleShape)
+                                                .background(colorTint),
+                                        )
+                                    } else {
+                                        AppIcon(AppSymbol.Theme, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    isMenuExpanded = false
+                                    viewModel.onIntent(FreeNoteEditorIntent.ToggleColorPicker)
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.free_note_export_markdown)) },
                                 leadingIcon = { AppIcon(AppSymbol.Share, contentDescription = null) },
@@ -235,7 +250,11 @@ fun FreeNoteEditorScreen(
                             // Balise BCP 47 attendue en chaîne : un objet Locale serait ignoré.
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, noteLanguageTag)
                         }
-                        runCatching { speechLauncher.launch(intent) }
+                        try {
+                            speechLauncher.launch(intent)
+                        } catch (e: ActivityNotFoundException) {
+                            scope.launch { snackbarHostState.showSnackbar(dictationUnavailableMessage) }
+                        }
                     },
                 )
             }
@@ -289,11 +308,8 @@ fun FreeNoteEditorScreen(
                     )
                     val linkedBookId = state.publicationId
                     if (linkedBookId != null) {
-                        IconButton(onClick = { onOpenLinkedBook(linkedBookId) }) {
-                            AppIcon(
-                                AppSymbol.ArrowForward,
-                                contentDescription = stringResource(R.string.free_note_open_linked_book),
-                            )
+                        TextButton(onClick = { onOpenLinkedBook(linkedBookId) }) {
+                            Text(stringResource(R.string.free_note_open_linked_book))
                         }
                     }
                 }
@@ -320,6 +336,14 @@ fun FreeNoteEditorScreen(
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (!state.isNewNote && state.updatedAt > 0L) {
+                    Text(
+                        text = stringResource(R.string.free_note_modified, relativeTimeText(state.updatedAt).resolve()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.xs),
                     )
                 }
 

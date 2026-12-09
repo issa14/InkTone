@@ -149,6 +149,10 @@ enum class AppSymbol(
     ChevronLeft(R.drawable.ic_symbol_chevron_left),
     Calendar(R.drawable.ic_symbol_calendar),
     Article(R.drawable.ic_symbol_article),
+    // Barre de mise en forme des notes libres.
+    Heading(R.drawable.ic_symbol_title),
+    BulletList(R.drawable.ic_symbol_list_bulleted),
+    Checklist(R.drawable.ic_symbol_checklist),
     Folder(R.drawable.ic_symbol_folder),
     Speed(R.drawable.ic_symbol_speed),
     ArrowForward(R.drawable.ic_symbol_arrow_forward),

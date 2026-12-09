@@ -76,6 +76,7 @@ class FreeNoteEditorViewModel @Inject constructor(
                     color = existing.color,
                     isPinned = existing.isPinned,
                     createdAt = existing.createdAt,
+                    updatedAt = existing.updatedAt,
                     isLoading = false,
                     availableBooks = books,
                 )
@@ -251,7 +252,7 @@ class FreeNoteEditorViewModel @Inject constructor(
         )
         hasSavedOnce = true
         if (_state.value == snapshot) isDirty = false
-        _state.value = _state.value.copy(isNewNote = false)
+        _state.value = _state.value.copy(isNewNote = false, updatedAt = now)
     }
 
     // Sortie autrement que par Retour (onglet, tâche fermée) : la dernière frappe est quand même écrite.

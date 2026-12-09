@@ -212,18 +212,19 @@
     <string name="free_note_link_book_chip">Link a book</string>
     <string name="free_note_link_book_title">Link to a book</string>
     <string name="free_note_unlink_book">Remove book link</string>
-    <string name="free_note_open_linked_book">Open linked book</string>
+    <string name="free_note_open_linked_book">Open</string>
     <string name="free_note_no_books">No books in your library yet.</string>
-    <string name="free_note_insert_highlight">Insert highlight</string>
+    <string name="free_note_insert_highlight">Quote a highlight</string>
     <string name="free_note_insert_highlight_title">Insert a highlight</string>
     <string name="free_note_no_highlights">No highlights available to insert.</string>
     <string name="free_note_no_matching_highlights">No highlights match this search.</string>
     <string name="free_note_search_highlights">Search highlights</string>
     <string name="free_note_dictate">Voice dictation</string>
+    <string name="free_note_modified">Edited %1$s</string>
+    <string name="free_note_dictation_unavailable">Voice dictation isn\'t available on this device.</string>
     <string name="free_note_title_placeholder">Title</string>
     <string name="free_note_content_placeholder">Write freely…</string>
-    <string name="free_note_format_heading">H</string>
-    <string name="free_note_format_bullet">List</string>
-    <string name="free_note_format_checklist">Tasks</string>
-    <string name="free_note_format_quote">Quote</string>
+    <string name="free_note_format_heading">Heading</string>
+    <string name="free_note_format_bullet">Bulleted list</string>
+    <string name="free_note_format_checklist">Task (tap again to check)</string>
 </resources>

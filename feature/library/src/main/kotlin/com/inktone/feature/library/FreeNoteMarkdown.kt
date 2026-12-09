@@ -20,7 +20,6 @@ internal enum class MarkdownLinePrefix(val marker: String) {
     HEADING("# "),
     BULLET("- "),
     CHECKLIST("- [ ] "),
-    QUOTE("> "),
 }
 
 private const val CHECKED_TASK = "- [x] "

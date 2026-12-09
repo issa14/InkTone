@@ -220,18 +220,19 @@
     <string name="free_note_link_book_chip">Associer un livre</string>
     <string name="free_note_link_book_title">Associer à un livre</string>
     <string name="free_note_unlink_book">Retirer le livre associé</string>
-    <string name="free_note_open_linked_book">Ouvrir le livre associé</string>
+    <string name="free_note_open_linked_book">Ouvrir</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>
-    <string name="free_note_insert_highlight">Insérer un passage</string>
+    <string name="free_note_insert_highlight">Citer un passage surligné</string>
     <string name="free_note_insert_highlight_title">Insérer un passage surligné</string>
     <string name="free_note_no_highlights">Aucun passage surligné disponible.</string>
     <string name="free_note_no_matching_highlights">Aucun passage ne correspond à cette recherche.</string>
     <string name="free_note_search_highlights">Rechercher un passage</string>
     <string name="free_note_dictate">Dictée vocale</string>
+    <string name="free_note_modified">Modifiée %1$s</string>
+    <string name="free_note_dictation_unavailable">La dictée vocale n\'est pas disponible sur cet appareil.</string>
     <string name="free_note_title_placeholder">Titre</string>
     <string name="free_note_content_placeholder">Écrivez librement…</string>
-    <string name="free_note_format_heading">Titre</string>
-    <string name="free_note_format_bullet">Liste</string>
-    <string name="free_note_format_checklist">Tâches</string>
-    <string name="free_note_format_quote">Citation</string>
+    <string name="free_note_format_heading">Intertitre</string>
+    <string name="free_note_format_bullet">Liste à puces</string>
+    <string name="free_note_format_checklist">Tâche (appuyer de nouveau pour cocher)</string>
 </resources>

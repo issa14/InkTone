@@ -15,6 +15,8 @@ data class FreeNoteEditorUiState(
     val color: AnnotationColor? = null,
     val isPinned: Boolean = false,
     val createdAt: Long = 0L,
+    /** Dernier enregistrement, 0 tant que la note n'en a eu aucun. */
+    val updatedAt: Long = 0L,
     val isLoading: Boolean = true,
     val isReadingAloud: Boolean = false,
     val isBookPickerOpen: Boolean = false,

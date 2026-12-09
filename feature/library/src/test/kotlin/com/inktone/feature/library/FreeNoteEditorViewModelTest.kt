@@ -108,6 +108,7 @@ class FreeNoteEditorViewModelTest {
         assertEquals("Un passage marquant", saved.content)
         assertEquals(AnnotationColor.BLUE, saved.color)
         assertTrue(saved.isPinned)
+        assertEquals("la date affichée suit l'enregistrement", saved.updatedAt, vm.state.value.updatedAt)
     }
 
     @Test
