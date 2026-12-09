@@ -68,6 +68,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.resolve
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
 import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 
@@ -429,8 +434,12 @@ private fun AddCatalogBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // Clavier ouvert : la feuille défile au-dessus de lui, « Ajouter » reste atteignable.
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.xl).padding(bottom = InkToneSpacing.xxl),
+            Modifier.fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = InkToneSpacing.xl).padding(bottom = InkToneSpacing.xxl),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
             Text(
@@ -480,6 +489,9 @@ private fun AddCatalogBottomSheet(
                 label = { Text(stringResource(R.string.opds_address)) },
                 supportingText = if (isEdit) null else ({ Text(stringResource(R.string.opds_address_hint)) }),
                 singleLine = true,
+                // Clavier d'adresse, sans correction : le clavier texte mettait des espaces
+                // et des majuscules après chaque point, l'adresse devenait injoignable.
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
             // Un site web n'a pas d'identifiants Basic : on s'y connecte dans la page.
@@ -490,6 +502,7 @@ private fun AddCatalogBottomSheet(
                 label = { Text(stringResource(R.string.opds_username)) },
                 supportingText = { Text(stringResource(if (isEdit) R.string.opds_keep_blank else R.string.opds_optional)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (kind == CatalogKind.OPDS) OutlinedTextField(
@@ -500,6 +513,7 @@ private fun AddCatalogBottomSheet(
                 supportingText = { Text(stringResource(if (isEdit) R.string.opds_keep_blank else R.string.opds_optional)) },
                 singleLine = true,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         AppIcon(
