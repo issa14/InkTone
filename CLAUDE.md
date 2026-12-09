@@ -24,6 +24,7 @@ que de référence de comportement (voir Blueprint §13.5).
 | Décisions d'architecture et leurs alternatives écartées | `docs/adr/ADR-XXX-*.md` |
 | Plan du lot en cours, s'il y en a un | `docs/execution/` |
 | Mesures et essais techniques (voix, alignement, Edge) | `docs/spikes/` |
+| Défauts, manques et idées repérés, pas encore traités | `docs/POINTS_OUVERTS.md` |
 | Conventions de contribution | `CONTRIBUTING.md` |
 
 Un plan vit le temps de son lot et se supprime à la clôture : ne pas chercher
