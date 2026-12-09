@@ -398,12 +398,13 @@ private fun CatalogBadge(symbol: AppSymbol, label: String) {
 private data class CatalogSuggestion(val name: String, val url: String, val kind: CatalogKind)
 
 /** Catalogues par défaut proposés en pré-remplissage (décision actée §10, jamais imposés).
- * Gutenberg (403), Feedbooks (flux vide depuis Cantook Market) et Gallica (403)
- * sont écartés — vérifié empiriquement le 2026-08-14, pas supposé. La BEQ n'a pas
- * de flux OPDS : elle s'ouvre en site web. */
+ * Feedbooks (flux vide depuis Cantook Market) et Gallica (403) sont écartés ; Gutenberg,
+ * refusé en août, répond de nouveau (vérifié le 2026-12-09). La BEQ n'a pas de flux
+ * OPDS : elle s'ouvre en site web. */
 private object DefaultCatalogs {
     val ALL = listOf(
         CatalogSuggestion("Ebooks gratuits", "https://www.ebooksgratuits.com/opds/", CatalogKind.OPDS),
+        CatalogSuggestion("Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/", CatalogKind.OPDS),
         CatalogSuggestion("Unglue.it", "https://unglue.it/api/opds/", CatalogKind.OPDS),
         CatalogSuggestion("Bibliothèque du Québec", "https://beq.ebooksgratuits.com/", CatalogKind.WEB),
     )

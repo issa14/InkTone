@@ -37,10 +37,6 @@ toujours ouvert dans le code.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes. Lot à
   chiffrer.
-- **Gutenberg absent des suggestions de catalogues** : `DefaultCatalogs`
-  (`CatalogDashboardScreen.kt`) l'écarte pour un 403 constaté en août, mais
-  `https://www.gutenberg.org/ebooks.opds/` répondait 200 le 2026-12-09, quel
-  que soit le User-Agent. À vérifier dans l'app avant de l'ajouter.
 
 ## Performances
 
