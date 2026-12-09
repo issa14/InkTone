@@ -52,7 +52,6 @@ class BookBlockItemSelectionTest {
                 BookBlockItem(
                     block = block,
                     baseTextStyle = TextStyle(fontSize = 20.sp),
-                    wordHighlightColor = Color.Yellow,
                     freeSelectedRange = rememberUpdatedState(selection),
                     onFreeSelectionChanged = { anchor, focus -> selection = minOf(anchor, focus)..maxOf(anchor, focus) },
                 )
@@ -78,8 +77,8 @@ class BookBlockItemSelectionTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalVisibleTextRegistry provides registry) {
                 Column {
-                    BookBlockItem(block = block, baseTextStyle = TextStyle(fontSize = 20.sp), wordHighlightColor = Color.Yellow)
-                    BookBlockItem(block = secondBlock, baseTextStyle = TextStyle(fontSize = 20.sp), wordHighlightColor = Color.Yellow)
+                    BookBlockItem(block = block, baseTextStyle = TextStyle(fontSize = 20.sp))
+                    BookBlockItem(block = secondBlock, baseTextStyle = TextStyle(fontSize = 20.sp))
                 }
             }
         }
@@ -106,7 +105,6 @@ class BookBlockItemSelectionTest {
             BookBlockItem(
                 block = block,
                 baseTextStyle = TextStyle(fontSize = 20.sp),
-                wordHighlightColor = Color.Yellow,
                 freeSelectedRange = rememberUpdatedState(selection),
                 onFreeSelectionChanged = { anchor, focus -> selection = minOf(anchor, focus)..maxOf(anchor, focus) },
                 onFreeSelectionCleared = {

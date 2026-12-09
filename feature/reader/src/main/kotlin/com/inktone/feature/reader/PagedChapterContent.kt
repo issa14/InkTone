@@ -142,8 +142,6 @@ fun PagedChapterContent(
     currentChapterIndex: Int,
     chapterCount: Int = currentChapterIndex + 1,
     textColor: Color,
-    /** Couleur du mot prononcé, dérivée du thème : [ThemeColors.wordHighlight]. */
-    wordHighlightColor: Color,
     isReadingRulerEnabled: Boolean,
     /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
     narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
@@ -542,7 +540,6 @@ fun PagedChapterContent(
                         pageOffsetRange = pageOffsetRange,
                         textStyle = renderTextStyle,
                         highlightedRange = highlightedRangeState,
-                        wordHighlightColor = wordHighlightColor,
                         narratedSentenceRange = narratedSentenceRange,
                         narrationColors = narrationColors,
                         reduceMotion = reduceMotion,
@@ -642,7 +639,6 @@ private fun PageBlock(
     pageOffsetRange: IntRange,
     textStyle: TextStyle,
     highlightedRange: State<IntRange?>,
-    wordHighlightColor: Color,
     narratedSentenceRange: State<IntRange?>,
     narrationColors: NarrationColors,
     reduceMotion: Boolean,
@@ -965,7 +961,6 @@ private fun PageBlock(
                         narrationDrawState.draw(
                             scope = this,
                             colors = narrationColors,
-                            blockColor = wordHighlightColor,
                             selectionPath = selectionPath,
                             selectionColor = selectionColors.backgroundColor,
                         )

@@ -104,8 +104,6 @@ fun BookBlockItem(
     chapterIndex: Int = 0,
     annotations: List<Annotation> = emptyList(),
     highlightedRange: State<IntRange?> = rememberUpdatedState(null),
-    /** Couleur du mot prononcé, dérivée du thème : `ThemeColors.wordHighlight`. */
-    wordHighlightColor: Color,
     /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
     narratedSentenceRange: State<IntRange?> = rememberUpdatedState(null),
     narrationColors: NarrationColors = NarrationColors.None,
@@ -141,7 +139,6 @@ fun BookBlockItem(
                 annotations = annotations,
                 chapterIndex = chapterIndex,
                 highlightedRange = highlightedRange,
-                wordHighlightColor = wordHighlightColor,
                 narratedSentenceRange = narratedSentenceRange,
                 narrationColors = narrationColors,
                 reduceMotion = reduceMotion,
@@ -294,7 +291,6 @@ private fun ParagraphBlockText(
     annotations: List<Annotation>,
     chapterIndex: Int,
     highlightedRange: State<IntRange?>,
-    wordHighlightColor: Color,
     narratedSentenceRange: State<IntRange?>,
     narrationColors: NarrationColors,
     reduceMotion: Boolean,
@@ -427,7 +423,6 @@ private fun ParagraphBlockText(
                     narrationDrawState.draw(
                         scope = this,
                         colors = narrationColors,
-                        blockColor = wordHighlightColor,
                         selectionPath = selectionPath,
                         selectionColor = selectionColor,
                     )

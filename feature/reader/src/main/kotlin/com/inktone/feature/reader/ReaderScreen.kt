@@ -715,7 +715,6 @@ fun ReaderScreen(
         // celle réellement dessinée, donc déborder le texte.
         val readerMargin = readerMarginFor(state.readerMarginStep)
         val paginationPaddingPx = with(density) { readerMargin.roundToPx() }
-        val wordHighlightColor = remember(state.resolvedTheme) { ThemeColors.wordHighlight(state.resolvedTheme) }
         val narrationColors = remember(state.resolvedTheme) { ThemeColors.narration(state.resolvedTheme) }
         // Phrase narrée, en offsets absolus du chapitre, lue en phase de dessin : toujours
         // visible pendant la lecture, même quand le mot tarde ou disparaît entre deux mots.
@@ -1080,7 +1079,6 @@ fun ReaderScreen(
                     markerColor = ThemeColors.text(state.resolvedTheme).copy(alpha = 0.45f),
                     highlightedRange = pdfNarratedWord,
                     narratedSentenceRange = narratedSentenceRange,
-                    wordHighlightColor = wordHighlightColor,
                     narrationColors = narrationColors,
                     reduceMotion = state.reduceMotion,
                     onPageIndexChanged = { pageIndex -> viewModel.onIntent(ReaderIntent.JumpToChapter(pageIndex)) },
@@ -1357,7 +1355,6 @@ fun ReaderScreen(
                                         chapterIndex = state.currentChapterIndex,
                                         annotations = state.annotations,
                                         highlightedRange = scrollHighlightedRangeState,
-                                        wordHighlightColor = wordHighlightColor,
                                         narratedSentenceRange = narratedSentenceRange,
                                         narrationColors = narrationColors,
                                         reduceMotion = state.reduceMotion,
@@ -1422,7 +1419,6 @@ fun ReaderScreen(
                             currentChapterIndex = state.currentChapterIndex,
                             chapterCount = state.chapters.size,
                             textColor = ThemeColors.text(state.resolvedTheme),
-                            wordHighlightColor = wordHighlightColor,
                             narratedSentenceRange = narratedSentenceRange,
                             narrationColors = narrationColors,
                             isReadingRulerEnabled = state.isReadingRulerEnabled,

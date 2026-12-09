@@ -75,7 +75,6 @@ class PdfTextFlowTest {
                     markerColor = Color.Gray,
                     highlightedRange = noRange,
                     narratedSentenceRange = noRange,
-                    wordHighlightColor = Color.Yellow,
                     narrationColors = NarrationColors.None,
                     reduceMotion = true,
                     onPageIndexChanged = { page = it },

@@ -27,25 +27,6 @@ object ThemeColors {
     fun highlight(theme: ReadingTheme): Color = theme.highlightColorHex.toColor()
 
     /**
-     * Surlignage du mot prononcé : la couleur du thème à la plus forte opacité
-     * qui laisse le texte très lisible (7:1). Un jaune opaque fixe tombait à
-     * 1,2:1 sous du texte blanc ; une opacité fixe basse rendait le mot
-     * invisible sur fond clair. Les thèmes clairs restent donc pleins.
-     */
-    fun wordHighlight(theme: ReadingTheme): Color {
-        val background = background(theme)
-        val text = text(theme)
-        val highlight = highlight(theme)
-        var alpha = 1f
-        while (alpha > MIN_WORD_HIGHLIGHT_ALPHA &&
-            calculateContrastRatio(androidx.compose.ui.graphics.lerp(background, highlight, alpha), text) < WORD_HIGHLIGHT_MIN_CONTRAST
-        ) {
-            alpha -= WORD_HIGHLIGHT_ALPHA_STEP
-        }
-        return highlight.copy(alpha = alpha.coerceAtLeast(MIN_WORD_HIGHLIGHT_ALPHA))
-    }
-
-    /**
      * Couleurs de la narration. Les thèmes intégrés ont chacun leur palette : un accent
      * unique à opacité fixe disparaît sur fond noir et se confond avec le texte en Sépia.
      * Un thème personnalisé la dérive de son accent ou de son surlignage.
@@ -107,7 +88,6 @@ object ThemeColors {
     private const val LINK_MIN_CONTRAST = 4.5
     private const val LINK_STEP = 0.1f
     private const val WORD_HIGHLIGHT_ALPHA_STEP = 0.05f
-    private const val MIN_WORD_HIGHLIGHT_ALPHA = 0.2f
 
     /**
      * Couleur des barres HUD (topbar, panneau de contrôle), dérivée du

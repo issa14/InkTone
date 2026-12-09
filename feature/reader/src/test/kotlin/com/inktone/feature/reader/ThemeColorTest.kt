@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.AnnotationKind
+import com.inktone.domain.model.AnnotationColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontFamily as ComposeFontFamily
@@ -103,21 +105,6 @@ class ThemeColorTest {
         assertNotEquals(ComposeFontFamily.Serif, ThemeColors.toComposeFontFamily(FontFamily.SOURCE_SERIF))
     }
 
-    /** Audit UI P0-1 : le mot prononcé reste lisible dans chaque thème intégré. */
-    @Test
-    fun le_texte_reste_tres_lisible_sur_le_surlignage_du_mot_prononce() {
-        for (theme in ReadingTheme.BUILT_IN) {
-            val highlight = ThemeColors.wordHighlight(theme)
-            val composed = androidx.compose.ui.graphics.lerp(
-                ThemeColors.background(theme),
-                highlight.copy(alpha = 1f),
-                highlight.alpha,
-            )
-            val contrast = calculateContrastRatio(composed, ThemeColors.text(theme))
-            assertTrue("${theme.id} : $contrast", contrast >= ThemeColors.WORD_HIGHLIGHT_MIN_CONTRAST)
-        }
-    }
-
     @Test
     fun la_narration_reste_lisible_dans_chaque_theme() {
         for (theme in ReadingTheme.BUILT_IN) {
@@ -149,11 +136,33 @@ class ThemeColorTest {
         }
     }
 
-    /** Une opacité basse rendrait le mot presque invisible sur fond clair. */
+    /**
+     * Audit UX 6 : la phrase narrée ne se confond pas avec un surlignage jaune tel qu'il
+     * s'affiche sur la page. Écart perceptif CIE76 ; Sépia et Sauge, aux phrases ambrées,
+     * sont les plus proches (≈ 10, nettement visible côte à côte).
+     */
     @Test
-    fun les_themes_clairs_gardent_un_surlignage_plein() {
-        assertEquals(1f, ThemeColors.wordHighlight(ReadingTheme.PAPIER_CLAIR).alpha)
-        assertEquals(1f, ThemeColors.wordHighlight(ReadingTheme.SEPIA_VINTAGE).alpha)
+    fun la_phrase_narree_se_distingue_du_surlignage_jaune() {
+        for (theme in ReadingTheme.BUILT_IN) {
+            val yellow = annotationSpanStyle(AnnotationKind.HIGHLIGHT, AnnotationColor.YELLOW).background
+                .compositeOver(ThemeColors.background(theme))
+            val distance = deltaE(ThemeColors.narration(theme).sentence, yellow)
+            assertTrue("${theme.id} écart : $distance", distance >= 9.5)
+        }
+    }
+
+    private fun deltaE(a: Color, b: Color): Double {
+        fun lab(c: Color): DoubleArray {
+            fun lin(v: Float) = if (v <= 0.04045f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+            val (r, g, bl) = Triple(lin(c.red), lin(c.green), lin(c.blue))
+            fun f(t: Double) = if (t > 0.008856) Math.cbrt(t) else 7.787 * t + 16.0 / 116
+            val x = f((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047)
+            val y = f(0.2126 * r + 0.7152 * g + 0.0722 * bl)
+            val z = f((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883)
+            return doubleArrayOf(116 * y - 16, 500 * (x - y), 200 * (y - z))
+        }
+        val (la, lb) = lab(a) to lab(b)
+        return Math.sqrt(la.indices.sumOf { (la[it] - lb[it]) * (la[it] - lb[it]) })
     }
 
     /** Audit UI P0-2 : commandes du HUD lisibles dans chaque thème intégré (3:1, élément d'interface). */

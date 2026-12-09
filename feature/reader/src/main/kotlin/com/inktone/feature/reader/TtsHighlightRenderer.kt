@@ -199,7 +199,6 @@ internal class NarrationDrawState(
     fun draw(
         scope: ContentDrawScope,
         colors: NarrationColors,
-        blockColor: Color,
         selectionPath: Path?,
         selectionColor: Color,
     ) = with(scope) {
@@ -208,8 +207,10 @@ internal class NarrationDrawState(
             pill(range)?.let { drawPath(it, colors.sentence, alpha = value) }
         }
         selectionPath?.let { drawPath(it, selectionColor) }
+        // Sans repères par mot, la phrase entière porte la couleur de phrase du thème : jamais
+        // le jaune des surlignages, avec lequel elle se confondait (audit UX 6).
         blocks.forEach(now) { range, value ->
-            pill(range)?.let { drawPath(it, blockColor, alpha = value) }
+            pill(range)?.let { drawPath(it, colors.sentence, alpha = value) }
         }
         // La pastille ne porte que le mot prononcé et le début de sa traîne : un mot
         // seulement annoncé n'en a pas.

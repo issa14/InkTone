@@ -77,7 +77,7 @@ private const val HIGHLIGHT_ALPHA = 0.45f
  * Style de rendu d'une annotation selon son [AnnotationKind] (Lot 22,
  * tâche 10). Trois canaux visuels restent séparés — jamais mélangés :
  * - l'annotation : fond (surlignage) ou décoration de texte (souligné/barré) ;
- * - le surlignage TTS : `ThemeColors.wordHighlight` ;
+ * - la narration : `ThemeColors.narration` ;
  * - la sélection : `ThemeColors.selectionBackground`.
  */
 fun annotationSpanStyle(kind: AnnotationKind, color: AnnotationColor): SpanStyle = when (kind) {

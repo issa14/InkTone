@@ -42,7 +42,6 @@ class BookBlockItemNarrationTest {
                     block = paragraph(text),
                     baseTextStyle = TextStyle(fontSize = 20.sp, color = Color.Black),
                     highlightedRange = word,
-                    wordHighlightColor = Color.Green,
                     narratedSentenceRange = sentence,
                     narrationColors = colors,
                     reduceMotion = reduceMotion,
