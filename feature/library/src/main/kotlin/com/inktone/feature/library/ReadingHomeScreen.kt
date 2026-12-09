@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.platform.LocalDensity
 import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.domain.valueobject.ContentLanguage
 import androidx.compose.animation.animateColorAsState
@@ -354,23 +355,26 @@ private fun FinishedBadge() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> Unit, onToggleListening: () -> Unit) {
-    // FlowRow : en grande police, « Écouter » passe sous le premier bouton
-    // au lieu d'être coupé en plein mot.
+    // En grande police, les boutons s'empilent, chacun sur toute la largeur : côte à côte,
+    // « Écouter » était coupé en « Écout » (audit UX 7).
+    val stacked = LocalDensity.current.fontScale > StackedButtonsFontScale
+    val buttonWidth = if (stacked) Modifier.fillMaxWidth() else Modifier
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = HeroActionsGap),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+        maxItemsInEachRow = if (stacked) 1 else 2,
     ) {
         Button(
             onClick = onRead,
-            modifier = Modifier.weight(1.25f),
+            modifier = buttonWidth.weight(1.25f),
             contentPadding = HeroButtonPadding,
         ) {
             Text(readLabel)
         }
         FilledTonalButton(
             onClick = onToggleListening,
-            modifier = Modifier.weight(1f),
+            modifier = buttonWidth.weight(1f),
             colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.primary),
             contentPadding = HeroButtonPadding,
         ) {
@@ -657,3 +661,5 @@ internal fun streakLine(goal: DailyGoalState): UiText? = when {
     goal.streakDays >= goal.recordDays -> UiText(R.string.home_streak_is_record, goal.streakDays)
     else -> UiText(R.string.home_streak_and_record, goal.streakDays, goal.recordDays)
 }
+
+private const val StackedButtonsFontScale = 1.3f
