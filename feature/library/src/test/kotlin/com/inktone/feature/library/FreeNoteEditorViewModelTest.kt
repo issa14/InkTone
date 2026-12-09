@@ -1,6 +1,7 @@
 package com.inktone.feature.library
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import com.inktone.core.testing.fake.FakeFreeNoteRepository
 import com.inktone.core.testing.fake.FakeLibraryItemRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
@@ -12,6 +13,7 @@ import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.valueobject.Locator
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -48,8 +50,8 @@ class FreeNoteEditorViewModelTest {
         freeNoteRepository: FakeFreeNoteRepository = FakeFreeNoteRepository(),
         publicationRepository: FakePublicationRepository = FakePublicationRepository(),
         libraryItemRepository: FakeLibraryItemRepository = FakeLibraryItemRepository(),
+        handle: SavedStateHandle = if (noteId != null) SavedStateHandle(mapOf("noteId" to noteId)) else SavedStateHandle(),
     ): FreeNoteEditorViewModel {
-        val handle = if (noteId != null) SavedStateHandle(mapOf("noteId" to noteId)) else SavedStateHandle()
         return FreeNoteEditorViewModel(
             savedStateHandle = handle,
             getFreeNote = GetFreeNoteUseCase(freeNoteRepository),
@@ -57,6 +59,20 @@ class FreeNoteEditorViewModelTest {
             deleteFreeNote = DeleteFreeNoteUseCase(freeNoteRepository),
             publicationRepository = publicationRepository,
             libraryItemRepository = libraryItemRepository,
+            applicationScope = CoroutineScope(testDispatcher),
+        )
+    }
+
+    /** Détruit le ViewModel comme le fait la navigation : `onCleared()` après fermeture de `viewModelScope`. */
+    private fun FreeNoteEditorViewModel.clear() {
+        val store = ViewModelStore()
+        store.put("editeur", this)
+        store.clear()
+    }
+
+    private fun existingNote(repo: FakeFreeNoteRepository) {
+        repo.state.value = listOf(
+            FreeNote(id = "fn-42", title = "Carnet", content = "Texte existant", createdAt = 100L, updatedAt = 200L),
         )
     }
 
@@ -152,5 +168,45 @@ class FreeNoteEditorViewModelTest {
         assertFalse(vm.state.value.isQuotePickerOpen)
         assertTrue(vm.state.value.content.contains("Heureux qui comme Ulysse"))
         assertEquals("pub-9", vm.state.value.publicationId)
+    }
+
+    @Test
+    fun une_note_videe_est_supprimee_a_la_sortie() = runTest {
+        val repo = FakeFreeNoteRepository().also(::existingNote)
+        val vm = buildViewModel(noteId = "fn-42", freeNoteRepository = repo)
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.SetTitle(""))
+        vm.onIntent(FreeNoteEditorIntent.SetContent("  "))
+        advanceUntilIdle()
+        assertEquals("pendant la frappe, la dernière version est gardée", "Texte existant", repo.getById("fn-42")?.content)
+
+        vm.onIntent(FreeNoteEditorIntent.SaveNowAndExit)
+        advanceUntilIdle()
+
+        assertNull(repo.getById("fn-42"))
+    }
+
+    @Test
+    fun quitter_sans_le_bouton_retour_enregistre_la_derniere_frappe() = runTest {
+        val repo = FakeFreeNoteRepository().also(::existingNote)
+        val vm = buildViewModel(noteId = "fn-42", freeNoteRepository = repo)
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.SetContent("Texte modifié"))
+        // Avant la fin du délai d'enregistrement automatique.
+        vm.clear()
+        advanceUntilIdle()
+
+        assertEquals("Texte modifié", repo.getById("fn-42")?.content)
+    }
+
+    @Test
+    fun une_nouvelle_note_garde_son_identifiant_apres_recreation() = runTest {
+        val handle = SavedStateHandle()
+        val vm = buildViewModel(handle = handle)
+        advanceUntilIdle()
+
+        assertEquals(vm.state.value.noteId, handle.get<String>("noteId"))
     }
 }

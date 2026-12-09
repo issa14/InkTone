@@ -14,7 +14,9 @@ import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
+import com.inktone.feature.library.di.LibraryApplicationScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -29,15 +31,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FreeNoteEditorViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val getFreeNote: GetFreeNoteUseCase,
     private val saveFreeNote: SaveFreeNoteUseCase,
     private val deleteFreeNote: DeleteFreeNoteUseCase,
     private val publicationRepository: PublicationRepository,
     private val libraryItemRepository: LibraryItemRepository,
+    @LibraryApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
-    private val initialNoteId: String? = savedStateHandle.get<String>("noteId")
+    private val initialNoteId: String? = savedStateHandle.get<String>(NOTE_ID_KEY)
 
     private val _state = MutableStateFlow(FreeNoteEditorUiState())
     val state: StateFlow<FreeNoteEditorUiState> = _state.asStateFlow()
@@ -47,6 +50,10 @@ class FreeNoteEditorViewModel @Inject constructor(
 
     private var autoSaveJob: Job? = null
     private var hasSavedOnce = false
+
+    /** Modifié depuis le dernier enregistrement. */
+    private var isDirty = false
+    private var isDeleted = false
 
     init {
         viewModelScope.launch {
@@ -68,16 +75,17 @@ class FreeNoteEditorViewModel @Inject constructor(
                     color = existing.color,
                     isPinned = existing.isPinned,
                     createdAt = existing.createdAt,
-                    updatedAt = existing.updatedAt,
                     isLoading = false,
                     availableBooks = books,
                 )
             } else {
+                // L'identifiant d'une nouvelle note survit à la mort du processus : la reprise
+                // enrichit la même note au lieu d'en créer une seconde.
+                val noteId = initialNoteId ?: UUID.randomUUID().toString().also { savedStateHandle[NOTE_ID_KEY] = it }
                 _state.value = _state.value.copy(
-                    noteId = initialNoteId ?: UUID.randomUUID().toString(),
+                    noteId = noteId,
                     isNewNote = true,
                     createdAt = now,
-                    updatedAt = now,
                     isLoading = false,
                     availableBooks = books,
                 )
@@ -179,48 +187,69 @@ class FreeNoteEditorViewModel @Inject constructor(
     }
 
     private fun scheduleAutoSave() {
+        isDirty = true
         autoSaveJob?.cancel()
         autoSaveJob = viewModelScope.launch {
             delay(AUTO_SAVE_DEBOUNCE_MS)
-            persistIfEligible()
+            val current = _state.value
+            // Une note vidée en cours de frappe garde sa dernière version ; elle n'est supprimée qu'à la sortie.
+            if (!current.isLoading && current.hasContent) write(current)
         }
     }
 
     private fun saveNowAndExit() {
         autoSaveJob?.cancel()
         viewModelScope.launch {
-            persistIfEligible()
+            finishEditing(_state.value)
             _effects.send(FreeNoteEditorEffect.NavigateBack)
         }
     }
 
-    private suspend fun persistIfEligible() {
-        val current = _state.value
-        if (current.isLoading || current.noteId.isBlank()) return
-        if (!current.hasContent && !hasSavedOnce) return
+    /** Sortie de l'éditeur : enregistre ce qui ne l'est pas encore, et supprime une note vidée. */
+    private suspend fun finishEditing(snapshot: FreeNoteEditorUiState) {
+        if (snapshot.isLoading || isDeleted) return
+        if (!snapshot.hasContent) {
+            if (hasSavedOnce) {
+                deleteFreeNote(snapshot.noteId)
+                isDeleted = true
+            }
+            return
+        }
+        if (isDirty) write(snapshot)
+    }
 
+    private suspend fun write(snapshot: FreeNoteEditorUiState) {
         val now = System.currentTimeMillis()
-        _state.value = current.copy(isSaving = true, updatedAt = now)
         saveFreeNote(
             FreeNote(
-                id = current.noteId,
-                title = current.title.trim().takeIf { it.isNotEmpty() },
-                content = current.content,
-                publicationId = current.publicationId,
-                color = current.color,
-                isPinned = current.isPinned,
-                createdAt = current.createdAt.takeIf { it > 0L } ?: now,
+                id = snapshot.noteId,
+                title = snapshot.title.trim().takeIf { it.isNotEmpty() },
+                content = snapshot.content,
+                publicationId = snapshot.publicationId,
+                color = snapshot.color,
+                isPinned = snapshot.isPinned,
+                createdAt = snapshot.createdAt.takeIf { it > 0L } ?: now,
                 updatedAt = now,
             ),
         )
         hasSavedOnce = true
-        _state.value = _state.value.copy(isSaving = false, isNewNote = false)
+        if (_state.value == snapshot) isDirty = false
+        _state.value = _state.value.copy(isNewNote = false)
+    }
+
+    // Sortie autrement que par Retour (onglet, tâche fermée) : la dernière frappe est quand même écrite.
+    override fun onCleared() {
+        autoSaveJob?.cancel()
+        val snapshot = _state.value
+        applicationScope.launch { finishEditing(snapshot) }
+        super.onCleared()
     }
 
     private fun confirmDelete() {
         autoSaveJob?.cancel()
         val id = _state.value.noteId
         _state.value = _state.value.copy(showDeleteDialog = false)
+        isDeleted = true
         viewModelScope.launch {
             if (hasSavedOnce && id.isNotBlank()) {
                 deleteFreeNote(id)
@@ -237,6 +266,7 @@ class FreeNoteEditorViewModel @Inject constructor(
     }
 
     companion object {
+        private const val NOTE_ID_KEY = "noteId"
         private const val AUTO_SAVE_DEBOUNCE_MS = 400L
     }
 }

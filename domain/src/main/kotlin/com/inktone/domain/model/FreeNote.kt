@@ -15,11 +15,7 @@ data class FreeNote(
     val createdAt: Long,
     val updatedAt: Long,
 ) {
-    /**
-     * Titre effectif pour l'affichage en liste : le titre explicite s'il est
-     * renseigné, sinon la première ligne non vide du contenu (façon Apple Notes).
-     */
-    fun displayTitle(): String =
-        title?.trim()?.takeIf { it.isNotEmpty() }
-            ?: content.lineSequence().map { it.trim().removePrefix("#").trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    init {
+        require(id.isNotBlank()) { "id ne peut pas être vide" }
+    }
 }

@@ -14,9 +14,7 @@ data class FreeNoteEditorUiState(
     val color: AnnotationColor? = null,
     val isPinned: Boolean = false,
     val createdAt: Long = 0L,
-    val updatedAt: Long = 0L,
     val isLoading: Boolean = true,
-    val isSaving: Boolean = false,
     val isBookPickerOpen: Boolean = false,
     val isQuotePickerOpen: Boolean = false,
     val isColorPickerOpen: Boolean = false,
@@ -25,8 +23,6 @@ data class FreeNoteEditorUiState(
     val availableHighlights: List<LibraryItem> = emptyList(),
 ) {
     val hasContent: Boolean get() = title.isNotBlank() || content.isNotBlank()
-    val wordCount: Int
-        get() = content.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
 }
 
 sealed interface FreeNoteEditorIntent {
