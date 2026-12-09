@@ -82,7 +82,7 @@ class FreeNoteMarkdownTest {
         val styled = styleMarkdown(text, Color.Red, Color.Gray)
 
         assertEquals(text, styled.text)
-        assertTrue(styled.spanStyles.any { it.item.fontWeight == FontWeight.SemiBold && it.start == 0 && it.end == 7 })
+        assertTrue(styled.spanStyles.any { it.item.fontWeight == FontWeight.Bold && it.start == 0 && it.end == 7 })
         assertTrue(styled.spanStyles.any { it.item.textDecoration == TextDecoration.LineThrough && it.start == 14 && it.end == 18 })
         assertTrue("le corps n'est pas mis en forme", styled.spanStyles.none { it.end > 19 })
     }

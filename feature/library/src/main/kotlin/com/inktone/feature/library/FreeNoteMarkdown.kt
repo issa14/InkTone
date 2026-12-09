@@ -3,16 +3,17 @@ package com.inktone.feature.library
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
+import com.inktone.core.designsystem.emphasized
 import com.inktone.domain.model.cleanedForDisplay
 
 /** Marques de début de ligne que propose la barre de l'éditeur de notes libres. */
@@ -111,6 +112,9 @@ internal class MarkdownVisualTransformation(
 
 private val HeadingMarker = Regex("^#{1,6} ")
 
+/** Intertitre : mise en relief de l'échelle typographique, un peu plus grand que le corps. */
+private val HeadingStyle = TextStyle().emphasized().toSpanStyle().copy(fontSize = 1.2.em)
+
 internal fun styleMarkdown(text: String, markerColor: Color, mutedColor: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     var lineStart = 0
@@ -119,7 +123,7 @@ internal fun styleMarkdown(text: String, markerColor: Color, mutedColor: Color):
         val heading = HeadingMarker.find(line)
         when {
             heading != null -> {
-                addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 1.2.em), lineStart, lineEnd)
+                addStyle(HeadingStyle, lineStart, lineEnd)
                 addStyle(SpanStyle(color = markerColor), lineStart, lineStart + heading.value.length)
             }
             line.startsWith("> ") -> {
