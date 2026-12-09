@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.progressionPercent
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.domain.valueobject.ContentLanguage
@@ -1727,13 +1728,9 @@ SelectionActionPopup(
                             pageCountInChapter = sectionPages?.second ?: if (complete) pagination.pageCount(chapter.index) else 0,
                             showPageCounter = complete,
                             sectionTitle = section?.title,
-                            // Arrondie à la précision AFFICHÉE (dixième de
-                            // pourcent, même arrondi que `formatProgressionFr`) :
-                            // la valeur brute change à chaque paragraphe, la
-                            // valeur affichée bien plus rarement — la ligne de
-                            // statut ne se recompose plus que lorsqu'un chiffre
-                            // visible change.
-                            bookProgression = live.bookProgression?.let { (it * 1000).roundToInt() / 1000f },
+                            // Le pourcentage affiché, arrondi une seule fois comme à l'accueil
+                            // (audit UX 17) : la ligne ne se recompose qu'au changement d'un chiffre.
+                            bookPercent = live.bookProgression?.let(::progressionPercent),
                         )
                     }) { values ->
                         StatusLineBar(
@@ -1742,7 +1739,7 @@ SelectionActionPopup(
                             // PDF : une page par « chapitre », le total de pages
                             // est celui du livre (audit UX B3).
                             pageCountInChapter = if (isPdf) state.chapters.size else values.pageCountInChapter,
-                            bookProgression = values.bookProgression,
+                            bookPercent = values.bookPercent,
                             showPageCounter = values.showPageCounter,
                             sectionTitle = values.sectionTitle,
                             isFixedPage = isPdf,
@@ -2271,7 +2268,7 @@ private data class StatusLineValues(
     val pageCountInChapter: Int,
     val showPageCounter: Boolean,
     val sectionTitle: String?,
-    val bookProgression: Float?,
+    val bookPercent: Int?,
 )
 
 /**

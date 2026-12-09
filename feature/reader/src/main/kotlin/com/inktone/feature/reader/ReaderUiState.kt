@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.progressionPercent
+import com.inktone.core.ui.percentText
 import com.inktone.domain.usecase.NaturalVoiceOffer
 import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
@@ -289,7 +291,7 @@ data class ReaderUiState(
             } else {
                 chapterLengths?.progressionAt(anchor)
             }
-            return progression?.let(::progressionText)
+            return progression?.let { percentText(progressionPercent(it)) }
         }
 
     /** Plage de caractères (bornes inclusives, offsets absolus au chapitre) de la sélection libre en cours, ou `null`. */

@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.progressionPercent
 import com.inktone.core.ui.UiText
 import com.inktone.core.ui.percentText
 import com.inktone.core.ui.positionText
@@ -10,13 +11,13 @@ import org.junit.Test
 class StatusLineBarTest {
 
     @Test
-    fun `progressionText suit le pourcentage entier partage avec la Bibliotheque`() {
-        // Audit UX A19 : une décimale ici, l'entier ailleurs — trois arrondis
-        // pour une même position.
-        assertEquals(percentText(35), progressionText(0.347f))
-        assertEquals("un livre entamé n'affiche jamais 0 %", percentText(1), progressionText(0f))
-        assertEquals("un livre terminé affiche 100 %", percentText(100), progressionText(0.985f))
-        assertEquals(percentText(100), progressionText(1f))
+    fun `le pourcentage de la ligne de statut est celui de la Bibliotheque`() {
+        // Audit UX A19 puis 17 : un seul arrondi, par progressionPercent. Arrondir d'abord au
+        // millième faisait 4 % de 3,496 %, quand l'accueil en affichait 3.
+        assertEquals(35, progressionPercent(0.347f))
+        assertEquals(3, progressionPercent(0.03496f))
+        assertEquals("un livre entamé n'affiche jamais 0 %", 1, progressionPercent(0f))
+        assertEquals("un livre terminé affiche 100 %", 100, progressionPercent(0.985f))
     }
 
     @Test

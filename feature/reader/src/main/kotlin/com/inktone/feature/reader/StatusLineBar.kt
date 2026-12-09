@@ -58,7 +58,8 @@ fun StatusLineBar(
     chapterNumber: Int,
     pageInChapter: Int,
     pageCountInChapter: Int,
-    bookProgression: Float?,
+    /** Pourcentage lu, par [progressionPercent] comme à l'accueil : un seul arrondi (audit UX 17). */
+    bookPercent: Int?,
     modifier: Modifier = Modifier,
     showPageCounter: Boolean = true,
     sectionTitle: String? = null,
@@ -108,7 +109,7 @@ fun StatusLineBar(
             modifier = Modifier.weight(1f).padding(horizontal = InkToneSpacing.md),
         )
         // Progression inconnue : emplacement vide, jamais un chiffre estimé.
-        Text(bookProgression?.let { progressionText(it).resolve() }.orEmpty(), style = tabularStyle, color = mutedColor)
+        Text(bookPercent?.let { percentText(it).resolve() }.orEmpty(), style = tabularStyle, color = mutedColor)
     }
 }
 
@@ -186,5 +187,3 @@ private fun formatClock24h(epochMillis: Long): String = clockFormatter.format(ep
  */
 internal fun alignedDelayToNextMinuteMillis(nowMillis: Long): Long = 60_000 - nowMillis % 60_000
 
-/** Même pourcentage que la Bibliothèque et les statistiques ([progressionPercent], audit UX A19). */
-internal fun progressionText(progression: Float): UiText = percentText(progressionPercent(progression))

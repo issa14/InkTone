@@ -29,7 +29,7 @@ class StatusLineBarComposeTest {
                 chapterNumber = 3,
                 pageInChapter = 12,
                 pageCountInChapter = 47,
-                bookProgression = 0.347f,
+                bookPercent = 35,
             )
         }
 
