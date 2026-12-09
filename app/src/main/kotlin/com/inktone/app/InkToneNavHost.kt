@@ -82,6 +82,7 @@ import com.inktone.feature.library.ReadingHomeScreen
 import com.inktone.feature.onboarding.OnboardingScreen
 import com.inktone.feature.player.MiniPlayerBar
 import com.inktone.feature.opds.CatalogDashboardScreen
+import com.inktone.feature.opds.WebCatalogScreen
 import com.inktone.feature.reader.ReaderIntent
 import com.inktone.feature.reader.ReaderScreen
 import com.inktone.feature.reader.ReaderViewModel
@@ -493,6 +494,13 @@ fun InkToneNavHost(
         }
         composable<OpdsRoute> {
             CatalogDashboardScreen(
+                onBack = navController::popBackStack,
+                onOpenPublication = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
+                onOpenWebCatalog = { catalogId -> navController.navigate(WebCatalogRoute(catalogId)) },
+            )
+        }
+        composable<WebCatalogRoute> {
+            WebCatalogScreen(
                 onBack = navController::popBackStack,
                 onOpenPublication = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
             )

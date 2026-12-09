@@ -61,4 +61,9 @@
     <string name="opds_downloaded">Téléchargé</string>
     <string name="opds_download_named">Télécharger %1$s</string>
     <string name="opds_no_description">Aucune description fournie par le catalogue.</string>
+    <string name="opds_web_refresh">Actualiser la page</string>
+    <string name="opds_web_open_in_browser">Ouvrir dans le navigateur</string>
+    <string name="opds_web_no_browser">Aucun navigateur ne peut ouvrir cette page.</string>
+    <string name="opds_web_unsupported_format">Format non pris en charge : InkTone lit les livres EPUB, PDF et TXT.</string>
+    <string name="opds_web_not_downloadable">InkTone ne peut pas reprendre ce fichier. Ouvrez la page dans le navigateur.</string>
 </resources>

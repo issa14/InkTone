@@ -151,6 +151,8 @@ enum class AppSymbol(
     Article(R.drawable.ic_symbol_article),
     // Catalogue en ligne qui est un site web, non un flux OPDS (globe « language »).
     Web(R.drawable.ic_symbol_web),
+    // Ouvre la page courante hors de l'app, dans le navigateur.
+    OpenInBrowser(R.drawable.ic_symbol_open_in_new),
     // Barre de mise en forme des notes libres.
     Heading(R.drawable.ic_symbol_title),
     BulletList(R.drawable.ic_symbol_list_bulleted),

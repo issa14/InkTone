@@ -56,6 +56,7 @@ import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
 import com.inktone.domain.usecase.DetectCatalogUseCase
 import com.inktone.domain.service.CatalogProbe
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
+import com.inktone.domain.usecase.DownloadWebBookUseCase
 import com.inktone.domain.usecase.ReadTextAloudUseCase
 import com.inktone.domain.usecase.RemoveCatalogUseCase
 import com.inktone.domain.usecase.SearchOpdsFeedUseCase
@@ -439,6 +440,11 @@ object UseCaseModule {
     fun provideDownloadOpdsBookUseCase(
         scheduler: OpdsDownloadScheduler,
     ): DownloadOpdsBookUseCase = DownloadOpdsBookUseCase(scheduler)
+
+    @Provides
+    fun provideDownloadWebBookUseCase(
+        scheduler: OpdsDownloadScheduler,
+    ): DownloadWebBookUseCase = DownloadWebBookUseCase(scheduler)
 }
 
 /** Recalcul des statistiques tant que leur écran est observé (audit UX D34). */

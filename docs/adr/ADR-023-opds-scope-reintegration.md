@@ -1,6 +1,6 @@
 # ADR-023 : Réintégration bornée du périmètre OPDS (Volet 1 — bibliothèque distante)
 
-**Status :** Accepted
+**Status :** Accepted ; périmètre étendu aux sites web par ADR-033
 **Date :** 2026-08-13
 
 ## Context

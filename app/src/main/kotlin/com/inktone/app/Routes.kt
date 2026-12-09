@@ -62,6 +62,13 @@ object SyncRoute
 @Serializable
 object OpdsRoute
 
+/**
+ * Vue web d'un catalogue site web (ADR-033). Le nom de [catalogId] est lu par
+ * `WebCatalogViewModel.CATALOG_ID_KEY` : les deux changent ensemble.
+ */
+@Serializable
+data class WebCatalogRoute(val catalogId: String)
+
 @Serializable
 object PronunciationRulesRoute
 
