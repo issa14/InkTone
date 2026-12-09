@@ -62,10 +62,11 @@ private fun backupManager(
     readingSessionRepository: ReadingSessionRepository = FakeReadingSessionRepository(),
     publicationRepository: PublicationRepository = FakePublicationRepository(),
     syncTombstoneRepository: com.inktone.domain.repository.SyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
+    freeNoteRepository: com.inktone.domain.repository.FreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
 ) = BackupManager(
     NoopFileStorageService(), bookmarkRepository, FakePronunciationRuleRepository(),
     readingStateRepository, readingSessionRepository, publicationRepository,
-    FakeThemeRepository(), annotationRepository, syncTombstoneRepository,
+    FakeThemeRepository(), annotationRepository, syncTombstoneRepository, freeNoteRepository,
 )
 
 private fun publication(id: String, title: String = "Livre $id") = Publication(
@@ -87,13 +88,14 @@ class SyncNowManagerTest {
         val syncOperationTracker: FakeSyncOperationTracker = FakeSyncOperationTracker(),
         val syncAccountRepository: FakeSyncAccountRepository = FakeSyncAccountRepository(),
         val tombstoneRepository: com.inktone.core.testing.fake.FakeSyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
+        val freeNoteRepository: com.inktone.core.testing.fake.FakeFreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
         deviceIdentity: DeviceIdentity = DeviceIdentity("device-a", "Téléphone A"),
     ) {
         val fleetRepository = RemoteDeviceFleetRepository(syncProvider)
         val activityLogRepository = RemoteSyncActivityLogRepository(syncProvider)
         val manager = SyncNowManager(
             syncProvider = syncProvider,
-            backupManager = backupManager(bookmarkRepository, annotationRepository, readingStateRepository, readingSessionRepository, publicationRepository, tombstoneRepository),
+            backupManager = backupManager(bookmarkRepository, annotationRepository, readingStateRepository, readingSessionRepository, publicationRepository, tombstoneRepository, freeNoteRepository),
             syncOperationTracker = syncOperationTracker,
             syncAccountRepository = syncAccountRepository,
             syncFleetRepository = fleetRepository,
@@ -108,6 +110,7 @@ class SyncNowManagerTest {
             publicationRepository = publicationRepository,
             conflictQueueRepository = conflictQueueRepository,
             syncTombstoneRepository = tombstoneRepository,
+            freeNoteRepository = freeNoteRepository,
         )
     }
 
@@ -226,10 +229,17 @@ class SyncNowManagerTest {
         bookmarks: List<com.inktone.data.backup.BookmarkBackup> = emptyList(),
         annotations: List<com.inktone.data.backup.AnnotationBackup> = emptyList(),
         deletions: List<com.inktone.data.backup.TombstoneBackup> = emptyList(),
+        freeNotes: List<com.inktone.data.backup.FreeNoteBackup> = emptyList(),
     ) = com.inktone.data.backup.BackupPayload(
         appVersion = "sync", createdAt = 0L, bookmarks = bookmarks, pronunciationRules = emptyList(),
         readingStates = emptyList(), readingSessions = emptyList(), annotations = annotations, deletions = deletions,
+        freeNotes = freeNotes,
     )
+
+    private fun freeNoteBackup(id: String, content: String, publicationId: String? = null, updatedAt: Long = 100L) =
+        com.inktone.data.backup.FreeNoteBackup(
+            id = id, content = content, publicationId = publicationId, createdAt = 100L, updatedAt = updatedAt,
+        )
 
     private companion object {
         const val OWN_SNAPSHOT = "snapshot-device-a.json"
@@ -430,6 +440,48 @@ class SyncNowManagerTest {
             fixture.syncProvider.download("snapshot-device-a.json")!!.decodeToString(),
         )
         assertEquals(listOf("an-1"), own.deletions.map { it.id })
+    }
+
+    @Test
+    fun une_note_libre_d_un_autre_appareil_est_ajoutee_et_la_plus_recente_l_emporte() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply { insert(publication("pub-1")) }
+        upload(
+            provider,
+            payloadOf(
+                freeNotes = listOf(
+                    freeNoteBackup("fn-1", "distante", updatedAt = 300L),
+                    freeNoteBackup("fn-2", "liée", publicationId = "pub-1"),
+                    freeNoteBackup("fn-3", "livre absent", publicationId = "pub-inconnu"),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+        fixture.freeNoteRepository.upsert(
+            com.inktone.domain.model.FreeNote(id = "fn-1", content = "locale", createdAt = 100L, updatedAt = 200L),
+        )
+
+        fixture.manager.synchronizeNow()
+
+        val notes = fixture.freeNoteRepository.getAll().associateBy { it.id }
+        assertEquals("distante", notes.getValue("fn-1").content)
+        assertEquals("pub-1", notes.getValue("fn-2").publicationId)
+        assertEquals("une note d'un livre absent est gardée, détachée", null, notes.getValue("fn-3").publicationId)
+    }
+
+    @Test
+    fun une_note_libre_supprimee_ailleurs_disparait_ici() = runTest {
+        val provider = FakeSyncProvider()
+        upload(provider, payloadOf(deletions = listOf(com.inktone.data.backup.TombstoneBackup("fn-1", "FREE_NOTE", deletedAt = System.currentTimeMillis() - 1000L))))
+        val fixture = Fixture(syncProvider = provider)
+        fixture.freeNoteRepository.upsert(
+            com.inktone.domain.model.FreeNote(id = "fn-1", content = "à supprimer", createdAt = 100L, updatedAt = 100L),
+        )
+
+        fixture.manager.synchronizeNow()
+
+        assertTrue(fixture.freeNoteRepository.getAll().isEmpty())
+        assertEquals(listOf("fn-1"), fixture.tombstoneRepository.getAll().map { it.id })
     }
 
     @Test

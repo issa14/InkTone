@@ -16,6 +16,7 @@ import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
 import com.inktone.domain.repository.ConflictQueueRepository
 import com.inktone.domain.repository.DeviceIdentityRepository
+import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.PronunciationRuleRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingSessionRepository
@@ -46,7 +47,7 @@ private const val TOMBSTONE_RETENTION_MS = 180L * 24 * 60 * 60 * 1000
  * Implémente [SyncNowService] (tâche 11.8, étendue tâche 11.10) —
  * téléverse un instantané propre à l'appareil courant, puis télécharge
  * et fusionne les instantanés des **autres** appareils :
- * - bookmarks/annotations/règles de prononciation/thèmes personnalisés :
+ * - signets/annotations/notes libres/règles de prononciation/thèmes personnalisés :
  *   fusion silencieuse par union d'identifiants (tâche 11.10, matrice de
  *   résolution) — jamais de conflit posé à l'utilisateur pour ces
  *   catégories.
@@ -54,8 +55,8 @@ private const val TOMBSTONE_RETENTION_MS = 180L * 24 * 60 * 60 * 1000
  *   ([ConflictQueueRepository]) plutôt que tranchée ici — la synchro
  *   (manuelle ou en arrière-plan) ne peut jamais arbitrer elle-même.
  *
- * **Suppressions et modifications (audit UX D61)** : chaque suppression de signet ou
- * d'annotation laisse une tombe horodatée, transportée par l'instantané. À la fusion :
+ * **Suppressions et modifications (audit UX D61)** : chaque suppression de signet,
+ * d'annotation ou de note libre laisse une tombe horodatée, transportée par l'instantané. À la fusion :
  * - une tombe supprime l'élément local, sauf s'il a été modifié après la suppression ;
  * - un élément distant n'est pas recréé si une tombe locale est plus récente que sa dernière
  *   modification (il serait revenu de l'instantané d'un autre appareil) ;
@@ -79,6 +80,7 @@ class SyncNowManager @Inject constructor(
     private val publicationRepository: PublicationRepository,
     private val conflictQueueRepository: ConflictQueueRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
+    private val freeNoteRepository: FreeNoteRepository,
 ) : SyncNowService {
 
     override suspend fun synchronizeNow(): SyncOperationResult {
@@ -151,7 +153,7 @@ class SyncNowManager @Inject constructor(
         if (remoteFiles.isEmpty()) return
 
         val fleetLabels = syncFleetRepository.listDevices().associate { it.deviceId to it.displayName }
-        val merger = BookmarkAnnotationMerger(bookmarkRepository, annotationRepository, syncTombstoneRepository)
+        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, syncTombstoneRepository)
         val mergeState = merger.load()
         // Lot 22, tâche 13 — union des sessions par clé primaire (id stable),
         // idempotente par construction : on ne réinsère jamais un id déjà
@@ -175,7 +177,7 @@ class SyncNowManager @Inject constructor(
             // sont retrouvés par l'empreinte de leur fichier (audit UX D57).
             val matcher = PublicationMatcher(payload, publicationRepository)
 
-            // Signets et annotations : jamais de question posée. Un élément supprimé ne revient pas ;
+            // Signets, annotations et notes libres : jamais de question posée. Un élément supprimé ne revient pas ;
             // un élément déjà connu prend la version la plus récente (audit UX D61).
             merger.merge(mergeState, payload, matcher)
             // Réglages/thèmes : dernier écrit gagne (REPLACE au niveau DAO).

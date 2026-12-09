@@ -52,10 +52,11 @@ private fun backupManager(
     themeRepository: com.inktone.domain.repository.ThemeRepository = FakeThemeRepository(),
     annotationRepository: com.inktone.domain.repository.AnnotationRepository = FakeAnnotationRepository(),
     syncTombstoneRepository: com.inktone.domain.repository.SyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
+    freeNoteRepository: com.inktone.domain.repository.FreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
 ) = BackupManager(
     fileStorageService, bookmarkRepository, pronunciationRuleRepository,
     readingStateRepository, readingSessionRepository, publicationRepository,
-    themeRepository, annotationRepository, syncTombstoneRepository,
+    themeRepository, annotationRepository, syncTombstoneRepository, freeNoteRepository,
 )
 
 /**
@@ -274,6 +275,62 @@ class BackupManagerTest {
         manager.importFrom("backup://notes", "secret-1234")
         assertEquals("retouchée depuis", bookmarks.observeAll().first().single().note)
     }
+
+    @Test
+    fun les_notes_libres_font_l_aller_retour_avec_ou_sans_livre() = runTest {
+        val storage = InMemoryFileStorageService()
+        val origine = com.inktone.core.testing.fake.FakeFreeNoteRepository()
+        val publications = FakePublicationRepository().also(::pub1)
+        origine.upsert(freeNote("fn-libre", publicationId = null))
+        origine.upsert(freeNote("fn-livre", publicationId = "pub-1"))
+        backupManager(storage, publicationRepository = publications, freeNoteRepository = origine)
+            .exportTo("backup://notes-libres", appVersion = "1.0", password = "secret-1234")
+
+        val restauree = com.inktone.core.testing.fake.FakeFreeNoteRepository()
+        backupManager(storage, publicationRepository = publications, freeNoteRepository = restauree)
+            .importFrom("backup://notes-libres", "secret-1234")
+
+        val parId = restauree.getAll().associateBy { it.id }
+        assertEquals(setOf("fn-libre", "fn-livre"), parId.keys)
+        assertEquals(null, parId.getValue("fn-libre").publicationId)
+        assertEquals("pub-1", parId.getValue("fn-livre").publicationId)
+        assertEquals("Contenu fn-livre", parId.getValue("fn-livre").content)
+    }
+
+    @Test
+    fun une_note_libre_d_un_livre_absent_est_restauree_detachee() = runTest {
+        val storage = InMemoryFileStorageService()
+        val origine = com.inktone.core.testing.fake.FakeFreeNoteRepository()
+        origine.upsert(freeNote("fn-1", publicationId = "pub-1"))
+        backupManager(storage, publicationRepository = FakePublicationRepository().also(::pub1), freeNoteRepository = origine)
+            .exportTo("backup://livre-absent", appVersion = "1.0", password = "secret-1234")
+
+        val restauree = com.inktone.core.testing.fake.FakeFreeNoteRepository()
+        backupManager(storage, freeNoteRepository = restauree).importFrom("backup://livre-absent", "secret-1234")
+
+        assertEquals(null, restauree.getAll().single().publicationId)
+    }
+
+    @Test
+    fun une_note_libre_supprimee_apres_la_sauvegarde_ne_revient_pas() = runTest {
+        val storage = InMemoryFileStorageService()
+        val notes = com.inktone.core.testing.fake.FakeFreeNoteRepository()
+        val tombstones = com.inktone.core.testing.fake.FakeSyncTombstoneRepository()
+        val manager = backupManager(storage, freeNoteRepository = notes, syncTombstoneRepository = tombstones)
+        notes.upsert(freeNote("fn-1", publicationId = null))
+        manager.exportTo("backup://suppression-note", appVersion = "1.0", password = "secret-1234")
+
+        notes.delete("fn-1")
+        tombstones.record(com.inktone.domain.model.SyncTombstone("fn-1", com.inktone.domain.model.TombstoneKind.FREE_NOTE, deletedAt = 500L))
+        manager.importFrom("backup://suppression-note", "secret-1234")
+
+        assertTrue(notes.getAll().isEmpty())
+    }
+
+    private fun freeNote(id: String, publicationId: String?) = com.inktone.domain.model.FreeNote(
+        id = id, title = "Titre $id", content = "Contenu $id", publicationId = publicationId,
+        createdAt = 100L, updatedAt = 100L,
+    )
 
     @Test
     fun une_suppression_posterieure_a_la_sauvegarde_n_est_pas_defaite_par_la_restauration() = runTest {

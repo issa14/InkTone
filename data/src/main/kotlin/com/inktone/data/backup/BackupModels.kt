@@ -4,6 +4,7 @@ import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.model.Bookmark
+import com.inktone.domain.model.FreeNote
 import com.inktone.domain.model.SyncTombstone
 import com.inktone.domain.model.TombstoneKind
 import com.inktone.domain.model.FontFamily
@@ -49,9 +50,11 @@ data class BackupPayload(
     // Audit UX D61 — suppressions de signets et d'annotations, pour que la synchronisation les
     // propage. Absentes des sauvegardes antérieures (défaut vide : rien n'est supprimé à tort).
     val deletions: List<TombstoneBackup> = emptyList(),
+    // Notes libres, absentes des sauvegardes antérieures (défaut vide).
+    val freeNotes: List<FreeNoteBackup> = emptyList(),
 )
 
-/** Suppression d'un signet (`BOOKMARK`) ou d'une annotation (`ANNOTATION`), et quand. */
+/** Suppression d'un signet (`BOOKMARK`), d'une annotation (`ANNOTATION`) ou d'une note libre (`FREE_NOTE`), et quand. */
 @Serializable
 data class TombstoneBackup(
     val id: String,
@@ -132,6 +135,19 @@ data class AnnotationBackup(
     val kind: String = "HIGHLIGHT",
     val content: String? = null,
     val excerpt: String? = null,
+    val isPinned: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/** Note libre ; [publicationId] désigne le livre sur l'appareil d'origine, `null` si la note est indépendante. */
+@Serializable
+data class FreeNoteBackup(
+    val id: String,
+    val title: String? = null,
+    val content: String = "",
+    val publicationId: String? = null,
+    val color: String? = null,
     val isPinned: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
@@ -231,4 +247,13 @@ fun ReadingSessionBackup.toDomain(): ReadingSession = ReadingSession(
     ttsDurationMs = ttsDurationMs,
     // Une sauvegarde d'avant la séparation n'a pas ce champ : un fragment sans narration était lu à l'écran.
     visualWordsRead = if (visualWordsRead == 0 && ttsDurationMs == 0L) wordsRead else visualWordsRead.coerceAtMost(wordsRead),
+)
+
+fun FreeNote.toBackup(): FreeNoteBackup = FreeNoteBackup(
+    id, title, content, publicationId, color?.toHex(), isPinned, createdAt, updatedAt,
+)
+fun FreeNoteBackup.toDomain(): FreeNote = FreeNote(
+    id = id, title = title, content = content, publicationId = publicationId,
+    color = color?.let { AnnotationColor.parse(it) }, isPinned = isPinned,
+    createdAt = createdAt, updatedAt = updatedAt,
 )

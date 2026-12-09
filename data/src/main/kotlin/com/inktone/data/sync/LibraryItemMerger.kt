@@ -5,31 +5,36 @@ import com.inktone.data.backup.PublicationMatcher
 import com.inktone.data.backup.toDomain
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.Bookmark
+import com.inktone.domain.model.FreeNote
 import com.inktone.domain.model.SyncTombstone
 import com.inktone.domain.model.TombstoneKind
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.SyncTombstoneRepository
 import kotlinx.coroutines.flow.first
 
 /**
- * Fusion des signets et des annotations d'un instantané ou d'une sauvegarde dans la base locale
+ * Fusion des signets, des annotations et des notes libres d'un instantané ou d'une sauvegarde dans la base locale
  * (audit UX D61) — une seule règle pour la synchronisation et pour l'import manuel :
  * - une tombe supprime l'élément local, sauf s'il a été modifié après la suppression ;
  * - un élément distant n'est pas recréé si une tombe locale est plus récente que sa dernière modification ;
  * - un élément déjà connu prend la version la plus récente (`updatedAt`) ;
- * - un élément inconnu dont le livre est présent est inséré.
+ * - un élément inconnu dont le livre est présent est inséré ; une note libre l'est toujours,
+ *   détachée de son livre s'il est absent, car elle vaut par son texte.
  * Les tombes reçues sont gardées pour être relayées.
  */
-internal class BookmarkAnnotationMerger(
+internal class LibraryItemMerger(
     private val bookmarkRepository: BookmarkRepository,
     private val annotationRepository: AnnotationRepository,
+    private val freeNoteRepository: FreeNoteRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
 ) {
     /** Contenu local, tenu à jour pendant la fusion de plusieurs instantanés de suite. */
     class State(
         val bookmarks: MutableMap<String, Bookmark>,
         val annotations: MutableMap<String, Annotation>,
+        val freeNotes: MutableMap<String, FreeNote>,
         val tombstones: MutableMap<String, SyncTombstone>,
     )
 
@@ -39,6 +44,7 @@ internal class BookmarkAnnotationMerger(
     suspend fun load(): State = State(
         bookmarks = bookmarkRepository.observeAll().first().associateBy { it.id }.toMutableMap(),
         annotations = annotationRepository.getAll().associateBy { it.id }.toMutableMap(),
+        freeNotes = freeNoteRepository.getAll().associateBy { it.id }.toMutableMap(),
         tombstones = syncTombstoneRepository.getAll().associateBy { it.id }.toMutableMap(),
     )
 
@@ -66,6 +72,13 @@ internal class BookmarkAnnotationMerger(
                     if (local.updatedAt <= tombstone.deletedAt) {
                         annotationRepository.delete(tombstone.id)
                         state.annotations.remove(tombstone.id)
+                        changed++
+                    }
+                }
+                TombstoneKind.FREE_NOTE -> state.freeNotes[tombstone.id]?.let { local ->
+                    if (local.updatedAt <= tombstone.deletedAt) {
+                        freeNoteRepository.delete(tombstone.id)
+                        state.freeNotes.remove(tombstone.id)
                         changed++
                     }
                 }
@@ -122,6 +135,20 @@ internal class BookmarkAnnotationMerger(
             val inserted = remote.copy(publicationId = publicationId)
             annotationRepository.insert(inserted)
             state.annotations[backup.id] = inserted
+            changed++
+        }
+
+        payload.freeNotes.forEach { backup ->
+            val remote = backup.toDomain()
+            if (isDeletedSince(state.tombstones[backup.id], remote.updatedAt)) return@forEach
+            val local = state.freeNotes[backup.id]
+            if (local != null && remote.updatedAt <= local.updatedAt) return@forEach
+            val publicationId = remote.publicationId?.let { matcher.localIdOf(it) }
+            // Livre absent ici : une note déjà connue garde son rattachement local.
+            val merged = remote.copy(publicationId = publicationId ?: local?.publicationId?.takeIf { remote.publicationId != null })
+            if (local == null) forgetTombstone(state, backup.id)
+            freeNoteRepository.upsert(merged)
+            state.freeNotes[backup.id] = merged
             changed++
         }
         return Outcome(changed, skippedOrphans)

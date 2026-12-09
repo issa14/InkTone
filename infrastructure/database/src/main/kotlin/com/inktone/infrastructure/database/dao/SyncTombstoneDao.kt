@@ -8,8 +8,8 @@ import androidx.room.Transaction
 import com.inktone.infrastructure.database.entity.SyncTombstoneEntity
 
 /**
- * Tombes de synchronisation (audit UX D61). Porte aussi les suppressions de signets et
- * d'annotations qui les écrivent : la suppression et sa tombe tiennent dans la même transaction,
+ * Tombes de synchronisation (audit UX D61). Porte aussi les suppressions de signets,
+ * d'annotations et de notes libres qui les écrivent : la suppression et sa tombe tiennent dans la même transaction,
  * sans quoi un arrêt entre les deux laisserait l'élément supprimé sans trace.
  */
 @Dao
@@ -32,6 +32,9 @@ abstract class SyncTombstoneDao {
     @Query("DELETE FROM annotations WHERE id = :id")
     protected abstract suspend fun deleteAnnotationRow(id: String)
 
+    @Query("DELETE FROM free_notes WHERE id = :id")
+    protected abstract suspend fun deleteFreeNoteRow(id: String)
+
     @Transaction
     open suspend fun deleteBookmark(id: String, deletedAt: Long) {
         deleteBookmarkRow(id)
@@ -44,8 +47,15 @@ abstract class SyncTombstoneDao {
         upsert(SyncTombstoneEntity(id, KIND_ANNOTATION, deletedAt))
     }
 
+    @Transaction
+    open suspend fun deleteFreeNote(id: String, deletedAt: Long) {
+        deleteFreeNoteRow(id)
+        upsert(SyncTombstoneEntity(id, KIND_FREE_NOTE, deletedAt))
+    }
+
     companion object {
         const val KIND_BOOKMARK = "BOOKMARK"
         const val KIND_ANNOTATION = "ANNOTATION"
+        const val KIND_FREE_NOTE = "FREE_NOTE"
     }
 }

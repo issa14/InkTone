@@ -20,8 +20,9 @@ interface FreeNoteDao {
     @Query("DELETE FROM free_notes WHERE id = :id")
     suspend fun delete(id: String)
 
-    @Query("UPDATE free_notes SET isPinned = :isPinned WHERE id = :id")
-    suspend fun setPinned(id: String, isPinned: Boolean)
+    // L'épinglage date la note : la synchronisation retient la version la plus récente.
+    @Query("UPDATE free_notes SET isPinned = :isPinned, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun setPinned(id: String, isPinned: Boolean, updatedAt: Long)
 
     @Query("SELECT * FROM free_notes")
     suspend fun getAll(): List<FreeNoteEntity>

@@ -1,8 +1,9 @@
 package com.inktone.data.backup
 
-import com.inktone.data.sync.BookmarkAnnotationMerger
+import com.inktone.data.sync.LibraryItemMerger
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.PronunciationRuleRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingSessionRepository
@@ -55,6 +56,7 @@ class BackupManager @Inject constructor(
     private val themeRepository: ThemeRepository,
     private val annotationRepository: AnnotationRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
+    private val freeNoteRepository: FreeNoteRepository,
 ) {
     /**
      * @param password mot de passe E2EE — un mot de passe perdu rend la
@@ -98,6 +100,7 @@ class BackupManager @Inject constructor(
         annotations = annotationRepository.getAll().map { it.toBackup() },
         publications = publicationRepository.observeAll().first().map { PublicationKeyBackup(it.id, it.fileHash) },
         deletions = syncTombstoneRepository.getAll().map { it.toBackup() },
+        freeNotes = freeNoteRepository.getAll().map { it.toBackup() },
     )
 
     /** @param password ignoré si le fichier est un export antérieur en clair (compatibilité ascendante). */
@@ -142,9 +145,9 @@ class BackupManager @Inject constructor(
         // synchronisation (SyncNowManager).
         val existingSessionIds = readingSessionRepository.getAll().mapTo(HashSet()) { it.id }
 
-        // Signets et annotations : même règle que la synchronisation (audit UX D61) — les suppressions
-        // de la sauvegarde s'appliquent, un élément déjà connu prend la version la plus récente.
-        val merger = BookmarkAnnotationMerger(bookmarkRepository, annotationRepository, syncTombstoneRepository)
+        // Signets, annotations et notes libres : même règle que la synchronisation (audit UX D61) —
+        // les suppressions de la sauvegarde s'appliquent, un élément déjà connu prend la version la plus récente.
+        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, syncTombstoneRepository)
         val merged = merger.merge(merger.load(), payload, matcher)
         restored += merged.changed
         skippedOrphans += merged.skippedOrphans
