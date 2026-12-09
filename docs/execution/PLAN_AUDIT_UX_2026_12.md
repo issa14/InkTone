@@ -295,6 +295,34 @@ skill `lot-execute` s'appliquent : un constat, une validation sur appareil, un c
 
 ---
 
+## Retours de vérification d'Issa (2026-12-09, version debug 3e131d86)
+
+Numéros de la liste de vérification, pas ceux de l'audit.
+
+**Validés** : bibliothèque (1–5), accueil (6–7), 8, 9–14, 15, 17, 18, 19, 20, 21, 24, 25, 27.
+
+**À reprendre**, dans cet ordre au retour d'Issa :
+
+1. **Démo de l'onboarding (point 26, tâche 24)** : à révoquer. Annuler `3e131d86` par un
+   commit de retour (`git revert`), puis rediscuter de la démo avec Issa avant tout nouvel essai.
+2. **Statistiques (point 22, tâche 21)** : retirer le nombre de livres lus était une erreur.
+   Issa : « tout lecteur veut savoir combien de livres il a lu dans l'année ou le mois ». Le
+   compte revient. Reste à décider avec lui ce qu'il compte et comment il s'affiche à côté des
+   livres terminés : le défaut d'origine était « 0 livres lus » après 12 min de lecture.
+3. **Bouton « Auto » de la luminosité (point 16, tâche 20)** : non validé. On ne voit pas s'il
+   est actif ou non. Il faut un état actif ou inactif lisible d'un coup d'œil.
+4. **Synchronisation (point 23, tâche 22)** :
+   - Avec Google connecté, l'ouverture de Synchronisation montre brièvement l'écran de
+     configuration, avec la phrase d'en-tête, avant le tableau de bord du compte lié. Il faut
+     ouvrir directement le bon écran.
+   - La synchronisation Google Drive d'Issa échoue : cause à diagnostiquer. Aucune connexion
+     ni manipulation de son compte sans son accord.
+5. **Menu de sélection (point 15, remarque hors tâche)** : au-delà de 3 mots sélectionnés,
+   « Définir » disparaît et rien ne le remplace : un espace vide reste. Proposition d'Issa :
+   faire monter « Demander à l'IA » à cette place dans ce cas.
+
+---
+
 ## Clôture
 
 - `./gradlew build` complet vert avant tout push, lancé par Issa.
