@@ -38,6 +38,8 @@ fun interface ReplacedVoiceSource {
 }
 
 sealed interface VoiceDownloadProgress {
+    /** Téléchargement accepté, en attente d'un réseau non facturé (Wi-Fi) ; état de l'ordonnanceur seulement. */
+    data object WaitingForUnmeteredNetwork : VoiceDownloadProgress
     data class InProgress(val bytesDownloaded: Long, val totalBytes: Long) : VoiceDownloadProgress
     data object Complete : VoiceDownloadProgress
     data class Failed(val message: String) : VoiceDownloadProgress

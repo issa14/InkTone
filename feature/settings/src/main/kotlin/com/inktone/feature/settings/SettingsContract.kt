@@ -105,6 +105,8 @@ sealed interface SettingsIntent {
     // Lot 10 — téléchargement de la voix neuronale par défaut, point de
     // besoin réel après le retrait de l'étape d'onboarding (Tâche 10.3).
     object StartVoiceDownload : SettingsIntent
+    /** Accord explicite pour télécharger la voix sur réseau mobile, sans attendre le Wi-Fi. */
+    object StartVoiceDownloadOnMobileData : SettingsIntent
     // Retour Issa (vérification device) : le téléchargement doit pouvoir
     // être annulé en cours de route, pas seulement lancé.
     object CancelVoiceDownload : SettingsIntent

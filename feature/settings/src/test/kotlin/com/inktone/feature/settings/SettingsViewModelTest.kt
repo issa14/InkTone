@@ -536,6 +536,29 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `le telechargement attend le Wi-Fi sauf accord explicite pour le reseau mobile`() = runTest {
+        val scheduler = FakeVoiceModelDownloadScheduler()
+        val vm = viewModel(
+            voiceModelDownloadService = FakeVoiceModelDownloadService(emptyList(), installed = false),
+            voiceModelDownloadScheduler = scheduler,
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(SettingsIntent.StartVoiceDownload)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(false, scheduler.lastAllowMetered)
+
+        scheduler.progressFlow.value = com.inktone.domain.service.VoiceDownloadProgress.WaitingForUnmeteredNetwork
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(com.inktone.domain.service.VoiceDownloadProgress.WaitingForUnmeteredNetwork, vm.state.value.voiceDownloadProgress)
+
+        vm.onIntent(SettingsIntent.StartVoiceDownloadOnMobileData)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(true, scheduler.lastAllowMetered)
+        assertEquals(2, scheduler.startCount)
+    }
+
+    @Test
     fun `CancelVoiceDownload annule la tache de fond et efface la progression`() = runTest {
         val scheduler = FakeVoiceModelDownloadScheduler()
         val vm = viewModel(

@@ -10,8 +10,12 @@ import kotlinx.coroutines.flow.Flow
  */
 interface VoiceModelDownloadScheduler {
 
-    /** Lance le téléchargement de la voix de [language] ; sans effet s'il est déjà en cours. */
-    fun start(language: ContentLanguage = ContentLanguage.FRENCH)
+    /**
+     * Lance le téléchargement de la voix de [language] ; sans effet s'il est déjà en cours.
+     * Il attend un réseau non facturé, sauf [allowMetered], accord explicite qui remplace
+     * un téléchargement encore en attente.
+     */
+    fun start(language: ContentLanguage = ContentLanguage.FRENCH, allowMetered: Boolean = false)
 
     /** Annule le téléchargement en cours de la voix de [language]. */
     fun cancel(language: ContentLanguage = ContentLanguage.FRENCH)

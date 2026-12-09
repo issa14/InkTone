@@ -134,11 +134,13 @@
     <string name="settings_english_voice_offer">Voix naturelle anglaise (Kristin) · %1$s</string>
     <string name="settings_natural_voice_offer">Voix naturelle (Siwis) · %1$s</string>
     <string name="settings_cancel_download">Annuler le téléchargement</string>
+    <string name="settings_download_waiting_wifi">En attente du Wi-Fi. Le téléchargement démarrera seul.</string>
+    <string name="settings_download_on_mobile_data">Télécharger quand même (%1$s)</string>
     <string name="settings_download_english_voice">Télécharger la voix anglaise</string>
     <string name="settings_download_natural_voice">Télécharger la voix naturelle</string>
     <string name="settings_download_english_voice_title">Télécharger la voix anglaise ?</string>
     <string name="settings_download_natural_voice_title">Télécharger la voix naturelle ?</string>
-    <string name="settings_download_voice_message">%1$s, une seule fois. Elle fonctionne ensuite sans connexion et surligne chaque mot prononcé.</string>
+    <string name="settings_download_voice_message">%1$s, une seule fois, par Wi-Fi. Elle fonctionne ensuite sans connexion et surligne chaque mot prononcé.</string>
     <string name="settings_download">Télécharger</string>
     <string name="settings_save">Enregistrer</string>
     <string name="settings_size_megabytes">%1$d Mo</string>

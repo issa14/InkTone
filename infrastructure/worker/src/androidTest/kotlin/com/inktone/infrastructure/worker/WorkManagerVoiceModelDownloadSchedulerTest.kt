@@ -1,0 +1,62 @@
+package com.inktone.infrastructure.worker
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.Configuration
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import androidx.work.impl.WorkManagerImpl
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.inktone.domain.service.VoiceDownloadProgress
+import com.inktone.domain.valueobject.ContentLanguage
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Audit UX 4 : la voix attend le Wi-Fi, sauf accord explicite pour le réseau mobile. */
+@RunWith(AndroidJUnit4::class)
+class WorkManagerVoiceModelDownloadSchedulerTest {
+
+    private lateinit var context: Context
+    private lateinit var workManager: WorkManager
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        val config = Configuration.Builder().setExecutor(SynchronousExecutor()).build()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
+        workManager = WorkManager.getInstance(context)
+    }
+
+    @Test
+    fun start_attend_un_reseau_non_facture_et_le_signale() = runBlocking {
+        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager)
+
+        scheduler.start(ContentLanguage.FRENCH)
+
+        assertEquals(NetworkType.UNMETERED, requiredNetwork())
+        assertEquals(VoiceDownloadProgress.WaitingForUnmeteredNetwork, scheduler.progress(ContentLanguage.FRENCH).first())
+    }
+
+    @Test
+    fun accord_pour_le_reseau_mobile_remplace_le_travail_en_attente() = runBlocking {
+        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager)
+        scheduler.start(ContentLanguage.FRENCH)
+
+        scheduler.start(ContentLanguage.FRENCH, allowMetered = true)
+
+        assertEquals(NetworkType.CONNECTED, requiredNetwork())
+        assertEquals(VoiceDownloadProgress.InProgress(0, 0), scheduler.progress(ContentLanguage.FRENCH).first())
+    }
+
+    private fun requiredNetwork(): NetworkType {
+        val info = workManager.getWorkInfosForUniqueWork("voice-model-download").get().last()
+        val spec = WorkManagerImpl.getInstance(context).workDatabase.workSpecDao().getWorkSpec(info.id.toString())
+        return spec!!.constraints.requiredNetworkType
+    }
+}

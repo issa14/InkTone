@@ -19,8 +19,12 @@ class FakeVoiceModelDownloadScheduler : VoiceModelDownloadScheduler {
     var lastLanguage: ContentLanguage? = null
         private set
 
-    override fun start(language: ContentLanguage) {
+    var lastAllowMetered: Boolean? = null
+        private set
+
+    override fun start(language: ContentLanguage, allowMetered: Boolean) {
         lastLanguage = language
+        lastAllowMetered = allowMetered
         startCount++
     }
 

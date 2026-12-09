@@ -273,6 +273,7 @@ internal fun SettingsContent(
                     alignmentInstalled = alignmentInstalled,
                     progress = voiceDownloadProgress,
                     onStart = { onIntent(SettingsIntent.StartVoiceDownload) },
+                    onStartOnMobileData = { onIntent(SettingsIntent.StartVoiceDownloadOnMobileData) },
                     onCancel = { onIntent(SettingsIntent.CancelVoiceDownload) },
                 )
             }
@@ -689,6 +690,7 @@ private fun VoiceDownloadRow(
     alignmentInstalled: Boolean,
     progress: com.inktone.domain.service.VoiceDownloadProgress?,
     onStart: () -> Unit,
+    onStartOnMobileData: () -> Unit,
     onCancel: () -> Unit,
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
@@ -705,6 +707,8 @@ private fun VoiceDownloadRow(
                         megabytesText(progress.bytesDownloaded),
                         megabytesText(progress.totalBytes),
                     )
+                com.inktone.domain.service.VoiceDownloadProgress.WaitingForUnmeteredNetwork ->
+                    stringResource(R.string.settings_download_waiting_wifi)
                 is com.inktone.domain.service.VoiceDownloadProgress.Failed -> stringResource(R.string.settings_download_failed)
                 com.inktone.domain.service.VoiceDownloadProgress.Complete ->
                     stringResource(if (english) R.string.settings_english_voice_installed else R.string.settings_natural_voice_installed)
@@ -718,6 +722,15 @@ private fun VoiceDownloadRow(
         // voix déjà prête n'a pas de sens (le flux émettrait Complete
         // immédiatement de toute façon).
         when (progress) {
+            com.inktone.domain.service.VoiceDownloadProgress.WaitingForUnmeteredNetwork ->
+                Column {
+                    OutlinedButton(onClick = onStartOnMobileData) {
+                        Text(stringResource(R.string.settings_download_on_mobile_data, size))
+                    }
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.settings_cancel_download))
+                    }
+                }
             is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
                 OutlinedButton(onClick = onCancel) {
                     Text(stringResource(R.string.settings_cancel_download))

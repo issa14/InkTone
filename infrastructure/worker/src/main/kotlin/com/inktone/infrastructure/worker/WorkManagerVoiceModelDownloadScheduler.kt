@@ -20,13 +20,17 @@ class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
     private val workManager: WorkManager,
 ) : VoiceModelDownloadScheduler {
 
-    override fun start(language: ContentLanguage) {
+    override fun start(language: ContentLanguage, allowMetered: Boolean) {
+        // 169 Mo : jamais sur un forfait mobile sans accord explicite (audit UX 4).
+        val network = if (allowMetered) NetworkType.CONNECTED else NetworkType.UNMETERED
         val request = OneTimeWorkRequestBuilder<VoiceModelDownloadWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
             .setInputData(workDataOf(VoiceModelDownloadWorker.KEY_LANGUAGE to language.code))
             .build()
-        // KEEP : un second appui pendant le téléchargement ne le relance pas.
-        workManager.enqueueUniqueWork(workName(language), ExistingWorkPolicy.KEEP, request)
+        // KEEP : un second appui pendant le téléchargement ne le relance pas. L'accord pour
+        // le réseau mobile remplace le travail qui attendait le Wi-Fi.
+        val policy = if (allowMetered) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+        workManager.enqueueUniqueWork(workName(language), policy, request)
     }
 
     override fun cancel(language: ContentLanguage) {
@@ -37,7 +41,12 @@ class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
         workManager.getWorkInfosForUniqueWorkFlow(workName(language)).map { infos ->
             val info = infos.lastOrNull() ?: return@map null
             when (info.state) {
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> VoiceDownloadProgress.InProgress(0, 0)
+                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
+                    if (info.constraints.requiredNetworkType == NetworkType.UNMETERED) {
+                        VoiceDownloadProgress.WaitingForUnmeteredNetwork
+                    } else {
+                        VoiceDownloadProgress.InProgress(0, 0)
+                    }
                 WorkInfo.State.RUNNING -> VoiceDownloadProgress.InProgress(
                     info.progress.getLong(VoiceModelDownloadWorker.KEY_BYTES, 0),
                     info.progress.getLong(VoiceModelDownloadWorker.KEY_TOTAL, 0),

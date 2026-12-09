@@ -221,7 +221,8 @@ class SettingsViewModel @Inject constructor(
                 // Lot 10 — point de besoin réel du téléchargement de voix,
                 // retiré de l'onboarding (Tâche 10.3). Même mécanisme que
                 // l'ancien OnboardingViewModel.startVoiceDownload.
-                is SettingsIntent.StartVoiceDownload -> startVoiceDownload()
+                is SettingsIntent.StartVoiceDownload -> startVoiceDownload(allowMetered = false)
+                is SettingsIntent.StartVoiceDownloadOnMobileData -> startVoiceDownload(allowMetered = true)
                 is SettingsIntent.CancelVoiceDownload -> cancelVoiceDownload()
 
                 // Lot 6, Palier B — carte Données
@@ -245,8 +246,8 @@ class SettingsViewModel @Inject constructor(
 
     // Audit UX A7 : le téléchargement mourait avec cet écran (viewModelScope) ;
     // il est confié à une tâche de fond, annulable depuis la même carte.
-    private fun startVoiceDownload() {
-        voiceModelDownloadScheduler.start(_state.value.narrationLanguage)
+    private fun startVoiceDownload(allowMetered: Boolean) {
+        voiceModelDownloadScheduler.start(_state.value.narrationLanguage, allowMetered)
     }
 
     private fun cancelVoiceDownload() {
