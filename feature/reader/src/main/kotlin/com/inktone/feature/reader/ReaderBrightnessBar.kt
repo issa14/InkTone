@@ -1,5 +1,10 @@
 package com.inktone.feature.reader
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import com.inktone.core.designsystem.InkToneSpacing
 
 import com.inktone.core.designsystem.AppIcon
@@ -7,7 +12,6 @@ import com.inktone.core.designsystem.AppSymbol
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -102,19 +106,29 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
         // Retour au réglage du système : un libellé « Auto », distinct du soleil
         // de droite (luminosité maximale) qui lui ressemblait trait pour trait.
         val systemLabel = stringResource(R.string.brightness_system)
-        Text(
-            stringResource(R.string.brightness_auto),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (live == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        val isAuto = live == null
+        // État lisible et annoncé (audit UX 20) : pastille pleine aux couleurs des filtres
+        // actifs, au lieu d'un violet sur violet pâle, et « sélectionné » pour TalkBack.
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .semantics { contentDescription = systemLabel }
-                .combinedClickable(onClick = { live = null })
-                .background(
-                    if (live == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
-                    RoundedCornerShape(8.dp),
-                )
-                .padding(horizontal = InkToneSpacing.sm, vertical = 6.dp),
-        )
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .selectable(selected = isAuto, role = Role.Button, onClick = { live = null })
+                .semantics { contentDescription = systemLabel },
+        ) {
+            Text(
+                stringResource(R.string.brightness_auto),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isAuto) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .background(
+                        if (isAuto) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        RoundedCornerShape(8.dp),
+                    )
+                    .padding(horizontal = InkToneSpacing.sm, vertical = 6.dp),
+            )
+        }
         Spacer(Modifier.width(InkToneSpacing.sm))
         // Barre de niveau plutôt qu'un curseur chiffré : le chiffre n'apprend
         // rien au lecteur, et toute la largeur se saisit sans viser le pouce.
