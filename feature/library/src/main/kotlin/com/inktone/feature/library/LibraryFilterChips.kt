@@ -122,6 +122,7 @@ private fun GroupPill(label: String, symbol: AppSymbol, onClick: () -> Unit) {
         modifier = Modifier
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = PillTouchInset)
             .padding(start = PillHorizontalPadding, end = PillHorizontalPadding - InkToneSpacing.xs, top = PillVerticalPadding, bottom = PillVerticalPadding),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -143,10 +144,11 @@ private fun ActiveFormatPill(format: PublicationFormat, onRemove: () -> Unit) {
         modifier = Modifier
             .padding(end = InkToneSpacing.xs)
             .clip(CircleShape)
-            // Contour, pas de fond : la pilule pleine désigne déjà le filtre de statut actif.
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
             .clickable(role = Role.Button, onClickLabel = removeLabel, onClick = onRemove)
             .semantics { contentDescription = removeLabel }
+            .padding(vertical = PillTouchInset)
+            // Contour, pas de fond : la pilule pleine désigne déjà le filtre de statut actif.
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
             .padding(start = PillHorizontalPadding, end = PillHorizontalPadding - InkToneSpacing.xs, top = PillVerticalPadding, bottom = PillVerticalPadding),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge.emphasized(), color = MaterialTheme.colorScheme.onSurface)

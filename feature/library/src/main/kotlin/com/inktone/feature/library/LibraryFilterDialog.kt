@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.InkToneSpacing
@@ -252,6 +253,7 @@ private fun FilterRadioRow(label: String, selected: Boolean, onClick: () -> Unit
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(vertical = InkToneSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,

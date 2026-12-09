@@ -81,7 +81,8 @@ internal fun <T : Any> SlidingFilterRow(
         Box(
             Modifier
                 .horizontalScroll(scrollState)
-                .padding(horizontal = InkToneSpacing.sm * 2, vertical = InkToneSpacing.xs),
+                // Pas de marge verticale : celle des pilules est leur zone tactile.
+                .padding(horizontal = InkToneSpacing.sm * 2),
         ) {
             pillBounds[selected]?.let { bounds -> SlidingIndicator(bounds) }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,8 +110,8 @@ private fun SlidingIndicator(bounds: Rect) {
     val density = LocalDensity.current
     Box(
         Modifier
-            .offset { IntOffset(left.roundToInt(), bounds.top.roundToInt()) }
-            .size(with(density) { width.toDp() }, with(density) { bounds.height.toDp() })
+            .offset { IntOffset(left.roundToInt(), (bounds.top + PillTouchInset.toPx()).roundToInt()) }
+            .size(with(density) { width.toDp() }, with(density) { bounds.height.toDp() } - PillTouchInset * 2)
             .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
     )
 }
@@ -152,6 +153,7 @@ private fun FilterPill(label: String, count: Int?, selected: Boolean, onClick: (
                     onClick()
                 },
             )
+            .padding(vertical = PillTouchInset)
             .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
     ) {
         Text(
@@ -199,3 +201,6 @@ internal val PillHorizontalPadding = 14.dp
 private const val COUNT_ALPHA = 0.8f
 
 internal val PillVerticalPadding = 8.dp
+
+/** Zone tactile autour de la pilule visible : 48 dp de haut sans grossir la pilule (audit UX 8). */
+internal val PillTouchInset = 7.dp

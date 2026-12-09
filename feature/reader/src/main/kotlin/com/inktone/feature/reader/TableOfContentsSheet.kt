@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import androidx.compose.foundation.layout.heightIn
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.domain.model.cleanedForDisplay
 
@@ -167,6 +168,7 @@ private fun TableOfContentsSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .height(IntrinsicSize.Min)
                     .clickable(onClickLabel = stringResource(R.string.nav_go_to_chapter)) { onEntryClick(flat.entry) },
             ) {
