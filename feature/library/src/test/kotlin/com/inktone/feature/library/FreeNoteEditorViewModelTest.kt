@@ -3,12 +3,13 @@ package com.inktone.feature.library
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.inktone.core.testing.fake.FakeFreeNoteRepository
-import com.inktone.core.testing.fake.FakeLibraryItemRepository
+import com.inktone.core.testing.fake.FakeAnnotationRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.FreeNote
-import com.inktone.domain.model.LibraryItem
-import com.inktone.domain.model.LibraryItemType
+import com.inktone.domain.model.Annotation
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
@@ -49,7 +50,7 @@ class FreeNoteEditorViewModelTest {
         noteId: String? = null,
         freeNoteRepository: FakeFreeNoteRepository = FakeFreeNoteRepository(),
         publicationRepository: FakePublicationRepository = FakePublicationRepository(),
-        libraryItemRepository: FakeLibraryItemRepository = FakeLibraryItemRepository(),
+        annotationRepository: FakeAnnotationRepository = FakeAnnotationRepository(),
         handle: SavedStateHandle = if (noteId != null) SavedStateHandle(mapOf("noteId" to noteId)) else SavedStateHandle(),
     ): FreeNoteEditorViewModel {
         return FreeNoteEditorViewModel(
@@ -58,7 +59,7 @@ class FreeNoteEditorViewModelTest {
             saveFreeNote = SaveFreeNoteUseCase(freeNoteRepository),
             deleteFreeNote = DeleteFreeNoteUseCase(freeNoteRepository),
             publicationRepository = publicationRepository,
-            libraryItemRepository = libraryItemRepository,
+            annotationRepository = annotationRepository,
             applicationScope = CoroutineScope(testDispatcher),
         )
     }
@@ -139,34 +140,59 @@ class FreeNoteEditorViewModelTest {
         assertNull(repo.getById("fn-42"))
     }
 
+    private fun annotation(id: String, publicationId: String, excerpt: String?, createdAt: Long) = Annotation(
+        id = id, publicationId = publicationId,
+        startLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 10),
+        endLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 30),
+        color = AnnotationColor.YELLOW, excerpt = excerpt, createdAt = createdAt, updatedAt = createdAt,
+    )
+
+    private fun publication(id: String, title: String) = Publication(
+        id = id, title = title, format = PublicationFormat.EPUB, fileUri = "content://$id",
+        fileHash = "hash-$id", fileSize = 10, chapterCount = 1, importDate = 0L,
+    )
+
     @Test
     fun inserer_un_surlignage_ferme_le_choix_et_lie_le_livre() = runTest {
-        val itemRepo = FakeLibraryItemRepository()
-        val highlight = LibraryItem(
-            id = "hl-1",
-            type = LibraryItemType.HIGHLIGHT,
-            publicationId = "pub-9",
-            publicationTitle = "L'Odyssée",
-            startLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 10),
-            endLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 30),
-            color = AnnotationColor.YELLOW,
-            excerpt = "Heureux qui comme Ulysse",
-            note = null,
-            isPinned = false,
-            createdAt = 100L,
-        )
-        itemRepo.state.value = listOf(highlight)
-        val vm = buildViewModel(libraryItemRepository = itemRepo)
+        val annotations = FakeAnnotationRepository().apply {
+            insert(annotation("hl-1", "pub-9", "Heureux qui comme Ulysse", createdAt = 100L))
+        }
+        val publications = FakePublicationRepository().apply { insert(publication("pub-9", "L'Odyssée")) }
+        val vm = buildViewModel(annotationRepository = annotations, publicationRepository = publications)
         advanceUntilIdle()
 
         vm.onIntent(FreeNoteEditorIntent.OpenQuotePicker)
         advanceUntilIdle()
         assertTrue(vm.state.value.isQuotePickerOpen)
-        assertEquals(1, vm.state.value.availableHighlights.size)
+        val quote = vm.state.value.visibleQuotes.single()
+        assertEquals("L'Odyssée", quote.publicationTitle)
 
-        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(highlight))
+        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(quote))
         assertFalse(vm.state.value.isQuotePickerOpen)
         assertEquals("pub-9", vm.state.value.publicationId)
+    }
+
+    @Test
+    fun les_passages_du_livre_de_la_note_passent_en_premier_et_la_recherche_ignore_les_accents() = runTest {
+        val annotations = FakeAnnotationRepository().apply {
+            insert(annotation("autre-recent", "pub-2", "Un été brûlant", createdAt = 300L))
+            insert(annotation("lie-ancien", "pub-1", "Le début", createdAt = 100L))
+            insert(annotation("sans-extrait", "pub-1", null, createdAt = 200L))
+        }
+        val publications = FakePublicationRepository().apply {
+            insert(publication("pub-1", "Livre lié"))
+            insert(publication("pub-2", "Autre livre"))
+        }
+        val vm = buildViewModel(annotationRepository = annotations, publicationRepository = publications)
+        advanceUntilIdle()
+        vm.onIntent(FreeNoteEditorIntent.SelectBook(publications.getById("pub-1")))
+
+        vm.onIntent(FreeNoteEditorIntent.OpenQuotePicker)
+        advanceUntilIdle()
+        assertEquals(listOf("lie-ancien", "autre-recent"), vm.state.value.visibleQuotes.map { it.id })
+
+        vm.onIntent(FreeNoteEditorIntent.SetQuoteQuery("ETE BRULANT"))
+        assertEquals(listOf("autre-recent"), vm.state.value.visibleQuotes.map { it.id })
     }
 
     @Test

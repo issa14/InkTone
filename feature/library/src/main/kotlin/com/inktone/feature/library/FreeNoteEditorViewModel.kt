@@ -3,13 +3,9 @@ package com.inktone.feature.library
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.FreeNote
-import com.inktone.domain.model.LibraryItem
-import com.inktone.domain.model.LibraryItemFilter
-import com.inktone.domain.model.LibraryItemSortOrder
-import com.inktone.domain.model.LibraryItemType
-import com.inktone.domain.model.Publication
-import com.inktone.domain.repository.LibraryItemRepository
+import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
@@ -36,7 +32,7 @@ class FreeNoteEditorViewModel @Inject constructor(
     private val saveFreeNote: SaveFreeNoteUseCase,
     private val deleteFreeNote: DeleteFreeNoteUseCase,
     private val publicationRepository: PublicationRepository,
-    private val libraryItemRepository: LibraryItemRepository,
+    private val annotationRepository: AnnotationRepository,
     @LibraryApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -131,7 +127,7 @@ class FreeNoteEditorViewModel @Inject constructor(
             }
             is FreeNoteEditorIntent.OpenQuotePicker -> openQuotePicker()
             is FreeNoteEditorIntent.CloseQuotePicker -> {
-                _state.value = _state.value.copy(isQuotePickerOpen = false)
+                _state.value = _state.value.copy(isQuotePickerOpen = false, quoteQuery = "")
             }
             is FreeNoteEditorIntent.ToggleColorPicker -> {
                 _state.value = _state.value.copy(isColorPickerOpen = !_state.value.isColorPickerOpen)
@@ -139,11 +135,15 @@ class FreeNoteEditorViewModel @Inject constructor(
             is FreeNoteEditorIntent.HighlightInserted -> {
                 _state.value = _state.value.copy(
                     isQuotePickerOpen = false,
+                    quoteQuery = "",
                     // Si la note n'était liée à aucun livre, l'associer automatiquement au livre cité.
-                    publicationId = _state.value.publicationId ?: intent.item.publicationId,
-                    publicationTitle = _state.value.publicationTitle ?: intent.item.publicationTitle,
+                    publicationId = _state.value.publicationId ?: intent.quote.publicationId,
+                    publicationTitle = _state.value.publicationTitle ?: intent.quote.publicationTitle,
                 )
                 scheduleAutoSave()
+            }
+            is FreeNoteEditorIntent.SetQuoteQuery -> {
+                _state.value = _state.value.copy(quoteQuery = intent.query)
             }
             is FreeNoteEditorIntent.RequestDelete -> {
                 _state.value = _state.value.copy(showDeleteDialog = true)
@@ -156,24 +156,19 @@ class FreeNoteEditorViewModel @Inject constructor(
         }
     }
 
+    /** Tous les passages surlignés ou annotés, ceux du livre de la note d'abord, puis les plus récents. */
     private fun openQuotePicker() {
         viewModelScope.launch {
-            val allItems = libraryItemRepository.observe(
-                filter = LibraryItemFilter.ALL,
-                searchQuery = "",
-                sortOrder = LibraryItemSortOrder.CHRONOLOGICAL,
-                limit = 200,
-            ).first()
-            val linkedPubId = _state.value.publicationId
-            val quotes = allItems.filter { item ->
-                (item.type == LibraryItemType.HIGHLIGHT || item.type == LibraryItemType.NOTE) &&
-                    !item.excerpt.isNullOrBlank() &&
-                    (linkedPubId == null || item.publicationId == linkedPubId)
-            }
-            _state.value = _state.value.copy(
-                isQuotePickerOpen = true,
-                availableHighlights = quotes,
-            )
+            val current = _state.value
+            val titles = current.availableBooks.associate { it.id to it.title }
+            val quotes = annotationRepository.getAll()
+                .filter { !it.excerpt.isNullOrBlank() }
+                .sortedWith(
+                    compareByDescending<Annotation> { it.publicationId == current.publicationId }
+                        .thenByDescending { it.createdAt },
+                )
+                .map { QuoteCandidate(it.id, it.excerpt!!.trim(), it.publicationId, titles[it.publicationId]) }
+            _state.value = _state.value.copy(isQuotePickerOpen = true, availableQuotes = quotes, quoteQuery = "")
         }
     }
 

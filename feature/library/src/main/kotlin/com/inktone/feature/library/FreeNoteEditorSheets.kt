@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,28 +16,34 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.annotationMarkerColor
 import com.inktone.domain.model.AnnotationColor
-import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.excerptForDisplay
@@ -191,8 +198,10 @@ internal fun BookPickerSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HighlightPickerSheet(
-    highlights: List<LibraryItem>,
-    onSelectHighlight: (LibraryItem) -> Unit,
+    quotes: List<QuoteCandidate>,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSelectQuote: (QuoteCandidate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -202,32 +211,37 @@ internal fun HighlightPickerSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
             )
-            if (highlights.isEmpty()) {
+            QuoteSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.xs),
+            )
+            if (quotes.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.free_note_no_highlights),
+                    text = stringResource(
+                        if (query.isBlank()) R.string.free_note_no_highlights else R.string.free_note_no_matching_highlights,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(InkToneSpacing.lg),
                 )
             } else {
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                    items(highlights, key = { it.id }) { item ->
+                    items(quotes, key = { it.id }) { quote ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onSelectHighlight(item) }
+                                .clickable { onSelectQuote(quote) }
                                 .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md),
                         ) {
-                            item.excerpt?.let { excerpt ->
-                                Text(
-                                    text = excerpt.excerptForDisplay(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.height(InkToneSpacing.xs))
-                            item.publicationTitle?.let { bookTitle ->
+                            Text(
+                                text = quote.excerpt.excerptForDisplay(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            quote.publicationTitle?.let { bookTitle ->
+                                Spacer(Modifier.height(InkToneSpacing.xs))
                                 Text(
                                     text = bookTitle.cleanedForDisplay(),
                                     style = MaterialTheme.typography.labelSmall,
@@ -244,6 +258,58 @@ internal fun HighlightPickerSheet(
         }
     }
 }
+
+/** Champ de recherche en pilule, même habillage que celui des onglets Livres et Notes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuoteSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        interactionSource = interactionSource,
+        modifier = modifier.fillMaxWidth().height(QuoteSearchHeight),
+    ) { innerTextField ->
+        TextFieldDefaults.DecorationBox(
+            value = query,
+            innerTextField = innerTextField,
+            enabled = true,
+            singleLine = true,
+            visualTransformation = VisualTransformation.None,
+            interactionSource = interactionSource,
+            placeholder = {
+                Text(
+                    stringResource(R.string.free_note_search_highlights),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null) },
+            trailingIcon = if (query.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        AppIcon(AppSymbol.Close, contentDescription = stringResource(R.string.library_search_clear))
+                    }
+                }
+            } else {
+                null
+            },
+            shape = InkToneTextField.searchShape,
+            colors = InkToneTextField.searchColors(),
+            contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(top = 0.dp, bottom = 0.dp),
+        )
+    }
+}
+
+private val QuoteSearchHeight = 48.dp
 
 @Composable
 internal fun DeleteFreeNoteDialog(

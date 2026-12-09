@@ -224,6 +224,8 @@
     <string name="free_note_insert_highlight">Insérer un passage</string>
     <string name="free_note_insert_highlight_title">Insérer un passage surligné</string>
     <string name="free_note_no_highlights">Aucun passage surligné disponible.</string>
+    <string name="free_note_no_matching_highlights">Aucun passage ne correspond à cette recherche.</string>
+    <string name="free_note_search_highlights">Rechercher un passage</string>
     <string name="free_note_dictate">Dictée vocale</string>
     <string name="free_note_title_placeholder">Titre</string>
     <string name="free_note_content_placeholder">Écrivez librement…</string>

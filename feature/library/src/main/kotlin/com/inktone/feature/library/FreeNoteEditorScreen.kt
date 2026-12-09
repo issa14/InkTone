@@ -404,10 +404,12 @@ fun FreeNoteEditorScreen(
 
     if (state.isQuotePickerOpen) {
         HighlightPickerSheet(
-            highlights = state.availableHighlights,
-            onSelectHighlight = { item ->
-                updateContent(contentField.withParagraph(formatHighlightQuote(item)))
-                viewModel.onIntent(FreeNoteEditorIntent.HighlightInserted(item))
+            quotes = state.visibleQuotes,
+            query = state.quoteQuery,
+            onQueryChange = { viewModel.onIntent(FreeNoteEditorIntent.SetQuoteQuery(it)) },
+            onSelectQuote = { quote ->
+                updateContent(contentField.withParagraph(formatHighlightQuote(quote)))
+                viewModel.onIntent(FreeNoteEditorIntent.HighlightInserted(quote))
             },
             onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CloseQuotePicker) },
         )

@@ -5,9 +5,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
-import com.inktone.domain.model.LibraryItem
-import com.inktone.domain.model.LibraryItemType
-import com.inktone.domain.valueobject.Locator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,13 +71,9 @@ class FreeNoteMarkdownTest {
 
     @Test
     fun la_source_d_une_citation_reste_dans_la_citation() {
-        val item = LibraryItem(
-            id = "hl", type = LibraryItemType.HIGHLIGHT, publicationId = "pub", publicationTitle = "L'Odyssée",
-            startLocator = Locator("c.xhtml", 0, null, 0), endLocator = null, color = null,
-            excerpt = " Heureux qui comme Ulysse ", note = null, isPinned = false, createdAt = 0L,
-        )
+        val quote = QuoteCandidate("hl", " Heureux qui comme Ulysse ", "pub", "L'Odyssée")
 
-        assertEquals("> « Heureux qui comme Ulysse »\n> — L'Odyssée", formatHighlightQuote(item))
+        assertEquals("> « Heureux qui comme Ulysse »\n> — L'Odyssée", formatHighlightQuote(quote))
     }
 
     @Test

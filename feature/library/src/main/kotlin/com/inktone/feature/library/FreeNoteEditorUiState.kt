@@ -1,8 +1,9 @@
 package com.inktone.feature.library
 
 import com.inktone.domain.model.AnnotationColor
-import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.Publication
+import java.text.Normalizer
+import java.util.Locale
 
 data class FreeNoteEditorUiState(
     val noteId: String = "",
@@ -20,10 +21,35 @@ data class FreeNoteEditorUiState(
     val isColorPickerOpen: Boolean = false,
     val showDeleteDialog: Boolean = false,
     val availableBooks: List<Publication> = emptyList(),
-    val availableHighlights: List<LibraryItem> = emptyList(),
+    val availableQuotes: List<QuoteCandidate> = emptyList(),
+    val quoteQuery: String = "",
 ) {
     val hasContent: Boolean get() = title.isNotBlank() || content.isNotBlank()
+
+    /** Passages proposés à la citation, filtrés par la recherche (casse et accents ignorés). */
+    val visibleQuotes: List<QuoteCandidate>
+        get() {
+            val needle = quoteQuery.foldedForSearch()
+            if (needle.isEmpty()) return availableQuotes
+            return availableQuotes.filter { quote ->
+                quote.excerpt.foldedForSearch().contains(needle) ||
+                    quote.publicationTitle?.foldedForSearch()?.contains(needle) == true
+            }
+        }
 }
+
+/** Passage surligné ou annoté qu'on peut citer dans une note libre. */
+data class QuoteCandidate(
+    val id: String,
+    val excerpt: String,
+    val publicationId: String,
+    val publicationTitle: String?,
+)
+
+private val CombiningMarks = Regex("\\p{Mn}+")
+
+private fun String.foldedForSearch(): String =
+    CombiningMarks.replace(Normalizer.normalize(trim(), Normalizer.Form.NFD), "").lowercase(Locale.ROOT)
 
 sealed interface FreeNoteEditorIntent {
     data class SetTitle(val title: String) : FreeNoteEditorIntent
@@ -37,7 +63,8 @@ sealed interface FreeNoteEditorIntent {
     data object CloseQuotePicker : FreeNoteEditorIntent
     data object ToggleColorPicker : FreeNoteEditorIntent
     /** Citation déjà insérée dans le texte par l'écran, qui tient le curseur : ferme le choix et rattache le livre. */
-    data class HighlightInserted(val item: LibraryItem) : FreeNoteEditorIntent
+    data class HighlightInserted(val quote: QuoteCandidate) : FreeNoteEditorIntent
+    data class SetQuoteQuery(val query: String) : FreeNoteEditorIntent
     data object RequestDelete : FreeNoteEditorIntent
     data object CancelDelete : FreeNoteEditorIntent
     data object ConfirmDelete : FreeNoteEditorIntent

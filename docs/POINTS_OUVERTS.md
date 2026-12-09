@@ -25,6 +25,10 @@ toujours ouvert dans le code.
 - **Sélection multiple hors de Livres** : dans le détail d'une série, d'un
   genre ou d'un auteur, l'appui long ouvre encore le menu du livre
   (`PublicationListRow` sans `onLongClick`).
+- **Citation sans retour au passage** : un passage cité dans une note libre
+  n'est que du texte (`formatHighlightQuote`, `FreeNoteMarkdown.kt`) ; il ne
+  garde pas le `Locator` de l'annotation, et rien ne ramène de la note au
+  passage dans le livre.
 - **Étiquettes** : aucun concept d'étiquette dans le modèle ni dans la base.
   Lot à part, à brancher sur la sélection multiple (table, migration et son
   test, filtre, gestion des étiquettes).

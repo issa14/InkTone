@@ -13,7 +13,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
-import com.inktone.domain.model.LibraryItem
+import com.inktone.domain.model.cleanedForDisplay
 
 /** Marques de début de ligne que propose la barre de l'éditeur de notes libres. */
 internal enum class MarkdownLinePrefix(val marker: String) {
@@ -87,9 +87,9 @@ private fun TextFieldValue.replaceSelection(insert: String): TextFieldValue {
 }
 
 /** Citation Markdown d'un passage surligné, suivie de son livre. */
-internal fun formatHighlightQuote(item: LibraryItem): String {
-    val excerpt = item.excerpt?.trim().orEmpty()
-    val source = item.publicationTitle?.trim()?.takeIf { it.isNotEmpty() }
+internal fun formatHighlightQuote(quote: QuoteCandidate): String {
+    val excerpt = quote.excerpt.trim()
+    val source = quote.publicationTitle?.cleanedForDisplay()?.trim()?.takeIf { it.isNotEmpty() }
     return if (source != null) "> « $excerpt »\n> — $source" else "> « $excerpt »"
 }
 
