@@ -137,7 +137,8 @@
     <string name="selection_extend">Étendre la sélection jusqu\'ici</string>
     <string name="selection_copy">Copier</string>
     <string name="selection_copied">Texte copié</string>
-    <string name="selection_highlight">Surligner</string>
+    <string name="selection_highlight_in">Surligner, %1$s</string>
+    <string name="selection_more_styles">Autres couleurs et styles</string>
     <string name="selection_note">Note</string>
     <string name="selection_more">Plus d\'actions</string>
     <string name="selection_done">Terminé</string>

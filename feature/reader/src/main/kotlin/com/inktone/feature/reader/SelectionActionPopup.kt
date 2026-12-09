@@ -228,14 +228,21 @@ fun SelectionActionPopup(
                     }
                     // Icône au-dessus du libellé : cinq actions tiennent sur un écran de 360 dp,
                     // là où les boutons à libellé latéral en logeaient trois et l'overflow.
+                    // Un appui surligne et ferme : la couleur n'attend plus un second écran (audit UX 10).
+                    QuickHighlightRow(
+                        recentColors = recentColors,
+                        onHighlight = { color ->
+                            onHighlight(color, AnnotationKind.HIGHLIGHT)
+                            onDismiss()
+                        },
+                        onMore = { mode = SelectionPopupMode.COLOR_PICKER },
+                        modifier = Modifier.padding(horizontal = InkToneSpacing.xs).padding(top = InkToneSpacing.xs),
+                    )
                     Row(modifier = Modifier.padding(InkToneSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         CompactActionButton(icon = AppSymbol.Copy, label = stringResource(R.string.selection_copy)) {
                             clipboardManager.setText(AnnotatedString(selectedText))
                             Toast.makeText(context, context.getString(R.string.selection_copied), Toast.LENGTH_SHORT).show()
                             onDismiss()
-                        }
-                        CompactActionButton(icon = AppSymbol.Highlight, label = stringResource(R.string.selection_highlight)) {
-                            mode = SelectionPopupMode.COLOR_PICKER
                         }
                         CompactActionButton(icon = AppSymbol.Note, label = stringResource(R.string.selection_note)) {
                             mode = SelectionPopupMode.NOTE_INPUT

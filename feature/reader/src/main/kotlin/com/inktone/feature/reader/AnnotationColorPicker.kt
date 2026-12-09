@@ -121,9 +121,7 @@ fun AnnotationColorPicker(
     selectedKind: AnnotationKind = AnnotationKind.HIGHLIGHT,
     onSelectKind: (AnnotationKind) -> Unit = {},
 ) {
-    val orderedColors = remember(recentColors) {
-        recentColors + AnnotationColor.PRESETS.filterNot { it in recentColors }
-    }
+    val orderedColors = remember(recentColors) { orderedAnnotationColors(recentColors) }
     // Lot 23, tâche 9 — état purement local à ce composable : la boîte de
     // dialogue n'a pas besoin de survivre au-delà d'une confirmation/
     // annulation, aucune raison de la faire remonter dans ReaderUiState.
@@ -375,6 +373,51 @@ private fun AnnotationKindRow(
 
 /** Largeur d'une FilterChip à icône de tête, hors nom (mesurée sur appareil : 56 dp, arrondie). */
 private val LabelledChipChrome = 58.dp
+
+/** Couleurs proposées : les récentes d'abord, la plus récente en tête, puis le reste de la palette. */
+internal fun orderedAnnotationColors(recentColors: List<AnnotationColor>): List<AnnotationColor> =
+    (recentColors + AnnotationColor.PRESETS.filterNot { it in recentColors }).distinct()
+
+/** Nombre de pastilles de la barre de sélection : six cibles de 48 dp tiennent sur 360 dp. */
+internal const val QUICK_HIGHLIGHT_COLOR_COUNT = 5
+
+/**
+ * Surlignage en un appui depuis la barre de sélection (audit UX 10) : les couleurs
+ * de [orderedAnnotationColors], puis [onMore] pour le style et la couleur personnalisée.
+ */
+@Composable
+internal fun QuickHighlightRow(
+    recentColors: List<AnnotationColor>,
+    onHighlight: (AnnotationColor) -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = remember(recentColors) { orderedAnnotationColors(recentColors).take(QUICK_HIGHLIGHT_COLOR_COUNT) }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        colors.forEach { color ->
+            val label = stringResource(R.string.selection_highlight_in, stringResource(color.label()))
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clickable(role = Role.Button, onClick = { onHighlight(color) })
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(color.toComposeColor()))
+            }
+        }
+        val moreLabel = stringResource(R.string.selection_more_styles)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clickable(role = Role.Button, onClick = onMore)
+                .semantics { contentDescription = moreLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            AppIcon(AppSymbol.Highlight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
 
 /**
  * E.2 — Noms français pour les couleurs d'annotation (TalkBack). Repli

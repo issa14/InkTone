@@ -48,11 +48,34 @@ class SelectionActionPopupTest {
         }
 
         composeTestRule.onNodeWithText(text(R.string.selection_copy)).assertExists()
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).assertExists()
         composeTestRule.onNodeWithText(text(R.string.selection_note)).assertExists()
         // Signet retiré (cible confirmée : une sélection n'est pas le bon
         // geste pour créer un signet, qui marque une position).
         composeTestRule.onNodeWithText("Signet").assertDoesNotExist()
+    }
+
+    /** Audit UX 10 : une pastille de la barre surligne et ferme, en un appui. */
+    @Test
+    fun une_pastille_de_la_barre_surligne_et_ferme() {
+        var highlighted: Pair<AnnotationColor, AnnotationKind>? = null
+        var dismissed = false
+        composeTestRule.setContent {
+            SelectionActionPopup(
+                selectedText = "Un passage sélectionné.",
+                selectionBoundsInWindow = someBounds,
+                onHighlight = { color, kind -> highlighted = color to kind },
+                onSaveNote = { _, _, _ -> },
+                onDismiss = { dismissed = true },
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription(
+            text(R.string.selection_highlight_in, text(R.string.annotation_color_green)),
+        ).performClick()
+
+        assertEquals(AnnotationColor.GREEN to AnnotationKind.HIGHLIGHT, highlighted)
+        assertTrue(dismissed)
     }
 
     @Test
@@ -91,7 +114,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_yellow))).performClick()
 
         assertEquals(AnnotationColor.YELLOW, highlightedColor) // couleur par défaut
@@ -115,7 +138,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_yellow))).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_green))).performClick()
 
@@ -136,7 +159,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_green))).performClick()
 
         assertEquals(AnnotationColor.GREEN, highlightedColor)
@@ -160,7 +183,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_customize_color)).performClick()
         composeTestRule.onNodeWithText(text(R.string.annotation_hex_label)).performTextInput("#123456")
         composeTestRule.onNodeWithText(text(R.string.annotation_apply)).performClick()
@@ -189,7 +212,7 @@ class SelectionActionPopupTest {
             )
         }
 
-        composeTestRule.onNodeWithText(text(R.string.selection_highlight)).performClick()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more_styles)).performClick()
         composeTestRule.onNodeWithContentDescription(text(R.string.annotation_kind_named, text(R.string.annotation_kind_underline))).performClick()
 
         assertEquals(AnnotationKind.UNDERLINE, highlightedKind)
