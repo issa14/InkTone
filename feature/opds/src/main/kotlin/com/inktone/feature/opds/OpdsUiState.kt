@@ -65,6 +65,7 @@ internal fun opdsFailureMessage(reason: OpdsFailureReason): UiText = UiText(
         OpdsFailureReason.MALFORMED_FEED -> R.string.opds_error_malformed
         OpdsFailureReason.UNSUPPORTED_FORMAT -> R.string.opds_error_unsupported
         OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION -> R.string.opds_error_not_downloadable
+        OpdsFailureReason.RECEIVED_WEB_PAGE -> R.string.opds_error_web_page
         OpdsFailureReason.NETWORK -> R.string.opds_error_network
         OpdsFailureReason.UNKNOWN -> R.string.opds_error_unknown
     },
@@ -79,6 +80,7 @@ internal fun downloadFailureMessage(bookTitle: String, failure: OpdsDownloadFail
         OpdsDownloadFailure.DRM_PROTECTED -> R.string.opds_cause_drm
         OpdsDownloadFailure.CORRUPTED -> R.string.opds_cause_corrupted
         OpdsDownloadFailure.UNSUPPORTED_FORMAT -> R.string.opds_cause_unsupported
+        OpdsDownloadFailure.WEB_PAGE_RECEIVED -> R.string.opds_cause_web_page
         null -> return UiText(R.string.opds_download_failed, bookTitle)
     }
     return UiText(R.string.opds_download_failed_cause, bookTitle, UiText(cause))

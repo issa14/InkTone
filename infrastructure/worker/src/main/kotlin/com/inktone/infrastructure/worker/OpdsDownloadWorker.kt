@@ -13,6 +13,7 @@ import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsHttpClient
+import com.inktone.domain.service.WebDownloadContext
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ImportResult
 import dagger.assisted.Assisted
@@ -50,9 +51,14 @@ class OpdsDownloadWorker @AssistedInject constructor(
         val href = inputData.getString(KEY_ACQUISITION_HREF) ?: return Result.failure()
         val catalogId = inputData.getString(KEY_CATALOG_ID)
         val bookTitle = inputData.getString(KEY_BOOK_TITLE).orEmpty()
+        val webContext = if (inputData.getBoolean(KEY_FROM_WEB_PAGE, false)) {
+            WebDownloadContext(inputData.getString(KEY_PAGE_URL), inputData.getString(KEY_USER_AGENT))
+        } else {
+            null
+        }
 
         // 1. Téléchargement (annulable de façon coopérative via `isStopped`).
-        val download = httpClient.download(href, catalogId)
+        val download = httpClient.download(href, catalogId, webContext)
         if (download is OpdsDownloadResult.Failure) {
             downloadObserver.publish(OpdsDownloadEvent(bookTitle, null, false, causeOf(download.reason)))
             return Result.failure()
@@ -114,6 +120,7 @@ class OpdsDownloadWorker @AssistedInject constructor(
             OpdsFailureReason.UNAUTHORIZED -> OpdsDownloadFailure.CREDENTIALS_REFUSED
             OpdsFailureReason.NOT_FOUND -> OpdsDownloadFailure.FILE_NOT_FOUND
             OpdsFailureReason.NETWORK -> OpdsDownloadFailure.NETWORK
+            OpdsFailureReason.RECEIVED_WEB_PAGE -> OpdsDownloadFailure.WEB_PAGE_RECEIVED
             else -> null
         }
 
@@ -128,6 +135,11 @@ class OpdsDownloadWorker @AssistedInject constructor(
         const val KEY_ACQUISITION_HREF = "acquisition_href"
         const val KEY_CATALOG_ID = "catalog_id"
         const val KEY_BOOK_TITLE = "book_title"
+
+        /** Téléchargement demandé par une page de site web (ADR-033), avec sa page et son User-Agent. */
+        const val KEY_FROM_WEB_PAGE = "from_web_page"
+        const val KEY_PAGE_URL = "page_url"
+        const val KEY_USER_AGENT = "user_agent"
         private const val DIR_DOWNLOADS = "opds_downloads"
     }
 }

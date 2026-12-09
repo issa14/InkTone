@@ -45,11 +45,13 @@
     <string name="opds_cause_drm">DRM-protected book, InkTone can\'t read it</string>
     <string name="opds_cause_corrupted">invalid or corrupted file</string>
     <string name="opds_cause_unsupported">unsupported format</string>
+    <string name="opds_cause_web_page">the site returned a page instead of the book (sign-in required or link expired)</string>
     <string name="opds_error_unauthorized">This catalog requires a valid username and password.</string>
     <string name="opds_error_not_found">This catalog page can\'t be found.</string>
     <string name="opds_error_malformed">The catalog returned an unreadable page.</string>
     <string name="opds_error_unsupported">This book format isn\'t supported.</string>
     <string name="opds_error_not_downloadable">This book can\'t be downloaded directly.</string>
+    <string name="opds_error_web_page">The catalog returned a web page instead of the file.</string>
     <string name="opds_error_network">The catalog can\'t be reached. Check your connection.</string>
     <string name="opds_error_unknown">The catalog couldn\'t be loaded.</string>
     <string name="opds_empty_folder">This folder is empty</string>

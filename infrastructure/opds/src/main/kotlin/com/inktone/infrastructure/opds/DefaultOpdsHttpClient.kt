@@ -5,11 +5,15 @@ import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFetchResult
 import com.inktone.domain.service.OpdsHttpClient
+import com.inktone.domain.service.WebDownloadContext
 import com.inktone.infrastructure.opds.di.OpdsClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Cookie
+import okhttp3.CookieJar
 import okhttp3.Credentials
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import javax.inject.Inject
@@ -28,7 +32,26 @@ import javax.inject.Singleton
 class DefaultOpdsHttpClient @Inject constructor(
     @OpdsClient private val client: OkHttpClient,
     private val credentialsStore: OpdsCredentialsStore,
+    private val webCookies: WebCookieSource,
 ) : OpdsHttpClient {
+
+    /**
+     * Client d'un téléchargement venu d'une page web : les cookies de la vue web y
+     * passent par un `CookieJar`, consulté pour chaque adresse — un en-tête `Cookie`
+     * posé à la main suivrait une redirection vers un autre hôte.
+     */
+    private val webClient: OkHttpClient by lazy {
+        client.newBuilder().cookieJar(
+            object : CookieJar {
+                override fun loadForRequest(url: HttpUrl): List<Cookie> =
+                    webCookies.cookieHeaderFor(url.toString()).orEmpty()
+                        .split(';')
+                        .mapNotNull { Cookie.parse(url, it.trim()) }
+
+                override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) = Unit
+            },
+        ).build()
+    }
 
     override suspend fun fetch(url: String, catalogId: String?): OpdsFetchResult = withContext(Dispatchers.IO) {
         try {
@@ -89,10 +112,17 @@ class DefaultOpdsHttpClient @Inject constructor(
         return builder.build()
     }
 
-    override suspend fun download(url: String, catalogId: String?): OpdsDownloadResult = withContext(Dispatchers.IO) {
+    override suspend fun download(
+        url: String,
+        catalogId: String?,
+        webContext: WebDownloadContext?,
+    ): OpdsDownloadResult = withContext(Dispatchers.IO) {
         try {
-            val request = buildRequest(url, catalogId)
-            client.newCall(request).execute().use { response ->
+            val request = buildRequest(url, catalogId).newBuilder().apply {
+                webContext?.pageUrl?.let { header("Referer", it) }
+                webContext?.userAgent?.let { header("User-Agent", it) }
+            }.build()
+            (if (webContext != null) webClient else client).newCall(request).execute().use { response ->
                 when {
                     response.code == 401 -> OpdsDownloadResult.Failure(
                         OpdsFailureReason.UNAUTHORIZED, "Authentification refusée pour ce catalogue",
@@ -106,6 +136,13 @@ class DefaultOpdsHttpClient @Inject constructor(
                     else -> {
                         val bytes = response.body?.bytes()
                             ?: return@use OpdsDownloadResult.Failure(OpdsFailureReason.NETWORK, "Réponse vide")
+                        // Page de connexion ou lien expiré : sans ce refus, l'import la
+                        // prendrait pour un livre au format texte.
+                        if (isWebPage(response.header("Content-Type"), bytes)) {
+                            return@use OpdsDownloadResult.Failure(
+                                OpdsFailureReason.RECEIVED_WEB_PAGE, "Page web reçue à la place du fichier",
+                            )
+                        }
                         OpdsDownloadResult.Success(bytes)
                     }
                 }
@@ -115,5 +152,15 @@ class DefaultOpdsHttpClient @Inject constructor(
         } catch (e: Exception) {
             OpdsDownloadResult.Failure(OpdsFailureReason.NETWORK, e.message ?: "Erreur réseau")
         }
+    }
+
+    private fun isWebPage(contentType: String?, bytes: ByteArray): Boolean {
+        if (contentType.orEmpty().contains("html", ignoreCase = true)) return true
+        val start = String(bytes, 0, minOf(bytes.size, SNIFF_BYTES), Charsets.ISO_8859_1).trimStart().lowercase()
+        return start.startsWith("<!doctype html") || start.startsWith("<html")
+    }
+
+    private companion object {
+        const val SNIFF_BYTES = 256
     }
 }

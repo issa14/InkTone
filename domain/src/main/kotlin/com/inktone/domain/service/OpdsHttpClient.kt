@@ -27,6 +27,11 @@ sealed interface OpdsDownloadResult {
 interface OpdsHttpClient {
     suspend fun fetch(url: String, catalogId: String?): OpdsFetchResult
 
-    /** Télécharge des octets (couverture, EPUB) — même résolution d'auth par `catalogId`. */
-    suspend fun download(url: String, catalogId: String?): OpdsDownloadResult
+    /**
+     * Télécharge des octets (couverture, EPUB) — même résolution d'auth par `catalogId`.
+     * [webContext] : téléchargement venu d'une page de site web, fait avec le contexte
+     * de cette page. Une page HTML reçue à la place d'un fichier est un échec
+     * [OpdsFailureReason.RECEIVED_WEB_PAGE], jamais des octets à importer.
+     */
+    suspend fun download(url: String, catalogId: String?, webContext: WebDownloadContext? = null): OpdsDownloadResult
 }

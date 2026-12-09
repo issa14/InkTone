@@ -209,9 +209,9 @@ private fun catalogWebView(context: Context, onIntent: (WebCatalogIntent) -> Uni
                 onIntent(WebCatalogIntent.TitleReceived(title.orEmpty()))
             }
         }
-        setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            onIntent(WebCatalogIntent.DownloadRequested(url, fileName, mimeType))
+        setDownloadListener { fileUrl, userAgent, contentDisposition, mimeType, _ ->
+            val fileName = URLUtil.guessFileName(fileUrl, contentDisposition, mimeType)
+            onIntent(WebCatalogIntent.DownloadRequested(fileUrl, fileName, mimeType, pageUrl = this@apply.url, userAgent = userAgent))
         }
     }
 

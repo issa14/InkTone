@@ -8,6 +8,7 @@ import com.inktone.core.ui.UiText
 import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.service.OpdsDownloadEvent
+import com.inktone.domain.service.WebDownloadContext
 import com.inktone.domain.usecase.DownloadWebBookUseCase
 import com.inktone.domain.usecase.GetCatalogsUseCase
 import kotlinx.coroutines.Dispatchers
@@ -81,12 +82,21 @@ class WebCatalogViewModelTest {
         val effects = collectEffects(vm)
         dispatcher.scheduler.advanceUntilIdle()
 
-        vm.onIntent(WebCatalogIntent.DownloadRequested("https://beq.ebooksgratuits.com/a/Verne.epub", "Verne.epub", "application/epub+zip"))
+        vm.onIntent(
+            WebCatalogIntent.DownloadRequested(
+                "https://beq.ebooksgratuits.com/a/Verne.epub", "Verne.epub", "application/epub+zip",
+                pageUrl = "https://beq.ebooksgratuits.com/auteurs/verne.htm", userAgent = "Mozilla/5.0 WebView",
+            ),
+        )
         dispatcher.scheduler.advanceUntilIdle()
         observer.publish(OpdsDownloadEvent("Verne", "pub-1", true))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf(Triple("https://beq.ebooksgratuits.com/a/Verne.epub", "web-1", "Verne")), scheduler.enqueued)
+        assertEquals(
+            WebDownloadContext("https://beq.ebooksgratuits.com/auteurs/verne.htm", "Mozilla/5.0 WebView"),
+            scheduler.webContexts.single(),
+        )
         assertEquals(
             listOf(
                 WebCatalogEffect.ShowMessage(UiText(R.string.opds_download_started, "Verne")),

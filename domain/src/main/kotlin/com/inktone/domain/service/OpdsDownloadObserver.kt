@@ -16,7 +16,7 @@ data class OpdsDownloadEvent(
 )
 
 /** Cause connue d'un échec de téléchargement OPDS. */
-enum class OpdsDownloadFailure { CREDENTIALS_REFUSED, FILE_NOT_FOUND, NETWORK, DRM_PROTECTED, CORRUPTED, UNSUPPORTED_FORMAT }
+enum class OpdsDownloadFailure { CREDENTIALS_REFUSED, FILE_NOT_FOUND, NETWORK, DRM_PROTECTED, CORRUPTED, UNSUPPORTED_FORMAT, WEB_PAGE_RECEIVED }
 
 /**
  * Observe la fin des téléchargements OPDS (Lot 13, ADR-023) — abstraction

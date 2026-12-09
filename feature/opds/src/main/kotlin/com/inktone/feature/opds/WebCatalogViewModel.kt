@@ -77,7 +77,8 @@ class WebCatalogViewModel @Inject constructor(
     }
 
     private fun requestDownload(intent: WebCatalogIntent.DownloadRequested) {
-        val message = when (val result = downloadWebBook(intent.url, intent.fileName, intent.mimeType, catalogId)) {
+        val result = downloadWebBook(intent.url, intent.fileName, intent.mimeType, catalogId, intent.pageUrl, intent.userAgent)
+        val message = when (result) {
             is WebBookDownloadResult.Scheduled -> {
                 pendingTitles += result.bookTitle
                 UiText(R.string.opds_download_started, result.bookTitle)

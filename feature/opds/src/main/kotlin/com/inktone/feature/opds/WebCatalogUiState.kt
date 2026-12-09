@@ -23,8 +23,17 @@ sealed interface WebCatalogIntent {
     data class TitleReceived(val title: String) : WebCatalogIntent
     data class ProgressChanged(val progress: Int) : WebCatalogIntent
 
-    /** La page demande un téléchargement ; [fileName] est déduit de l'adresse et des en-têtes. */
-    data class DownloadRequested(val url: String, val fileName: String, val mimeType: String?) : WebCatalogIntent
+    /**
+     * La page demande un téléchargement ; [fileName] est déduit de l'adresse et des en-têtes.
+     * [pageUrl] et [userAgent] sont ceux de la vue web, repris par le téléchargement.
+     */
+    data class DownloadRequested(
+        val url: String,
+        val fileName: String,
+        val mimeType: String?,
+        val pageUrl: String? = null,
+        val userAgent: String? = null,
+    ) : WebCatalogIntent
 }
 
 sealed interface WebCatalogEffect {

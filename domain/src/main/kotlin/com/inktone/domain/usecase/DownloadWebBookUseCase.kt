@@ -1,6 +1,7 @@
 package com.inktone.domain.usecase
 
 import com.inktone.domain.service.OpdsDownloadScheduler
+import com.inktone.domain.service.WebDownloadContext
 
 /** Suite donnée à un téléchargement demandé par une page d'un site web de livres. */
 sealed interface WebBookDownloadResult {
@@ -19,17 +20,26 @@ sealed interface WebBookDownloadResult {
  * le même pipeline d'import (DRM, K7). Le format se juge au nom du fichier, puis au
  * type MIME annoncé ; le titre provisoire, montré le temps du téléchargement, est
  * ce nom sans extension — l'import lit ensuite le vrai titre dans le livre.
+ * [pageUrl] et [userAgent] sont ceux de la page qui a demandé le fichier (tâche 1.6).
  */
 class DownloadWebBookUseCase(
     private val scheduler: OpdsDownloadScheduler,
 ) {
-    operator fun invoke(url: String, fileName: String, mimeType: String?, catalogId: String): WebBookDownloadResult {
+    operator fun invoke(
+        url: String,
+        fileName: String,
+        mimeType: String?,
+        catalogId: String,
+        pageUrl: String? = null,
+        userAgent: String? = null,
+    ): WebBookDownloadResult {
         val scheme = url.substringBefore(':').lowercase()
         if (scheme != "http" && scheme != "https") return WebBookDownloadResult.NotDownloadable
         if (!isSupported(fileName, mimeType)) return WebBookDownloadResult.UnsupportedFormat
 
         val title = bookTitleOf(fileName)
-        return WebBookDownloadResult.Scheduled(scheduler.enqueue(url, catalogId, title), title)
+        val workId = scheduler.enqueue(url, catalogId, title, WebDownloadContext(pageUrl, userAgent))
+        return WebBookDownloadResult.Scheduled(workId, title)
     }
 
     private fun isSupported(fileName: String, mimeType: String?): Boolean {

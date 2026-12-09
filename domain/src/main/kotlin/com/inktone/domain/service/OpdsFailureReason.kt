@@ -13,6 +13,9 @@ enum class OpdsFailureReason {
     MALFORMED_FEED,
     UNSUPPORTED_FORMAT,
     NON_DOWNLOADABLE_ACQUISITION,
+
+    /** Une page web est arrivée à la place du fichier (connexion requise, lien expiré). */
+    RECEIVED_WEB_PAGE,
     NETWORK,
     UNKNOWN,
 }

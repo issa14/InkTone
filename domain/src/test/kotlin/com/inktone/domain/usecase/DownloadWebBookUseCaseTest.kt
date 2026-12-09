@@ -1,6 +1,7 @@
 package com.inktone.domain.usecase
 
 import com.inktone.core.testing.fake.FakeOpdsDownloadScheduler
+import com.inktone.domain.service.WebDownloadContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +18,13 @@ class DownloadWebBookUseCaseTest {
         assertTrue(result is WebBookDownloadResult.Scheduled)
         assertEquals("Verne Tour", (result as WebBookDownloadResult.Scheduled).bookTitle)
         assertEquals(1, scheduler.enqueued.size)
+    }
+
+    @Test
+    fun la_page_et_le_user_agent_accompagnent_le_telechargement() {
+        download("https://ex.com/a.epub", "a.epub", null, "web-1", pageUrl = "https://ex.com/livres.htm", userAgent = "Mozilla/5.0 WebView")
+
+        assertEquals(WebDownloadContext("https://ex.com/livres.htm", "Mozilla/5.0 WebView"), scheduler.webContexts.single())
     }
 
     @Test

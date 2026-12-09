@@ -8,6 +8,7 @@ import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFetchResult
 import com.inktone.domain.service.OpdsHttpClient
 import com.inktone.domain.service.OpdsParseResult
+import com.inktone.domain.service.WebDownloadContext
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +21,7 @@ class BrowseOpdsFeedUseCaseTest {
         override suspend fun fetch(url: String, catalogId: String?): OpdsFetchResult =
             if (failing) OpdsFetchResult.Failure(OpdsFailureReason.NOT_FOUND, "404") else OpdsFetchResult.Success("<feed/>", url)
 
-        override suspend fun download(url: String, catalogId: String?): OpdsDownloadResult =
+        override suspend fun download(url: String, catalogId: String?, webContext: WebDownloadContext?): OpdsDownloadResult =
             OpdsDownloadResult.Success(ByteArray(0))
     }
 

@@ -45,11 +45,13 @@
     <string name="opds_cause_drm">livre protégé par DRM, InkTone ne peut pas le lire</string>
     <string name="opds_cause_corrupted">fichier invalide ou corrompu</string>
     <string name="opds_cause_unsupported">format non pris en charge</string>
+    <string name="opds_cause_web_page">le site a renvoyé une page au lieu du livre (connexion requise ou lien expiré)</string>
     <string name="opds_error_unauthorized">Ce catalogue demande un nom d\'utilisateur et un mot de passe valides.</string>
     <string name="opds_error_not_found">Cette page du catalogue est introuvable.</string>
     <string name="opds_error_malformed">Le catalogue a renvoyé une page illisible.</string>
     <string name="opds_error_unsupported">Ce format de livre n\'est pas pris en charge.</string>
     <string name="opds_error_not_downloadable">Ce livre ne peut pas être téléchargé directement.</string>
+    <string name="opds_error_web_page">Le catalogue a renvoyé une page web au lieu du fichier.</string>
     <string name="opds_error_network">Le catalogue est injoignable. Vérifiez la connexion.</string>
     <string name="opds_error_unknown">Le catalogue n\'a pas pu être chargé.</string>
     <string name="opds_empty_folder">Ce dossier est vide</string>
