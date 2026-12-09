@@ -9,11 +9,11 @@
     <string name="sync_connected">Connected</string>
     <string name="sync_connected_to">Connected to %1$s</string>
     <string name="sync_disconnect">Disconnect</string>
-    <string name="sync_disable_webdav_first">Turn off WebDAV to connect Google Drive.</string>
-    <string name="sync_disable_drive_first">Turn off Google Drive to connect WebDAV.</string>
+    <string name="sync_disable_webdav_first">Disconnect the personal server to connect Google Drive.</string>
+    <string name="sync_disable_drive_first">Disconnect Google Drive to connect a personal server.</string>
     <string name="sync_sign_in_google">Sign in with Google</string>
     <string name="sync_disconnect_drive_title">Disconnect Google Drive?</string>
-    <string name="sync_disconnect_webdav_title">Disconnect WebDAV?</string>
+    <string name="sync_disconnect_webdav_title">Disconnect the personal server?</string>
     <string name="sync_disconnect_message">Sync will stop. You can reconnect at any time.</string>
     <string name="sync_server_address">Server address</string>
     <string name="sync_server_placeholder">https://example.com/webdav/</string>
@@ -59,4 +59,7 @@
     <string name="sync_resume_chapter">Resume at chapter %1$d</string>
     <string name="sync_position_progress">%1$s, %2$s</string>
     <string name="sync_google_account">Google account</string>
+    <string name="sync_what_is_synced">Your reading positions, bookmarks, highlights and notes, statistics, themes and pronunciation rules move between your devices. The books themselves stay on each device.</string>
+    <string name="sync_personal_server">Personal server (WebDAV)</string>
+    <string name="sync_personal_server_help">Nextcloud, ownCloud or another WebDAV server: its host gives you the address.</string>
 </resources>

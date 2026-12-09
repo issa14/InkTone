@@ -213,6 +213,14 @@ private fun SyncConfigurationContent(
             .padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md)
             .padding(bottom = LocalBottomBarInset.current),
     ) {
+        // Ce que la synchronisation transporte réellement (BackupPayload), dit avant de
+        // demander un compte : les livres eux-mêmes n'en font pas partie (audit UX 22).
+        Text(
+            stringResource(R.string.sync_what_is_synced),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = InkToneSpacing.sm),
+        )
         // Sans OAuth dans ce build, Google Drive est une fonction absente, pas
         // un message à montrer à chaque visite : la carte n'est pas composée
         // (audit UI P2-14). Un compte déjà connecté reste visible.
@@ -226,7 +234,7 @@ private fun SyncConfigurationContent(
                 onDisconnect = onDisconnectGoogle,
             )
         }
-        InkToneSectionHeader(WEBDAV)
+        InkToneSectionHeader(stringResource(R.string.sync_personal_server))
         WebDavCard(
             isActive = isWebDavActive,
             isOtherProviderActive = isGoogleActive,
@@ -376,6 +384,11 @@ private fun WebDavCard(
                     Text(stringResource(R.string.sync_disconnect))
                 }
             } else {
+                Text(
+                    stringResource(R.string.sync_personal_server_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.height(InkToneSpacing.md))
                 if (isOtherProviderActive) {
                     Text(
@@ -549,7 +562,7 @@ private fun ProfileHeader(account: SyncAccount) {
     // on nomme le fournisseur, et l'hôte seulement pour WebDAV.
     val (providerName, detail) = when (account.provider) {
         SyncProviderId.GOOGLE_DRIVE -> GOOGLE_DRIVE to stringResource(R.string.sync_connected)
-        SyncProviderId.WEBDAV -> WEBDAV to stringResource(R.string.sync_connected_to, account.accountLabel)
+        SyncProviderId.WEBDAV -> stringResource(R.string.sync_personal_server) to stringResource(R.string.sync_connected_to, account.accountLabel)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -784,4 +797,3 @@ internal fun activityText(event: SyncActivityEvent): UiText = when (event.type) 
 
 // Noms propres des fournisseurs, identiques dans toutes les langues.
 private const val GOOGLE_DRIVE = "Google Drive"
-private const val WEBDAV = "WebDAV"
