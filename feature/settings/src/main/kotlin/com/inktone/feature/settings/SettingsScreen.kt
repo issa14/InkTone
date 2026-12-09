@@ -230,6 +230,7 @@ internal fun SettingsContent(
         val activeSpeed = activeVoiceProfile.speed
         val activePitch = activeVoiceProfile.pitch
         val selectedEngine = activeVoiceProfile.engine
+        val naturalVoiceMissing = isNaturalVoiceMissing(selectedEngine, voiceDownloadProgress)
 
         SectionGroup(stringResource(R.string.settings_narration)) {
             // Lot Lecture anglaise : chaque langue a sa voix ; les lignes suivantes règlent celle choisie ici.
@@ -244,14 +245,17 @@ internal fun SettingsContent(
             )
             SettingRow(
                 label = stringResource(R.string.settings_voice_type),
-                value = stringResource(ttsEngineLabel(selectedEngine)),
+                value = stringResource(ttsEngineLabel(if (naturalVoiceMissing) TtsEngineId.ANDROID_NATIVE else selectedEngine)),
                 onClick = { showEnginePicker = true },
             )
             // Lot 14 — signaler les capacités du moteur sélectionné (§8.10) :
             // jamais un changement silencieux. Edge (cloud) porte
             // l'avertissement réseau ; les moteurs locaux sont explicites.
             Text(
-                text = ttsEngineDescription(selectedEngine)?.let { stringResource(it) }.orEmpty(),
+                text = when {
+                    naturalVoiceMissing -> stringResource(R.string.settings_natural_voice_missing)
+                    else -> ttsEngineDescription(selectedEngine)?.let { stringResource(it) }.orEmpty()
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
@@ -259,7 +263,7 @@ internal fun SettingsContent(
             // Passage du cycle au dialogue : avec plusieurs profils, cycler devient impraticable.
             SettingRow(
                 label = stringResource(R.string.settings_voice),
-                value = activeVoiceName,
+                value = if (naturalVoiceMissing) stringResource(R.string.settings_voice_not_installed, activeVoiceName) else activeVoiceName,
                 onClick = { showVoicePicker = true },
             )
             // Lot 20 — voix neuronale RESTAURÉE : le téléchargement est
@@ -832,6 +836,13 @@ private fun ttsEngineLabel(engine: TtsEngineId): Int = when (engine) {
     TtsEngineId.EDGE_TTS -> UiR.string.voice_type_online
     TtsEngineId.PIPER -> R.string.settings_engine_piper
 }
+
+/**
+ * Voix naturelle choisie mais pas installée : la voix du système lit à sa place
+ * (FallbackTtsEngine), et les Réglages le disent plutôt que d'afficher la préférence.
+ */
+internal fun isNaturalVoiceMissing(selected: TtsEngineId, progress: com.inktone.domain.service.VoiceDownloadProgress?): Boolean =
+    selected == TtsEngineId.SHERPA_ONNX && progress != com.inktone.domain.service.VoiceDownloadProgress.Complete
 
 /** Lot 14 — description des capacités par moteur (§8.10 : signaler pertes/gains, jamais silencieux). */
 @StringRes

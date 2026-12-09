@@ -134,6 +134,8 @@
     <string name="settings_english_voice_offer">Voix naturelle anglaise (Kristin) · %1$s</string>
     <string name="settings_natural_voice_offer">Voix naturelle (Siwis) · %1$s</string>
     <string name="settings_cancel_download">Annuler le téléchargement</string>
+    <string name="settings_natural_voice_missing">La voix naturelle n\'est pas installée : la voix du téléphone lit à sa place.</string>
+    <string name="settings_voice_not_installed">%1$s · non installée</string>
     <string name="settings_download_waiting_wifi">En attente du Wi-Fi. Le téléchargement démarrera seul.</string>
     <string name="settings_download_on_mobile_data">Télécharger quand même (%1$s)</string>
     <string name="settings_download_english_voice">Télécharger la voix anglaise</string>
