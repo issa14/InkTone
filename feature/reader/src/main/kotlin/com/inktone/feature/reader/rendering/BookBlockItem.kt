@@ -255,6 +255,7 @@ private fun buildBlockAnnotatedString(
                 .coerceIn(localStart, base.length)
             if (localStart < localEndExclusive) {
                 addStyle(annotationSpanStyle(annotation.kind, annotation.color), localStart, localEndExclusive)
+                addNoteMark(annotation, range.last + 1, localEndExclusive)
             }
         }
     }
@@ -311,6 +312,8 @@ private fun ParagraphBlockText(
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
     val inlineImagePainters = rememberInlineImagePainters(blockText, publicationId)
     val imageFilter = LocalReaderImageFilter.current
+    val noteMarkPainter = rememberNoteMarkPainter()
+    val noteMarkTint = LocalLinkColor.current
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
     val narrationDrawState = rememberNarrationDrawState(
@@ -421,6 +424,7 @@ private fun ParagraphBlockText(
                     freeSelectedRange.value?.let { absoluteRangePath(l, blockOffsetRange, it) }
                 }
                 val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(blockText, layout)
+                val noteMarks = noteMarkOffsets(blockText)
                 onDrawWithContent {
                     narrationDrawState.draw(
                         scope = this,
@@ -429,7 +433,10 @@ private fun ParagraphBlockText(
                         selectionColor = selectionColor,
                     )
                     drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
+                    if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
                 }
             },
     )
 }
+
+internal val NoteMarkSize = 12.dp

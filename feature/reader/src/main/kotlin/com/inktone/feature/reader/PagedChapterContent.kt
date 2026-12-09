@@ -1,5 +1,10 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.rendering.NoteMarkSize
+import com.inktone.feature.reader.rendering.drawNoteMarks
+import com.inktone.feature.reader.rendering.rememberNoteMarkPainter
+import com.inktone.feature.reader.rendering.noteMarkOffsets
+import com.inktone.feature.reader.rendering.addNoteMark
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.designsystem.InkToneSpacing
 
@@ -669,6 +674,8 @@ private fun PageBlock(
     val linkSlopY = with(density) { LINK_SLOP_Y.toPx() }
     val inlineImagePainters = rememberInlineImagePainters(pageText, publicationId)
     val imageFilter = LocalReaderImageFilter.current
+    val noteMarkPainter = rememberNoteMarkPainter()
+    val noteMarkTint = LocalLinkColor.current
     val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
         narratedSentenceRange = narratedSentenceRange,
@@ -960,6 +967,7 @@ private fun PageBlock(
                         freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
                     }
                     val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(pageText, layout)
+                    val noteMarks = noteMarkOffsets(pageText)
                     onDrawWithContent {
                         narrationDrawState.draw(
                             scope = this,
@@ -968,6 +976,7 @@ private fun PageBlock(
                             selectionColor = selectionColors.backgroundColor,
                         )
                         drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
+                        if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
                     }
                 },
         )
@@ -1066,6 +1075,7 @@ internal fun buildPageAnnotatedString(
                 .coerceIn(localStart, base.length)
             if (localStart < localEndExclusive) {
                 addStyle(annotationSpanStyle(annotation.kind, annotation.color), localStart, localEndExclusive)
+                addNoteMark(annotation, endExclusive, localEndExclusive)
             }
         }
     }
