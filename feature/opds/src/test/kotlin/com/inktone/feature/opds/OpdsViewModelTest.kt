@@ -128,6 +128,25 @@ class OpdsViewModelTest {
     }
 
     @Test
+    fun livres_gratuits_ajoute_le_catalogue_une_seule_fois_et_l_ouvre() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val vm = viewModel(repo)
+        val job = collectState(vm)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenFreeBooks)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.state.value is OpdsUiState.Feed)
+
+        vm.onIntent(OpdsIntent.GoBack)
+        vm.onIntent(OpdsIntent.OpenFreeBooks)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(FreeBooksCatalog.URL), repo.observeAll().first().map { it.rootUrl })
+
+        job.cancel()
+    }
+
+    @Test
     fun retour_sur_dashboard_ferme_l_ecran_quand_la_pile_est_vide() = runTest {
         val repo = FakeOpdsCatalogRepository()
         val vm = viewModel(repo)

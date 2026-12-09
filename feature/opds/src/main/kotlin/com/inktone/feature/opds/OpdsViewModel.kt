@@ -1,5 +1,6 @@
 package com.inktone.feature.opds
 
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
@@ -118,6 +119,7 @@ class OpdsViewModel @Inject constructor(
                 updateDashboard { it.copy(sheet = null) }
             }
             is OpdsIntent.AddCatalog -> detectAndAdd(intent)
+            OpdsIntent.OpenFreeBooks -> viewModelScope.launch { openFreeBooks() }
             is OpdsIntent.AddSuggestedCatalog -> viewModelScope.launch {
                 addCatalog(intent.name, intent.rootUrl, null, null, intent.kind)
             }
@@ -183,6 +185,15 @@ class OpdsViewModel @Inject constructor(
                     _effects.emit(OpdsEffect.ShowMessage(opdsFailureMessage(result.reason)))
             }
         }
+    }
+
+    private suspend fun openFreeBooks() {
+        val catalog = catalogs.first().firstOrNull { it.rootUrl == FreeBooksCatalog.URL }
+            ?: run {
+                val id = addCatalog(FreeBooksCatalog.NAME, FreeBooksCatalog.URL, null, null, CatalogKind.OPDS)
+                catalogs.first { list -> list.any { it.id == id } }.first { it.id == id }
+            }
+        openCatalog(catalog)
     }
 
     private fun openCatalog(catalog: OpdsCatalog) {
@@ -322,4 +333,10 @@ class OpdsViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** Livres gratuits en français, téléchargeables sans compte : Gutenberg filtré par langue. */
+internal object FreeBooksCatalog {
+    const val NAME = "Project Gutenberg (français)"
+    const val URL = "https://www.gutenberg.org/ebooks/search.opds/?query=l.fr"
 }

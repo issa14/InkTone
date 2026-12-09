@@ -103,6 +103,8 @@ sealed interface OpdsIntent {
     ) : OpdsIntent
 
     /** Suggestion de l'écran vide, de nature connue : ajoutée sans sonder l'adresse. */
+    /** Ouvre le catalogue de livres gratuits en français, ajouté au besoin (audit UX 3). */
+    data object OpenFreeBooks : OpdsIntent
     data class AddSuggestedCatalog(val name: String, val rootUrl: String, val kind: CatalogKind) : OpdsIntent
     data class RemoveCatalog(val id: String) : OpdsIntent
     data class UpdateCatalog(

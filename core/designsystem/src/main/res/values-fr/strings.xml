@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="common_retry">Réessayer</string>
+    <string name="common_find_free_books">Trouver des livres gratuits</string>
     <string name="common_import_book">Importer un livre</string>
     <string name="common_no_books_yet">Aucun livre\npour l’instant</string>
     <string name="common_listen">Écouter</string>

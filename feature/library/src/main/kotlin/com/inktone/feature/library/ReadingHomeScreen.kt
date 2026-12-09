@@ -100,6 +100,7 @@ fun ReadingHomeScreen(
     // Vrai : il reste des livres jamais commencés, à montrer d'abord.
     onChooseBook: (showUnread: Boolean) -> Unit,
     onImportClick: () -> Unit,
+    onFindFreeBooks: () -> Unit = {},
     // Signale le premier chargement terminé : le splash attend l'écran rempli
     // plutôt que de découvrir un écran vide (audit UX P0-7).
     onContentReady: () -> Unit = {},
@@ -135,6 +136,7 @@ fun ReadingHomeScreen(
                 !state.hasBooks -> InkToneFirstBookState(
                     message = stringResource(R.string.home_first_book_message),
                     onImportClick = onImportClick,
+                    onFindFreeBooks = onFindFreeBooks,
                     modifier = Modifier.padding(bottom = bottomInset),
                 )
                 else -> FillHeightColumn(

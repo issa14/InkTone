@@ -56,7 +56,10 @@ object SyncRoute
 
 /** Lot 13, tâche 13.6 — destination « Catalogues OPDS » (drawer b4, ADR-023). */
 @Serializable
-object OpdsRoute
+data class OpdsRoute(
+    /** Arrivée depuis la bibliothèque vide : le catalogue de livres gratuits s'ouvre directement (audit UX 3). */
+    val openFreeBooks: Boolean = false,
+)
 
 /**
  * Vue web d'un catalogue site web (ADR-033). Le nom de [catalogId] est lu par

@@ -128,6 +128,7 @@ fun LibraryScreen(
     onNavigateToReader: (publicationId: String, autoStartTts: Boolean) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
     onImportClick: () -> Unit = {},
+    onFindFreeBooks: () -> Unit = {},
     onNavigateToSeriesDetail: (String) -> Unit = {},
     onNavigateToGenres: () -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
@@ -302,6 +303,7 @@ fun LibraryScreen(
                 state.displayedPublications.isEmpty() -> EmptyState(
                     hasActiveImport = state.importProgress.isActive,
                     onImportClick = onImportClick,
+                    onFindFreeBooks = onFindFreeBooks,
                     searchQuery = state.searchQuery,
                     isFiltered = state.activeFilter != FilterMode.ALL || state.selectedFormats.isNotEmpty(),
                     onShowAllBooks = {
@@ -1019,6 +1021,7 @@ private fun ImportProgressBanner(progress: ImportProgress) {
 private fun EmptyState(
     hasActiveImport: Boolean,
     onImportClick: () -> Unit,
+    onFindFreeBooks: () -> Unit,
     searchQuery: String = "",
     isFiltered: Boolean = false,
     onShowAllBooks: () -> Unit = {},
@@ -1032,6 +1035,7 @@ private fun EmptyState(
             message = stringResource(R.string.library_empty_formats),
             onImportClick = onImportClick,
             modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
+            onFindFreeBooks = onFindFreeBooks,
         )
         return
     }

@@ -1,5 +1,6 @@
 package com.inktone.core.designsystem
 
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,8 @@ fun InkToneFirstBookState(
     message: String,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Sans fichier à importer, la lectrice trouve des livres gratuits (audit UX 3). */
+    onFindFreeBooks: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val minHeight = maxHeight
@@ -67,6 +70,12 @@ fun InkToneFirstBookState(
             )
             Spacer(Modifier.height(28.dp))
             Button(onClick = onImportClick, modifier = Modifier.heightIn(min = 50.dp)) { Text(stringResource(R.string.common_import_book)) }
+            onFindFreeBooks?.let { onClick ->
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.common_find_free_books))
+                }
+            }
         }
     }
 }

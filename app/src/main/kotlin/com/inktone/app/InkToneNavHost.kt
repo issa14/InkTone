@@ -304,6 +304,7 @@ fun InkToneNavHost(
                 onNavigateToSeriesDetail = { series -> navController.navigate(LibraryDetailRoute("series", series)) },
                 onNavigateToGenres = { navController.navigate(GenresRoute) { launchSingleTop = true } },
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
+                onFindFreeBooks = { openInMoreTab(OpdsRoute(openFreeBooks = true)) },
                 // Lot 19 — « Synchroniser avec le cloud » non configuré
                 // bascule vers l'écran de configuration de la sync.
                 onOpenSync = { openInMoreTab(SyncRoute) },
@@ -328,6 +329,7 @@ fun InkToneNavHost(
                     openImportPickerOnLibrary = true
                     navigateToTab(TopLevelDestination.LIBRARY)
                 },
+                onFindFreeBooks = { openInMoreTab(OpdsRoute(openFreeBooks = true)) },
             )
             // Lot 11, tâche 11.10 — présenté à la prochaine ouverture de
             // l'app (onglet de départ = première destination réelle après
@@ -486,8 +488,9 @@ fun InkToneNavHost(
                 )
             }
         }
-        composable<OpdsRoute> {
+        composable<OpdsRoute> { entry ->
             CatalogDashboardScreen(
+                openFreeBooks = entry.toRoute<OpdsRoute>().openFreeBooks,
                 onBack = navController::popBackStack,
                 onOpenPublication = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
                 onOpenWebCatalog = { catalogId -> navController.navigate(WebCatalogRoute(catalogId)) },
@@ -561,7 +564,7 @@ fun InkToneNavHost(
                 },
                 onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
                 onOpenSync = { navController.navigate(SyncRoute) },
-                onOpenCatalogs = { navController.navigate(OpdsRoute) },
+                onOpenCatalogs = { navController.navigate(OpdsRoute()) },
                 onOpenSettings = openSettings,
                 onOpenAbout = { navController.navigate(AboutRoute) },
             )

@@ -1,5 +1,6 @@
 package com.inktone.feature.opds
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.InkToneCard
@@ -90,8 +91,17 @@ fun CatalogDashboardScreen(
     onBack: () -> Unit = {},
     onOpenPublication: (String) -> Unit = {},
     onOpenWebCatalog: (catalogId: String) -> Unit = {},
+    openFreeBooks: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Une seule fois : au retour du flux, le tableau des catalogues reste affiché.
+    var freeBooksOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openFreeBooks) {
+        if (openFreeBooks && !freeBooksOpened) {
+            freeBooksOpened = true
+            viewModel.onIntent(OpdsIntent.OpenFreeBooks)
+        }
+    }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
