@@ -247,11 +247,10 @@ private fun PeriodSection(
             if (period.emptyMessage != null) {
                 Text(period.emptyMessage!!.resolve(), style = MaterialTheme.typography.titleMedium)
             } else {
-                // Trois chiffres qui se lisent d'un regard ; « terminé » reste à 0 pour que
-                // la rangée garde ses trois colonnes d'une période à l'autre.
-                // L'écoute et la vitesse précisent la durée : elles se rangent sous elle, dans
-                // une colonne plus large que celles des comptes, aux chiffres courts.
-                val booksLabel = stringResource(if (period.booksReadCount == 1) R.string.stats_book_read else R.string.stats_books_read)
+                // Le temps de lecture d'abord, puis les livres terminés : « livres lus », compté
+                // après 15 min sans le dire, affichait « 0 livres lus » après 12 min (audit UX 21).
+                // « Terminés » reste à 0 pour que la rangée garde ses colonnes d'une période à
+                // l'autre. L'écoute et la vitesse précisent la durée, rangées sous elle.
                 val finishedLabel = stringResource(if (period.finishedCount > 1) R.string.stats_finished_other else R.string.stats_finished_one)
                 val ofReading = stringResource(R.string.stats_of_reading)
                 val total = period.total.resolve()
@@ -259,15 +258,13 @@ private fun PeriodSection(
                 // En grande police, trois colonnes couperaient chiffres et libellés : l'un sous l'autre.
                 if (LocalDensity.current.fontScale > SummaryStackFontScale) {
                     Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
-                        SummaryBlock(period.booksReadCount.toString(), booksLabel)
-                        SummaryBlock(period.finishedCount.toString(), finishedLabel)
                         SummaryBlock(total, ofReading, details = details)
+                        SummaryBlock(period.finishedCount.toString(), finishedLabel)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth()) {
-                        SummaryBlock(period.booksReadCount.toString(), booksLabel, Modifier.weight(0.7f))
-                        SummaryBlock(period.finishedCount.toString(), finishedLabel, Modifier.weight(0.7f))
                         SummaryBlock(total, ofReading, Modifier.weight(1.6f), details)
+                        SummaryBlock(period.finishedCount.toString(), finishedLabel, Modifier.weight(1f))
                     }
                 }
             }

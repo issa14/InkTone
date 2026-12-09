@@ -120,7 +120,6 @@ class StatisticsViewModel @Inject constructor(
             },
             choices = periodChoices(period, firstReadingDate, today),
             emptyMessage = if (totalMs == 0L) UiText(R.string.stats_no_reading_in, periodName) else null,
-            booksReadCount = booksRead.size,
             finishedCount = booksRead.count { it.finishedInPeriod },
             total = duration(totalMs),
             listening = ttsMs.takeIf { it > 0 }?.let { UiText(R.string.stats_listening_time, duration(it)) },

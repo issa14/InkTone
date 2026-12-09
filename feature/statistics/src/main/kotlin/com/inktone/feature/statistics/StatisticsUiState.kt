@@ -39,7 +39,6 @@ data class KpiState(
  * @property choices périodes proposées au choix, de la plus ancienne lue à la période en cours.
  * @property emptyMessage « Aucune lecture en novembre 2026 » pour une période vide, `null` sinon :
  *   le résumé en colonnes n'est alors pas affiché.
- * @property booksReadCount livres lus, terminés compris.
  * @property finishedCount livres terminés dans la période.
  * @property total temps de lecture et d'écoute de la période (« 51 h 05 »).
  * @property listening « 45 h 21 d'écoute », `null` sans écoute.
@@ -52,7 +51,6 @@ data class PeriodState(
     val title: UiText,
     val choices: List<PeriodChoice>,
     val emptyMessage: UiText?,
-    val booksReadCount: Int,
     val finishedCount: Int,
     val total: UiText,
     val listening: UiText?,

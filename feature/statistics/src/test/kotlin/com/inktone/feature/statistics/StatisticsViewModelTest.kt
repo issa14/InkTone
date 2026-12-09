@@ -228,7 +228,7 @@ class StatisticsViewModelTest {
     }
 
     @Test
-    fun le_resume_compte_les_livres_lus_et_rattache_la_vitesse_a_la_lecture() = runTest {
+    fun le_resume_montre_les_livres_de_la_periode_et_rattache_la_vitesse_a_la_lecture() = runTest {
         val sessions = FakeReadingSessionRepository()
         val publications = FakePublicationRepository()
         publications.insert(publication("pub-1"))
@@ -238,7 +238,7 @@ class StatisticsViewModelTest {
         val ready = periodViewModel(sessions, publications).readyFor(month(2026, 8))
 
         assertEquals(null, ready.period.emptyMessage)
-        assertEquals(1, ready.period.booksReadCount)
+        assertEquals(listOf("pub-1"), ready.period.books.map { it.id })
         assertEquals(durationText(120), ready.period.total)
         assertEquals(UiText(R.string.stats_listening_time, durationText(100)), ready.period.listening)
         assertEquals(UiText(R.string.stats_reading_speed, 200), ready.period.speed)
@@ -300,7 +300,7 @@ class StatisticsViewModelTest {
 
         val period = periodViewModel(sessions, publications).readyFor(month(2026, 8)).period
 
-        assertEquals(2, period.booksReadCount)
+        assertEquals(2, period.books.size)
         assertEquals(1, period.finishedCount)
         assertEquals(listOf(false, true), period.books.map { it.isFinished })
     }

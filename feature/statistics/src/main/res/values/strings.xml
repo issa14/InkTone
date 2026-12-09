@@ -11,10 +11,8 @@
     <string name="stats_no_reading_in">No reading in %1$s</string>
     <string name="stats_listening_time">%1$s of listening</string>
     <string name="stats_reading_speed">%1$d words/min reading</string>
-    <string name="stats_book_read">book read</string>
-    <string name="stats_books_read">books read</string>
-    <string name="stats_finished_one">finished</string>
-    <string name="stats_finished_other">finished</string>
+    <string name="stats_finished_one">book finished</string>
+    <string name="stats_finished_other">books finished</string>
     <string name="stats_of_reading">of reading</string>
     <string name="stats_reading_calendar">Reading calendar</string>
     <string name="stats_book_finished">%1$s, %2$s, finished</string>
