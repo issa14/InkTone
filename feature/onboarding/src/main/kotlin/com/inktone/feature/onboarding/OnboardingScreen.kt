@@ -1,5 +1,7 @@
 package com.inktone.feature.onboarding
 
+import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.AppIcon
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -230,7 +230,6 @@ private fun WelcomePage(accent: Color) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ListenPage(accent: Color) {
     OnboardingPage {
@@ -241,24 +240,18 @@ private fun ListenPage(accent: Color) {
         // La promesse vise la voix naturelle seule : les autres moteurs n'ont pas de minutage par mot.
         BodyText(stringResource(R.string.onboarding_listen_body))
         Spacer(Modifier.height(InkToneSpacing.lg))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
-        ) {
+        // Des atouts à lire, pas à toucher : icône et texte, sans forme de bouton (audit UX 26).
+        Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
             listOf(
-                R.string.onboarding_listen_offline,
-                R.string.onboarding_listen_speed,
-                R.string.onboarding_listen_layout,
-            ).map { stringResource(it) }.forEach { label ->
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accent,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = InkToneSpacing.md, vertical = 7.dp),
-                )
+                AppSymbol.CloudDisconnected to R.string.onboarding_listen_offline,
+                AppSymbol.Speed to R.string.onboarding_listen_speed,
+                AppSymbol.FormatSize to R.string.onboarding_listen_layout,
+            ).forEach { (symbol, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(symbol, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(InkToneSpacing.sm))
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
     }
