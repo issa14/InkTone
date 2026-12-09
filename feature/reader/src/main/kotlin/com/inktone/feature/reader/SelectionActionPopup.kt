@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
 import com.inktone.core.designsystem.InkToneSpacing
 
 import android.content.Context
@@ -333,7 +335,7 @@ fun SelectionActionPopup(
                     onBack = { mode = SelectionPopupMode.ACTIONS },
                 )
 
-                SelectionPopupMode.NOTE_INPUT -> Column(modifier = Modifier.padding(InkToneSpacing.md).width(260.dp)) {
+                SelectionPopupMode.NOTE_INPUT -> Column(modifier = Modifier.padding(InkToneSpacing.md).width(popupContentWidth(InkToneSpacing.md))) {
                     // Couleur et type de la note choisis ici, sans rien créer avant
                     // « Enregistrer » ; seul « Surligner » applique à chaque tap (audit UX D52).
                     AnnotationColorPicker(
@@ -348,7 +350,7 @@ fun SelectionActionPopup(
                         value = noteText,
                         onValueChange = { noteText = it },
                         label = { Text(stringResource(R.string.selection_note)) },
-                        modifier = Modifier.focusRequester(noteFocusRequester),
+                        modifier = Modifier.fillMaxWidth().focusRequester(noteFocusRequester),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
                             if (noteText.isNotBlank()) onSaveNote(noteText, pendingColor, pendingKind)
@@ -394,7 +396,7 @@ private fun TextAppPicker(
     onPick: (TextApp) -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(InkToneSpacing.sm).width(260.dp)) {
+    Column(modifier = Modifier.padding(InkToneSpacing.sm).width(popupContentWidth(InkToneSpacing.sm))) {
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
@@ -511,4 +513,15 @@ private fun shareSelection(context: Context, selectedText: String, shareContext:
         putExtra(Intent.EXTRA_TEXT, buildShareMessage(selectedText, shareContext))
     }
     context.startActivity(Intent.createChooser(sendIntent, null))
+}
+
+/**
+ * Largeur du contenu de la fenêtre : celle de l'écran moins ses marges et le [padding]
+ * intérieur, entre 260 et 336 dp. 260 dp fixes coupaient la pastille « + » de la
+ * palette, six cibles de 48 dp (audit UX 19).
+ */
+@Composable
+private fun popupContentWidth(padding: Dp): Dp {
+    val available = LocalConfiguration.current.screenWidthDp.dp - InkToneSpacing.md * 2 - padding * 2
+    return available.coerceIn(260.dp, 336.dp)
 }
