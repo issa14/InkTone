@@ -502,7 +502,8 @@ private fun AddCatalogBottomSheet(
                 label = { Text(stringResource(R.string.opds_username)) },
                 supportingText = { Text(stringResource(if (isEdit) R.string.opds_keep_blank else R.string.opds_optional)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                // Clavier d'e-mail : sans lui, le clavier glisse une espace après chaque point (« issa. test »).
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (kind == CatalogKind.OPDS) OutlinedTextField(

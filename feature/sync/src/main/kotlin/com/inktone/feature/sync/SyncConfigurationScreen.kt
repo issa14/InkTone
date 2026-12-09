@@ -54,7 +54,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -390,6 +392,9 @@ private fun WebDavCard(
                     label = { Text(stringResource(R.string.sync_server_address)) },
                     placeholder = { Text(stringResource(R.string.sync_server_placeholder)) },
                     singleLine = true,
+                    // Clavier d'adresse, sans correction : le clavier texte glissait espaces et
+                    // majuscules après chaque point, l'adresse du serveur devenait fausse.
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                     enabled = !isOtherProviderActive,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -400,6 +405,8 @@ private fun WebDavCard(
                     onValueChange = { username = it },
                     label = { Text(stringResource(R.string.sync_username)) },
                     singleLine = true,
+                    // Clavier d'e-mail : sans lui, le clavier glisse une espace après chaque point (« issa. test »).
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
                     enabled = !isOtherProviderActive,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -411,6 +418,7 @@ private fun WebDavCard(
                     label = { Text(stringResource(R.string.sync_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     enabled = !isOtherProviderActive,
                     modifier = Modifier.fillMaxWidth(),
                 )
