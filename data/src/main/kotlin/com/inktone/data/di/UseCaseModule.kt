@@ -53,6 +53,8 @@ import com.inktone.domain.usecase.GetReadingJournalUseCase
 import com.inktone.domain.usecase.GetCatalogsUseCase
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
+import com.inktone.domain.usecase.DetectCatalogUseCase
+import com.inktone.domain.service.CatalogProbe
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
 import com.inktone.domain.usecase.ReadTextAloudUseCase
 import com.inktone.domain.usecase.RemoveCatalogUseCase
@@ -404,6 +406,9 @@ object UseCaseModule {
         catalogRepository: OpdsCatalogRepository,
         credentialsStore: OpdsCredentialsStore,
     ): AddCatalogUseCase = AddCatalogUseCase(catalogRepository, credentialsStore)
+
+    @Provides
+    fun provideDetectCatalogUseCase(probe: CatalogProbe): DetectCatalogUseCase = DetectCatalogUseCase(probe)
 
     @Provides
     fun provideRemoveCatalogUseCase(
