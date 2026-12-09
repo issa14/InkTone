@@ -63,8 +63,12 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.InkToneEmptyState
+import com.inktone.core.designsystem.InkToneSegmentedControl
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.resolve
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 
 /**
@@ -80,12 +84,11 @@ fun CatalogDashboardScreen(
     viewModel: OpdsViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
     onOpenPublication: (String) -> Unit = {},
+    onOpenWebCatalog: (catalogId: String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var showSheet by remember { mutableStateOf(false) }
-    var editingCatalog by remember { mutableStateOf<OpdsCatalog?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
 
@@ -93,6 +96,7 @@ fun CatalogDashboardScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 OpdsEffect.CloseScreen -> onBack()
+                is OpdsEffect.OpenWebCatalog -> onOpenWebCatalog(effect.catalogId)
                 is OpdsEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
                 is OpdsEffect.DownloadComplete -> {
                     val result = snackbarHostState.showSnackbar(
@@ -149,7 +153,7 @@ fun CatalogDashboardScreen(
         floatingActionButton = {
             if (state is OpdsUiState.Dashboard) {
                 FloatingActionButton(
-                    onClick = { editingCatalog = null; showSheet = true },
+                    onClick = { viewModel.onIntent(OpdsIntent.OpenAddSheet) },
                     modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
                 ) {
                     AppIcon(AppSymbol.Add, contentDescription = stringResource(R.string.opds_add_catalog))
@@ -163,8 +167,8 @@ fun CatalogDashboardScreen(
                     state = s,
                     onOpenCatalog = { viewModel.onIntent(OpdsIntent.OpenCatalog(it)) },
                     onRemoveCatalog = { viewModel.onIntent(OpdsIntent.RemoveCatalog(it)) },
-                    onEditCatalog = { editingCatalog = it; showSheet = true },
-                    onAddDefault = { name, url -> viewModel.onIntent(OpdsIntent.AddCatalog(name, url, null, null)) },
+                    onEditCatalog = { viewModel.onIntent(OpdsIntent.OpenEditSheet(it)) },
+                    onAddSuggestion = { viewModel.onIntent(OpdsIntent.AddSuggestedCatalog(it.name, it.url, it.kind)) },
                 )
                 is OpdsUiState.Feed -> OpdsFeedScreen(
                     state = s,
@@ -178,19 +182,19 @@ fun CatalogDashboardScreen(
         }
     }
 
-    if (showSheet) {
-        val editing = editingCatalog
+    val sheet = (state as? OpdsUiState.Dashboard)?.sheet
+    if (sheet != null) {
+        val editing = sheet.editing
         AddCatalogBottomSheet(
-            initial = editing,
-            onConfirm = { name, url, username, password ->
+            sheet = sheet,
+            onConfirm = { name, url, username, password, kind ->
                 if (editing == null) {
                     viewModel.onIntent(OpdsIntent.AddCatalog(name, url, username, password))
                 } else {
-                    viewModel.onIntent(OpdsIntent.UpdateCatalog(editing.id, name, url, username, password))
+                    viewModel.onIntent(OpdsIntent.UpdateCatalog(editing.id, name, url, username, password, kind))
                 }
-                showSheet = false
             },
-            onDismiss = { showSheet = false },
+            onDismiss = { viewModel.onIntent(OpdsIntent.DismissSheet) },
         )
     }
 
@@ -234,7 +238,7 @@ private fun CatalogDashboardContent(
     onOpenCatalog: (OpdsCatalog) -> Unit,
     onRemoveCatalog: (String) -> Unit,
     onEditCatalog: (OpdsCatalog) -> Unit,
-    onAddDefault: (String, String) -> Unit,
+    onAddSuggestion: (CatalogSuggestion) -> Unit,
 ) {
     when {
         state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -245,17 +249,10 @@ private fun CatalogDashboardContent(
             title = stringResource(R.string.opds_no_catalog),
             message = stringResource(R.string.opds_no_catalog_message),
         ) {
-            DefaultCatalogSuggestion(
-                label = DefaultCatalogs.EBOOKS_GRATUITS.first,
-                url = DefaultCatalogs.EBOOKS_GRATUITS.second,
-                onAdd = onAddDefault,
-            )
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            DefaultCatalogSuggestion(
-                label = DefaultCatalogs.UNGLUE_IT.first,
-                url = DefaultCatalogs.UNGLUE_IT.second,
-                onAdd = onAddDefault,
-            )
+            DefaultCatalogs.ALL.forEachIndexed { index, suggestion ->
+                if (index > 0) Spacer(Modifier.height(InkToneSpacing.sm))
+                DefaultCatalogSuggestion(suggestion = suggestion, onAdd = onAddSuggestion)
+            }
         }
         else -> LazyColumn(
             // contentPadding et non padding : les cartes défilent jusqu'au bord
@@ -280,22 +277,21 @@ private fun CatalogDashboardContent(
 /** Carte d'un catalogue par défaut, ajoutable en un geste depuis le Dashboard vide. */
 @Composable
 private fun DefaultCatalogSuggestion(
-    label: String,
-    url: String,
-    onAdd: (String, String) -> Unit,
+    suggestion: CatalogSuggestion,
+    onAdd: (CatalogSuggestion) -> Unit,
 ) {
-    InkToneCard(onClick = { onAdd(label, url) }) {
+    InkToneCard(onClick = { onAdd(suggestion) }) {
         Column(Modifier.fillMaxWidth().padding(InkToneSpacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(AppSymbol.AddCircle, contentDescription = null)
                 Spacer(Modifier.width(InkToneSpacing.sm))
                 Text(
-                    label,
+                    suggestion.name,
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
             Text(
-                url,
+                suggestion.url,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -318,7 +314,7 @@ private fun CatalogCard(
     InkToneCard(onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(InkToneSpacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(AppSymbol.Article, contentDescription = null)
+                AppIcon(if (catalog.kind == CatalogKind.WEB) AppSymbol.Web else AppSymbol.Article, contentDescription = null)
                 Spacer(Modifier.width(InkToneSpacing.sm))
                 Text(
                     catalog.name,
@@ -355,21 +351,10 @@ private fun CatalogCard(
                 overflow = TextOverflow.Ellipsis,
             )
             if (catalog.hasCredentials) {
-                Spacer(Modifier.height(InkToneSpacing.sm))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(
-                        AppSymbol.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(InkToneSpacing.xs))
-                    Text(
-                        stringResource(R.string.opds_protected),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                CatalogBadge(AppSymbol.Lock, stringResource(R.string.opds_protected))
+            }
+            if (catalog.kind == CatalogKind.WEB) {
+                CatalogBadge(AppSymbol.Web, stringResource(R.string.opds_kind_web))
             }
         }
     }
@@ -389,21 +374,50 @@ private fun CatalogCard(
     }
 }
 
-/** Catalogues par défaut proposés en pré-remplissage (décision actée §10, jamais imposés).
- * Gutenberg (403), Feedbooks (flux vide depuis Cantook Market) et Gallica (403)
- * sont écartés — vérifié empiriquement le 2026-08-14, pas supposé. */
-private object DefaultCatalogs {
-    val EBOOKS_GRATUITS = "Ebooks gratuits" to "https://www.ebooksgratuits.com/opds/"
-    val UNGLUE_IT = "Unglue.it" to "https://unglue.it/api/opds/"
+/** Étiquette sous le nom d'un catalogue : protégé, site web. */
+@Composable
+private fun CatalogBadge(symbol: AppSymbol, label: String) {
+    Spacer(Modifier.height(InkToneSpacing.sm))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(
+            symbol,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(InkToneSpacing.xs))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Catalogue proposé à l'écran vide et en pré-remplissage, de nature connue. */
+private data class CatalogSuggestion(val name: String, val url: String, val kind: CatalogKind)
+
+/** Catalogues par défaut proposés en pré-remplissage (décision actée §10, jamais imposés).
+ * Gutenberg (403), Feedbooks (flux vide depuis Cantook Market) et Gallica (403)
+ * sont écartés — vérifié empiriquement le 2026-08-14, pas supposé. La BEQ n'a pas
+ * de flux OPDS : elle s'ouvre en site web. */
+private object DefaultCatalogs {
+    val ALL = listOf(
+        CatalogSuggestion("Ebooks gratuits", "https://www.ebooksgratuits.com/opds/", CatalogKind.OPDS),
+        CatalogSuggestion("Unglue.it", "https://unglue.it/api/opds/", CatalogKind.OPDS),
+        CatalogSuggestion("Bibliothèque du Québec", "https://beq.ebooksgratuits.com/", CatalogKind.WEB),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AddCatalogBottomSheet(
-    initial: OpdsCatalog?,
-    onConfirm: (name: String, rootUrl: String, username: String?, password: String?) -> Unit,
+    sheet: CatalogSheet,
+    onConfirm: (name: String, rootUrl: String, username: String?, password: String?, kind: CatalogKind) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val initial = sheet.editing
+    var kind by remember { mutableStateOf(initial?.kind ?: CatalogKind.OPDS) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var rootUrl by remember { mutableStateOf(initial?.rootUrl.orEmpty()) }
     var username by remember { mutableStateOf("") }
@@ -426,16 +440,28 @@ private fun AddCatalogBottomSheet(
             if (!isEdit) {
                 // Catalogues par défaut : pré-remplissage du formulaire
                 // (décision actée §1.4), uniquement en mode ajout.
-                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
-                    OutlinedButton(onClick = {
-                        name = DefaultCatalogs.EBOOKS_GRATUITS.first
-                        rootUrl = DefaultCatalogs.EBOOKS_GRATUITS.second
-                    }) { Text(DefaultCatalogs.EBOOKS_GRATUITS.first) }
-                    OutlinedButton(onClick = {
-                        name = DefaultCatalogs.UNGLUE_IT.first
-                        rootUrl = DefaultCatalogs.UNGLUE_IT.second
-                    }) { Text(DefaultCatalogs.UNGLUE_IT.first) }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+                ) {
+                    DefaultCatalogs.ALL.forEach { suggestion ->
+                        OutlinedButton(onClick = {
+                            name = suggestion.name
+                            rootUrl = suggestion.url
+                        }) { Text(suggestion.name) }
+                    }
                 }
+            } else {
+                // La nature d'un nouveau catalogue est détectée ; en modification, elle se corrige.
+                InkToneSegmentedControl(
+                    options = CatalogKind.entries,
+                    selected = kind,
+                    onSelect = { kind = it },
+                    optionLabel = {
+                        stringResource(if (it == CatalogKind.WEB) R.string.opds_kind_web else R.string.opds_kind_opds)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             OutlinedTextField(
@@ -451,10 +477,12 @@ private fun AddCatalogBottomSheet(
                 value = rootUrl,
                 onValueChange = { rootUrl = it },
                 label = { Text(stringResource(R.string.opds_address)) },
+                supportingText = if (isEdit) null else ({ Text(stringResource(R.string.opds_address_hint)) }),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            // Un site web n'a pas d'identifiants Basic : on s'y connecte dans la page.
+            if (kind == CatalogKind.OPDS) OutlinedTextField(
                 shape = InkToneTextField.shape,
                 value = username,
                 onValueChange = { username = it },
@@ -463,7 +491,7 @@ private fun AddCatalogBottomSheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            if (kind == CatalogKind.OPDS) OutlinedTextField(
                 shape = InkToneTextField.shape,
                 value = password,
                 onValueChange = { password = it },
@@ -491,10 +519,11 @@ private fun AddCatalogBottomSheet(
                 )
             }
 
-            val hasUsername = username.isNotBlank()
-            val hasPassword = password.isNotBlank()
+            val isWeb = kind == CatalogKind.WEB
+            val hasUsername = username.isNotBlank() && !isWeb
+            val hasPassword = password.isNotBlank() && !isWeb
             val credentialsValid = hasUsername == hasPassword
-            val formValid = name.isNotBlank() && rootUrl.isNotBlank() && credentialsValid
+            val formValid = name.isNotBlank() && rootUrl.isNotBlank() && credentialsValid && !sheet.isChecking
 
             if (!credentialsValid) {
                 Text(
@@ -504,11 +533,37 @@ private fun AddCatalogBottomSheet(
                 )
             }
 
+            sheet.error?.let { error ->
+                Text(
+                    error.resolve(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
             TextButton(
-                onClick = { onConfirm(name.trim(), rootUrl.trim(), username.trim().ifBlank { null }, password.ifBlank { null }) },
+                onClick = {
+                    onConfirm(
+                        name.trim(),
+                        rootUrl.trim(),
+                        username.trim().takeIf { hasUsername },
+                        password.takeIf { hasPassword },
+                        kind,
+                    )
+                },
                 enabled = formValid,
                 modifier = Modifier.align(Alignment.End),
-            ) { Text(stringResource(if (isEdit) R.string.opds_save else R.string.opds_add)) }
+            ) {
+                Text(
+                    stringResource(
+                        when {
+                            sheet.isChecking -> R.string.opds_checking
+                            isEdit -> R.string.opds_save
+                            else -> R.string.opds_add
+                        },
+                    ),
+                )
+            }
         }
     }
 }

@@ -7,7 +7,11 @@ import com.inktone.core.testing.fake.FakeOpdsDownloadScheduler
 import com.inktone.core.testing.fake.FakeOpdsFeedParser
 import com.inktone.core.testing.fake.FakeOpdsHttpClient
 import com.inktone.core.ui.UiText
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
+import com.inktone.domain.service.CatalogDiscovery
+import com.inktone.domain.service.CatalogProbe
+import com.inktone.domain.service.OpdsCredentials
 import com.inktone.domain.service.OpdsParseResult
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFetchResult
@@ -17,12 +21,15 @@ import com.inktone.domain.service.OpdsDownloadEvent
 import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
+import com.inktone.domain.usecase.DetectCatalogUseCase
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
 import com.inktone.domain.usecase.GetCatalogsUseCase
 import com.inktone.domain.usecase.RemoveCatalogUseCase
 import com.inktone.domain.usecase.SearchOpdsFeedUseCase
 import com.inktone.domain.usecase.UpdateCatalogUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -31,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -50,14 +58,27 @@ class OpdsViewModelTest {
         searchTemplateUrl = null, hasCredentials = false,
     )
 
+    /** Sonde de test : répond [answer], après [gate] s'il est fourni. */
+    private class StubProbe(
+        private val answer: CatalogDiscovery,
+        private val gate: CompletableDeferred<Unit>? = null,
+    ) : CatalogProbe {
+        override suspend fun probe(url: String, credentials: OpdsCredentials?): CatalogDiscovery {
+            gate?.await()
+            return answer
+        }
+    }
+
     private fun viewModel(
         repo: FakeOpdsCatalogRepository,
         observer: FakeOpdsDownloadObserver = FakeOpdsDownloadObserver(),
         http: FakeOpdsHttpClient = FakeOpdsHttpClient(),
         parser: FakeOpdsFeedParser = FakeOpdsFeedParser(),
+        probe: CatalogProbe = StubProbe(CatalogDiscovery.WebSite("https://example.com/")),
     ) = OpdsViewModel(
         getCatalogsUseCase = GetCatalogsUseCase(repo),
         addCatalog = AddCatalogUseCase(repo, FakeOpdsCredentialsStore()),
+        detectCatalog = DetectCatalogUseCase(probe),
         removeCatalog = RemoveCatalogUseCase(repo, FakeOpdsCredentialsStore()),
         updateCatalog = UpdateCatalogUseCase(repo, FakeOpdsCredentialsStore()),
         browse = BrowseOpdsFeedUseCase(http, parser, repo),
@@ -192,5 +213,108 @@ class OpdsViewModelTest {
 
     private companion object {
         const val NEXT_PAGE = "https://example.com/page2"
+    }
+    @Test
+    fun ajouter_une_adresse_de_site_web_enregistre_un_site_web_et_ferme_la_feuille() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val vm = viewModel(repo, probe = StubProbe(CatalogDiscovery.WebSite("https://beq.ebooksgratuits.com/")))
+        val job = collectState(vm)
+        val effects = mutableListOf<OpdsEffect>()
+        val effectJob = launch(dispatcher) { vm.effects.collect { effects += it } }
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenAddSheet)
+        vm.onIntent(OpdsIntent.AddCatalog("BEQ", "beq.ebooksgratuits.com", null, null))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val saved = repo.observeAll().first().single()
+        assertEquals(CatalogKind.WEB, saved.kind)
+        assertEquals("https://beq.ebooksgratuits.com/", saved.rootUrl)
+        assertNull((vm.state.value as OpdsUiState.Dashboard).sheet)
+        assertEquals(listOf(OpdsEffect.ShowMessage(UiText(R.string.opds_added_as_web, "BEQ"))), effects)
+
+        effectJob.cancel()
+        job.cancel()
+    }
+
+    @Test
+    fun ajouter_une_page_qui_annonce_un_flux_enregistre_ce_flux() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val vm = viewModel(repo, probe = StubProbe(CatalogDiscovery.Opds("https://ex.com/opds.xml", foundInPage = true)))
+        val job = collectState(vm)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenAddSheet)
+        vm.onIntent(OpdsIntent.AddCatalog("Ex", "https://ex.com", null, null))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val saved = repo.observeAll().first().single()
+        assertEquals(CatalogKind.OPDS, saved.kind)
+        assertEquals("https://ex.com/opds.xml", saved.rootUrl)
+
+        job.cancel()
+    }
+
+    @Test
+    fun une_adresse_injoignable_garde_la_feuille_ouverte_avec_l_erreur() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val vm = viewModel(repo, probe = StubProbe(CatalogDiscovery.Failure(OpdsFailureReason.NETWORK, "injoignable")))
+        val job = collectState(vm)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenAddSheet)
+        vm.onIntent(OpdsIntent.AddCatalog("Ex", "https://ex.com", null, null))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val sheet = (vm.state.value as OpdsUiState.Dashboard).sheet!!
+        assertEquals(UiText(R.string.opds_error_network), sheet.error)
+        assertEquals(false, sheet.isChecking)
+        assertTrue(repo.observeAll().first().isEmpty())
+
+        job.cancel()
+    }
+
+    @Test
+    fun fermer_la_feuille_pendant_la_verification_n_ajoute_rien() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel(repo, probe = StubProbe(CatalogDiscovery.WebSite("https://ex.com/"), gate))
+        val job = collectState(vm)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenAddSheet)
+        vm.onIntent(OpdsIntent.AddCatalog("Ex", "https://ex.com", null, null))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue((vm.state.value as OpdsUiState.Dashboard).sheet!!.isChecking)
+
+        vm.onIntent(OpdsIntent.DismissSheet)
+        gate.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(repo.observeAll().first().isEmpty())
+        assertNull((vm.state.value as OpdsUiState.Dashboard).sheet)
+
+        job.cancel()
+    }
+
+    @Test
+    fun ouvrir_un_site_web_demande_sa_vue_web_sans_quitter_le_tableau_de_bord() = runTest {
+        val repo = FakeOpdsCatalogRepository()
+        val site = OpdsCatalog("web-1", "BEQ", "https://beq.ebooksgratuits.com/", null, false, CatalogKind.WEB)
+        repo.add(site)
+        val vm = viewModel(repo)
+        val job = collectState(vm)
+        val effects = mutableListOf<OpdsEffect>()
+        val effectJob = launch(dispatcher) { vm.effects.collect { effects += it } }
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(OpdsIntent.OpenCatalog(site))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf<OpdsEffect>(OpdsEffect.OpenWebCatalog("web-1")), effects)
+        assertTrue(vm.state.value is OpdsUiState.Dashboard)
+
+        effectJob.cancel()
+        job.cancel()
     }
 }

@@ -149,6 +149,8 @@ enum class AppSymbol(
     ChevronLeft(R.drawable.ic_symbol_chevron_left),
     Calendar(R.drawable.ic_symbol_calendar),
     Article(R.drawable.ic_symbol_article),
+    // Catalogue en ligne qui est un site web, non un flux OPDS (globe « language »).
+    Web(R.drawable.ic_symbol_web),
     // Barre de mise en forme des notes libres.
     Heading(R.drawable.ic_symbol_title),
     BulletList(R.drawable.ic_symbol_list_bulleted),

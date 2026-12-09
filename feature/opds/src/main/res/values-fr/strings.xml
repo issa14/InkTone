@@ -25,6 +25,13 @@
     <string name="opds_show_password">Afficher le mot de passe</string>
     <string name="opds_http_warning">Connexion non chiffrée : à réserver à un serveur de confiance sur votre réseau local.</string>
     <string name="opds_credentials_together">Renseignez le nom d\'utilisateur et le mot de passe ensemble.</string>
+    <string name="opds_address_hint">Flux OPDS ou site de livres</string>
+    <string name="opds_checking">Vérification…</string>
+    <string name="opds_kind_opds">Catalogue OPDS</string>
+    <string name="opds_kind_web">Site web</string>
+    <string name="opds_feed_found">Flux OPDS trouvé sur ce site : « %1$s » ajouté</string>
+    <string name="opds_added_as_web">« %1$s » ajouté comme site web</string>
+    <string name="opds_credentials_without_feed">Aucun flux OPDS à cette adresse. Un site web s\'ajoute sans identifiants.</string>
     <string name="opds_save">Enregistrer</string>
     <string name="opds_add">Ajouter</string>
     <string name="opds_added_to_library">« %1$s » ajouté à la bibliothèque</string>

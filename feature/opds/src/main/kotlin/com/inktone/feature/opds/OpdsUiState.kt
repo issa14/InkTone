@@ -1,6 +1,7 @@
 package com.inktone.feature.opds
 
 import com.inktone.core.ui.UiText
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.service.OpdsDownloadFailure
@@ -18,6 +19,8 @@ sealed interface OpdsUiState {
     data class Dashboard(
         val catalogs: List<OpdsCatalog> = emptyList(),
         val isLoading: Boolean = true,
+        /** Feuille d'ajout ou de modification ouverte, ou null. */
+        val sheet: CatalogSheet? = null,
     ) : OpdsUiState
 
     data class Feed(
@@ -34,6 +37,16 @@ sealed interface OpdsUiState {
         val downloads: Map<String, OpdsBookDownload> = emptyMap(),
     ) : OpdsUiState
 }
+
+/**
+ * Feuille d'ajout ([editing] null) ou de modification d'un catalogue. L'ajout sonde
+ * l'adresse avant d'enregistrer ([isChecking]) : la feuille reste ouverte sur [error].
+ */
+data class CatalogSheet(
+    val editing: OpdsCatalog? = null,
+    val isChecking: Boolean = false,
+    val error: UiText? = null,
+)
 
 /** Erreur affichable d'un flux OPDS — cause typée + message humain. */
 data class OpdsErrorUi(
@@ -75,12 +88,20 @@ sealed interface OpdsIntent {
     data class OpenCatalog(val catalog: OpdsCatalog) : OpdsIntent
     data class OpenNavigation(val item: OpdsItem.Navigation) : OpdsIntent
     data object GoBack : OpdsIntent
+    data object OpenAddSheet : OpdsIntent
+    data class OpenEditSheet(val catalog: OpdsCatalog) : OpdsIntent
+    data object DismissSheet : OpdsIntent
+
+    /** Ajout depuis la feuille : la nature du catalogue est détectée à partir de l'adresse. */
     data class AddCatalog(
         val name: String,
         val rootUrl: String,
         val username: String?,
         val password: String?,
     ) : OpdsIntent
+
+    /** Suggestion de l'écran vide, de nature connue : ajoutée sans sonder l'adresse. */
+    data class AddSuggestedCatalog(val name: String, val rootUrl: String, val kind: CatalogKind) : OpdsIntent
     data class RemoveCatalog(val id: String) : OpdsIntent
     data class UpdateCatalog(
         val id: String,
@@ -88,6 +109,7 @@ sealed interface OpdsIntent {
         val rootUrl: String,
         val username: String?,
         val password: String?,
+        val kind: CatalogKind,
     ) : OpdsIntent
     data class LoadNextPage(val nextPageUrl: String) : OpdsIntent
     /** Recharge le flux courant apres un echec — sans cet intent, une erreur reseau est un cul-de-sac. */
@@ -101,6 +123,9 @@ sealed interface OpdsEffect {
     data object CloseScreen : OpdsEffect
     data class ShowMessage(val message: UiText) : OpdsEffect
     data class DownloadComplete(val bookTitle: String, val publicationId: String) : OpdsEffect
+
+    /** Un site web s'ouvre dans sa propre vue, hors de la navigation OPDS. */
+    data class OpenWebCatalog(val catalogId: String) : OpdsEffect
 }
 
 /** Avancement du téléchargement d'un livre de catalogue. */

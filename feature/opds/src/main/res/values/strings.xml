@@ -25,6 +25,13 @@
     <string name="opds_show_password">Show password</string>
     <string name="opds_http_warning">Unencrypted connection: only use it for a trusted server on your local network.</string>
     <string name="opds_credentials_together">Enter the username and password together.</string>
+    <string name="opds_address_hint">OPDS feed or book website</string>
+    <string name="opds_checking">Checking…</string>
+    <string name="opds_kind_opds">OPDS catalog</string>
+    <string name="opds_kind_web">Website</string>
+    <string name="opds_feed_found">OPDS feed found on this site: “%1$s” added</string>
+    <string name="opds_added_as_web">“%1$s” added as a website</string>
+    <string name="opds_credentials_without_feed">No OPDS feed at this address. A website is added without a username or password.</string>
     <string name="opds_save">Save</string>
     <string name="opds_add">Add</string>
     <string name="opds_added_to_library">“%1$s” added to the library</string>

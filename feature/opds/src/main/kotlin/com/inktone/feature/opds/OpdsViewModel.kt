@@ -3,10 +3,13 @@ package com.inktone.feature.opds
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.model.OpdsItem
 import com.inktone.domain.usecase.AddCatalogUseCase
 import com.inktone.domain.usecase.BrowseOpdsFeedUseCase
+import com.inktone.domain.usecase.CatalogDetection
+import com.inktone.domain.usecase.DetectCatalogUseCase
 import com.inktone.domain.usecase.DownloadOpdsBookUseCase
 import com.inktone.domain.usecase.GetCatalogsUseCase
 import com.inktone.domain.usecase.OpdsBrowseResult
@@ -16,6 +19,7 @@ import com.inktone.domain.usecase.UpdateCatalogUseCase
 import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.OpdsHttpClient
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -37,6 +41,7 @@ import javax.inject.Inject
 class OpdsViewModel @Inject constructor(
     getCatalogsUseCase: GetCatalogsUseCase,
     private val addCatalog: AddCatalogUseCase,
+    private val detectCatalog: DetectCatalogUseCase,
     private val removeCatalog: RemoveCatalogUseCase,
     private val updateCatalog: UpdateCatalogUseCase,
     private val browse: BrowseOpdsFeedUseCase,
@@ -105,17 +110,64 @@ class OpdsViewModel @Inject constructor(
             is OpdsIntent.OpenCatalog -> openCatalog(intent.catalog)
             is OpdsIntent.OpenNavigation -> openNavigation(intent.item)
             OpdsIntent.GoBack -> goBack()
-            is OpdsIntent.AddCatalog -> viewModelScope.launch {
-                addCatalog(intent.name, intent.rootUrl, intent.username, intent.password)
+            OpdsIntent.OpenAddSheet -> updateDashboard { it.copy(sheet = CatalogSheet()) }
+            is OpdsIntent.OpenEditSheet -> updateDashboard { it.copy(sheet = CatalogSheet(editing = intent.catalog)) }
+            OpdsIntent.DismissSheet -> {
+                // Feuille fermée pendant la sonde : l'ajout abandonné n'enregistre rien.
+                detection?.cancel()
+                updateDashboard { it.copy(sheet = null) }
+            }
+            is OpdsIntent.AddCatalog -> detectAndAdd(intent)
+            is OpdsIntent.AddSuggestedCatalog -> viewModelScope.launch {
+                addCatalog(intent.name, intent.rootUrl, null, null, intent.kind)
             }
             is OpdsIntent.RemoveCatalog -> viewModelScope.launch { removeCatalog(intent.id) }
-            is OpdsIntent.UpdateCatalog -> viewModelScope.launch {
-                updateCatalog(intent.id, intent.name, intent.rootUrl, intent.username, intent.password)
+            is OpdsIntent.UpdateCatalog -> {
+                updateDashboard { it.copy(sheet = null) }
+                viewModelScope.launch {
+                    updateCatalog(intent.id, intent.name, intent.rootUrl, intent.username, intent.password, intent.kind)
+                }
             }
             is OpdsIntent.LoadNextPage -> loadNextPage(intent.nextPageUrl)
             OpdsIntent.RetryFeed -> urlStack.lastOrNull()?.let { loadFeed(it) }
             is OpdsIntent.Search -> doSearch(intent.query)
             is OpdsIntent.DownloadBook -> onDownloadBook(intent.item)
+        }
+    }
+
+    private var detection: Job? = null
+
+    private fun updateDashboard(transform: (OpdsUiState.Dashboard) -> OpdsUiState.Dashboard) {
+        val dashboard = navigation.value as? OpdsUiState.Dashboard ?: return
+        navigation.value = transform(dashboard)
+    }
+
+    /** Sonde l'adresse puis enregistre le flux OPDS trouvé, ou le site web. */
+    private fun detectAndAdd(intent: OpdsIntent.AddCatalog) {
+        val sheet = (navigation.value as? OpdsUiState.Dashboard)?.sheet ?: return
+        if (sheet.isChecking) return
+        updateDashboard { it.copy(sheet = sheet.copy(isChecking = true, error = null)) }
+        detection = viewModelScope.launch {
+            val message: UiText? = when (val detection = detectCatalog(intent.rootUrl, intent.username, intent.password)) {
+                is CatalogDetection.Opds -> {
+                    addCatalog(intent.name, detection.feedUrl, intent.username, intent.password, CatalogKind.OPDS)
+                    if (detection.foundInPage) UiText(R.string.opds_feed_found, intent.name) else null
+                }
+                is CatalogDetection.WebSite -> {
+                    addCatalog(intent.name, detection.url, null, null, CatalogKind.WEB)
+                    UiText(R.string.opds_added_as_web, intent.name)
+                }
+                is CatalogDetection.Failure -> return@launch showSheetError(opdsFailureMessage(detection.discovery.reason))
+                CatalogDetection.CredentialsWithoutFeed -> return@launch showSheetError(UiText(R.string.opds_credentials_without_feed))
+            }
+            updateDashboard { it.copy(sheet = null) }
+            message?.let { _effects.emit(OpdsEffect.ShowMessage(it)) }
+        }
+    }
+
+    private fun showSheetError(message: UiText) {
+        updateDashboard { dashboard ->
+            dashboard.copy(sheet = dashboard.sheet?.copy(isChecking = false, error = message))
         }
     }
 
@@ -134,6 +186,10 @@ class OpdsViewModel @Inject constructor(
     }
 
     private fun openCatalog(catalog: OpdsCatalog) {
+        if (catalog.kind == CatalogKind.WEB) {
+            viewModelScope.launch { _effects.emit(OpdsEffect.OpenWebCatalog(catalog.id)) }
+            return
+        }
         browse.resetSession()
         urlStack.clear()
         titleStack.clear()
