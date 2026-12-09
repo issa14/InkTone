@@ -27,13 +27,12 @@ toujours ouvert dans le code.
 
 ## Manques
 
-- **Sélection multiple dans Livres** : chaque action passe par le menu d'un
-  seul livre. Proposé le 2026-12-09 : l'appui long sélectionne (le ⋮ garde le
-  menu d'un livre) ; actions Favori, Épingler, Supprimer, Tout sélectionner.
-  En attente de décision.
+- **Sélection multiple hors de Livres** : dans le détail d'une série, d'un
+  genre ou d'un auteur, l'appui long ouvre encore le menu du livre
+  (`PublicationListRow` sans `onLongClick`).
 - **Étiquettes** : aucun concept d'étiquette dans le modèle ni dans la base.
-  Lot à part, après la sélection multiple (table, migration et son test,
-  filtre, gestion des étiquettes).
+  Lot à part, à brancher sur la sélection multiple (table, migration et son
+  test, filtre, gestion des étiquettes).
 - **Modifier le titre et l'auteur d'un livre** : rien ne le permet, quel que
   soit le format. Utile surtout pour les TXT, titrés par leur nom de fichier.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :

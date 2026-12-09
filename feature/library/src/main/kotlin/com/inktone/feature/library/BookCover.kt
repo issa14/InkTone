@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -112,6 +113,10 @@ fun BookCover(
     // Coupé dans les longues listes : pendant un défilement rapide, toute la rangée entrante
     // apparaissait délavée, en plein fondu, et le défilement paraissait en retard.
     crossfade: Boolean = true,
+    // Remplace l'ouverture du menu à l'appui long (sélection multiple de Livres).
+    onLongClick: (() -> Unit)? = null,
+    // `null` hors sélection ; sinon la couverture porte une coche, et plus de menu ⋮.
+    isSelected: Boolean? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -150,7 +155,7 @@ fun BookCover(
         add(progressLabel)
         if (publication.isPinned) add(pinnedLabel)
     }.joinToString(", ")
-    val actionsLabel = stringResource(R.string.library_book_actions)
+    val longClickLabel = stringResource(if (onLongClick != null) R.string.library_select_book else R.string.library_book_actions)
 
     // Aucune transition partagée couverture ↔ Lecteur (retirée) : la
     // couverture et l'écran de lecture ne sont pas le même contenu, le
@@ -166,19 +171,22 @@ fun BookCover(
             // traite autrement (ombre, rayon propre).
             .clip(CoverShape)
             .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), CoverShape)
-            .semantics { contentDescription = a11yLabel }
+            .semantics {
+                contentDescription = a11yLabel
+                if (isSelected != null) selected = isSelected
+            }
             .then(
                 if (onClick != null) {
                     // Appui long : même menu d'actions que le ⋮, geste courant
                     // des bibliothèques (retour Issa, vérification P2-6).
                     Modifier.combinedClickable(
                         onClick = onClick,
-                        onLongClick = if (showOverlays) {
-                            { haptics.longPress(); showActionsSheet = true }
-                        } else {
-                            null
+                        onLongClick = when {
+                            onLongClick != null -> { { haptics.longPress(); onLongClick() } }
+                            showOverlays -> { { haptics.longPress(); showActionsSheet = true } }
+                            else -> null
                         },
-                        onLongClickLabel = if (showOverlays) actionsLabel else null,
+                        onLongClickLabel = if (showOverlays || onLongClick != null) longClickLabel else null,
                     )
                 } else {
                     Modifier
@@ -227,7 +235,7 @@ fun BookCover(
         // Menu ⋮ — coin inférieur droit. Glyphe blanc nu sur un halo sombre fondu, sans
         // pastille ni contour : lisible sur toute couverture sans y poser de forme.
         // La progression vit sous la couverture ([CoverProgressLine]).
-        if (showOverlays) {
+        if (showOverlays && isSelected == null) {
             // Zone tactile de 48 dp (audit UX C3), glyphe calé dans le coin.
             Box(
                 contentAlignment = Alignment.BottomEnd,
@@ -260,7 +268,7 @@ fun BookCover(
         // Témoin d'épinglage — coin supérieur gauche. Un livre épinglé
         // remonte en tête quel que soit le tri ; sans témoin, rien
         // n'expliquait pourquoi il échappait à l'ordre choisi.
-        if (showOverlays && publication.isPinned) {
+        if (showOverlays && isSelected == null && publication.isPinned) {
             CoverStateBadge(
                 symbol = AppSymbol.Pin,
                 contentDescription = null, // porté par le libellé global de la couverture
@@ -277,6 +285,18 @@ fun BookCover(
                 contentDescription = stringResource(R.string.library_book_favorite),
                 modifier = Modifier.align(Alignment.TopEnd),
             )
+        }
+
+        if (isSelected != null) {
+            if (isSelected) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = SelectedScrimAlpha))
+                        .border(SelectedBorderWidth, MaterialTheme.colorScheme.primary, CoverShape),
+                )
+            }
+            SelectionMark(isSelected, onCover = true, modifier = Modifier.align(Alignment.TopStart).padding(InkToneSpacing.xs))
         }
 
         // Titre (optionnel — masqué en GRID_COVERS_ONLY)
@@ -500,3 +520,34 @@ internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifi
 private val ProgressLineHeight = 4.dp
 private val OverlayGlyph = 16.dp
 private val OverlayInset = 6.dp
+
+/**
+ * Coche de sélection : anneau vide, ou disque plein coché. Sur une couverture, l'anneau est
+ * blanc sur un halo sombre pour rester lisible sur toute image.
+ */
+@Composable
+internal fun SelectionMark(isSelected: Boolean, onCover: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(SelectionMarkSize)
+            .then(
+                if (isSelected) {
+                    Modifier.background(scheme.primary, CircleShape)
+                } else {
+                    Modifier
+                        .background(if (onCover) Color.Black.copy(alpha = 0.3f) else Color.Transparent, CircleShape)
+                        .border(2.dp, if (onCover) Color.White else scheme.onSurfaceVariant, CircleShape)
+                },
+            ),
+    ) {
+        if (isSelected) {
+            AppIcon(AppSymbol.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+private val SelectionMarkSize = 24.dp
+private val SelectedBorderWidth = 3.dp
+private const val SelectedScrimAlpha = 0.2f

@@ -74,6 +74,22 @@
     <string name="book_remove_title">Retirer « %1$s » ?</string>
     <string name="book_remove_message">Ses signets et ses notes seront aussi supprimés. Le fichier d\'origine reste sur votre téléphone.</string>
     <string name="book_remove_confirm">Retirer</string>
+    <plurals name="book_remove_many_title">
+        <item quantity="one">Retirer %1$d livre ?</item>
+        <item quantity="many">Retirer %1$d livres ?</item>
+        <item quantity="other">Retirer %1$d livres ?</item>
+    </plurals>
+    <string name="book_remove_many_message">Leurs signets et leurs notes seront aussi supprimés. Les fichiers d\'origine restent sur votre téléphone.</string>
+    <!-- Sélection multiple -->
+    <string name="library_select_book">Sélectionner</string>
+    <string name="library_select_all">Tout sélectionner</string>
+    <string name="library_deselect_all">Tout désélectionner</string>
+    <string name="library_selection_close">Quitter la sélection</string>
+    <plurals name="library_selection_count">
+        <item quantity="one">%1$d sélectionné</item>
+        <item quantity="many">%1$d sélectionnés</item>
+        <item quantity="other">%1$d sélectionnés</item>
+    </plurals>
     <string name="book_detail_authors">Auteurs</string>
     <string name="book_detail_publisher">Éditeur</string>
     <string name="book_detail_language">Langue</string>

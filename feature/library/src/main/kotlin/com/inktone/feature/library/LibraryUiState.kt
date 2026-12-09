@@ -65,7 +65,17 @@ data class LibraryUiState(
     /** Comptes des filtres sur toute la bibliothèque ; `null` avant le premier chargement. */
     val filterCounts: LibraryCounts? = null,
     val displayedPublications: List<Publication> = emptyList(),
-)
+    /**
+     * Livres sélectionnés ; non vide = mode sélection. Toujours parmi [displayedPublications] :
+     * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
+     */
+    val selectedIds: Set<String> = emptySet(),
+) {
+    val isSelecting: Boolean get() = selectedIds.isNotEmpty()
+
+    /** Livres sélectionnés, dans l'ordre de l'affichage. */
+    val selectedPublications: List<Publication> get() = displayedPublications.filter { it.id in selectedIds }
+}
 
 /**
  * Lot 2a.4 — factorisé pour être partagé avec `LibraryDetailUiState`
@@ -127,9 +137,11 @@ internal fun List<Publication>.filterAndSort(
  * Appelée dans LibraryViewModel à chaque émission où ces champs changent (et
  * après le debounce de la recherche), jamais dans la composition.
  */
-internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUiState = copy(
-    displayedPublications = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames),
-)
+internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUiState {
+    val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
+    val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
+    return copy(displayedPublications = displayed, selectedIds = selected)
+}
 
 /** [seriesNames] : le nom de série de chaque livre qui en porte une, dans toute la bibliothèque. */
 internal fun LibraryUiState.withSeries(seriesNames: List<String>): LibraryUiState = copy(
@@ -205,6 +217,17 @@ sealed interface LibraryIntent {
     // Lot 19 — actions du menu 3-points
     data object OpenRandomBook : LibraryIntent
     data object SyncNow : LibraryIntent
+
+    // Sélection multiple : l'appui long y entre, chaque action en sort.
+    data class ToggleSelection(val publicationId: String) : LibraryIntent
+    /** Sélectionne tous les livres affichés, ou les désélectionne s'ils le sont déjà tous. */
+    data object ToggleSelectAll : LibraryIntent
+    data object ClearSelection : LibraryIntent
+    /** Favoris pour tous, sauf s'ils le sont déjà tous : alors aucun. */
+    data object ToggleSelectionFavorite : LibraryIntent
+    /** Épinglés pour tous, sauf s'ils le sont déjà tous : alors aucun. */
+    data object ToggleSelectionPin : LibraryIntent
+    data object DeleteSelection : LibraryIntent
 }
 
 /**

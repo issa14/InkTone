@@ -38,6 +38,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -369,5 +371,72 @@ class LibraryViewModelTest {
             UiText(R.string.library_sync_failed),
             syncResultMessage(SyncOperationResult.Failed(SyncFailureReason.UNKNOWN, " ")),
         )
+    }
+
+    // ───── Sélection multiple ─────
+
+    private suspend fun selectionViewModel(repository: FakePublicationRepository, vararg ids: String): LibraryViewModel {
+        ids.forEach { repository.insert(publication(it)) }
+        return viewModel(publicationRepository = repository).also { dispatcher.scheduler.advanceUntilIdle() }
+    }
+
+    @Test
+    fun `supprimer la selection retire les livres choisis et quitte la selection`() = runTest {
+        val repository = FakePublicationRepository()
+        val viewModel = selectionViewModel(repository, "a", "b", "c")
+
+        viewModel.onIntent(LibraryIntent.ToggleSelection("a"))
+        viewModel.onIntent(LibraryIntent.ToggleSelection("c"))
+        assertEquals(setOf("a", "c"), viewModel.state.value.selectedIds)
+        viewModel.onIntent(LibraryIntent.DeleteSelection)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("b"), repository.observeAll().first().map { it.id })
+        assertFalse(viewModel.state.value.isSelecting)
+    }
+
+    @Test
+    fun `favori de la selection - tous si l'un ne l'est pas, aucun s'ils le sont tous`() = runTest {
+        val repository = FakePublicationRepository()
+        val viewModel = selectionViewModel(repository, "a", "b")
+        repository.setFavorite("a", true)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryIntent.ToggleSelectionFavorite)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(true, true), repository.observeAll().first().map { it.isFavorite })
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryIntent.ToggleSelectionFavorite)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(false, false), repository.observeAll().first().map { it.isFavorite })
+    }
+
+    @Test
+    fun `tout selectionner porte sur les livres affiches et se defait au second appui`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("favori").copy(isFavorite = true))
+        val viewModel = selectionViewModel(repository, "autre")
+        viewModel.onIntent(LibraryIntent.ChangeFilter(FilterMode.FAVORITES))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        assertEquals(setOf("favori"), viewModel.state.value.selectedIds)
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        assertFalse(viewModel.state.value.isSelecting)
+    }
+
+    @Test
+    fun `un livre qui quitte l'affichage quitte la selection`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("favori").copy(isFavorite = true))
+        val viewModel = selectionViewModel(repository, "autre")
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryIntent.ChangeFilter(FilterMode.FAVORITES))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(setOf("favori"), viewModel.state.value.selectedIds)
     }
 }

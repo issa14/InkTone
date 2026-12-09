@@ -73,6 +73,20 @@
     <string name="book_remove_title">Remove “%1$s”?</string>
     <string name="book_remove_message">Its bookmarks and notes will be deleted too. The original file stays on your phone.</string>
     <string name="book_remove_confirm">Remove</string>
+    <plurals name="book_remove_many_title">
+        <item quantity="one">Remove %1$d book?</item>
+        <item quantity="other">Remove %1$d books?</item>
+    </plurals>
+    <string name="book_remove_many_message">Their bookmarks and notes will be deleted too. The original files stay on your phone.</string>
+    <!-- Multiple selection -->
+    <string name="library_select_book">Select</string>
+    <string name="library_select_all">Select all</string>
+    <string name="library_deselect_all">Deselect all</string>
+    <string name="library_selection_close">Exit selection</string>
+    <plurals name="library_selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="book_detail_authors">Authors</string>
     <string name="book_detail_publisher">Publisher</string>
     <string name="book_detail_language">Language</string>

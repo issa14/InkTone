@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.LibraryCounts
+import com.inktone.domain.model.Publication
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingStateRepository
@@ -198,6 +199,26 @@ class LibraryViewModel @Inject constructor(
                     viewModelScope.launch { _effects.send(LibraryEffect.RandomBookUnavailable) }
                 }
             }
+            is LibraryIntent.ToggleSelection -> _state.update { state ->
+                val ids = state.selectedIds
+                state.copy(selectedIds = if (intent.publicationId in ids) ids - intent.publicationId else ids + intent.publicationId)
+            }
+            LibraryIntent.ToggleSelectAll -> _state.update { state ->
+                val all = state.displayedPublications.mapTo(HashSet()) { it.id }
+                state.copy(selectedIds = if (state.selectedIds == all) emptySet() else all)
+            }
+            LibraryIntent.ClearSelection -> _state.update { it.copy(selectedIds = emptySet()) }
+            LibraryIntent.ToggleSelectionFavorite -> actOnSelection { books ->
+                val favorite = !books.all { it.isFavorite }
+                books.forEach { toggleFavorite(it.id, favorite) }
+            }
+            LibraryIntent.ToggleSelectionPin -> actOnSelection { books ->
+                val pinned = !books.all { it.isPinned }
+                books.forEach { togglePin(it.id, pinned) }
+            }
+            LibraryIntent.DeleteSelection -> actOnSelection { books ->
+                books.forEach { deletePublication(it.id) }
+            }
             LibraryIntent.SyncNow -> viewModelScope.launch {
                 // UX §Bottom sheet 3-points (tranché) : si aucun service de
                 // sync n'est configuré, le tap ouvre directement l'écran de
@@ -211,6 +232,13 @@ class LibraryViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Quitte la sélection tout de suite, puis applique [action] aux livres qu'elle contenait. */
+    private fun actOnSelection(action: suspend (List<Publication>) -> Unit) {
+        val books = _state.value.selectedPublications
+        _state.update { it.copy(selectedIds = emptySet()) }
+        if (books.isNotEmpty()) viewModelScope.launch { action(books) }
     }
 
     /**

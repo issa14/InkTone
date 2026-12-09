@@ -51,6 +51,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.platform.LocalConfiguration
+import java.text.NumberFormat
+import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.designsystem.InkToneShapes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.Button
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -180,13 +190,42 @@ fun LibraryScreen(
     // La barre se replie au défilement et revient dès qu'on remonte : en
     // paysage, barre et puces mangeaient la hauteur utile.
     val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // Après les autres : en sélection, le retour en sort avant de fermer la recherche.
+    BackHandler(enabled = state.isSelecting) { viewModel.onIntent(LibraryIntent.ClearSelection) }
+    var showDeleteSelection by remember { mutableStateOf(false) }
+    if (showDeleteSelection) {
+        val selection = state.selectedPublications
+        if (selection.isEmpty()) {
+            showDeleteSelection = false
+        } else {
+            DeleteSelectionDialog(
+                books = selection,
+                onConfirm = { showDeleteSelection = false; viewModel.onIntent(LibraryIntent.DeleteSelection) },
+                onDismiss = { showDeleteSelection = false },
+            )
+        }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         // Messages au-dessus de la barre d'onglets, qui flotte sur le contenu.
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = LocalBottomBarInset.current)) },
         topBar = {
-            LibraryTopBar(
+            if (state.isSelecting) {
+                val selection = state.selectedPublications
+                SelectionTopBar(
+                    count = state.selectedIds.size,
+                    allSelected = state.selectedIds.size == state.displayedPublications.size,
+                    allFavorite = selection.all { it.isFavorite },
+                    allPinned = selection.all { it.isPinned },
+                    onClose = { viewModel.onIntent(LibraryIntent.ClearSelection) },
+                    onToggleAll = { viewModel.onIntent(LibraryIntent.ToggleSelectAll) },
+                    onToggleFavorite = { viewModel.onIntent(LibraryIntent.ToggleSelectionFavorite) },
+                    onTogglePin = { viewModel.onIntent(LibraryIntent.ToggleSelectionPin) },
+                    onDelete = { showDeleteSelection = true },
+                    scrollBehavior = topBarScrollBehavior,
+                )
+            } else LibraryTopBar(
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = { viewModel.onIntent(LibraryIntent.SetSearchQuery(it)) },
                 isSearchActive = state.isSearchActive,
@@ -278,11 +317,95 @@ fun LibraryScreen(
                         onTogglePin = { id, isPinned -> viewModel.onIntent(LibraryIntent.TogglePin(id, isPinned)) },
                         onDelete = { id -> viewModel.onIntent(LibraryIntent.DeletePublication(id)) },
                         onChangeLanguage = { id, language -> viewModel.onIntent(LibraryIntent.ChangeLanguage(id, language)) },
+                        onToggleSelection = { id -> viewModel.onIntent(LibraryIntent.ToggleSelection(id)) },
                     )
                 }
             }
         }
     }
+}
+
+/** Barre du mode sélection : nombre de livres, puis les actions qui s'appliquent à tous. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectionTopBar(
+    count: Int,
+    allSelected: Boolean,
+    allFavorite: Boolean,
+    allPinned: Boolean,
+    onClose: () -> Unit,
+    onToggleAll: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onTogglePin: () -> Unit,
+    onDelete: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
+) {
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                AppIcon(AppSymbol.Close, contentDescription = stringResource(R.string.library_selection_close))
+            }
+        },
+        // Le nombre seul : « 12 sélectionnés » ne tient pas à côté de quatre actions. TalkBack lit la phrase.
+        title = {
+            val label = pluralStringResource(R.plurals.library_selection_count, count, count)
+            Text(
+                NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(count),
+                maxLines = 1,
+                modifier = Modifier.semantics { contentDescription = label },
+            )
+        },
+        actions = {
+            IconButton(onClick = onToggleAll) {
+                AppIcon(
+                    AppSymbol.SelectAll,
+                    contentDescription = stringResource(if (allSelected) R.string.library_deselect_all else R.string.library_select_all),
+                )
+            }
+            IconButton(onClick = onToggleFavorite) {
+                AppIcon(
+                    AppSymbol.Favorite,
+                    contentDescription = stringResource(if (allFavorite) R.string.book_favorite_remove else R.string.book_favorite_add),
+                    selected = allFavorite,
+                )
+            }
+            IconButton(onClick = onTogglePin) {
+                AppIcon(
+                    AppSymbol.Pin,
+                    contentDescription = stringResource(if (allPinned) R.string.book_unpin else R.string.book_pin),
+                    selected = allPinned,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                AppIcon(AppSymbol.Delete, contentDescription = stringResource(R.string.book_remove))
+            }
+        },
+        scrollBehavior = scrollBehavior,
+        colors = inkToneTopAppBarColors(),
+    )
+}
+
+/** Un seul livre : la confirmation habituelle, à son titre. Plusieurs : leur nombre. */
+@Composable
+private fun DeleteSelectionDialog(books: List<Publication>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    if (books.size == 1) {
+        DeleteConfirmationDialog(publicationTitle = books.single().title, onConfirm = onConfirm, onDismiss = onDismiss)
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(pluralStringResource(R.plurals.book_remove_many_title, books.size, books.size)) },
+        text = { Text(stringResource(R.string.book_remove_many_message)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.book_remove_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) }
+        },
+    )
 }
 
 // ──── #7 TopBar primary + #1 SearchBar collapsible + #4 BottomSheet ────
@@ -405,7 +528,12 @@ private fun LibraryContent(
     onTogglePin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onChangeLanguage: (String, ContentLanguage) -> Unit,
+    onToggleSelection: (String) -> Unit,
 ) = BoxWithConstraints {
+    // En sélection, un appui coche ou décoche au lieu d'ouvrir le livre.
+    val tap: (String) -> Unit = if (state.isSelecting) onToggleSelection else onOpen
+    fun selectionOf(id: String): Boolean? = if (state.isSelecting) id in state.selectedIds else null
+
     // Au moins 3 colonnes (UX §Bibliothèque état peuplé), davantage quand la
     // largeur le permet. Nombre fixé ici plutôt que par `Adaptive` : la largeur
     // de couverture en découle, et Coil décode à cette taille exacte.
@@ -438,7 +566,7 @@ private fun LibraryContent(
                         BookCover(
                             crossfade = false,
                             publication = publication,
-                            onClick = { onOpen(publication.id) },
+                            onClick = { tap(publication.id) },
                             onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
                             showTitle = false,
                             progressPercent = progressPercent,
@@ -447,6 +575,8 @@ private fun LibraryContent(
                             onDelete = { onDelete(publication.id) },
                             onChangeLanguage = { onChangeLanguage(publication.id, it) },
                             decodeWidth = coverWidth,
+                            onLongClick = { onToggleSelection(publication.id) },
+                            isSelected = selectionOf(publication.id),
                         )
                         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
                     }
@@ -463,7 +593,7 @@ private fun LibraryContent(
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     BookGridCell(
                         publication = publication,
-                        onClick = { onOpen(publication.id) },
+                        onClick = { tap(publication.id) },
                         onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
                         progressPercent = state.progressMap[publication.id] ?: 0,
                         isStarted = publication.id in state.startedPublicationIds,
@@ -471,6 +601,8 @@ private fun LibraryContent(
                         onDelete = { onDelete(publication.id) },
                         onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         decodeWidth = coverWidth,
+                        onLongClick = { onToggleSelection(publication.id) },
+                        isSelected = selectionOf(publication.id),
                         modifier = Modifier.padding(InkToneSpacing.sm),
                     )
                 }
@@ -482,12 +614,14 @@ private fun LibraryContent(
                 gridItems(state.displayedPublications, key = { it.id }) { publication ->
                     PublicationListRow(
                         publication = publication,
-                        onClick = { onOpen(publication.id) },
+                        onClick = { tap(publication.id) },
                         onToggleFavorite = { onToggleFavorite(publication.id, !publication.isFavorite) },
                         progressPercent = state.progressMap[publication.id] ?: 0,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
                         onChangeLanguage = { onChangeLanguage(publication.id, it) },
+                        onLongClick = { onToggleSelection(publication.id) },
+                        isSelected = selectionOf(publication.id),
                     )
                 }
             }
@@ -597,6 +731,8 @@ private fun BookGridCell(
     onDelete: () -> Unit,
     onChangeLanguage: (ContentLanguage) -> Unit,
     decodeWidth: Dp,
+    onLongClick: () -> Unit,
+    isSelected: Boolean?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -612,6 +748,8 @@ private fun BookGridCell(
             onDelete = onDelete,
             onChangeLanguage = onChangeLanguage,
             decodeWidth = decodeWidth,
+            onLongClick = onLongClick,
+            isSelected = isSelected,
         )
         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
         Column(
@@ -672,6 +810,9 @@ internal fun PublicationListRow(
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
     onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
+    // Sélection multiple : voir les paramètres du même nom de [BookCover].
+    onLongClick: (() -> Unit)? = null,
+    isSelected: Boolean? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -681,10 +822,18 @@ internal fun PublicationListRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (isSelected == true) {
+                    Modifier.background(MaterialTheme.colorScheme.secondaryContainer, InkToneShapes.medium)
+                } else {
+                    Modifier
+                },
+            )
+            .semantics { if (isSelected != null) selected = isSelected }
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = { haptics.longPress(); showActionsSheet = true },
-                onLongClickLabel = stringResource(R.string.library_book_actions),
+                onLongClick = { haptics.longPress(); onLongClick?.invoke() ?: run { showActionsSheet = true } },
+                onLongClickLabel = stringResource(if (onLongClick != null) R.string.library_select_book else R.string.library_book_actions),
             )
             // Avec la marge de la liste (`sm`), le contenu est à 16 dp du bord.
             .padding(InkToneSpacing.sm),
@@ -753,8 +902,15 @@ internal fun PublicationListRow(
                     }
                 }
             }
-            IconButton(onClick = { showActionsSheet = true }) {
-                AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.library_book_actions_for, publication.title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (isSelected != null) {
+                // À la place du ⋮, dans sa zone de 48 dp : la rangée entière porte l'appui.
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    SelectionMark(isSelected, onCover = false)
+                }
+            } else {
+                IconButton(onClick = { showActionsSheet = true }) {
+                    AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.library_book_actions_for, publication.title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (progressPercent > 0) {
