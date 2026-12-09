@@ -161,11 +161,11 @@
     <string name="notes_empty_filtered_title">Aucun résultat</string>
     <string name="notes_empty_filtered_message">Essayez un autre filtre ou une autre recherche.</string>
     <string name="notes_empty_title">Aucun signet ni note</string>
-    <string name="notes_empty_message">Vos signets et notes apparaîtront ici.</string>
+    <string name="notes_empty_message">Vos signets et annotations apparaîtront ici. Touchez + pour écrire une note libre.</string>
     <string name="notes_filter_all">Tous</string>
     <string name="notes_filter_bookmarks">Signets</string>
     <string name="notes_filter_highlights">Surlignages</string>
-    <string name="notes_filter_notes">Notes</string>
+    <string name="notes_filter_notes">Annotations</string>
     <string name="notes_sort">Trier</string>
     <string name="notes_sort_chronological">Chronologique</string>
     <string name="notes_sort_alphabetical">Alphabétique</string>
@@ -204,7 +204,7 @@
     <string name="library_sync_failed_network">Échec de la synchronisation : serveur injoignable.</string>
     <string name="library_sync_failed_not_found">Échec de la synchronisation : données introuvables sur le serveur.</string>
     <string name="library_sync_failed">Échec de la synchronisation</string>
-    <string name="notes_filter_free">Libres</string>
+    <string name="notes_filter_free">Notes libres</string>
     <string name="notes_free_notebook_header">Carnet libre</string>
     <string name="notes_free_label">Note libre</string>
     <string name="notes_delete_free_note_title">Supprimer cette note libre ?</string>

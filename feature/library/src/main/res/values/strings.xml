@@ -153,11 +153,11 @@
     <string name="notes_empty_filtered_title">No results</string>
     <string name="notes_empty_filtered_message">Try another filter or search.</string>
     <string name="notes_empty_title">No bookmarks or notes</string>
-    <string name="notes_empty_message">Your bookmarks and notes will appear here.</string>
+    <string name="notes_empty_message">Your bookmarks and annotations will appear here. Tap + to write a free note.</string>
     <string name="notes_filter_all">All</string>
     <string name="notes_filter_bookmarks">Bookmarks</string>
     <string name="notes_filter_highlights">Highlights</string>
-    <string name="notes_filter_notes">Notes</string>
+    <string name="notes_filter_notes">Annotations</string>
     <string name="notes_sort">Sort</string>
     <string name="notes_sort_chronological">Chronological</string>
     <string name="notes_sort_alphabetical">Alphabetical</string>
