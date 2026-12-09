@@ -984,13 +984,17 @@ private fun ImportProgressBanner(progress: ImportProgress) {
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
         ) {
+            // Un seul livre : « 0/1 » sur une barre vide paraissait figé pendant tout l'import ;
+            // le compteur ne dit quelque chose qu'à partir de deux livres (audit UX 11).
+            val counted = progress.total > 1
             val label = when {
-                progress.total > 0 -> stringResource(R.string.library_import_progress, progress.current, progress.total)
+                counted -> stringResource(R.string.library_import_progress, progress.current, progress.total)
+                progress.total > 0 -> stringResource(R.string.library_import_running)
                 progress.isRunning -> stringResource(R.string.library_import_running)
                 else -> stringResource(R.string.library_import_pending)
             }
             Text(label, style = MaterialTheme.typography.bodyMedium)
-            if (progress.total > 0) {
+            if (counted) {
                 LinearProgressIndicator(
                     progress = { progress.current.toFloat() / progress.total },
                     modifier = Modifier.fillMaxWidth(),
