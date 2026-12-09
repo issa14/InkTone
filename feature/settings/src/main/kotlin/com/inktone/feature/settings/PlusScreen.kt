@@ -28,6 +28,7 @@ import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.ui.UiText
 import com.inktone.core.ui.durationText
 import com.inktone.core.ui.relativeTimeText
+import com.inktone.domain.model.LibraryCounts
 import com.inktone.core.ui.resolve
 import java.time.ZoneId
 
@@ -40,6 +41,7 @@ import java.time.ZoneId
 fun PlusScreen(
     onOpenStatistics: () -> Unit,
     onOpenJournal: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenCatalogs: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -81,6 +83,13 @@ fun PlusScreen(
                 )
             }
             EntryGroup(stringResource(R.string.plus_library)) {
+                InkToneEntryRow(
+                    AppSymbol.Books,
+                    stringResource(R.string.plus_my_books),
+                    state.library?.let { libraryText(it).resolve() } ?: "…",
+                    onOpenLibrary,
+                )
+                InkToneEntryDivider()
                 InkToneEntryRow(AppSymbol.Article, stringResource(R.string.plus_online_catalogs), catalogText(state.catalogCount).resolve(), onOpenCatalogs)
                 InkToneEntryDivider()
                 InkToneEntryRow(AppSymbol.Sync, stringResource(R.string.plus_sync), state.sync.label(), onOpenSync)
@@ -125,6 +134,17 @@ private fun PlusSyncStatus.label(): String = when (this) {
     PlusSyncStatus.NeverSynced -> stringResource(R.string.plus_sync_never)
     PlusSyncStatus.Failed -> stringResource(R.string.plus_sync_failed)
     is PlusSyncStatus.Synced -> relativeTimeText(at).resolve().replaceFirstChar { it.uppercase() }
+}
+
+/** « 248 livres, 31 terminés », « 3 livres », « Aucun livre ». */
+private fun libraryText(counts: LibraryCounts): UiText {
+    if (counts.total == 0) return UiText(R.string.plus_no_book)
+    val books = UiText.Plural(R.plurals.plus_books, counts.total)
+    return if (counts.finished == 0) {
+        books
+    } else {
+        UiText.Plural(R.plurals.plus_books_finished, counts.finished, listOf(books, counts.finished))
+    }
 }
 
 private fun catalogText(count: Int): UiText = when (count) {

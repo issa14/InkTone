@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.repository.OpdsCatalogRepository
 import com.inktone.domain.repository.SyncAccountRepository
+import com.inktone.domain.model.LibraryCounts
 import com.inktone.domain.usecase.GetStatisticsUseCase
+import com.inktone.domain.usecase.ObserveLibraryCountsUseCase
 import com.inktone.domain.usecase.StatisticsResult
 import com.inktone.feature.settings.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +37,7 @@ class PlusViewModel @Inject constructor(
     getStatistics: GetStatisticsUseCase,
     syncAccountRepository: SyncAccountRepository,
     opdsCatalogRepository: OpdsCatalogRepository,
+    observeLibraryCounts: ObserveLibraryCountsUseCase,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
     private val clock: Clock,
 ) : ViewModel() {
@@ -50,8 +53,9 @@ class PlusViewModel @Inject constructor(
                 getStatistics().map<StatisticsResult, StatisticsResult?> { it }.onStart { emit(null) },
                 syncAccountRepository.observe(),
                 opdsCatalogRepository.observeAll().map { it.size },
-            ) { stats, account, catalogCount ->
-                buildState(stats, account, catalogCount)
+                observeLibraryCounts(),
+            ) { stats, account, catalogCount, library ->
+                buildState(stats, account, catalogCount, library)
             }.flowOn(dispatcher).collect { _state.value = it }
         }
     }
@@ -60,6 +64,7 @@ class PlusViewModel @Inject constructor(
         stats: StatisticsResult?,
         account: SyncAccount?,
         catalogCount: Int,
+        library: LibraryCounts,
     ) = PlusUiState(
         isLoading = false,
         stats = stats?.let { result ->
@@ -79,5 +84,6 @@ class PlusViewModel @Inject constructor(
             else -> PlusSyncStatus.Synced(account.lastSyncAt!!)
         },
         catalogCount = catalogCount,
+        library = library,
     )
 }

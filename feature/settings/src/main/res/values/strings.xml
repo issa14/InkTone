@@ -11,6 +11,16 @@
         <item quantity="other">%1$d reading days in %2$s</item>
     </plurals>
     <string name="plus_library">Library</string>
+    <string name="plus_my_books">My books</string>
+    <string name="plus_no_book">No books</string>
+    <plurals name="plus_books">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+    <plurals name="plus_books_finished">
+        <item quantity="one">%1$s, %2$d finished</item>
+        <item quantity="other">%1$s, %2$d finished</item>
+    </plurals>
     <string name="plus_online_catalogs">Online catalogs</string>
     <string name="plus_no_catalog">No catalogs</string>
     <plurals name="plus_catalogs">

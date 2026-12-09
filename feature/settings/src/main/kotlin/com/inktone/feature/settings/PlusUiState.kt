@@ -1,5 +1,6 @@
 package com.inktone.feature.settings
 
+import com.inktone.domain.model.LibraryCounts
 import java.time.YearMonth
 
 /**
@@ -12,6 +13,8 @@ data class PlusUiState(
     val stats: PlusStats? = null,
     val sync: PlusSyncStatus = PlusSyncStatus.NotConfigured,
     val catalogCount: Int = 0,
+    /** `null` avant le premier chargement de la bibliothèque. */
+    val library: LibraryCounts? = null,
 )
 
 /** Aperçu du mois en cours, pour les lignes Statistiques et Calendrier de lecture. */

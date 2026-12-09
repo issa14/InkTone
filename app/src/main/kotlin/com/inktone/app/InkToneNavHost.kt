@@ -543,6 +543,7 @@ fun InkToneNavHost(
                     val today = java.time.LocalDate.now()
                     navController.navigate(ReadingJournalRoute(today.year, today.monthValue))
                 },
+                onOpenLibrary = { navigateToTab(TopLevelDestination.LIBRARY) },
                 onOpenSync = { navController.navigate(SyncRoute) },
                 onOpenCatalogs = { navController.navigate(OpdsRoute) },
                 onOpenSettings = openSettings,

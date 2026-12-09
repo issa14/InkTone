@@ -4,13 +4,20 @@ import com.inktone.core.testing.fake.FakeOpdsCatalogRepository
 import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
+import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeSyncAccountRepository
 import com.inktone.domain.model.OpdsCatalog
+import com.inktone.domain.valueobject.Locator
+import com.inktone.domain.model.ReadingState
+import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.ReadingMode
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncProviderId
 import com.inktone.domain.usecase.GetStatisticsUseCase
+import com.inktone.domain.usecase.ObserveLibraryCountsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -41,6 +48,7 @@ class PlusViewModelTest {
     private val preferences = FakePreferencesRepository()
     private val syncAccount = FakeSyncAccountRepository()
     private val catalogs = FakeOpdsCatalogRepository()
+    private val readingStates = FakeReadingStateRepository()
 
     @Before
     fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -52,6 +60,7 @@ class PlusViewModelTest {
         GetStatisticsUseCase(sessions, publications, clock, preferencesRepository = preferences),
         syncAccount,
         catalogs,
+        ObserveLibraryCountsUseCase(publications, readingStates),
         dispatcher,
         clock,
     )
@@ -115,4 +124,21 @@ class PlusViewModelTest {
         catalogs.add(OpdsCatalog("b", "Feedbooks", "https://b.example/opds", null, false))
         vm.state.first { it.catalogCount == 2 }
     }
+
+    @Test
+    fun inventaire_de_la_bibliotheque_tenu_a_jour() = runTest {
+        val vm = viewModel()
+        assertEquals(0, vm.loaded().library?.total)
+
+        publications.insert(book("lu"))
+        publications.insert(book("neuf"))
+        readingStates.save(ReadingState("lu", Locator("txt", chapterIndex = 0, charOffset = 9_900), lastReadAt = 0L))
+        val library = vm.state.first { it.library?.total == 2 && it.library?.finished == 1 }.library!!
+        assertEquals(1, library.unread)
+    }
+
+    private fun book(id: String) = Publication(
+        id = id, title = id, format = PublicationFormat.TXT, fileUri = "content://$id", fileHash = id, fileSize = 1,
+        chapterCount = 1, chapterLengths = ChapterLengths(listOf(10_000)), importDate = 0L,
+    )
 }
