@@ -127,7 +127,7 @@ private fun TableOfContentsSheetContent(
         else currentTocEntryIndex(flat, currentChapterIndex, currentOffset, anchors)
     }
 
-    // Ouvre sur le chapitre courant (Blueprint §7.6), précédé de deux
+    // Ouvre sur le chapitre courant, précédé de deux
     // entrées : on voit d'où l'on vient, pas seulement où l'on est.
     LaunchedEffect(currentFlatIndex, flatEntries) {
         currentFlatIndex?.let { listState.scrollToItem((it - CONTEXT_ENTRIES_ABOVE).coerceAtLeast(0)) }

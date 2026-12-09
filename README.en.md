@@ -163,7 +163,7 @@ Project documentation is written in French.
 
 | For | Go to |
 |---|---|
-| The target architecture, chapter by chapter | [`docs/blueprint/`](docs/blueprint/) |
+| The architecture invariants (in French) | [`docs/blueprint/BLUEPRINT.md`](docs/blueprint/BLUEPRINT.md) |
 | Architecture decisions and the alternatives ruled out | [`docs/adr/`](docs/adr/) |
 | Contribution conventions | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | What each version brings | [CHANGELOG.md](CHANGELOG.md) |

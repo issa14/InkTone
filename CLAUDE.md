@@ -20,7 +20,7 @@ que de référence de comportement (voir Blueprint §13.5).
 
 | Besoin | Emplacement |
 |---|---|
-| Architecture cible, tous les chapitres | `docs/blueprint/BLUEPRINT_ARCHITECTURE_INKTONE_v1.2.2.md` |
+| Invariants d'architecture | `docs/blueprint/BLUEPRINT.md` |
 | Décisions d'architecture et leurs alternatives écartées | `docs/adr/ADR-XXX-*.md` |
 | Plan du lot en cours, s'il y en a un | `docs/execution/` |
 | Mesures et essais techniques (voix, alignement, Edge) | `docs/spikes/` |

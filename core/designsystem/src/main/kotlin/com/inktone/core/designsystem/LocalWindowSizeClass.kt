@@ -8,7 +8,7 @@ import androidx.compose.runtime.compositionLocalOf
  * seule fois dans `MainActivity` (`calculateWindowSizeClass(this)`) et
  * fournie via `CompositionLocalProvider` a toute l'arborescence. Objectif
  * minimal de cette tache : la fondation, pas la fonctionnalite tablette
- * complete (double page, hors perimetre v1, Blueprint §16.4) — aucun
+ * complete (double page) — aucun
  * layout existant ne consomme cette valeur pour l'instant.
  */
 val LocalWindowSizeClass = compositionLocalOf<WindowSizeClass> {

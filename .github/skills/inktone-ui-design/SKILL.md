@@ -339,7 +339,7 @@ les paramètres temporaires du spike, compiler, committer.
 
 ## Références
 
-- [Blueprint Architecture](../../../docs/blueprint/BLUEPRINT_ARCHITECTURE_INKTONE_v1.2.2.md)
+- [Blueprint Architecture](../../../docs/blueprint/BLUEPRINT.md)
 - [ADR-012 — Pattern MVI](../../../docs/adr/ADR-012-mvi-presentation-pattern.md)
 - [ADR-021 — Capacités TTS](../../../docs/adr/ADR-021-capability-aware-tts-abstraction.md)
 - [Spike de référence](../../../feature/reader/src/main/kotlin/com/inktone/feature/reader/SelectableSentenceSpike.kt)

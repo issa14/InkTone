@@ -161,7 +161,7 @@ Le détail — découpage des modules, modèle de domaine, chaîne TTS — est d
 
 | Pour | Aller voir |
 |---|---|
-| L'architecture cible, chapitre par chapitre | [`docs/blueprint/`](docs/blueprint/) |
+| Les invariants d'architecture | [`docs/blueprint/BLUEPRINT.md`](docs/blueprint/BLUEPRINT.md) |
 | Les décisions d'architecture et les alternatives écartées | [`docs/adr/`](docs/adr/) |
 | Les conventions de contribution | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Ce que chaque version apporte | [CHANGELOG.md](CHANGELOG.md) |
