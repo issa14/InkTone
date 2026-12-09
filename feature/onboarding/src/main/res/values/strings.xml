@@ -13,11 +13,14 @@
     <string name="onboarding_first_book_title">Add your\nfirst book</string>
     <string name="onboarding_first_book_body">E-books, PDFs and text files, from your phone or an online catalog.</string>
     <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
-    <!-- Page de démonstration : début de « Vingt mille lieues sous les mers » (traduction anglaise de Mercier Lewis, 1872, domaine public). Le mot prononcé est onboarding_demo_word. -->
-    <string name="onboarding_demo_chapter">CHAPTER I · A SHIFTING REEF</string>
-    <string name="onboarding_demo_read">The year 1866 was signalized by a remarkable incident, a mysterious and puzzling\u0020</string>
-    <string name="onboarding_demo_word">phenomenon</string>
-    <string name="onboarding_demo_next">, which doubtless</string>
-    <string name="onboarding_demo_rest">\u0020no one has yet forgotten.</string>
-    <string name="onboarding_demo_after">\u0020Not to mention rumors which agitated the maritime population…</string>
+    <!-- Page de démonstration : texte écrit pour la démo, court et fait pour être dit. Hors lecture, la page reste figée sur onboarding_demo_word. -->
+    <string name="onboarding_demo_chapter">CHAPTER I · THE LETTER</string>
+    <string name="onboarding_demo_read">The rain had stopped, and the whole\u0020</string>
+    <string name="onboarding_demo_word">city</string>
+    <string name="onboarding_demo_next">\u0020seemed to</string>
+    <string name="onboarding_demo_rest">\u0020hold its breath.</string>
+    <string name="onboarding_demo_after">\u0020On the quay, Lucy finally opened the letter.</string>
+    <string name="onboarding_demo_play">Listen to the excerpt</string>
+    <string name="onboarding_demo_pause">Pause</string>
+    <string name="onboarding_demo_listen">Listen</string>
 </resources>

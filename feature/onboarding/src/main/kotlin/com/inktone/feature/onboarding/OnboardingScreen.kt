@@ -4,7 +4,6 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.AppIcon
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,10 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
@@ -55,13 +50,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,16 +61,13 @@ import com.inktone.core.designsystem.InkToneBrand
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.NarrativeAccentFamily
 import com.inktone.core.designsystem.R as DesignR
-import com.inktone.core.designsystem.cardContainer
-import com.inktone.core.ui.multiplierText
-import com.inktone.core.ui.resolve
 import kotlinx.coroutines.launch
 
 private const val PAGE_COUNT = 3
 
 /** Thème réellement appliqué, pas celui du système : l'app peut forcer le clair ou le sombre. */
 @Composable
-private fun isAppInDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+internal fun isAppInDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 /** Violet de marque fixe sur cet écran d'identité : la couleur dynamique ne garantirait pas la marque. */
 @Composable
@@ -253,101 +240,6 @@ private fun ListenPage(accent: Color) {
                     Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
-        }
-    }
-}
-
-/**
- * Page de livre figée en pleine narration, aux couleurs du surlignage du
- * Lecteur : phrase teintée, mots dits atténués, mot prononcé sur pastille.
- * Décor : le lecteur d'écran l'ignore, le texte de la page dit la même chose.
- */
-@Composable
-private fun NarrationDemo(accent: Color) {
-    val colors = MaterialTheme.colorScheme
-    val demoRead = stringResource(R.string.onboarding_demo_read)
-    val demoWord = stringResource(R.string.onboarding_demo_word)
-    val demoNext = stringResource(R.string.onboarding_demo_next)
-    val demoRest = stringResource(R.string.onboarding_demo_rest)
-    val demoAfter = stringResource(R.string.onboarding_demo_after)
-    val wordStart = demoRead.length
-    val wordEnd = wordStart + demoWord.length
-    val text = buildAnnotatedString {
-        withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = 0.6f))) { append(demoRead) }
-        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(demoWord) } // texte du livre
-        withStyle(SpanStyle(color = accent.copy(alpha = 0.8f))) { append(demoNext) }
-        append(demoRest)
-        append(demoAfter)
-    }
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val pill = accent.copy(alpha = 0.18f)
-    val sentenceTint = if (isAppInDarkTheme()) accent.copy(alpha = 0.14f) else Color(0xFFEDE8FA)
-    val sentenceEnd = wordEnd + demoNext.length + demoRest.length
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics {}
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.cardContainer)
-            .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-            .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp),
-    ) {
-        Text(
-            stringResource(R.string.onboarding_demo_chapter),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-            color = colors.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(InkToneSpacing.md))
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = NarrativeAccentFamily, fontSize = 16.sp, lineHeight = 26.sp),
-            color = colors.onSurface,
-            onTextLayout = { layout = it },
-            modifier = Modifier.drawBehind {
-                val l = layout ?: return@drawBehind
-                // Phrase en cours : une bande arrondie par ligne, comme dans le Lecteur.
-                for (line in l.getLineForOffset(0)..l.getLineForOffset(sentenceEnd - 1)) {
-                    val left = if (line == 0) l.getHorizontalPosition(0, true) else l.getLineLeft(line)
-                    val right = if (line == l.getLineForOffset(sentenceEnd - 1)) l.getHorizontalPosition(sentenceEnd, true) else l.getLineRight(line)
-                    drawRoundRect(
-                        color = sentenceTint,
-                        topLeft = Offset(left - 2.dp.toPx(), l.getLineTop(line)),
-                        size = Size(right - left + 4.dp.toPx(), l.getLineBottom(line) - l.getLineTop(line)),
-                        cornerRadius = CornerRadius(6.dp.toPx()),
-                    )
-                }
-                val box = if (l.getLineForOffset(wordStart) == l.getLineForOffset(wordEnd - 1)) {
-                    l.getBoundingBox(wordStart).copy(right = l.getBoundingBox(wordEnd - 1).right)
-                } else {
-                    null
-                }
-                if (box != null) {
-                    val pad = 3.dp.toPx()
-                    drawRoundRect(
-                        color = pill,
-                        topLeft = Offset(box.left - pad, box.top),
-                        size = Size(box.width + 2 * pad, box.height),
-                        cornerRadius = CornerRadius(6.dp.toPx()),
-                    )
-                }
-            },
-        )
-        Spacer(Modifier.height(InkToneSpacing.md))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant.copy(alpha = 0.4f)))
-        Spacer(Modifier.height(InkToneSpacing.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(InkToneBrand.violet), contentAlignment = Alignment.Center) {
-                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
-                    repeat(2) { Box(Modifier.size(width = 3.5.dp, height = 13.dp).clip(CircleShape).background(Color.White)) }
-                }
-            }
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(colors.surfaceVariant)) {
-                Box(Modifier.fillMaxWidth(0.38f).height(4.dp).clip(CircleShape).background(accent))
-            }
-            Spacer(Modifier.width(InkToneSpacing.md))
-            Text(multiplierText(1.0f).resolve(), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
         }
     }
 }

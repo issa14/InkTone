@@ -109,6 +109,11 @@ L'obligation d'attribution CC-BY-4.0 de la voix siwis et du modèle
 d'alignement doit être honorée dans l'application distribuée (écran
 « À propos »), pas seulement dans ce dépôt.
 
+L'APK embarque un extrait de sept secondes produit par la voix siwis
+(`feature/onboarding/src/main/res/raw/onboarding_demo_fr.ogg`) et ses
+repères par mot, mesurés par le modèle d'alignement : la démonstration de
+l'onboarding. Il relève de la même attribution.
+
 Le choix de ces modèles et le rejet documenté des alternatives à licence
 disqualifiante sont détaillés dans
 [ADR-022](docs/adr/ADR-022-kokoro-tts-engine-piper-alternatives-rejected.md).
