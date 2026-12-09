@@ -114,6 +114,8 @@ internal fun FreeNoteColorRow(
 @Composable
 internal fun BookPickerSheet(
     books: List<Publication>,
+    query: String,
+    onQueryChange: (String) -> Unit,
     selectedBookId: String?,
     onSelectBook: (Publication?) -> Unit,
     onDismiss: () -> Unit,
@@ -124,6 +126,12 @@ internal fun BookPickerSheet(
                 text = stringResource(R.string.free_note_link_book_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+            )
+            SheetSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                placeholder = stringResource(R.string.free_note_search_books),
+                modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.xs),
             )
             if (selectedBookId != null) {
                 Row(
@@ -145,7 +153,7 @@ internal fun BookPickerSheet(
             }
             if (books.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.free_note_no_books),
+                    text = stringResource(if (query.isBlank()) R.string.free_note_no_books else R.string.free_note_no_matching_books),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(InkToneSpacing.lg),
@@ -211,9 +219,10 @@ internal fun HighlightPickerSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
             )
-            QuoteSearchField(
+            SheetSearchField(
                 query = query,
                 onQueryChange = onQueryChange,
+                placeholder = stringResource(R.string.free_note_search_highlights),
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.xs),
             )
             if (quotes.isEmpty()) {
@@ -262,9 +271,10 @@ internal fun HighlightPickerSheet(
 /** Champ de recherche en pilule, même habillage que celui des onglets Livres et Notes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuoteSearchField(
+private fun SheetSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    placeholder: String,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -275,7 +285,7 @@ private fun QuoteSearchField(
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         interactionSource = interactionSource,
-        modifier = modifier.fillMaxWidth().height(QuoteSearchHeight),
+        modifier = modifier.fillMaxWidth().height(SearchFieldHeight),
     ) { innerTextField ->
         TextFieldDefaults.DecorationBox(
             value = query,
@@ -286,7 +296,7 @@ private fun QuoteSearchField(
             interactionSource = interactionSource,
             placeholder = {
                 Text(
-                    stringResource(R.string.free_note_search_highlights),
+                    placeholder,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -309,7 +319,7 @@ private fun QuoteSearchField(
     }
 }
 
-private val QuoteSearchHeight = 48.dp
+private val SearchFieldHeight = 48.dp
 
 @Composable
 internal fun DeleteFreeNoteDialog(

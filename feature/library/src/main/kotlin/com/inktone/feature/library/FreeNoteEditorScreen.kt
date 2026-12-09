@@ -385,7 +385,9 @@ fun FreeNoteEditorScreen(
 
     if (state.isBookPickerOpen) {
         BookPickerSheet(
-            books = state.availableBooks,
+            books = state.visibleBooks,
+            query = state.bookQuery,
+            onQueryChange = { viewModel.onIntent(FreeNoteEditorIntent.SetBookQuery(it)) },
             selectedBookId = state.publicationId,
             onSelectBook = { viewModel.onIntent(FreeNoteEditorIntent.SelectBook(it)) },
             onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CloseBookPicker) },

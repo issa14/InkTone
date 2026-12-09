@@ -26,8 +26,20 @@ data class FreeNoteEditorUiState(
     val availableBooks: List<Publication> = emptyList(),
     val availableQuotes: List<QuoteCandidate> = emptyList(),
     val quoteQuery: String = "",
+    val bookQuery: String = "",
 ) {
     val hasContent: Boolean get() = title.isNotBlank() || content.isNotBlank()
+
+    /** Livres proposés au rattachement, filtrés par titre ou auteur (casse et accents ignorés). */
+    val visibleBooks: List<Publication>
+        get() {
+            val needle = bookQuery.foldedForSearch()
+            if (needle.isEmpty()) return availableBooks
+            return availableBooks.filter { book ->
+                book.title.foldedForSearch().contains(needle) ||
+                    book.authors.any { it.foldedForSearch().contains(needle) }
+            }
+        }
 
     /** Passages proposés à la citation, filtrés par la recherche (casse et accents ignorés). */
     val visibleQuotes: List<QuoteCandidate>
@@ -68,6 +80,7 @@ sealed interface FreeNoteEditorIntent {
     /** Citation déjà insérée dans le texte par l'écran, qui tient le curseur : ferme le choix et rattache le livre. */
     data class HighlightInserted(val quote: QuoteCandidate) : FreeNoteEditorIntent
     data class SetQuoteQuery(val query: String) : FreeNoteEditorIntent
+    data class SetBookQuery(val query: String) : FreeNoteEditorIntent
     data object RequestDelete : FreeNoteEditorIntent
     data object CancelDelete : FreeNoteEditorIntent
     data object ConfirmDelete : FreeNoteEditorIntent

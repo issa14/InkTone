@@ -266,4 +266,23 @@ class FreeNoteEditorViewModelTest {
 
         assertFalse(vm.state.value.isReadingAloud)
     }
+
+    @Test
+    fun la_recherche_de_livre_porte_sur_le_titre_et_l_auteur_sans_accents() = runTest {
+        val publications = FakePublicationRepository().apply {
+            insert(publication("pub-1", "Les Misérables").copy(authors = listOf("Victor Hugo")))
+            insert(publication("pub-2", "Madame Bovary").copy(authors = listOf("Gustave Flaubert")))
+        }
+        val vm = buildViewModel(publicationRepository = publications)
+        advanceUntilIdle()
+        vm.onIntent(FreeNoteEditorIntent.OpenBookPicker)
+
+        vm.onIntent(FreeNoteEditorIntent.SetBookQuery("miserables"))
+        assertEquals(listOf("pub-1"), vm.state.value.visibleBooks.map { it.id })
+        vm.onIntent(FreeNoteEditorIntent.SetBookQuery("FLAUBERT"))
+        assertEquals(listOf("pub-2"), vm.state.value.visibleBooks.map { it.id })
+
+        vm.onIntent(FreeNoteEditorIntent.SelectBook(publications.getById("pub-2")))
+        assertEquals("", vm.state.value.bookQuery)
+    }
 }

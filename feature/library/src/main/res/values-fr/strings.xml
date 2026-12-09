@@ -222,6 +222,8 @@
     <string name="free_note_unlink_book">Retirer le livre associé</string>
     <string name="free_note_open_linked_book">Ouvrir</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>
+    <string name="free_note_no_matching_books">Aucun livre ne correspond à cette recherche.</string>
+    <string name="free_note_search_books">Rechercher un livre</string>
     <string name="free_note_insert_highlight">Citer un passage surligné</string>
     <string name="free_note_insert_highlight_title">Insérer un passage surligné</string>
     <string name="free_note_no_highlights">Aucun passage surligné disponible.</string>

@@ -111,6 +111,7 @@ class FreeNoteEditorViewModel @Inject constructor(
                     publicationId = intent.publication?.id,
                     publicationTitle = intent.publication?.title,
                     isBookPickerOpen = false,
+                    bookQuery = "",
                 )
                 scheduleAutoSave()
             }
@@ -126,10 +127,13 @@ class FreeNoteEditorViewModel @Inject constructor(
                 scheduleAutoSave()
             }
             is FreeNoteEditorIntent.OpenBookPicker -> {
-                _state.value = _state.value.copy(isBookPickerOpen = true)
+                _state.value = _state.value.copy(isBookPickerOpen = true, bookQuery = "")
             }
             is FreeNoteEditorIntent.CloseBookPicker -> {
-                _state.value = _state.value.copy(isBookPickerOpen = false)
+                _state.value = _state.value.copy(isBookPickerOpen = false, bookQuery = "")
+            }
+            is FreeNoteEditorIntent.SetBookQuery -> {
+                _state.value = _state.value.copy(bookQuery = intent.query)
             }
             is FreeNoteEditorIntent.OpenQuotePicker -> openQuotePicker()
             is FreeNoteEditorIntent.CloseQuotePicker -> {
