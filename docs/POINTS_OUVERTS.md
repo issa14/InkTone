@@ -37,6 +37,10 @@ toujours ouvert dans le code.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes. Lot à
   chiffrer.
+- **Gutenberg absent des suggestions de catalogues** : `DefaultCatalogs`
+  (`CatalogDashboardScreen.kt`) l'écarte pour un 403 constaté en août, mais
+  `https://www.gutenberg.org/ebooks.opds/` répondait 200 le 2026-12-09, quel
+  que soit le User-Agent. À vérifier dans l'app avant de l'ajouter.
 
 ## Performances
 
@@ -61,3 +65,13 @@ toujours ouvert dans le code.
 
 - **Dictionnaire hors ligne** (Wiktionnaire) : étape possible après « Définir »
   par application externe. Non décidé.
+- **Connecteur natif de la BEQ** (`beq.ebooksgratuits.com`, plan Catalogues
+  web, tâche 2.2 écartée le 2026-12-09) : parcourir la Bibliothèque
+  électronique du Québec dans l'interface d'InkTone plutôt qu'en vue web
+  (ADR-033). Gain : couvertures, interface uniforme. Coût : pages HTML faites
+  à la main (titres en `<font color>`, liens de format réduits à des icônes,
+  œuvres en plusieurs tomes sous un seul titre, collection « À tous les
+  vents » de 620 Ko et 4 000 liens), encodage `windows-1252` non annoncé par
+  le serveur, aucune recherche côté site. Demanderait de renommer la nature
+  `OPDS` en `NATIVE` (migration), un repli « Ouvrir en mode site web » et la
+  lecture du `<meta charset>` des pages HTML.
