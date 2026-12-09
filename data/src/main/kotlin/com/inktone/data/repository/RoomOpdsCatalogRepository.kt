@@ -1,5 +1,6 @@
 package com.inktone.data.repository
 
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.repository.OpdsCatalogRepository
 import com.inktone.domain.service.OpdsCredentialsStore
@@ -41,13 +42,19 @@ class RoomOpdsCatalogRepository @Inject constructor(
     }
 }
 
-private fun CatalogEntity.toDomain(hasCredentials: Boolean) = OpdsCatalog(
-    id = id,
-    name = name,
-    rootUrl = rootUrl,
-    searchTemplateUrl = searchTemplateUrl,
-    hasCredentials = hasCredentials,
-)
+private fun CatalogEntity.toDomain(hasCredentials: Boolean): OpdsCatalog {
+    // Valeur inconnue (version future rétrogradée) : un flux OPDS, la nature historique.
+    val kind = CatalogKind.entries.firstOrNull { it.name == kind } ?: CatalogKind.OPDS
+    val isWeb = kind == CatalogKind.WEB
+    return OpdsCatalog(
+        id = id,
+        name = name,
+        rootUrl = rootUrl,
+        searchTemplateUrl = searchTemplateUrl.takeUnless { isWeb },
+        hasCredentials = hasCredentials && !isWeb,
+        kind = kind,
+    )
+}
 
 private fun OpdsCatalog.toEntity(createdAt: Long) = CatalogEntity(
     id = id,
@@ -55,4 +62,5 @@ private fun OpdsCatalog.toEntity(createdAt: Long) = CatalogEntity(
     rootUrl = rootUrl,
     searchTemplateUrl = searchTemplateUrl,
     createdAt = createdAt,
+    kind = kind.name,
 )

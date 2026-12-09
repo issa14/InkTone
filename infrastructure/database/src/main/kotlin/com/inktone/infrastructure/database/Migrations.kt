@@ -1002,3 +1002,10 @@ val MIGRATION_57_58 = object : Migration(57, 58) {
         )
     }
 }
+
+/** Nature d'un catalogue en ligne : les catalogues existants sont des flux OPDS. */
+val MIGRATION_58_59 = object : Migration(58, 59) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `opds_catalogs` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'OPDS'")
+    }
+}

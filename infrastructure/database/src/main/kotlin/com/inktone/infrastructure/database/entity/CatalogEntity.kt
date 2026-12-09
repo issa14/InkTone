@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -18,4 +19,6 @@ data class CatalogEntity(
     val rootUrl: String,
     val searchTemplateUrl: String?,
     val createdAt: Long,
+    /** Nom d'une `CatalogKind` du domaine : `OPDS` ou `WEB`. */
+    @ColumnInfo(defaultValue = "OPDS") val kind: String = "OPDS",
 )

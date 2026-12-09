@@ -48,7 +48,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 58, // Date d'activité de library_items (MIGRATION_57_58)
+    version = 59, // Nature des catalogues en ligne, OPDS ou site web (MIGRATION_58_59)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

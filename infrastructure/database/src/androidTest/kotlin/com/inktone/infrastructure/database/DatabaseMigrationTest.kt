@@ -2281,6 +2281,26 @@ class DatabaseMigrationTest {
         v58.close()
     }
 
+    @Test
+    fun migration_58_vers_59_fait_des_catalogues_existants_des_flux_opds() {
+        val v58 = helper.createDatabase(TEST_DB_NAME, 58)
+        v58.execSQL(
+            "INSERT INTO opds_catalogs (id, name, rootUrl, searchTemplateUrl, createdAt) " +
+                "VALUES ('cat-1', 'Gutenberg', 'https://gutenberg.org/opds', 'https://gutenberg.org/s?q={searchTerms}', 1000)",
+        )
+        v58.close()
+
+        val v59 = helper.runMigrationsAndValidate(TEST_DB_NAME, 59, true, MIGRATION_58_59)
+
+        v59.query("SELECT kind, name, searchTemplateUrl FROM opds_catalogs WHERE id = 'cat-1'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("OPDS", c.getString(0))
+            assertEquals("Gutenberg", c.getString(1))
+            assertEquals("https://gutenberg.org/s?q={searchTerms}", c.getString(2))
+        }
+        v59.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

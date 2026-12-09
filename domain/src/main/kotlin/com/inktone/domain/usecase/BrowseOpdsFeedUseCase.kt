@@ -1,5 +1,6 @@
 package com.inktone.domain.usecase
 
+import com.inktone.domain.model.CatalogKind
 import com.inktone.domain.model.OpdsFeed
 import com.inktone.domain.repository.OpdsCatalogRepository
 import com.inktone.domain.service.OpdsFailureReason
@@ -64,7 +65,7 @@ class BrowseOpdsFeedUseCase(
         // d'un catalogue (jamais pour un sous-flux).
         if (catalogId != null && feed.searchTemplateUrl != null) {
             val catalog = catalogRepository.getById(catalogId)
-            if (catalog != null && catalog.rootUrl == url) {
+            if (catalog != null && catalog.kind == CatalogKind.OPDS && catalog.rootUrl == url) {
                 catalogRepository.updateSearchTemplate(catalogId, feed.searchTemplateUrl)
             }
         }
