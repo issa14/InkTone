@@ -912,7 +912,7 @@ class PlaybackOrchestrator @Inject constructor(
             sentenceText = sentence.text,
             voiceProfileId = voiceProfile.cacheIdentity(),
             pronunciationRulesHash = rulesHash,
-            engineVersion = ttsEngine.synthesisVersion,
+            engineVersion = ttsEngine.synthesisVersion(voiceProfile),
         )
         // Lot 22, Palier B — consultation AVANT synthèse, écriture après.
         if (useCache) ttsSegmentCache.get(publicationId, key)?.let { return Synthesized(it, voicedByRequestedEngine = true) }
@@ -1156,7 +1156,7 @@ class PlaybackOrchestrator @Inject constructor(
                     sentenceText = sentence.text,
                     voiceProfileId = voiceProfile.cacheIdentity(),
                     pronunciationRulesHash = rulesHash,
-                    engineVersion = ttsEngine.synthesisVersion,
+                    engineVersion = ttsEngine.synthesisVersion(voiceProfile),
                 ),
             )
         }

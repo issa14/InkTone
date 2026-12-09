@@ -22,7 +22,10 @@ private class RecordingEngine(
     override val id: TtsEngineId,
     override val capabilities: TtsCapabilities,
     var failWith: Exception? = null,
+    private val version: Int = 2,
 ) : TtsEngine {
+    override fun synthesisVersion(voiceProfile: VoiceProfile): Int = version
+
     var calls = 0
         private set
 
@@ -223,5 +226,15 @@ class SelectiveTtsEngineTest {
         engine.synthesize(sentence, sherpaProfile)
 
         assertEquals(0, consulted)
+    }
+
+    @Test
+    fun la_version_de_synthese_suit_le_moteur_route() {
+        val edge = RecordingEngine(TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), version = 2)
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX), version = 3)
+        val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
+
+        assertEquals(2, engine.synthesisVersion(edgeProfile))
+        assertEquals(3, engine.synthesisVersion(sherpaProfile))
     }
 }

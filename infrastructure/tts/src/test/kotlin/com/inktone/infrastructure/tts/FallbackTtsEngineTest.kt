@@ -19,7 +19,10 @@ private class FakeTtsEngine(
     override val id: TtsEngineId,
     override val capabilities: TtsCapabilities,
     var shouldFail: Boolean = false,
+    private val version: Int = 2,
 ) : TtsEngine {
+    override fun synthesisVersion(voiceProfile: VoiceProfile): Int = version
+
     var callCount = 0
         private set
 
@@ -161,5 +164,15 @@ class FallbackTtsEngineTest {
 
         assertEquals(null, engine.synthesize(sentence, voiceProfile).substitutedBy)
         assertEquals(null, engine.synthesize(sentence, nativeProfile).substitutedBy)
+    }
+
+    @Test
+    fun la_version_de_synthese_est_celle_du_moteur_demande_par_le_profil() {
+        val primary = FakeTtsEngine(TtsEngineId.SHERPA_ONNX, capabilities(wordTimestamps = true), version = 3)
+        val fallback = FakeTtsEngine(TtsEngineId.ANDROID_NATIVE, capabilities(wordTimestamps = true), version = 2)
+        val engine = FallbackTtsEngine(primary, fallback)
+
+        assertEquals(3, engine.synthesisVersion(voiceProfile))
+        assertEquals(2, engine.synthesisVersion(voiceProfile.copy(engine = TtsEngineId.ANDROID_NATIVE)))
     }
 }

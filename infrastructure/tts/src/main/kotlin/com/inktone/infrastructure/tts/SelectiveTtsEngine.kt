@@ -58,6 +58,13 @@ class SelectiveTtsEngine @Inject constructor(
     override val capabilities: TtsCapabilities
         get() = if (edgeActive) edgeEngine.capabilities else offlineEngine.capabilities
 
+    override fun synthesisVersion(voiceProfile: VoiceProfile): Int =
+        if (voiceProfile.engine == TtsEngineId.EDGE_TTS) {
+            edgeEngine.synthesisVersion(voiceProfile)
+        } else {
+            offlineEngine.synthesisVersion(voiceProfile)
+        }
+
     override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment {
         val useEdge = voiceProfile.engine == TtsEngineId.EDGE_TTS && !edgeFailed &&
             edgeStatus.current().enabled

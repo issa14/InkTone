@@ -60,6 +60,14 @@ class FallbackTtsEngine @Inject constructor(
     override val capabilities: TtsCapabilities
         get() = if (fallbackActive) fallback.capabilities else primary.capabilities
 
+    // Un segment de repli n'est jamais caché : la version est celle du moteur demandé.
+    override fun synthesisVersion(voiceProfile: VoiceProfile): Int =
+        if (voiceProfile.engine == TtsEngineId.ANDROID_NATIVE) {
+            fallback.synthesisVersion(voiceProfile)
+        } else {
+            primary.synthesisVersion(voiceProfile)
+        }
+
     override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment {
         if (voiceProfile.engine == TtsEngineId.ANDROID_NATIVE) {
             val segment = fallback.synthesize(sentence, voiceProfile)

@@ -24,8 +24,9 @@ interface TtsEngine {
      * faux (ADR-021). Défaut `2` : les moteurs dont la sortie est stable
      * n'ont rien à surcharger. Passée de 1 à 2 pour purger les segments de
      * repli que l'ancien cache rangeait sous la voix demandée (audit UX D76).
+     * Dépend de [voiceProfile] : une façade route vers le moteur qui synthétisera.
      */
-    val synthesisVersion: Int get() = 2
+    fun synthesisVersion(voiceProfile: VoiceProfile): Int = 2
 
     suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment
 

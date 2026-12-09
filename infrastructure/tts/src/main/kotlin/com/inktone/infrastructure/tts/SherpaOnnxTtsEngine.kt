@@ -57,6 +57,11 @@ class SherpaOnnxTtsEngine @Inject constructor(
 
     override val id = TtsEngineId.SHERPA_ONNX
 
+    // Une phrase synthétisée sans modèle d'alignement n'a pas de repères par mot :
+    // l'arrivée du modèle change la clé de cache pour qu'elle soit resynthétisée.
+    override fun synthesisVersion(voiceProfile: VoiceProfile): Int =
+        if (ctcForcedAligner.isReady) ALIGNED_SYNTHESIS_VERSION else super.synthesisVersion(voiceProfile)
+
     override val capabilities = TtsCapabilities(
         offline = true,
         wordTimestamps = true, // CTC branché (voir KDoc — timestamps vides si modèle absent)
@@ -187,6 +192,9 @@ class SherpaOnnxTtsEngine @Inject constructor(
 
     private companion object {
         const val TAG = "SherpaOnnxTtsEngine"
+
+        const val ALIGNED_SYNTHESIS_VERSION = 3
+
         // Prosaïdie Piper VITS (defauts) ; la durée est propre à chaque voix (SherpaVoice).
         const val PROSODY_NOISE_SCALE = 0.667f
         const val PROSODY_NOISE_SCALE_W = 0.8f
