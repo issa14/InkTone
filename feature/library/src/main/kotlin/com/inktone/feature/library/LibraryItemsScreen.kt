@@ -181,10 +181,12 @@ fun LibraryItemsScreen(
                         // La dernière note remonte au-dessus de la barre d'onglets, qui flotte dessus.
                         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
                     ) {
-                        // Regroupées par livre : un en-tête chaque fois que le livre change, dans
-                        // l'ordre de tri choisi (un livre peut donc revenir plus bas).
+                        // Tri alphabétique : regroupées par livre sous un en-tête. Tri par date : un fil
+                        // chronologique sans en-têtes, où un livre reviendrait sinon à chaque alternance ;
+                        // chaque ligne porte alors son livre.
+                        val groupedByBook = state.sortOrder == LibraryItemSortOrder.ALPHABETICAL
                         state.items.forEachIndexed { index, item ->
-                            if (index == 0 || state.items[index - 1].publicationId != item.publicationId) {
+                            if (groupedByBook && (index == 0 || state.items[index - 1].publicationId != item.publicationId)) {
                                 item(key = "header:${item.id}", contentType = "header") {
                                     BookHeader(
                                         title = when {
@@ -200,6 +202,7 @@ fun LibraryItemsScreen(
                             item(key = item.id, contentType = "entry") {
                                 LibraryItemRow(
                                 item = item,
+                                showsBook = !groupedByBook,
                                 onClick = { viewModel.onIntent(LibraryItemsIntent.OpenItem(item)) },
                                 onTogglePin = { viewModel.onIntent(LibraryItemsIntent.TogglePin(item)) },
                                 onRequestDelete = { viewModel.onIntent(LibraryItemsIntent.RequestDelete(item)) },
@@ -276,6 +279,7 @@ private fun SortMenuButton(sortOrder: LibraryItemSortOrder, onSortOrderSelected:
 @Composable
 private fun LibraryItemRow(
     item: LibraryItem,
+    showsBook: Boolean,
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -316,7 +320,8 @@ private fun LibraryItemRow(
         val pinLabel = stringResource(if (item.isPinned) R.string.book_unpin else R.string.book_pin)
         val deleteLabel = stringResource(R.string.notes_delete)
         // Sans carte : un trait vertical, dans la couleur du surlignage, marque le passage ;
-        // le livre est porté par l'en-tête du groupe. Fond opaque pour couvrir le balayage.
+        // le livre est porté par l'en-tête du groupe, ou par la ligne dans le fil chronologique.
+        // Fond opaque pour couvrir le balayage.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -385,12 +390,17 @@ private fun LibraryItemRow(
                     // Titre du chapitre d'après le sommaire, sinon son rang ; il cède la place
                     // à la date, toujours entière.
                     val locator = item.startLocator
-                    val subtitleLabel = when {
+                    val placeLabel = when {
                         item.type == LibraryItemType.FREE_NOTE -> stringResource(R.string.notes_free_label)
                         item.chapterTitle != null -> item.chapterTitle!!
                         locator != null -> positionText(locator.isFixedPage, locator.chapterIndex).resolve()
                         else -> ""
                     }
+                    val bookLabel = when {
+                        !showsBook || item.publicationId == null -> null
+                        else -> item.publicationTitle?.cleanedForDisplay() ?: stringResource(R.string.notes_deleted_book)
+                    }
+                    val subtitleLabel = listOfNotNull(bookLabel, placeLabel.ifEmpty { null }).joinToString(" · ")
                     Text(
                         subtitleLabel,
                         style = MaterialTheme.typography.labelSmall,
