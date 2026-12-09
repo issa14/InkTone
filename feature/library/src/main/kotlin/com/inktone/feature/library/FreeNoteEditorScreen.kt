@@ -1,0 +1,401 @@
+package com.inktone.feature.library
+
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inktone.core.designsystem.AppIcon
+import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.annotationMarkerColor
+import com.inktone.core.designsystem.inkToneTopAppBarColors
+import com.inktone.domain.model.cleanedForDisplay
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FreeNoteEditorScreen(
+    onBack: () -> Unit,
+    onOpenLinkedBook: (publicationId: String) -> Unit = {},
+    viewModel: FreeNoteEditorViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var isSpeaking by remember { mutableStateOf(false) }
+    var isMenuExpanded by remember { mutableStateOf(false) }
+    val contentFocusRequester = remember { FocusRequester() }
+
+    val tts = remember(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = Locale.getDefault()
+                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { isSpeaking = true }
+                    override fun onDone(utteranceId: String?) { isSpeaking = false }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { isSpeaking = false }
+                })
+            }
+        }
+        engine
+    }
+
+    DisposableEffect(tts) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+        }
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                viewModel.onIntent(FreeNoteEditorIntent.AppendText(spoken))
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                FreeNoteEditorEffect.NavigateBack -> onBack()
+            }
+        }
+    }
+
+    LaunchedEffect(state.isLoading, state.isNewNote) {
+        if (!state.isLoading && state.isNewNote) {
+            contentFocusRequester.requestFocus()
+        }
+    }
+
+    BackHandler {
+        viewModel.onIntent(FreeNoteEditorIntent.SaveNowAndExit)
+    }
+
+    Scaffold(
+        modifier = Modifier.imePadding(),
+        topBar = {
+            TopAppBar(
+                title = {},
+                colors = inkToneTopAppBarColors(),
+                navigationIcon = {
+                    IconButton(onClick = { viewModel.onIntent(FreeNoteEditorIntent.SaveNowAndExit) }) {
+                        AppIcon(AppSymbol.Back, contentDescription = stringResource(R.string.free_note_back))
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (isSpeaking) {
+                                tts.stop()
+                                isSpeaking = false
+                            } else {
+                                val textToRead = listOf(state.title, state.content)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(separator = ". ")
+                                if (textToRead.isNotEmpty()) {
+                                    tts.speak(textToRead, TextToSpeech.QUEUE_FLUSH, null, state.noteId)
+                                }
+                            }
+                        },
+                        enabled = state.hasContent,
+                    ) {
+                        AppIcon(
+                            if (isSpeaking) AppSymbol.Pause else AppSymbol.Speaking,
+                            contentDescription = stringResource(
+                                if (isSpeaking) R.string.free_note_stop_reading else R.string.free_note_read_aloud,
+                            ),
+                            selected = isSpeaking,
+                        )
+                    }
+                    IconButton(onClick = { viewModel.onIntent(FreeNoteEditorIntent.TogglePin) }) {
+                        AppIcon(
+                            AppSymbol.Pin,
+                            contentDescription = stringResource(
+                                if (state.isPinned) R.string.book_unpin else R.string.book_pin,
+                            ),
+                            selected = state.isPinned,
+                        )
+                    }
+                    IconButton(onClick = { viewModel.onIntent(FreeNoteEditorIntent.ToggleColorPicker) }) {
+                        val colorTint = state.color?.let { annotationMarkerColor(it.argb) }
+                        if (colorTint != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(InkToneSpacing.lg)
+                                    .clip(CircleShape)
+                                    .background(colorTint),
+                            )
+                        } else {
+                            AppIcon(AppSymbol.Theme, contentDescription = stringResource(R.string.free_note_color))
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { isMenuExpanded = true }) {
+                            AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.free_note_more))
+                        }
+                        DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.free_note_export_markdown)) },
+                                leadingIcon = { AppIcon(AppSymbol.Share, contentDescription = null) },
+                                enabled = state.hasContent,
+                                onClick = {
+                                    isMenuExpanded = false
+                                    val markdown = buildMarkdownExport(state)
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, state.title.ifBlank { null })
+                                        putExtra(Intent.EXTRA_TEXT, markdown)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, null))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.notes_delete)) },
+                                leadingIcon = {
+                                    AppIcon(
+                                        AppSymbol.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    isMenuExpanded = false
+                                    viewModel.onIntent(FreeNoteEditorIntent.RequestDelete)
+                                },
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            if (!state.isLoading) {
+                FreeNoteMarkdownToolbar(
+                    onInsertHeading = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("# ")) },
+                    onInsertBullet = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("- ")) },
+                    onInsertChecklist = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("- [ ] ")) },
+                    onInsertQuote = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("> ")) },
+                    onOpenHighlightPicker = { viewModel.onIntent(FreeNoteEditorIntent.OpenQuotePicker) },
+                    onStartDictation = {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(
+                                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                            )
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                        }
+                        runCatching { speechLauncher.launch(intent) }
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
+        if (state.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                AnimatedVisibility(visible = state.isColorPickerOpen) {
+                    FreeNoteColorRow(
+                        selectedColor = state.color,
+                        onSelectColor = { viewModel.onIntent(FreeNoteEditorIntent.SelectColor(it)) },
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = InkToneSpacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AssistChip(
+                        onClick = { viewModel.onIntent(FreeNoteEditorIntent.OpenBookPicker) },
+                        leadingIcon = {
+                            AppIcon(
+                                AppSymbol.Books,
+                                contentDescription = null,
+                                modifier = Modifier.size(InkToneSpacing.lg),
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = state.publicationTitle?.cleanedForDisplay()
+                                    ?: stringResource(R.string.free_note_link_book_chip),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                    val linkedBookId = state.publicationId
+                    if (linkedBookId != null) {
+                        IconButton(onClick = { onOpenLinkedBook(linkedBookId) }) {
+                            AppIcon(
+                                AppSymbol.ArrowForward,
+                                contentDescription = stringResource(R.string.free_note_open_linked_book),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(InkToneSpacing.sm))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = InkToneSpacing.lg),
+                ) {
+                    if (state.title.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.free_note_title_placeholder),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    BasicTextField(
+                        value = state.title,
+                        onValueChange = { viewModel.onIntent(FreeNoteEditorIntent.SetTitle(it)) },
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(Modifier.height(InkToneSpacing.md))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+                ) {
+                    if (state.content.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.free_note_content_placeholder),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    BasicTextField(
+                        value = state.content,
+                        onValueChange = { viewModel.onIntent(FreeNoteEditorIntent.SetContent(it)) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(MinEditorHeight)
+                            .focusRequester(contentFocusRequester),
+                    )
+                }
+            }
+        }
+    }
+
+    if (state.isBookPickerOpen) {
+        BookPickerSheet(
+            books = state.availableBooks,
+            selectedBookId = state.publicationId,
+            onSelectBook = { viewModel.onIntent(FreeNoteEditorIntent.SelectBook(it)) },
+            onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CloseBookPicker) },
+        )
+    }
+
+    if (state.isQuotePickerOpen) {
+        HighlightPickerSheet(
+            highlights = state.availableHighlights,
+            onSelectHighlight = { viewModel.onIntent(FreeNoteEditorIntent.InsertHighlight(it)) },
+            onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CloseQuotePicker) },
+        )
+    }
+
+    if (state.showDeleteDialog) {
+        DeleteFreeNoteDialog(
+            onConfirm = { viewModel.onIntent(FreeNoteEditorIntent.ConfirmDelete) },
+            onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CancelDelete) },
+        )
+    }
+}
+
+private fun buildMarkdownExport(state: FreeNoteEditorUiState): String = buildString {
+    if (state.title.isNotBlank()) {
+        append("# ").append(state.title.trim()).append("\n\n")
+    }
+    state.publicationTitle?.takeIf { it.isNotBlank() }?.let { book ->
+        append("_").append(book.cleanedForDisplay()).append("_\n\n")
+    }
+    append(state.content.trim())
+}
+
+private val MinEditorHeight = 320.dp

@@ -75,6 +75,7 @@ import com.inktone.feature.importer.ImportViewModel
 import com.inktone.feature.library.GenresScreen
 import com.inktone.feature.library.LibraryDetailCategory
 import com.inktone.feature.library.LibraryDetailScreen
+import com.inktone.feature.library.FreeNoteEditorScreen
 import com.inktone.feature.library.LibraryItemsScreen
 import com.inktone.feature.library.LibraryScreen
 import com.inktone.feature.library.ReadingHomeScreen
@@ -599,6 +600,17 @@ fun InkToneNavHost(
                             asDetour = true,
                         ),
                     )
+                },
+                onOpenFreeNote = { noteId ->
+                    navController.navigate(FreeNoteEditorRoute(noteId))
+                },
+            )
+        }
+        composable<FreeNoteEditorRoute> {
+            FreeNoteEditorScreen(
+                onBack = navController::popBackStack,
+                onOpenLinkedBook = { publicationId ->
+                    navController.navigate(ReaderRoute(publicationId = publicationId))
                 },
             )
         }

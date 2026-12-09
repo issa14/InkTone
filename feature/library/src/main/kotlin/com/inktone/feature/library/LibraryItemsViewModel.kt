@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.LibraryItemFilter
 import com.inktone.domain.model.LibraryItemSortOrder
+import com.inktone.domain.model.LibraryItemType
 import com.inktone.domain.repository.LibraryItemRepository
 import com.inktone.domain.usecase.DeleteLibraryItemUseCase
 import com.inktone.domain.usecase.ToggleLibraryItemPinUseCase
@@ -69,7 +70,10 @@ class LibraryItemsViewModel @Inject constructor(
                 sortOrder = intent.sortOrder,
                 visibleLimit = LIBRARY_ITEMS_PAGE_SIZE,
             )
-            is LibraryItemsIntent.OpenItem -> viewModelScope.launch { emitNavigateToReader(intent.item) }
+            is LibraryItemsIntent.OpenItem -> viewModelScope.launch { openItem(intent.item) }
+            is LibraryItemsIntent.CreateFreeNote -> viewModelScope.launch {
+                _effects.send(LibraryItemsEffect.OpenFreeNote(null))
+            }
             is LibraryItemsIntent.RequestDelete -> _state.value = _state.value.copy(pendingDelete = intent.item)
             is LibraryItemsIntent.CancelDelete -> _state.value = _state.value.copy(pendingDelete = null)
             is LibraryItemsIntent.ConfirmDelete -> confirmDelete()
@@ -96,13 +100,19 @@ class LibraryItemsViewModel @Inject constructor(
         val limit: Int,
     )
 
-    private suspend fun emitNavigateToReader(item: LibraryItem) {
+    private suspend fun openItem(item: LibraryItem) {
+        if (item.type == LibraryItemType.FREE_NOTE) {
+            _effects.send(LibraryItemsEffect.OpenFreeNote(item.id))
+            return
+        }
+        val publicationId = item.publicationId ?: return
+        val locator = item.startLocator ?: return
         _effects.send(
             LibraryItemsEffect.NavigateToReader(
-                publicationId = item.publicationId,
-                resourceHref = item.startLocator.resourceHref,
-                chapterIndex = item.startLocator.chapterIndex,
-                charOffset = item.startLocator.charOffset,
+                publicationId = publicationId,
+                resourceHref = locator.resourceHref,
+                chapterIndex = locator.chapterIndex,
+                charOffset = locator.charOffset,
             ),
         )
     }

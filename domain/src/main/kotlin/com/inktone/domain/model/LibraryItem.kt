@@ -11,14 +11,16 @@ import com.inktone.domain.valueobject.Locator
  * distinguées par la présence de [note] (le `content` de l'annotation) —
  * jamais un second type d'entité.
  */
-enum class LibraryItemType { BOOKMARK, HIGHLIGHT, NOTE }
+enum class LibraryItemType { BOOKMARK, HIGHLIGHT, NOTE, FREE_NOTE }
 
 data class LibraryItem(
     val id: String,
     val type: LibraryItemType,
-    val publicationId: String,
+    /** Null uniquement pour une [LibraryItemType.FREE_NOTE] non rattachée à un ouvrage. */
+    val publicationId: String?,
     val publicationTitle: String?,
-    val startLocator: Locator,
+    /** Null uniquement pour une [LibraryItemType.FREE_NOTE] (sans ancrage de passage). */
+    val startLocator: Locator?,
     /** Non nul uniquement pour [LibraryItemType.HIGHLIGHT] et [LibraryItemType.NOTE]. */
     val endLocator: Locator?,
     val color: AnnotationColor?,
@@ -32,4 +34,4 @@ data class LibraryItem(
 
 enum class LibraryItemSortOrder { CHRONOLOGICAL, ALPHABETICAL }
 
-enum class LibraryItemFilter { ALL, BOOKMARK, HIGHLIGHT, NOTE }
+enum class LibraryItemFilter { ALL, BOOKMARK, HIGHLIGHT, NOTE, FREE_NOTE }

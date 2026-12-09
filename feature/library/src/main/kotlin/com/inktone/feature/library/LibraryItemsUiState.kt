@@ -46,6 +46,7 @@ sealed interface LibraryItemsIntent {
     data object CancelDelete : LibraryItemsIntent
     data class TogglePin(val item: LibraryItem) : LibraryItemsIntent
     data object LoadMore : LibraryItemsIntent
+    data object CreateFreeNote : LibraryItemsIntent
 }
 
 sealed interface LibraryItemsEffect {
@@ -55,4 +56,6 @@ sealed interface LibraryItemsEffect {
         val chapterIndex: Int,
         val charOffset: Int,
     ) : LibraryItemsEffect
+
+    data class OpenFreeNote(val noteId: String?) : LibraryItemsEffect
 }

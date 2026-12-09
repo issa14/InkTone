@@ -9,10 +9,15 @@ import com.inktone.infrastructure.database.entity.LibraryItemView
 fun LibraryItemView.toDomain(): LibraryItem {
     val type = when {
         this.type == "bookmark" -> LibraryItemType.BOOKMARK
+        this.type == "free_note" -> LibraryItemType.FREE_NOTE
         note == null -> LibraryItemType.HIGHLIGHT
         else -> LibraryItemType.NOTE
     }
-    val startLocator = LocatorColumns(resourceHref, chapterIndex, paragraphIndex, charOffset).toLocator()
+    val startLocator = if (this.type == "free_note") {
+        null
+    } else {
+        LocatorColumns(resourceHref!!, chapterIndex!!, paragraphIndex, charOffset!!).toLocator()
+    }
     val endLocator = if (this.type == "annotation") {
         LocatorColumns(endResourceHref!!, endChapterIndex!!, endParagraphIndex, endCharOffset!!).toLocator()
     } else {
@@ -32,4 +37,5 @@ fun LibraryItemFilter.toSqlTypeFilter(): String? = when (this) {
     LibraryItemFilter.BOOKMARK -> "BOOKMARK"
     LibraryItemFilter.HIGHLIGHT -> "HIGHLIGHT"
     LibraryItemFilter.NOTE -> "NOTE"
+    LibraryItemFilter.FREE_NOTE -> "FREE_NOTE"
 }

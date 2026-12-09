@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -87,6 +88,7 @@ import com.inktone.domain.valueobject.isFixedPage
 @Composable
 fun LibraryItemsScreen(
     onNavigateToReader: (publicationId: String, resourceHref: String, chapterIndex: Int, charOffset: Int) -> Unit,
+    onOpenFreeNote: (noteId: String?) -> Unit = {},
     viewModel: LibraryItemsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -96,6 +98,8 @@ fun LibraryItemsScreen(
             when (effect) {
                 is LibraryItemsEffect.NavigateToReader ->
                     onNavigateToReader(effect.publicationId, effect.resourceHref, effect.chapterIndex, effect.charOffset)
+                is LibraryItemsEffect.OpenFreeNote ->
+                    onOpenFreeNote(effect.noteId)
             }
         }
     }
@@ -124,6 +128,16 @@ fun LibraryItemsScreen(
                 },
                 colors = inkToneTopAppBarColors(),
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { viewModel.onIntent(LibraryItemsIntent.CreateFreeNote) },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(bottom = LocalBottomBarInset.current),
+            ) {
+                AppIcon(AppSymbol.Add, contentDescription = stringResource(R.string.free_note_create))
+            }
         },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
@@ -173,7 +187,12 @@ fun LibraryItemsScreen(
                             if (index == 0 || state.items[index - 1].publicationId != item.publicationId) {
                                 item(key = "header:${item.id}", contentType = "header") {
                                     BookHeader(
-                                        title = item.publicationTitle?.cleanedForDisplay() ?: stringResource(R.string.notes_deleted_book),
+                                        title = when {
+                                            item.type == LibraryItemType.FREE_NOTE && item.publicationId == null ->
+                                                stringResource(R.string.notes_free_notebook_header)
+                                            else -> item.publicationTitle?.cleanedForDisplay()
+                                                ?: stringResource(R.string.notes_deleted_book)
+                                        },
                                         isFirst = index == 0,
                                     )
                                 }
@@ -221,6 +240,7 @@ private val ItemFilters = listOf(
     LibraryItemFilter.BOOKMARK to R.string.notes_filter_bookmarks,
     LibraryItemFilter.HIGHLIGHT to R.string.notes_filter_highlights,
     LibraryItemFilter.NOTE to R.string.notes_filter_notes,
+    LibraryItemFilter.FREE_NOTE to R.string.notes_filter_free,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -337,10 +357,14 @@ private fun LibraryItemRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                item.note?.let { note ->
+                item.note?.takeIf { it.isNotBlank() }?.let { note ->
                     Text(
                         note,
-                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                        style = if (item.type == LibraryItemType.FREE_NOTE) {
+                            MaterialTheme.typography.bodySmall
+                        } else {
+                            MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic)
+                        },
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -360,8 +384,15 @@ private fun LibraryItemRow(
                     )
                     // Titre du chapitre d'après le sommaire, sinon son rang ; il cède la place
                     // à la date, toujours entière.
+                    val locator = item.startLocator
+                    val subtitleLabel = when {
+                        item.type == LibraryItemType.FREE_NOTE -> stringResource(R.string.notes_free_label)
+                        item.chapterTitle != null -> item.chapterTitle!!
+                        locator != null -> positionText(locator.isFixedPage, locator.chapterIndex).resolve()
+                        else -> ""
+                    }
                     Text(
-                        item.chapterTitle ?: positionText(item.startLocator.isFixedPage, item.startLocator.chapterIndex).resolve(),
+                        subtitleLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -416,6 +447,7 @@ private fun iconFor(item: LibraryItem) = when (item.type) {
     LibraryItemType.BOOKMARK -> AppSymbol.Bookmark
     LibraryItemType.HIGHLIGHT -> AppSymbol.Highlight
     LibraryItemType.NOTE -> AppSymbol.Note
+    LibraryItemType.FREE_NOTE -> AppSymbol.Article
 }
 
 private fun colorFor(item: LibraryItem): Color? = item.color?.let { annotationMarkerColor(it.argb) }
@@ -426,6 +458,7 @@ private fun DeleteLibraryItemDialog(item: LibraryItem, onConfirm: () -> Unit, on
         LibraryItemType.BOOKMARK -> R.string.notes_delete_bookmark_title
         LibraryItemType.HIGHLIGHT -> R.string.notes_delete_highlight_title
         LibraryItemType.NOTE -> R.string.notes_delete_note_title
+        LibraryItemType.FREE_NOTE -> R.string.notes_delete_free_note_title
     }
     AlertDialog(
         onDismissRequest = onDismiss,

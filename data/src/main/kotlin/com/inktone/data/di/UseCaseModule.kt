@@ -4,6 +4,7 @@ import android.content.Context
 import com.inktone.data.export.ExportStatisticsUseCase
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingSessionRepository
@@ -35,10 +36,12 @@ import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import com.inktone.domain.usecase.CreateBookmarkUseCase
 import com.inktone.domain.usecase.DeleteAnnotationUseCase
 import com.inktone.domain.usecase.DeleteBookmarkUseCase
+import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.DeleteCustomThemeUseCase
 import com.inktone.domain.usecase.DeleteLibraryItemUseCase
 import com.inktone.domain.usecase.ExportLibraryUseCase
 import com.inktone.domain.usecase.GetCurrentBookUseCase
+import com.inktone.domain.usecase.GetFreeNoteUseCase
 import com.inktone.domain.usecase.ObserveResumePublicationUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
@@ -62,6 +65,7 @@ import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.usecase.RegenerateCoversUseCase
 import com.inktone.domain.usecase.ResolvePositionConflictUseCase
+import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.SearchPublicationUseCase
 import com.inktone.domain.usecase.DeletePublicationUseCase
@@ -273,13 +277,30 @@ object UseCaseModule {
     fun provideToggleLibraryItemPinUseCase(
         annotationRepository: AnnotationRepository,
         bookmarkRepository: BookmarkRepository,
-    ): ToggleLibraryItemPinUseCase = ToggleLibraryItemPinUseCase(annotationRepository, bookmarkRepository)
+        freeNoteRepository: FreeNoteRepository,
+    ): ToggleLibraryItemPinUseCase = ToggleLibraryItemPinUseCase(annotationRepository, bookmarkRepository, freeNoteRepository)
 
     @Provides
     fun provideDeleteLibraryItemUseCase(
         annotationRepository: AnnotationRepository,
         bookmarkRepository: BookmarkRepository,
-    ): DeleteLibraryItemUseCase = DeleteLibraryItemUseCase(annotationRepository, bookmarkRepository)
+        freeNoteRepository: FreeNoteRepository,
+    ): DeleteLibraryItemUseCase = DeleteLibraryItemUseCase(annotationRepository, bookmarkRepository, freeNoteRepository)
+
+    @Provides
+    fun provideSaveFreeNoteUseCase(
+        freeNoteRepository: FreeNoteRepository,
+    ): SaveFreeNoteUseCase = SaveFreeNoteUseCase(freeNoteRepository)
+
+    @Provides
+    fun provideGetFreeNoteUseCase(
+        freeNoteRepository: FreeNoteRepository,
+    ): GetFreeNoteUseCase = GetFreeNoteUseCase(freeNoteRepository)
+
+    @Provides
+    fun provideDeleteFreeNoteUseCase(
+        freeNoteRepository: FreeNoteRepository,
+    ): DeleteFreeNoteUseCase = DeleteFreeNoteUseCase(freeNoteRepository)
 
     @Provides
     fun provideSearchPublicationUseCase(

@@ -83,6 +83,9 @@ data class ReadingJournalRoute(val year: Int, val month: Int)
 object BookmarksRoute
 
 @Serializable
+data class FreeNoteEditorRoute(val noteId: String? = null)
+
+@Serializable
 object AboutRoute
 
 /** Lot 9 — pied de drawer, "Thèmes" réactivé. */

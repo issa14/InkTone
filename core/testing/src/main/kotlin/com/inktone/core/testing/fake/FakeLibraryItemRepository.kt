@@ -25,6 +25,7 @@ class FakeLibraryItemRepository : LibraryItemRepository {
                     LibraryItemFilter.BOOKMARK -> item.type == LibraryItemType.BOOKMARK
                     LibraryItemFilter.HIGHLIGHT -> item.type == LibraryItemType.HIGHLIGHT
                     LibraryItemFilter.NOTE -> item.type == LibraryItemType.NOTE
+                    LibraryItemFilter.FREE_NOTE -> item.type == LibraryItemType.FREE_NOTE
                 }
             }
             .filter { item ->

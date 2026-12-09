@@ -45,7 +45,15 @@ class RoomLibraryItemRepository @Inject constructor(
             limit = if (searching) Int.MAX_VALUE else limit,
         ).combine(headingsByPublication) { list, headings ->
             val items = list.map { view ->
-                view.toDomain().let { it.copy(chapterTitle = headings[it.publicationId]?.titleAt(it.startLocator)) }
+                view.toDomain().let { item ->
+                    val pubId = item.publicationId
+                    val locator = item.startLocator
+                    if (pubId != null && locator != null) {
+                        item.copy(chapterTitle = headings[pubId]?.titleAt(locator))
+                    } else {
+                        item
+                    }
+                }
             }
             if (searching) items.filter { it.matches(needle) }.take(limit) else items
         }

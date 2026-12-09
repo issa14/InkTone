@@ -7,6 +7,7 @@ import com.inktone.data.repository.InMemoryOpdsDownloadObserver
 import com.inktone.data.repository.InMemorySyncOperationTracker
 import com.inktone.data.repository.RoomAnnotationRepository
 import com.inktone.data.repository.RoomBookmarkRepository
+import com.inktone.data.repository.RoomFreeNoteRepository
 import com.inktone.data.repository.RoomSyncTombstoneRepository
 import com.inktone.domain.repository.SyncTombstoneRepository
 import com.inktone.data.repository.RoomLibraryItemRepository
@@ -29,6 +30,7 @@ import com.inktone.data.sync.SyncNowManager
 import com.inktone.data.ttscache.TtsSegmentCacheImpl
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.ConflictQueueRepository
 import com.inktone.domain.repository.DeviceIdentityRepository
 import com.inktone.domain.repository.LibraryItemRepository
@@ -64,6 +66,7 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun bindReadingStateRepository(impl: RoomReadingStateRepository): ReadingStateRepository
     @Binds @Singleton abstract fun bindReadingSessionRepository(impl: RoomReadingSessionRepository): ReadingSessionRepository
     @Binds @Singleton abstract fun bindBookmarkRepository(impl: RoomBookmarkRepository): BookmarkRepository
+    @Binds @Singleton abstract fun bindFreeNoteRepository(impl: RoomFreeNoteRepository): FreeNoteRepository
     @Binds @Singleton abstract fun bindSyncTombstoneRepository(impl: RoomSyncTombstoneRepository): SyncTombstoneRepository
     @Binds @Singleton abstract fun bindAnnotationRepository(impl: RoomAnnotationRepository): AnnotationRepository
     @Binds @Singleton abstract fun bindVoiceProfileRepository(impl: RoomVoiceProfileRepository): VoiceProfileRepository

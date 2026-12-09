@@ -57,17 +57,37 @@ import androidx.room.DatabaseView
             a.isPinned AS isPinned,
             a.createdAt AS createdAt
         FROM annotations a LEFT JOIN publications p ON p.id = a.publicationId
+        UNION ALL
+        SELECT
+            'free_note' AS type,
+            f.id AS id,
+            f.publicationId AS publicationId,
+            p.title AS publicationTitle,
+            NULL AS resourceHref,
+            NULL AS chapterIndex,
+            NULL AS paragraphIndex,
+            NULL AS charOffset,
+            NULL AS endResourceHref,
+            NULL AS endChapterIndex,
+            NULL AS endParagraphIndex,
+            NULL AS endCharOffset,
+            f.color AS color,
+            f.title AS excerpt,
+            f.content AS note,
+            f.isPinned AS isPinned,
+            f.createdAt AS createdAt
+        FROM free_notes f LEFT JOIN publications p ON p.id = f.publicationId
     """,
 )
 data class LibraryItemView(
     val type: String,
     val id: String,
-    val publicationId: String,
+    val publicationId: String?,
     val publicationTitle: String?,
-    val resourceHref: String,
-    val chapterIndex: Int,
+    val resourceHref: String?,
+    val chapterIndex: Int?,
     val paragraphIndex: Int?,
-    val charOffset: Int,
+    val charOffset: Int?,
     val endResourceHref: String?,
     val endChapterIndex: Int?,
     val endParagraphIndex: Int?,

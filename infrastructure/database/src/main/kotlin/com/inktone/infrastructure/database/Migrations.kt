@@ -841,3 +841,88 @@ val MIGRATION_55_56 = object : Migration(55, 56) {
         db.execSQL("ALTER TABLE user_preferences ADD COLUMN assistantApp TEXT DEFAULT NULL")
     }
 }
+
+/** Notes libres indépendantes ou rattachées à un livre (table `free_notes` + vue `library_items`). */
+val MIGRATION_56_57 = object : Migration(56, 57) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `free_notes` (" +
+                "`id` TEXT NOT NULL, `title` TEXT, `content` TEXT NOT NULL, " +
+                "`publicationId` TEXT, `color` TEXT, `isPinned` INTEGER NOT NULL DEFAULT 0, " +
+                "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`publicationId`) REFERENCES `publications`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL" +
+                ")",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_free_notes_publicationId` ON `free_notes` (`publicationId`)",
+        )
+        db.execSQL("DROP VIEW IF EXISTS `library_items`")
+        // Room compare le SQL de la vue octet pour octet avec le schéma exporté
+        // (indentation de @DatabaseView comprise) : on rétablit les 8 espaces
+        // de marge que trimIndent retire, sauf sur la première ligne.
+        db.execSQL(
+            """
+            CREATE VIEW `library_items` AS SELECT
+                'bookmark' AS type,
+                b.id AS id,
+                b.publicationId AS publicationId,
+                p.title AS publicationTitle,
+                b.resourceHref AS resourceHref,
+                b.chapterIndex AS chapterIndex,
+                b.paragraphIndex AS paragraphIndex,
+                b.charOffset AS charOffset,
+                NULL AS endResourceHref,
+                NULL AS endChapterIndex,
+                NULL AS endParagraphIndex,
+                NULL AS endCharOffset,
+                NULL AS color,
+                b.excerpt AS excerpt,
+                b.note AS note,
+                b.isPinned AS isPinned,
+                b.createdAt AS createdAt
+            FROM bookmarks b LEFT JOIN publications p ON p.id = b.publicationId
+            UNION ALL
+            SELECT
+                'annotation' AS type,
+                a.id AS id,
+                a.publicationId AS publicationId,
+                p.title AS publicationTitle,
+                a.startResourceHref AS resourceHref,
+                a.startChapterIndex AS chapterIndex,
+                a.startParagraphIndex AS paragraphIndex,
+                a.startCharOffset AS charOffset,
+                a.endResourceHref AS endResourceHref,
+                a.endChapterIndex AS endChapterIndex,
+                a.endParagraphIndex AS endParagraphIndex,
+                a.endCharOffset AS endCharOffset,
+                a.color AS color,
+                a.excerpt AS excerpt,
+                a.content AS note,
+                a.isPinned AS isPinned,
+                a.createdAt AS createdAt
+            FROM annotations a LEFT JOIN publications p ON p.id = a.publicationId
+            UNION ALL
+            SELECT
+                'free_note' AS type,
+                f.id AS id,
+                f.publicationId AS publicationId,
+                p.title AS publicationTitle,
+                NULL AS resourceHref,
+                NULL AS chapterIndex,
+                NULL AS paragraphIndex,
+                NULL AS charOffset,
+                NULL AS endResourceHref,
+                NULL AS endChapterIndex,
+                NULL AS endParagraphIndex,
+                NULL AS endCharOffset,
+                f.color AS color,
+                f.title AS excerpt,
+                f.content AS note,
+                f.isPinned AS isPinned,
+                f.createdAt AS createdAt
+            FROM free_notes f LEFT JOIN publications p ON p.id = f.publicationId
+            """.trimIndent().replace("\n", "\n        "),
+        )
+    }
+}

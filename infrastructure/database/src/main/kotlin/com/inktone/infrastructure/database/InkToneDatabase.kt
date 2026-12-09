@@ -10,6 +10,7 @@ import com.inktone.infrastructure.database.entity.SyncTombstoneEntity
 import com.inktone.infrastructure.database.dao.BookmarkDao
 import com.inktone.infrastructure.database.dao.CatalogDao
 import com.inktone.infrastructure.database.dao.CustomThemeDao
+import com.inktone.infrastructure.database.dao.FreeNoteDao
 import com.inktone.infrastructure.database.dao.ImportResultDao
 import com.inktone.infrastructure.database.dao.LibraryItemDao
 import com.inktone.infrastructure.database.dao.PendingConflictDao
@@ -24,6 +25,7 @@ import com.inktone.infrastructure.database.entity.AnnotationEntity
 import com.inktone.infrastructure.database.entity.BookmarkEntity
 import com.inktone.infrastructure.database.entity.CatalogEntity
 import com.inktone.infrastructure.database.entity.CustomThemeEntity
+import com.inktone.infrastructure.database.entity.FreeNoteEntity
 import com.inktone.infrastructure.database.entity.ImportResultEntity
 import com.inktone.infrastructure.database.entity.LibraryItemView
 import com.inktone.infrastructure.database.entity.PendingConflictEntity
@@ -43,9 +45,10 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         UserPreferencesEntity::class, SentenceFtsEntity::class, PronunciationRuleEntity::class,
         ImportResultEntity::class, CustomThemeEntity::class, PendingConflictEntity::class,
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
+        FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 56, // applications Définir et Demander à l'IA (MIGRATION_55_56)
+    version = 57, // Notes libres (MIGRATION_56_57)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
@@ -65,4 +68,5 @@ abstract class InkToneDatabase : RoomDatabase() {
     abstract fun pendingConflictDao(): PendingConflictDao
     abstract fun catalogDao(): CatalogDao
     abstract fun syncTombstoneDao(): SyncTombstoneDao
+    abstract fun freeNoteDao(): FreeNoteDao
 }

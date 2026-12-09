@@ -2,6 +2,7 @@ package com.inktone.feature.library
 
 import com.inktone.core.testing.fake.FakeAnnotationRepository
 import com.inktone.core.testing.fake.FakeBookmarkRepository
+import com.inktone.core.testing.fake.FakeFreeNoteRepository
 import com.inktone.core.testing.fake.FakeLibraryItemRepository
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.LibraryItem
@@ -67,10 +68,11 @@ class LibraryItemsViewModelTest {
         libraryItemRepository: FakeLibraryItemRepository,
         annotationRepository: FakeAnnotationRepository = FakeAnnotationRepository(),
         bookmarkRepository: FakeBookmarkRepository = FakeBookmarkRepository(),
+        freeNoteRepository: FakeFreeNoteRepository = FakeFreeNoteRepository(),
     ) = LibraryItemsViewModel(
         libraryItemRepository = libraryItemRepository,
-        deleteLibraryItem = DeleteLibraryItemUseCase(annotationRepository, bookmarkRepository),
-        toggleLibraryItemPin = ToggleLibraryItemPinUseCase(annotationRepository, bookmarkRepository),
+        deleteLibraryItem = DeleteLibraryItemUseCase(annotationRepository, bookmarkRepository, freeNoteRepository),
+        toggleLibraryItemPin = ToggleLibraryItemPinUseCase(annotationRepository, bookmarkRepository, freeNoteRepository),
     )
 
     @Test

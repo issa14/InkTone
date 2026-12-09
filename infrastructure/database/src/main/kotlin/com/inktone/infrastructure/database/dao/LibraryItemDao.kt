@@ -25,7 +25,8 @@ interface LibraryItemDao {
             (:typeFilter IS NULL
                 OR (:typeFilter = 'BOOKMARK' AND type = 'bookmark')
                 OR (:typeFilter = 'HIGHLIGHT' AND type = 'annotation' AND note IS NULL)
-                OR (:typeFilter = 'NOTE' AND type = 'annotation' AND note IS NOT NULL))
+                OR (:typeFilter = 'NOTE' AND type = 'annotation' AND note IS NOT NULL)
+                OR (:typeFilter = 'FREE_NOTE' AND type = 'free_note'))
             AND (:searchQuery = ''
                 OR excerpt LIKE '%' || :searchQuery || '%' ESCAPE '\'
                 OR note LIKE '%' || :searchQuery || '%' ESCAPE '\'
