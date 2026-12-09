@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ouvrir avec -->
+    <string name="open_with_opening">Ouverture de « %1$s »</string>
+    <string name="open_with_importing">Ajout à la bibliothèque…</string>
+    <string name="open_with_failure_title">Impossible d\'ouvrir ce fichier</string>
+    <string name="open_with_failure_drm">Ce livre est protégé par DRM : InkTone ne peut pas l\'ouvrir.</string>
+    <string name="open_with_failure_corrupted">Le fichier est endommagé ou illisible.</string>
+    <string name="open_with_failure_unsupported">Ce format n\'est pas pris en charge.</string>
+</resources>

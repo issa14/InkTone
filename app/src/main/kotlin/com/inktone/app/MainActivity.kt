@@ -3,7 +3,12 @@ package com.inktone.app
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
+import androidx.activity.viewModels
+import com.inktone.feature.importer.OpenWithDialog
+import com.inktone.feature.importer.OpenWithIntent
+import com.inktone.feature.importer.OpenWithViewModel
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -45,6 +50,20 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private val openWith: OpenWithViewModel by viewModels()
+
+    /** « Ouvrir avec InkTone » : un EPUB, un PDF ou un TXT reçu d'une autre application. */
+    private fun handleOpenWith(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        openWith.onIntent(OpenWithIntent.Open(uri.toString()))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleOpenWith(intent)
+    }
+
     // Touches de volume pour tourner la page (audit UX D75), avant le système : retourner vrai ici
     // l'empêche de régler le volume. `dispatchKeyEvent` est réservé à AndroidX (lint RestrictedApi).
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
@@ -74,6 +93,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Pas à une recréation : l'intent d'origine serait importé une seconde fois.
+        if (savedInstanceState == null) handleOpenWith(intent)
         // Sous-lot 2d, D5 — le splash couvre exactement le frame vide que
         // `hasSeenOnboarding == null` contournait deja plus bas (Lot 10) :
         // il reste a l'ecran tant que la preference n'est pas chargee.
@@ -123,6 +144,13 @@ class MainActivity : ComponentActivity() {
                         InkToneNavHost(
                             startDestination = startDestination,
                             onStartContentReady = { startContentReady = true },
+                            booksToOpen = openWith.bookToOpen,
+                        )
+                        val openWithState by openWith.state.collectAsStateWithLifecycle()
+                        OpenWithDialog(
+                            state = openWithState,
+                            onCancel = { openWith.onIntent(OpenWithIntent.Cancel) },
+                            onDismissFailure = { openWith.onIntent(OpenWithIntent.DismissFailure) },
                         )
                     }
                 }

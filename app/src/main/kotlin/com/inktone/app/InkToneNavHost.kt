@@ -57,6 +57,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.Flow
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -120,6 +122,8 @@ fun InkToneNavHost(
     navController: NavHostController = rememberNavController(),
     startDestination: Any = ReadingRoute,
     onStartContentReady: () -> Unit = {},
+    /** Livres reçus par « Ouvrir avec », à ouvrir dans le Lecteur au-dessus de l'onglet Livres. */
+    booksToOpen: Flow<String> = emptyFlow(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -151,6 +155,15 @@ fun InkToneNavHost(
         }
     }
     val openSettings: () -> Unit = { navController.navigate(SettingsRoute()) }
+
+    // Pendant l'accueil, le livre est importé mais pas ouvert : l'accueil reste à terminer.
+    LaunchedEffect(booksToOpen) {
+        booksToOpen.collect { publicationId ->
+            if (navController.currentDestination?.hasRoute<OnboardingRoute>() == true) return@collect
+            navigateToTab(TopLevelDestination.LIBRARY)
+            navController.navigate(ReaderRoute(publicationId))
+        }
+    }
 
     /** Ouvre un écran de l'onglet Plus au-dessus de celui-ci (D8) : retour vers Plus, puis Lecture. */
     fun openInMoreTab(route: Any) {

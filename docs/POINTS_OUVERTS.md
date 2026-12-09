@@ -9,11 +9,6 @@ toujours ouvert dans le code.
 
 ## Défauts
 
-- **InkTone absent de « Ouvrir avec »** pour un EPUB, un PDF ou un TXT.
-  L'activité ne déclare qu'un filtre `MAIN`/`LAUNCHER`, aucun `VIEW`
-  (`app/src/main/AndroidManifest.xml`). Il faudrait un filtre `VIEW` par type
-  MIME, puis importer le fichier reçu, ou ouvrir le livre s'il est déjà dans la
-  bibliothèque. Repéré le 2026-12-09.
 - **« Copier le passage » copie un extrait tronqué** : l'extrait d'une
   annotation est coupé à `Annotation.MAX_EXCERPT_LENGTH`
   (`ReaderViewModel.kt`, `take(Annotation.MAX_EXCERPT_LENGTH)`).
