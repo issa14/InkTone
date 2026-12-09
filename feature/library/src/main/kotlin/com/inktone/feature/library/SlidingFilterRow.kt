@@ -41,20 +41,22 @@ import androidx.compose.ui.platform.LocalDensity
 import java.text.NumberFormat
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.designsystem.emphasized
 import com.inktone.core.designsystem.rememberAppHaptics
 import kotlin.math.roundToInt
 
 /**
- * Rangée de filtres des onglets Livres et Notes. Un seul repère : la pilule du filtre
- * actif, qui glisse d'un libellé à l'autre ; les autres filtres ne sont que du texte.
+ * Rangée de filtres des onglets Livres et Notes. Le filtre actif se repère à sa pilule,
+ * qui glisse d'un libellé à l'autre, et à son libellé gras ; les autres ne sont que du texte.
  * Bord à bord, 16 dp d'entrée alignés sur le contenu, et un fondu aux bords quand la
  * rangée continue. [countOf] ajoute au libellé le nombre d'éléments du filtre, `null` pour
  * aucun. [trailing] accueille ce qui suit les filtres (Séries, Genres).
@@ -119,21 +121,24 @@ private fun FilterPill(label: String, count: Int?, selected: Boolean, onClick: (
     )
     val locale = LocalConfiguration.current.locales[0]
     val formattedCount = remember(count, locale) { count?.let { NumberFormat.getIntegerInstance(locale).format(it) } }
+    val countStyle = MaterialTheme.typography.bodySmall
     val text = if (formattedCount == null) {
         AnnotatedString(label)
     } else {
-        // Le compte en retrait du libellé : il précise le filtre sans le concurrencer.
+        // Le compte en retrait du libellé : plus petit et plus léger, il précise le filtre
+        // sans le concurrencer ; l'opacité seule ne le peut pas (déjà au plancher de 4,5:1).
         buildAnnotatedString {
             append(label)
             append('\u00A0')
-            withStyle(SpanStyle(color = color.copy(alpha = COUNT_ALPHA), fontFeatureSettings = "tnum")) { append(formattedCount) }
+            withStyle(
+                countStyle.toSpanStyle().copy(color = color.copy(alpha = COUNT_ALPHA), fontFeatureSettings = "tnum"),
+            ) { append(formattedCount) }
         }
     }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = color,
-        maxLines = 1,
+    val style = MaterialTheme.typography.labelLarge
+    // Largeur réservée à la version grasse : passer un libellé en gras ne décale pas la rangée.
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(CircleShape)
             .selectable(
@@ -145,7 +150,21 @@ private fun FilterPill(label: String, count: Int?, selected: Boolean, onClick: (
                 },
             )
             .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
-    )
+    ) {
+        Text(
+            text = text,
+            style = style.emphasized(),
+            maxLines = 1,
+            modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+        )
+        // Le filtre actif se lit à la pilule et au libellé gras, comme InkToneSegmentedControl.
+        Text(
+            text = text,
+            style = if (selected) style.emphasized() else style,
+            color = color,
+            maxLines = 1,
+        )
+    }
 }
 
 /** Efface le contenu en fondu sur un bord tant qu'il reste de quoi défiler de ce côté. */
