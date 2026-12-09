@@ -138,7 +138,7 @@ fun LibraryFilterDialog(
                         FilterChip(
                             selected = format in selectedFormats,
                             onClick = { onToggleFormat(format) },
-                            label = { Text(format.name) },
+                            label = { Text(stringResource(format.labelRes())) },
                         )
                     }
                 }
@@ -259,4 +259,12 @@ private fun FilterRadioRow(label: String, selected: Boolean, onClick: () -> Unit
         RadioButton(selected = selected, onClick = null)
         Text(label, modifier = Modifier.padding(start = InkToneSpacing.sm))
     }
+}
+
+/** Nom d'un format pour la lectrice : « Livres » plutôt que l'extension EPUB (audit UX 23). */
+@androidx.annotation.StringRes
+internal fun PublicationFormat.labelRes(): Int = when (this) {
+    PublicationFormat.EPUB -> R.string.library_format_epub
+    PublicationFormat.PDF -> R.string.library_format_pdf
+    PublicationFormat.TXT -> R.string.library_format_txt
 }

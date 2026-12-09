@@ -36,7 +36,10 @@
     <string name="library_series_entry">%1$s (%2$d)</string>
     <string name="library_sort_by">Sort by</string>
     <string name="library_filter_by">Filter by</string>
-    <string name="library_file_type">File type</string>
+    <string name="library_file_type">Document type</string>
+    <string name="library_format_epub">Books</string>
+    <string name="library_format_pdf">PDF</string>
+    <string name="library_format_txt">Text</string>
     <string name="library_layout">Layout</string>
     <string name="library_sort_recently_added">Date imported</string>
     <string name="library_sort_title">Title</string>
@@ -182,7 +185,7 @@
     <string name="library_import_progress">Importing · %1$d/%2$d</string>
     <string name="library_import_running">Importing…</string>
     <string name="library_import_pending">Import waiting…</string>
-    <string name="library_empty_formats">EPUB, PDF or TXT, from your phone.</string>
+    <string name="library_empty_formats">E-books, PDFs and text files, from your phone.</string>
     <string name="library_empty_importing_message">Your books will appear here once the import is done.</string>
     <string name="library_empty_no_results">No results</string>
     <string name="library_empty_no_match">No book matches “%1$s”.</string>

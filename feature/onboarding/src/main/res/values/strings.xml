@@ -11,7 +11,7 @@
     <string name="onboarding_listen_speed">Your choice of speed</string>
     <string name="onboarding_listen_layout">Your layout</string>
     <string name="onboarding_first_book_title">Add your\nfirst book</string>
-    <string name="onboarding_first_book_body">EPUB, PDF or TXT, from your phone or an online catalog.</string>
+    <string name="onboarding_first_book_body">E-books, PDFs and text files, from your phone or an online catalog.</string>
     <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
     <!-- Page de démonstration : début de « Vingt mille lieues sous les mers » (traduction anglaise de Mercier Lewis, 1872, domaine public). Le mot prononcé est onboarding_demo_word. -->
     <string name="onboarding_demo_chapter">CHAPTER I · A SHIFTING REEF</string>
