@@ -400,7 +400,7 @@ private fun LibraryItemRow(
                         modifier = Modifier.padding(start = 6.dp).weight(1f, fill = false),
                     )
                     Text(
-                        stringResource(R.string.notes_entry_date, UiText.Date(item.createdAt, "yMMMd").resolve()),
+                        stringResource(R.string.notes_entry_date, UiText.Date(item.activityAt, "yMMMd").resolve()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

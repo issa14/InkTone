@@ -34,7 +34,7 @@ interface LibraryItemDao {
         ORDER BY
             isPinned DESC,
             CASE WHEN :alphabetical THEN publicationTitle END ASC,
-            CASE WHEN :alphabetical THEN NULL ELSE createdAt END DESC
+            CASE WHEN :alphabetical THEN NULL ELSE activityAt END DESC
         LIMIT :limit
         """,
     )

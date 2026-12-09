@@ -3,7 +3,7 @@ package com.inktone.infrastructure.database.entity
 import androidx.room.DatabaseView
 
 /**
- * Vue UNION des marque-pages et des annotations (Lot 4, tâche 4.1/4.4).
+ * Vue UNION des marque-pages, des annotations et des notes libres (Lot 4, tâche 4.1/4.4).
  *
  * Fusionne les deux sources en une ligne unique — type, extrait, note,
  * titre d'ouvrage résolu par LEFT JOIN, épinglage — pour que la
@@ -35,7 +35,8 @@ import androidx.room.DatabaseView
             b.excerpt AS excerpt,
             b.note AS note,
             b.isPinned AS isPinned,
-            b.createdAt AS createdAt
+            b.createdAt AS createdAt,
+            b.createdAt AS activityAt
         FROM bookmarks b LEFT JOIN publications p ON p.id = b.publicationId
         UNION ALL
         SELECT
@@ -55,7 +56,8 @@ import androidx.room.DatabaseView
             a.excerpt AS excerpt,
             a.content AS note,
             a.isPinned AS isPinned,
-            a.createdAt AS createdAt
+            a.createdAt AS createdAt,
+            a.createdAt AS activityAt
         FROM annotations a LEFT JOIN publications p ON p.id = a.publicationId
         UNION ALL
         SELECT
@@ -75,7 +77,8 @@ import androidx.room.DatabaseView
             f.title AS excerpt,
             f.content AS note,
             f.isPinned AS isPinned,
-            f.createdAt AS createdAt
+            f.createdAt AS createdAt,
+            f.updatedAt AS activityAt
         FROM free_notes f LEFT JOIN publications p ON p.id = f.publicationId
     """,
 )
@@ -97,4 +100,6 @@ data class LibraryItemView(
     val note: String?,
     val isPinned: Boolean,
     val createdAt: Long,
+    /** Date de tri et d'affichage : la création d'un signet ou d'une annotation, la dernière modification d'une note libre. */
+    val activityAt: Long,
 )

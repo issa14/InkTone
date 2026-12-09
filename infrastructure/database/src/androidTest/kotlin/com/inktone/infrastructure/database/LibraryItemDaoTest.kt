@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.inktone.infrastructure.database.entity.AnnotationEntity
 import com.inktone.infrastructure.database.entity.BookmarkEntity
+import com.inktone.infrastructure.database.entity.FreeNoteEntity
 import com.inktone.infrastructure.database.entity.PublicationEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -84,6 +85,23 @@ class LibraryItemDaoTest {
 
         assertEquals(3, items.size)
         assertEquals(listOf("an-1", "an-2", "bm-1"), items.map { it.id }) // ordre chronologique décroissant
+    }
+
+    @Test
+    fun observe_trie_une_note_libre_par_sa_derniere_modification() = runTest {
+        insertPublication("pub-1", "Premier livre")
+        insertBookmark("bm-1", "pub-1", createdAt = 200)
+        db.freeNoteDao().upsert(
+            FreeNoteEntity(
+                id = "fn-1", title = "Idée", content = "Texte", publicationId = null, color = null,
+                isPinned = false, createdAt = 100, updatedAt = 300,
+            ),
+        )
+
+        val items = db.libraryItemDao().observe(typeFilter = null, searchQuery = "", alphabetical = false, limit = testLimit).first()
+
+        assertEquals(listOf("fn-1", "bm-1"), items.map { it.id })
+        assertEquals(300L, items.first().activityAt)
     }
 
     @Test

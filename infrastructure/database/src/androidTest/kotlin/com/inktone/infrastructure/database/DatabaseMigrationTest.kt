@@ -2262,6 +2262,25 @@ class DatabaseMigrationTest {
         v57.close()
     }
 
+    @Test
+    fun migration_57_vers_58_date_une_note_libre_par_sa_derniere_modification() {
+        val v57 = helper.createDatabase(TEST_DB_NAME, 57)
+        v57.execSQL(
+            "INSERT INTO free_notes (id, title, content, publicationId, color, isPinned, createdAt, updatedAt) " +
+                "VALUES ('fn-1', 'Idée', 'Contenu', NULL, NULL, 0, 1000, 5000)",
+        )
+        v57.close()
+
+        val v58 = helper.runMigrationsAndValidate(TEST_DB_NAME, 58, true, MIGRATION_57_58)
+
+        v58.query("SELECT createdAt, activityAt FROM library_items WHERE id = 'fn-1'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(1000L, c.getLong(0))
+            assertEquals(5000L, c.getLong(1))
+        }
+        v58.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

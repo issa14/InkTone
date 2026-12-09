@@ -37,7 +37,7 @@ class FakeLibraryItemRepository : LibraryItemRepository {
             .sortedWith(
                 compareByDescending<LibraryItem> { it.isPinned }.let { byPinned ->
                     when (sortOrder) {
-                        LibraryItemSortOrder.CHRONOLOGICAL -> byPinned.thenByDescending { it.createdAt }
+                        LibraryItemSortOrder.CHRONOLOGICAL -> byPinned.thenByDescending { it.activityAt }
                         LibraryItemSortOrder.ALPHABETICAL -> byPinned.thenBy { it.publicationTitle ?: "" }
                     }
                 },

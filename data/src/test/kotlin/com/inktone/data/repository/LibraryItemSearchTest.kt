@@ -12,7 +12,7 @@ class LibraryItemSearchTest {
     private fun item(excerpt: String? = null, note: String? = null, title: String? = null) = LibraryItem(
         id = "1", type = LibraryItemType.NOTE, publicationId = "p", publicationTitle = title,
         startLocator = Locator(resourceHref = "c.xhtml", chapterIndex = 0, charOffset = 0), endLocator = null,
-        color = null, excerpt = excerpt, note = note, isPinned = false, createdAt = 0L,
+        color = null, excerpt = excerpt, note = note, isPinned = false, createdAt = 0L, activityAt = 0L,
     )
 
     @Test

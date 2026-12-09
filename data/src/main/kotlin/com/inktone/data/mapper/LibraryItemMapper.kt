@@ -28,6 +28,7 @@ fun LibraryItemView.toDomain(): LibraryItem {
         startLocator = startLocator, endLocator = endLocator,
         color = color?.let { AnnotationColor.parse(it) },
         excerpt = excerpt, note = note, isPinned = isPinned, createdAt = createdAt,
+        activityAt = activityAt,
     )
 }
 

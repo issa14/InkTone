@@ -47,21 +47,21 @@ class LibraryItemsViewModelTest {
     private fun bookmarkItem(id: String, pinned: Boolean = false) = LibraryItem(
         id = id, type = LibraryItemType.BOOKMARK, publicationId = "pub-1", publicationTitle = "Livre",
         startLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 0), endLocator = null,
-        color = null, excerpt = "Un extrait de signet", note = null, isPinned = pinned, createdAt = 100L,
+        color = null, excerpt = "Un extrait de signet", note = null, isPinned = pinned, createdAt = 100L, activityAt = 100L,
     )
 
     private fun highlightItem(id: String) = LibraryItem(
         id = id, type = LibraryItemType.HIGHLIGHT, publicationId = "pub-1", publicationTitle = "Livre",
         startLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 10),
         endLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 20),
-        color = AnnotationColor.YELLOW, excerpt = "Un surlignage", note = null, isPinned = false, createdAt = 200L,
+        color = AnnotationColor.YELLOW, excerpt = "Un surlignage", note = null, isPinned = false, createdAt = 200L, activityAt = 200L,
     )
 
     private fun noteItem(id: String) = LibraryItem(
         id = id, type = LibraryItemType.NOTE, publicationId = "pub-1", publicationTitle = "Livre",
         startLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 30),
         endLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 40),
-        color = AnnotationColor.GREEN, excerpt = "Un passage annoté", note = "Ma note", isPinned = false, createdAt = 300L,
+        color = AnnotationColor.GREEN, excerpt = "Un passage annoté", note = "Ma note", isPinned = false, createdAt = 300L, activityAt = 300L,
     )
 
     private fun buildViewModel(
@@ -106,8 +106,8 @@ class LibraryItemsViewModelTest {
     @Test
     fun les_deux_tris_reordonnent_effectivement() = runTest {
         val repository = FakeLibraryItemRepository()
-        val zorro = bookmarkItem("bm-1").copy(publicationTitle = "Zorro", createdAt = 200L)
-        val alceste = highlightItem("hl-1").copy(publicationTitle = "Alceste", createdAt = 100L)
+        val zorro = bookmarkItem("bm-1").copy(publicationTitle = "Zorro", createdAt = 200L, activityAt = 200L)
+        val alceste = highlightItem("hl-1").copy(publicationTitle = "Alceste", createdAt = 100L, activityAt = 100L)
         repository.state.value = listOf(zorro, alceste)
         val viewModel = buildViewModel(repository)
         dispatcher.scheduler.advanceUntilIdle()
@@ -190,5 +190,20 @@ class LibraryItemsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         org.junit.Assert.assertTrue(annotationRepository.observeForPublication("pub-1").first().single().isPinned)
+    }
+
+    @Test
+    fun une_note_libre_retouchee_remonte_en_tri_par_date() = runTest {
+        val repository = FakeLibraryItemRepository()
+        val ancienneNote = LibraryItem(
+            id = "fn-1", type = LibraryItemType.FREE_NOTE, publicationId = null, publicationTitle = null,
+            startLocator = null, endLocator = null, color = null, excerpt = "Idée", note = "Texte",
+            isPinned = false, createdAt = 50L, activityAt = 400L,
+        )
+        repository.state.value = listOf(bookmarkItem("bm-1"), noteItem("nt-1"), ancienneNote)
+        val viewModel = buildViewModel(repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("fn-1", "nt-1", "bm-1"), viewModel.state.value.items.map { it.id })
     }
 }

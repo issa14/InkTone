@@ -28,6 +28,8 @@ data class LibraryItem(
     val note: String?,
     val isPinned: Boolean,
     val createdAt: Long,
+    /** Date de tri et d'affichage : la création, sauf pour une note libre, datée de sa dernière modification. */
+    val activityAt: Long,
     /** Titre du chapitre du passage, d'après le sommaire du livre ; `null` s'il est inconnu. */
     val chapterTitle: String? = null,
 )
