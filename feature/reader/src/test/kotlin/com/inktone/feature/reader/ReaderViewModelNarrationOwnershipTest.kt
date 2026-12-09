@@ -346,6 +346,14 @@ class ReaderViewModelNarrationOwnershipTest {
 
             assertFalse("le Lecteur n'affiche plus la lecture", viewModel.state.value.isPlaying)
             awaitRealTime { orchestrator.state.value is PlaybackOrchestrator.PlaybackStatus.Idle }
+            dispatcher.scheduler.runCurrent()
+            assertTrue("la phrase de reprise reste marquée", viewModel.state.value.isNarrationPaused)
+
+            viewModel.onIntent(ReaderIntent.PlayCurrentSentence)
+            dispatcher.scheduler.runCurrent()
+            awaitRealTime { orchestrator.state.value !is PlaybackOrchestrator.PlaybackStatus.Idle }
+            dispatcher.scheduler.runCurrent()
+            assertFalse("la reprise efface la pause", viewModel.state.value.isNarrationPaused)
         } finally {
             cleanUp(viewModel)
         }

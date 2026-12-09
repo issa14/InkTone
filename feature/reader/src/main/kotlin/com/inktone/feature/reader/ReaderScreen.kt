@@ -715,13 +715,16 @@ fun ReaderScreen(
         // celle réellement dessinée, donc déborder le texte.
         val readerMargin = readerMarginFor(state.readerMarginStep)
         val paginationPaddingPx = with(density) { readerMargin.roundToPx() }
-        val narrationColors = remember(state.resolvedTheme) { ThemeColors.narration(state.resolvedTheme) }
+        val narrationColors = remember(state.resolvedTheme, state.isNarrationPaused) {
+            ThemeColors.narration(state.resolvedTheme).let { if (state.isNarrationPaused) it.paused() else it }
+        }
         // Phrase narrée, en offsets absolus du chapitre, lue en phase de dessin : toujours
-        // visible pendant la lecture, même quand le mot tarde ou disparaît entre deux mots.
+        // visible pendant la lecture, même quand le mot tarde ou disparaît entre deux mots,
+        // et en pause, où elle marque le point de reprise.
         val narratedSentenceRange = remember(uiState) {
             derivedStateOf {
                 val live = uiState.value
-                if (!live.isPlaying) return@derivedStateOf null
+                if (!live.isPlaying && !live.isNarrationPaused) return@derivedStateOf null
                 live.currentChapter?.sentences?.getOrNull(live.currentSentenceIndex)
                     ?.takeIf { it.endOffset > it.startOffset }
                     ?.let { it.startOffset until it.endOffset }

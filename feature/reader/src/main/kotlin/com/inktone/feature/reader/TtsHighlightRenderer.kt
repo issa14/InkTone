@@ -44,7 +44,12 @@ data class NarrationColors(
     /** Voile posé sur le texte déjà lu. */
     val readScrim: Color,
 ) {
+    /** En pause : la phrase reste, à moitié de son intensité, sans voile sur le texte lu. */
+    fun paused(): NarrationColors = copy(sentence = sentence.copy(alpha = sentence.alpha * PAUSED_SENTENCE_ALPHA), readScrim = Color.Transparent)
+
     companion object {
+        private const val PAUSED_SENTENCE_ALPHA = 0.5f
+
         val None = NarrationColors(
             text = Color.Unspecified,
             word = Color.Unspecified,

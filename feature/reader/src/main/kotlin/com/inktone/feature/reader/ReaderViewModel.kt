@@ -195,7 +195,7 @@ class ReaderViewModel @Inject constructor(
                 // son erreur.
                 if (narratesAnotherBook()) {
                     _highlightedWordRange.value = null
-                    _state.value = _state.value.copy(isPlaying = false, isAudioActive = false)
+                    _state.value = _state.value.copy(isPlaying = false, isAudioActive = false, isNarrationPaused = false)
                     return@collect
                 }
                 when (status) {
@@ -214,26 +214,26 @@ class ReaderViewModel @Inject constructor(
                     // engagée : l'`Idle` qui la précède quand une autre narration
                     // est arrêtée ne doit pas laisser le bouton sur Play (D36).
                     PlaybackOrchestrator.PlaybackStatus.Buffering ->
-                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = true)
+                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = true, isNarrationPaused = false)
                     PlaybackOrchestrator.PlaybackStatus.Playing -> {
                         // P1 — isPlaying = true ici (et pas seulement dans
                         // playCurrentSentence) : une reprise déclenchée par la
                         // notification (PlaybackSession.resume) doit se
                         // refléter dans l'état du Lecteur.
-                        _state.value = _state.value.copy(isAudioActive = true, isPlaying = true)
+                        _state.value = _state.value.copy(isAudioActive = true, isPlaying = true, isNarrationPaused = false)
                     }
                     PlaybackOrchestrator.PlaybackStatus.Paused ->
                         // P1 — vraie pause (PlaybackSession.pause) : le Lecteur
                         // doit refléter isPlaying = false sans auto-avancer
                         // (seul Idle déclenche la fin de chapitre).
-                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = false)
+                        _state.value = _state.value.copy(isAudioActive = false, isPlaying = false, isNarrationPaused = true)
                     is PlaybackOrchestrator.PlaybackStatus.Error -> {
                         _highlightedWordRange.value = null
                         // Message passager : un échec de la voix ne doit pas
                         // remplacer la page par l'écran d'erreur d'ouverture,
                         // dont « Réessayer » rouvre le livre (audit UX D40).
                         _state.value = _state.value.copy(
-                            isPlaying = false, isAudioActive = false,
+                            isPlaying = false, isAudioActive = false, isNarrationPaused = false,
                             narrationError = status.message,
                         )
                     }
@@ -420,7 +420,10 @@ class ReaderViewModel @Inject constructor(
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
             is ReaderIntent.ToggleToc -> _state.value = _state.value.copy(isTocVisible = !_state.value.isTocVisible)
             is ReaderIntent.PlayCurrentSentence -> requestNarration()
-            is ReaderIntent.Pause -> pausePlayback()
+            is ReaderIntent.Pause -> {
+                pausePlayback()
+                if (!narratesAnotherBook()) _state.value = _state.value.copy(isNarrationPaused = true)
+            }
             is ReaderIntent.DismissError -> _state.value = _state.value.copy(errorMessage = null)
             is ReaderIntent.AnswerVoiceOffer -> answerVoiceOffer(intent.install)
             is ReaderIntent.DismissVoiceOffer -> _state.value = _state.value.copy(voiceOffer = null)
@@ -1941,7 +1944,7 @@ class ReaderViewModel @Inject constructor(
         // ───── Fin Lot Sessions ─────
 
         applyNarrationMetadata()
-        _state.value = _state.value.copy(isPlaying = true, isAudioActive = false)
+        _state.value = _state.value.copy(isPlaying = true, isAudioActive = false, isNarrationPaused = false)
         val startFrom = _state.value.currentSentenceIndex
 
         // P2-b — donne à l'ordonnanceur de quoi enchaîner seul les chapitres
