@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import androidx.compose.ui.platform.LocalDensity
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
@@ -539,10 +540,10 @@ private fun LibraryContent(
     fun selectionOf(id: String): Boolean? = if (state.isSelecting) id in state.selectedIds else null
 
     // Au moins 3 colonnes (UX §Bibliothèque état peuplé), davantage quand la
-    // largeur le permet. Nombre fixé ici plutôt que par `Adaptive` : la largeur
+    // largeur le permet, 2 en grande police (titres lisibles, audit UX 27). Nombre fixé ici plutôt que par `Adaptive` : la largeur
     // de couverture en découle, et Coil décode à cette taille exacte.
     val gridWidth = maxWidth - InkToneSpacing.sm * 2
-    val gridColumns = gridColumnsFor(maxWidth)
+    val gridColumns = gridColumnsFor(maxWidth, LocalDensity.current.fontScale)
     val coverWidth = gridWidth / gridColumns - InkToneSpacing.sm * 2
     // Liste en deux colonnes dès la largeur moyenne de Material (600 dp) : une
     // rangée étirée sur tablette ou en paysage éloigne le titre de ses actions.
@@ -633,8 +634,14 @@ private fun LibraryContent(
     }
 }
 
-private fun gridColumnsFor(width: Dp): Int =
-    max(3, ((width - InkToneSpacing.sm * 2) / GridCellMinWidth).toInt())
+/** La cellule s'élargit avec la police : à 2,0, trois colonnes coupaient titres et auteurs. */
+internal fun gridColumnsFor(width: Dp, fontScale: Float): Int {
+    val cellWidth = GridCellMinWidth * fontScale.coerceAtLeast(1f)
+    val minimum = if (fontScale > LargeFontScale) 2 else 3
+    return max(minimum, ((width - InkToneSpacing.sm * 2) / cellWidth).toInt())
+}
+
+private const val LargeFontScale = 1.3f
 
 private fun listColumnsFor(width: Dp): Int = if (width < MediumWidthBreakpoint) 1 else 2
 
@@ -665,7 +672,7 @@ private fun LibrarySkeleton(layoutMode: LibraryLayoutMode) {
         val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
         val isList = layoutMode == LibraryLayoutMode.LIST
         LazyVerticalGrid(
-            columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth)),
+            columns = GridCells.Fixed(if (isList) listColumnsFor(maxWidth) else gridColumnsFor(maxWidth, LocalDensity.current.fontScale)),
             contentPadding = LibraryListPadding.withBottomBarInset(),
             userScrollEnabled = false,
         ) {
