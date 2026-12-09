@@ -28,7 +28,6 @@ data class FreeNoteEditorUiState(
 sealed interface FreeNoteEditorIntent {
     data class SetTitle(val title: String) : FreeNoteEditorIntent
     data class SetContent(val content: String) : FreeNoteEditorIntent
-    data class AppendText(val snippet: String) : FreeNoteEditorIntent
     data class SelectBook(val publication: Publication?) : FreeNoteEditorIntent
     data class SelectColor(val color: AnnotationColor?) : FreeNoteEditorIntent
     data object TogglePin : FreeNoteEditorIntent
@@ -37,7 +36,8 @@ sealed interface FreeNoteEditorIntent {
     data object OpenQuotePicker : FreeNoteEditorIntent
     data object CloseQuotePicker : FreeNoteEditorIntent
     data object ToggleColorPicker : FreeNoteEditorIntent
-    data class InsertHighlight(val item: LibraryItem) : FreeNoteEditorIntent
+    /** Citation déjà insérée dans le texte par l'écran, qui tient le curseur : ferme le choix et rattache le livre. */
+    data class HighlightInserted(val item: LibraryItem) : FreeNoteEditorIntent
     data object RequestDelete : FreeNoteEditorIntent
     data object CancelDelete : FreeNoteEditorIntent
     data object ConfirmDelete : FreeNoteEditorIntent

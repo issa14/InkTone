@@ -100,13 +100,8 @@ class FreeNoteEditorViewModel @Inject constructor(
                 scheduleAutoSave()
             }
             is FreeNoteEditorIntent.SetContent -> {
+                if (intent.content == _state.value.content) return
                 _state.value = _state.value.copy(content = intent.content)
-                scheduleAutoSave()
-            }
-            is FreeNoteEditorIntent.AppendText -> {
-                val current = _state.value.content
-                val separator = if (current.isEmpty() || current.endsWith("\n")) "" else "\n"
-                _state.value = _state.value.copy(content = current + separator + intent.snippet)
                 scheduleAutoSave()
             }
             is FreeNoteEditorIntent.SelectBook -> {
@@ -141,12 +136,8 @@ class FreeNoteEditorViewModel @Inject constructor(
             is FreeNoteEditorIntent.ToggleColorPicker -> {
                 _state.value = _state.value.copy(isColorPickerOpen = !_state.value.isColorPickerOpen)
             }
-            is FreeNoteEditorIntent.InsertHighlight -> {
-                val quote = formatHighlightQuote(intent.item)
-                val current = _state.value.content
-                val separator = if (current.isEmpty() || current.endsWith("\n")) "" else "\n\n"
+            is FreeNoteEditorIntent.HighlightInserted -> {
                 _state.value = _state.value.copy(
-                    content = current + separator + quote,
                     isQuotePickerOpen = false,
                     // Si la note n'était liée à aucun livre, l'associer automatiquement au livre cité.
                     publicationId = _state.value.publicationId ?: intent.item.publicationId,
@@ -256,13 +247,6 @@ class FreeNoteEditorViewModel @Inject constructor(
             }
             _effects.send(FreeNoteEditorEffect.NavigateBack)
         }
-    }
-
-    private fun formatHighlightQuote(item: LibraryItem): String {
-        val excerpt = item.excerpt?.trim().orEmpty()
-        val source = item.publicationTitle?.trim()?.takeIf { it.isNotEmpty() }
-        val attribution = if (source != null) "\n— $source" else ""
-        return "> « $excerpt »$attribution\n"
     }
 
     companion object {

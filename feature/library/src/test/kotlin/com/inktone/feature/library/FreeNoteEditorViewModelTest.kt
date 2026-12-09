@@ -140,7 +140,7 @@ class FreeNoteEditorViewModelTest {
     }
 
     @Test
-    fun inserer_surlignage_ajoute_la_citation_et_lie_le_livre() = runTest {
+    fun inserer_un_surlignage_ferme_le_choix_et_lie_le_livre() = runTest {
         val itemRepo = FakeLibraryItemRepository()
         val highlight = LibraryItem(
             id = "hl-1",
@@ -164,9 +164,8 @@ class FreeNoteEditorViewModelTest {
         assertTrue(vm.state.value.isQuotePickerOpen)
         assertEquals(1, vm.state.value.availableHighlights.size)
 
-        vm.onIntent(FreeNoteEditorIntent.InsertHighlight(highlight))
+        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(highlight))
         assertFalse(vm.state.value.isQuotePickerOpen)
-        assertTrue(vm.state.value.content.contains("Heureux qui comme Ulysse"))
         assertEquals("pub-9", vm.state.value.publicationId)
     }
 

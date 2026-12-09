@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +50,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -74,6 +79,26 @@ fun FreeNoteEditorScreen(
     var isSpeaking by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
     val contentFocusRequester = remember { FocusRequester() }
+
+    // Le curseur vit ici, au plus près du champ (recommandation Compose) ; le ViewModel garde le texte.
+    var contentField by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    var contentLoaded by rememberSaveable { mutableStateOf(false) }
+    fun updateContent(value: TextFieldValue) {
+        contentField = value
+        viewModel.onIntent(FreeNoteEditorIntent.SetContent(value.text))
+    }
+    LaunchedEffect(state.isLoading) {
+        if (state.isLoading) return@LaunchedEffect
+        if (!contentLoaded) {
+            contentField = TextFieldValue(state.content, TextRange(state.content.length))
+            contentLoaded = true
+        } else {
+            // Recréé après la mort du processus : le texte sauvegardé avec l'écran est le plus récent.
+            viewModel.onIntent(FreeNoteEditorIntent.SetContent(contentField.text))
+        }
+    }
+    val uiLanguageTag = LocalConfiguration.current.locales[0].toLanguageTag()
+    val noteLanguageTag = state.availableBooks.firstOrNull { it.id == state.publicationId }?.language ?: uiLanguageTag
 
     val tts = remember(context) {
         var engine: TextToSpeech? = null
@@ -107,7 +132,7 @@ fun FreeNoteEditorScreen(
                 ?.firstOrNull()
                 ?.trim()
             if (!spoken.isNullOrEmpty()) {
-                viewModel.onIntent(FreeNoteEditorIntent.AppendText(spoken))
+                updateContent(contentField.withDictation(spoken))
             }
         }
     }
@@ -230,10 +255,10 @@ fun FreeNoteEditorScreen(
         bottomBar = {
             if (!state.isLoading) {
                 FreeNoteMarkdownToolbar(
-                    onInsertHeading = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("# ")) },
-                    onInsertBullet = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("- ")) },
-                    onInsertChecklist = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("- [ ] ")) },
-                    onInsertQuote = { viewModel.onIntent(FreeNoteEditorIntent.AppendText("> ")) },
+                    onToggleLinePrefix = { prefix ->
+                        updateContent(contentField.toggledLinePrefix(prefix))
+                        contentFocusRequester.requestFocus()
+                    },
                     onOpenHighlightPicker = { viewModel.onIntent(FreeNoteEditorIntent.OpenQuotePicker) },
                     onStartDictation = {
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -241,7 +266,8 @@ fun FreeNoteEditorScreen(
                                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                             )
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                            // Balise BCP 47 attendue en chaîne : un objet Locale serait ignoré.
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, noteLanguageTag)
                         }
                         runCatching { speechLauncher.launch(intent) }
                     },
@@ -336,26 +362,30 @@ fun FreeNoteEditorScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
                         .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
                 ) {
-                    if (state.content.isEmpty()) {
+                    if (contentField.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.free_note_content_placeholder),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    val markerColor = MaterialTheme.colorScheme.primary
+                    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
                     BasicTextField(
-                        value = state.content,
-                        onValueChange = { viewModel.onIntent(FreeNoteEditorIntent.SetContent(it)) },
+                        value = contentField,
+                        onValueChange = ::updateContent,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        visualTransformation = remember(markerColor, mutedColor) {
+                            MarkdownVisualTransformation(markerColor, mutedColor)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(MinEditorHeight)
+                            .heightIn(min = MinEditorHeight)
                             .focusRequester(contentFocusRequester),
                     )
                 }
@@ -375,7 +405,10 @@ fun FreeNoteEditorScreen(
     if (state.isQuotePickerOpen) {
         HighlightPickerSheet(
             highlights = state.availableHighlights,
-            onSelectHighlight = { viewModel.onIntent(FreeNoteEditorIntent.InsertHighlight(it)) },
+            onSelectHighlight = { item ->
+                updateContent(contentField.withParagraph(formatHighlightQuote(item)))
+                viewModel.onIntent(FreeNoteEditorIntent.HighlightInserted(item))
+            },
             onDismiss = { viewModel.onIntent(FreeNoteEditorIntent.CloseQuotePicker) },
         )
     }
