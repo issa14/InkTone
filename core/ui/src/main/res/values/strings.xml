@@ -73,4 +73,12 @@
     <string name="reading_theme_sauge_olive">Sage and olive</string>
     <string name="reading_theme_open_dyslexic">OpenDyslexic and spacing</string>
     <string name="reading_theme_noir_absolu">AMOLED black</string>
+    <string name="natural_voice_offer_title">Natural voice available</string>
+    <string name="natural_voice_offer_replace_title">The French voice is changing</string>
+    <string name="natural_voice_offer_english_title">English voice available</string>
+    <string name="natural_voice_offer_body">Siwis reads offline and highlights each spoken word. It downloads once (%1$d MB), over Wi-Fi. Meanwhile, the device voice reads.</string>
+    <string name="natural_voice_offer_replace_body">Siwis replaces Jessica and Pierre. It downloads once (%1$d MB), over Wi-Fi; the old voice is then deleted. Meanwhile, the device voice reads.</string>
+    <string name="natural_voice_offer_english_body">Kristin reads English books offline and highlights each spoken word. It downloads once (%1$d MB), over Wi-Fi. Meanwhile, the device voice reads.</string>
+    <string name="natural_voice_offer_install">Install and listen</string>
+    <string name="natural_voice_offer_listen_now">Listen with the device voice</string>
 </resources>

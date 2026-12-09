@@ -29,9 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
@@ -106,9 +103,6 @@ import com.inktone.domain.model.voiceLabel
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    focusVoiceDownload: Boolean = false,
-    /** Code de la langue de la voix proposée par le Lecteur : la carte Narration s'ouvre sur elle. */
-    focusVoiceLanguage: String? = null,
     onBack: () -> Unit = {},
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -117,10 +111,6 @@ fun SettingsScreen(
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
 ) {
-    LaunchedEffect(focusVoiceLanguage) {
-        ContentLanguage.parse(focusVoiceLanguage)?.takeIf { it.isSupported }
-            ?.let { viewModel.onIntent(SettingsIntent.SelectNarrationLanguage(it)) }
-    }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -150,7 +140,6 @@ fun SettingsScreen(
                 pitchEngines = state.pitchEngines,
                 coverRegeneration = state.coverRegeneration,
                 coverStatus = state.coverStatus,
-                focusVoiceDownload = focusVoiceDownload,
                 onIntent = viewModel::onIntent,
                 dataOperationResult = dataOperationResult,
                 onDismissDataOperationResult = onDismissDataOperationResult,
@@ -182,7 +171,6 @@ internal fun SettingsContent(
     pitchEngines: Set<TtsEngineId> = emptySet(),
     coverRegeneration: CoverProgress? = null,
     coverStatus: UiText? = null,
-    focusVoiceDownload: Boolean = false,
     onIntent: (SettingsIntent) -> Unit,
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -193,21 +181,10 @@ internal fun SettingsContent(
 ) {
     val scrollState = rememberScrollState()
     val resources = LocalContext.current.resources
-    // Arrivée depuis la proposition du Lecteur : la page défile jusqu'à la voix
-    // neuronale au lieu de s'ouvrir en haut (audit UX A7).
-    val scrolledContent = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    var voiceDownloadRow by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    LaunchedEffect(focusVoiceDownload, voiceDownloadRow != null) {
-        if (!focusVoiceDownload) return@LaunchedEffect
-        val row = voiceDownloadRow ?: return@LaunchedEffect
-        val content = scrolledContent[0] ?: return@LaunchedEffect
-        scrollState.animateScrollTo(content.localPositionOf(row, Offset.Zero).y.toInt())
-    }
     Column(
         modifier = Modifier
             .padding(horizontal = InkToneSpacing.lg)
             .verticalScroll(scrollState)
-            .onGloballyPositioned { scrolledContent[0] = it }
             // Dans le défilement : la dernière section remonte au-dessus de la barre d'onglets.
             .padding(bottom = LocalBottomBarInset.current),
     ) {
@@ -271,16 +248,14 @@ internal fun SettingsContent(
             // modèle CTC câblés, AUDIT_CONSOLIDATION_V1.md B2 corrigé).
             // La voix du système reste le repli tant que le modèle n'est
             // pas installé (FallbackTtsEngine) — jamais bloquant.
-            Box(Modifier.onGloballyPositioned { if (voiceDownloadRow == null) voiceDownloadRow = it }) {
-                VoiceDownloadRow(
-                    language = narrationLanguage,
-                    alignmentInstalled = alignmentInstalled,
-                    progress = voiceDownloadProgress,
-                    onStart = { onIntent(SettingsIntent.StartVoiceDownload) },
-                    onStartOnMobileData = { onIntent(SettingsIntent.StartVoiceDownloadOnMobileData) },
-                    onCancel = { onIntent(SettingsIntent.CancelVoiceDownload) },
-                )
-            }
+            VoiceDownloadRow(
+                language = narrationLanguage,
+                alignmentInstalled = alignmentInstalled,
+                progress = voiceDownloadProgress,
+                onStart = { onIntent(SettingsIntent.StartVoiceDownload) },
+                onStartOnMobileData = { onIntent(SettingsIntent.StartVoiceDownloadOnMobileData) },
+                onCancel = { onIntent(SettingsIntent.CancelVoiceDownload) },
+            )
             // Lot 6 — vitesse : même cible VoiceProfile.speed que le panneau Voix du lecteur (Tâche 3d).
             InkToneSlider(
                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md),

@@ -14,8 +14,11 @@ import com.inktone.domain.service.PlaybackSessionState
  * - **aucune session** : démarrage à froid depuis la position de reprise.
  */
 internal fun PlaybackSession.toggleNarrationOf(publicationId: String) {
-    val isSameBook = metadata.value.publicationId == publicationId
-    val hasSession = sessionState.value != PlaybackSessionState.IDLE &&
-        sessionState.value != PlaybackSessionState.ERROR
-    if (isSameBook && hasSession) togglePlayPause() else startNarration(publicationId)
+    if (hasSessionFor(publicationId)) togglePlayPause() else startNarration(publicationId)
 }
+
+/** Vrai si [publicationId] est la session courante, en lecture ou en pause : le bouton bascule. */
+internal fun PlaybackSession.hasSessionFor(publicationId: String): Boolean =
+    metadata.value.publicationId == publicationId &&
+        sessionState.value != PlaybackSessionState.IDLE &&
+        sessionState.value != PlaybackSessionState.ERROR

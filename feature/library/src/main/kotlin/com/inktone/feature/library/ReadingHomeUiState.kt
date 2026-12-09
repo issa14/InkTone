@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.domain.usecase.NaturalVoiceOffer
 import com.inktone.domain.model.Publication
 
 /**
@@ -31,6 +32,8 @@ data class ReadingHomeUiState(
     /** Autres livres importés, à côté de [suggestedBook] seulement. */
     val newBooks: List<Publication> = emptyList(),
     val progressMap: Map<String, Int> = emptyMap(),
+    /** Voix naturelle à proposer avant de narrer [PendingVoiceOffer.publicationId] (audit UX 2). */
+    val voiceOffer: PendingVoiceOffer? = null,
 )
 
 data class DailyGoalState(
@@ -43,9 +46,16 @@ data class DailyGoalState(
     val isReached: Boolean get() = todayMinutes >= goalMinutes
 }
 
+/** Proposition en attente de réponse, et le livre dont elle retient la narration. */
+data class PendingVoiceOffer(val offer: NaturalVoiceOffer, val publicationId: String)
+
 sealed interface ReadingHomeIntent {
     data object ContinueReading : ReadingHomeIntent
     data object ToggleListening : ReadingHomeIntent
+    /** Réponse à la proposition : les deux choix lancent la narration retenue. */
+    data class AnswerVoiceOffer(val install: Boolean) : ReadingHomeIntent
+    /** Feuille fermée sans choix : rien n'est lancé, la proposition reviendra. */
+    data object DismissVoiceOffer : ReadingHomeIntent
     data class OpenPublication(val publicationId: String) : ReadingHomeIntent
 }
 

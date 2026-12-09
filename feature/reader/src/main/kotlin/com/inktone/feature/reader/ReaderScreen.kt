@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -223,7 +224,6 @@ fun ReaderScreen(
     onOpenSettings: () -> Unit = {},
     /** Réglages ouverts sur la carte de la voix neuronale (audit UX A7). */
     /** Reçoit le code de la langue de la voix proposée (`fr`, `en`). */
-    onOpenVoiceDownload: (String) -> Unit = { onOpenSettings() },
     isForeground: Boolean = true,
 ) {
     // État du ViewModel, gardé en `State` : les champs VIVANTS (phrase
@@ -2111,40 +2111,14 @@ AnnotationTapPopup(
                 },
             )
         }
-        if (state.showVoiceDownloadPrompt) {
-            val english = state.voiceDownloadPromptLanguage == ContentLanguage.ENGLISH
-            val replaces = state.voiceDownloadPromptReplacesVoice
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt) },
-                title = {
-                    Text(
-                        when {
-                            english -> stringResource(R.string.reader_voice_prompt_english_title)
-                            replaces -> stringResource(R.string.reader_voice_prompt_replace_title)
-                            else -> stringResource(R.string.reader_voice_prompt_natural_title)
-                        },
-                    )
-                },
-                text = {
-                    Text(
-                        when {
-                            english -> stringResource(R.string.reader_voice_prompt_english)
-                            replaces -> stringResource(R.string.reader_voice_prompt_replace)
-                            else -> stringResource(R.string.reader_voice_prompt_natural)
-                        },
-                    )
-                },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = {
-                        viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt)
-                        onOpenVoiceDownload(state.voiceDownloadPromptLanguage.code)
-                    }) { Text(stringResource(R.string.reader_download)) }
-                },
-                dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { viewModel.onIntent(ReaderIntent.DismissVoiceDownloadPrompt) }) {
-                        Text(stringResource(R.string.reader_later))
-                    }
-                },
+        state.voiceOffer?.let { offer ->
+            NaturalVoiceOfferSheet(
+                english = offer.language == ContentLanguage.ENGLISH,
+                replacesVoice = offer.replacesVoice,
+                downloadMegabytes = offer.downloadMegabytes,
+                onInstall = { viewModel.onIntent(ReaderIntent.AnswerVoiceOffer(install = true)) },
+                onListenNow = { viewModel.onIntent(ReaderIntent.AnswerVoiceOffer(install = false)) },
+                onDismiss = { viewModel.onIntent(ReaderIntent.DismissVoiceOffer) },
             )
         }
         }

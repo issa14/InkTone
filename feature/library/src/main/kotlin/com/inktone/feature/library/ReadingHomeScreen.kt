@@ -1,5 +1,7 @@
 package com.inktone.feature.library
 
+import com.inktone.core.ui.NaturalVoiceOfferSheet
+import com.inktone.domain.valueobject.ContentLanguage
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -171,6 +173,16 @@ fun ReadingHomeScreen(
                 }
             }
         }
+    }
+    state.voiceOffer?.let { pending ->
+        NaturalVoiceOfferSheet(
+            english = pending.offer.language == ContentLanguage.ENGLISH,
+            replacesVoice = pending.offer.replacesVoice,
+            downloadMegabytes = pending.offer.downloadMegabytes,
+            onInstall = { viewModel.onIntent(ReadingHomeIntent.AnswerVoiceOffer(install = true)) },
+            onListenNow = { viewModel.onIntent(ReadingHomeIntent.AnswerVoiceOffer(install = false)) },
+            onDismiss = { viewModel.onIntent(ReadingHomeIntent.DismissVoiceOffer) },
+        )
     }
 }
 

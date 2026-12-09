@@ -14,6 +14,7 @@ import com.inktone.domain.service.PlaybackSessionState
 import com.inktone.domain.usecase.CurrentBookState
 import com.inktone.domain.usecase.GetCurrentBookUseCase
 import com.inktone.domain.usecase.GetStatisticsUseCase
+import com.inktone.domain.usecase.NaturalVoiceOfferUseCase
 import com.inktone.domain.usecase.StatisticsResult
 import com.inktone.domain.usecase.resumePublication
 import com.inktone.feature.library.di.IoDispatcher
@@ -46,6 +47,7 @@ class ReadingHomeViewModel @Inject constructor(
     getCurrentBook: GetCurrentBookUseCase,
     preferencesRepository: PreferencesRepository,
     private val playbackSession: PlaybackSession,
+    private val naturalVoiceOffer: NaturalVoiceOfferUseCase,
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -74,7 +76,7 @@ class ReadingHomeViewModel @Inject constructor(
                 narration,
             ) { (publications, readingStates), stats, bookStats, prefs, narratingId ->
                 buildState(publications, readingStates, stats, bookStats, prefs.dailyGoalMinutes, narratingId)
-            }.flowOn(defaultDispatcher).collect { _state.value = it }
+            }.flowOn(defaultDispatcher).collect { _state.value = it.copy(voiceOffer = _state.value.voiceOffer) }
         }
     }
 
@@ -85,8 +87,28 @@ class ReadingHomeViewModel @Inject constructor(
             }
             // Livre à commencer : l'écouter en fait le livre en cours.
             ReadingHomeIntent.ToggleListening -> _state.value.run { currentBook ?: suggestedBook }?.let { book ->
-                playbackSession.toggleNarrationOf(book.id)
+                // Pause et reprise basculent tout de suite ; seul un démarrage peut attendre la proposition.
+                if (playbackSession.hasSessionFor(book.id)) {
+                    playbackSession.togglePlayPause()
+                    return
+                }
+                viewModelScope.launch {
+                    val offer = naturalVoiceOffer.offerFor(book.contentLanguage)
+                    if (offer == null) {
+                        playbackSession.startNarration(book.id)
+                    } else {
+                        _state.value = _state.value.copy(voiceOffer = PendingVoiceOffer(offer, book.id))
+                    }
+                }
             }
+            is ReadingHomeIntent.AnswerVoiceOffer -> _state.value.voiceOffer?.let { pending ->
+                _state.value = _state.value.copy(voiceOffer = null)
+                viewModelScope.launch {
+                    naturalVoiceOffer.answer(pending.offer, intent.install)
+                    playbackSession.startNarration(pending.publicationId)
+                }
+            }
+            ReadingHomeIntent.DismissVoiceOffer -> _state.value = _state.value.copy(voiceOffer = null)
             is ReadingHomeIntent.OpenPublication -> viewModelScope.launch {
                 _effects.send(ReadingHomeEffect.NavigateToReader(intent.publicationId))
             }

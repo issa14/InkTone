@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.usecase.NaturalVoiceOffer
 import com.inktone.core.ui.UiText
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.Annotation
@@ -169,15 +170,8 @@ data class ReaderUiState(
     // ChapterPaginationState). Consommée une seule fois par
     // ReaderViewModel.onChapterLayoutCompleted, jamais rejouée ensuite.
     val pendingHighlightTarget: PendingHighlightTarget? = null,
-    // Lot 10 (restauré au Lot 20) — proposition proactive de la voix
-    // neuronale au premier usage réel du TTS (voir
-    // ReaderViewModel.checkVoiceDownloadPrompt) : posée une seule fois,
-    // jamais reproposée (UserPreferences.hasPromptedVoiceDownload).
-    val showVoiceDownloadPrompt: Boolean = false,
-    // Lot Lecture anglaise — langue de la voix proposée.
-    val voiceDownloadPromptLanguage: ContentLanguage = ContentLanguage.FRENCH,
-    // ADR-031 — la voix proposée remplace une ancienne voix encore sur le disque.
-    val voiceDownloadPromptReplacesVoice: Boolean = false,
+    // Voix naturelle proposée avant la première narration (audit UX 2), qui attend la réponse.
+    val voiceOffer: NaturalVoiceOffer? = null,
     // Lot 12, Palier 2 (tache 12.9) — format de la publication ouverte,
     // jamais reporte dans l'etat avant ce lot. EPUB par defaut : c'est le
     // seul format ouvert avant que ce champ n'existe, aucune valeur
@@ -556,8 +550,11 @@ sealed interface ReaderIntent {
     /** A.3 — Efface le message d'erreur affiché dans le Reader. */
     data object DismissError : ReaderIntent
 
-    /** Lot 10 (restauré au Lot 20) — ferme la proposition de téléchargement de voix. */
-    data object DismissVoiceDownloadPrompt : ReaderIntent
+    /** Réponse à la proposition de voix naturelle : les deux choix lancent la narration. */
+    data class AnswerVoiceOffer(val install: Boolean) : ReaderIntent
+
+    /** Proposition fermée sans choix : la narration n'est pas lancée. */
+    data object DismissVoiceOffer : ReaderIntent
 
     /**
      * A.3 — Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md, B3) : ré-essaie

@@ -3,7 +3,6 @@ package com.inktone.infrastructure.tts.di
 import com.inktone.domain.repository.PronunciationRuleRepository
 import com.inktone.domain.service.PronunciationRuleApplier
 import com.inktone.domain.service.EdgeServiceStatusSource
-import com.inktone.domain.service.ReplacedVoiceSource
 import com.inktone.domain.service.TtsCapabilityCatalog
 import com.inktone.domain.service.TtsEngine
 import com.inktone.domain.service.VoiceModelDownloadService
@@ -64,9 +63,6 @@ abstract class TtsModule {
     @Binds
     @Singleton
     abstract fun bindVoiceModelDownloadService(impl: SherpaOnnxVoiceModelDownloadService): VoiceModelDownloadService
-
-    @Binds
-    abstract fun bindReplacedVoiceSource(impl: SherpaOnnxVoiceModelDownloadService): ReplacedVoiceSource
 
     companion object {
         @Provides

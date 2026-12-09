@@ -1,5 +1,8 @@
 package com.inktone.data.di
 
+import com.inktone.domain.service.VoiceModelDownloadScheduler
+import com.inktone.domain.service.VoiceModelDownloadService
+import com.inktone.domain.usecase.NaturalVoiceOfferUseCase
 import android.content.Context
 import com.inktone.data.export.ExportStatisticsUseCase
 import com.inktone.domain.repository.AnnotationRepository
@@ -140,6 +143,16 @@ object UseCaseModule {
     fun provideGetReadingStateUseCase(
         readingStateRepository: ReadingStateRepository,
     ): GetReadingStateUseCase = GetReadingStateUseCase(readingStateRepository)
+
+    @Provides
+    fun provideNaturalVoiceOfferUseCase(
+        preferencesRepository: PreferencesRepository,
+        voiceProfileRepository: VoiceProfileRepository,
+        voiceModelDownloadService: VoiceModelDownloadService,
+        voiceModelDownloadScheduler: VoiceModelDownloadScheduler,
+    ): NaturalVoiceOfferUseCase = NaturalVoiceOfferUseCase(
+        preferencesRepository, voiceProfileRepository, voiceModelDownloadService, voiceModelDownloadScheduler,
+    )
 
     @Provides
     fun provideGetVoiceProfilesUseCase(

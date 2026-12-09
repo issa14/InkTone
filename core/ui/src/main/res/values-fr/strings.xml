@@ -72,4 +72,12 @@
     <string name="reading_theme_sauge_olive">Sauge &amp; Olive</string>
     <string name="reading_theme_open_dyslexic">OpenDyslexic &amp; Espacement</string>
     <string name="reading_theme_noir_absolu">Noir Absolu AMOLED</string>
+    <string name="natural_voice_offer_title">Voix naturelle disponible</string>
+    <string name="natural_voice_offer_replace_title">La voix française change</string>
+    <string name="natural_voice_offer_english_title">Voix anglaise disponible</string>
+    <string name="natural_voice_offer_body">Siwis lit hors ligne et surligne chaque mot prononcé. Elle se télécharge une fois (%1$d Mo), par Wi-Fi. En attendant, la voix du téléphone lit.</string>
+    <string name="natural_voice_offer_replace_body">Siwis remplace Jessica et Pierre. Elle se télécharge une fois (%1$d Mo), par Wi-Fi ; l\'ancienne voix est ensuite supprimée. En attendant, la voix du téléphone lit.</string>
+    <string name="natural_voice_offer_english_body">Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. Elle se télécharge une fois (%1$d Mo), par Wi-Fi. En attendant, la voix du téléphone lit.</string>
+    <string name="natural_voice_offer_install">Installer et écouter</string>
+    <string name="natural_voice_offer_listen_now">Écouter avec la voix du téléphone</string>
 </resources>

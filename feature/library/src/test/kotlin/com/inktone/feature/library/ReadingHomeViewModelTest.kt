@@ -1,5 +1,9 @@
 package com.inktone.feature.library
 
+import com.inktone.core.testing.fake.FakeVoiceModelDownloadScheduler
+import com.inktone.core.testing.fake.FakeVoiceModelDownloadService
+import com.inktone.core.testing.fake.FakeVoiceProfileRepository
+import com.inktone.domain.usecase.NaturalVoiceOfferUseCase
 import com.inktone.core.testing.fake.FakePlaybackSession
 import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.core.testing.fake.FakePublicationRepository
@@ -49,6 +53,8 @@ class ReadingHomeViewModelTest {
     private val sessions = FakeReadingSessionRepository()
     private val preferences = FakePreferencesRepository()
     private val playback = FakePlaybackSession()
+    private var voiceModels = FakeVoiceModelDownloadService(installed = true)
+    private val voiceScheduler = FakeVoiceModelDownloadScheduler()
 
     @Before
     fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -105,6 +111,7 @@ class ReadingHomeViewModelTest {
         GetCurrentBookUseCase(sessions, publications, readingStates),
         preferences,
         playback,
+        NaturalVoiceOfferUseCase(preferences, FakeVoiceProfileRepository(), voiceModels, voiceScheduler),
         dispatcher,
     )
 
@@ -256,8 +263,44 @@ class ReadingHomeViewModelTest {
         vm.loaded()
 
         vm.onIntent(ReadingHomeIntent.ToggleListening)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf("neuf"), playback.startedNarrations)
+    }
+
+    @Test
+    fun sans_voix_naturelle_ecouter_propose_d_abord_le_choix_de_la_voix() = runTest {
+        voiceModels = FakeVoiceModelDownloadService(installed = false)
+        publications.insert(publication("neuf"))
+        val vm = viewModel()
+        vm.loaded()
+
+        vm.onIntent(ReadingHomeIntent.ToggleListening)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("neuf", vm.state.value.voiceOffer?.publicationId)
+        assertTrue(playback.startedNarrations.isEmpty())
+
+        vm.onIntent(ReadingHomeIntent.AnswerVoiceOffer(install = true))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, vm.state.value.voiceOffer)
+        assertEquals(listOf("neuf"), playback.startedNarrations)
+        assertEquals(1, voiceScheduler.startCount)
+    }
+
+    @Test
+    fun fermer_la_proposition_ne_lance_rien() = runTest {
+        voiceModels = FakeVoiceModelDownloadService(installed = false)
+        publications.insert(publication("neuf"))
+        val vm = viewModel()
+        vm.loaded()
+
+        vm.onIntent(ReadingHomeIntent.ToggleListening)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(ReadingHomeIntent.DismissVoiceOffer)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(null, vm.state.value.voiceOffer)
+        assertTrue(playback.startedNarrations.isEmpty())
     }
 
     @Test

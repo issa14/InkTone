@@ -174,14 +174,6 @@
     <string name="reader_go_to_page">Aller à une page</string>
     <string name="reader_footnote_title">Note</string>
     <string name="reader_close">Fermer</string>
-    <string name="reader_voice_prompt_english_title">Voix anglaise disponible</string>
-    <string name="reader_voice_prompt_replace_title">La voix française change</string>
-    <string name="reader_voice_prompt_natural_title">Voix naturelle disponible</string>
-    <string name="reader_voice_prompt_english">Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. 67 Mo, une seule fois.</string>
-    <string name="reader_voice_prompt_replace">Siwis remplace Jessica et Pierre. Elle se télécharge une fois (67 Mo) ; l\'ancienne voix est ensuite supprimée.</string>
-    <string name="reader_voice_prompt_natural">Siwis, une voix française qui surligne chaque mot prononcé. 169 Mo, une seule fois.</string>
-    <string name="reader_download">Télécharger</string>
-    <string name="reader_later">Plus tard</string>
     <string name="reader_library">Bibliothèque</string>
     <string name="reader_bookmark_note_title">Note sur ce signet</string>
     <string name="reader_bookmark_note_hint">Pour retrouver ce signet plus facilement.</string>

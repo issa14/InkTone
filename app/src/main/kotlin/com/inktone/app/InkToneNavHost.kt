@@ -156,7 +156,7 @@ fun InkToneNavHost(
             restoreState = true
         }
     }
-    val openSettings: () -> Unit = { navController.navigate(SettingsRoute()) }
+    val openSettings: () -> Unit = { navController.navigate(SettingsRoute) }
 
     // Pendant l'accueil, le livre est importé mais pas ouvert : l'accueil reste à terminer.
     LaunchedEffect(booksToOpen) {
@@ -372,10 +372,7 @@ fun InkToneNavHost(
                 onSearchClick = { navController.navigate(SearchRoute(publicationId = route.publicationId)) },
                 onBack = { navController.leaveReader() },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
-                onOpenSettings = { navController.navigate(SettingsRoute()) },
-                onOpenVoiceDownload = { languageCode ->
-                    navController.navigate(SettingsRoute(focusVoiceDownload = true, voiceLanguage = languageCode))
-                },
+                onOpenSettings = { navController.navigate(SettingsRoute) },
                 // Cible de la transition de CET écran : `Visible` dès sa
                 // première frame, `PostExit` dès le DÉBUT d'une transition
                 // sortante — alors que ce composable reste affiché jusqu'à sa
@@ -415,7 +412,6 @@ fun InkToneNavHost(
             }
         }
         composable<SettingsRoute> { backStackEntry ->
-            val settingsRoute = backStackEntry.toRoute<SettingsRoute>()
             // SettingsScreen porte son propre Scaffold et sa barre : pas de
             // BackScaffold générique ici.
             //
@@ -453,8 +449,6 @@ fun InkToneNavHost(
             ) { uri -> pendingImportUri = uri }
 
             SettingsScreen(
-                focusVoiceDownload = settingsRoute.focusVoiceDownload,
-                focusVoiceLanguage = settingsRoute.voiceLanguage,
                 onBack = navController::popBackStack,
                 dataOperationResult = dataOperationResult,
                 onDismissDataOperationResult = backupViewModel::dismissResult,
@@ -522,7 +516,7 @@ fun InkToneNavHost(
 
             SyncConfigurationScreen(
                 onBack = navController::popBackStack,
-                onOpenLocalBackup = { navController.navigate(SettingsRoute()) },
+                onOpenLocalBackup = { navController.navigate(SettingsRoute) },
                 isGoogleAuthenticating = isAuthenticating,
                 isGoogleConfigured = syncAuthViewModel.isGoogleConfigured,
                 onConnectGoogle = { authLauncher.launch(syncAuthViewModel.buildAuthorizationIntent()) },

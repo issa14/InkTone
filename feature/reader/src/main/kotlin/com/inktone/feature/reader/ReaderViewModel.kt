@@ -51,7 +51,7 @@ import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
-import com.inktone.domain.service.ReplacedVoiceSource
+import com.inktone.domain.usecase.NaturalVoiceOfferUseCase
 import com.inktone.domain.model.FixedPageLink
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
@@ -153,7 +153,8 @@ class ReaderViewModel @Inject constructor(
     private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     // État du service Edge publié à distance (ADR-024) ; disponible par défaut dans les tests.
     private val edgeServiceStatus: EdgeServiceStatusSource = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE },
-    private val replacedVoice: ReplacedVoiceSource = ReplacedVoiceSource { false },
+    // Null dans les tests qui ne portent pas sur la proposition de voix : la narration part directement.
+    private val naturalVoiceOffer: NaturalVoiceOfferUseCase? = null,
     // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
@@ -220,7 +221,6 @@ class ReaderViewModel @Inject constructor(
                         // notification (PlaybackSession.resume) doit se
                         // refléter dans l'état du Lecteur.
                         _state.value = _state.value.copy(isAudioActive = true, isPlaying = true)
-                        checkVoiceDownloadPrompt()
                     }
                     PlaybackOrchestrator.PlaybackStatus.Paused ->
                         // P1 — vraie pause (PlaybackSession.pause) : le Lecteur
@@ -419,10 +419,11 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.OpenFootnote -> openFootnote(intent.path, intent.fragment)
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
             is ReaderIntent.ToggleToc -> _state.value = _state.value.copy(isTocVisible = !_state.value.isTocVisible)
-            is ReaderIntent.PlayCurrentSentence -> playCurrentSentence()
+            is ReaderIntent.PlayCurrentSentence -> requestNarration()
             is ReaderIntent.Pause -> pausePlayback()
             is ReaderIntent.DismissError -> _state.value = _state.value.copy(errorMessage = null)
-            is ReaderIntent.DismissVoiceDownloadPrompt -> _state.value = _state.value.copy(showVoiceDownloadPrompt = false)
+            is ReaderIntent.AnswerVoiceOffer -> answerVoiceOffer(intent.install)
+            is ReaderIntent.DismissVoiceOffer -> _state.value = _state.value.copy(voiceOffer = null)
             is ReaderIntent.RetryOpen -> {
                 val id = currentPublicationId
                 if (id != null) {
@@ -1159,7 +1160,7 @@ class ReaderViewModel @Inject constructor(
                             )
                         }
                         if (autoStartTts) {
-                            playCurrentSentence()
+                            requestNarration()
                         }
                     }
 
@@ -2032,34 +2033,23 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Lot 10 (restauré au Lot 20) — proposition proactive de la voix
-     * neuronale au premier usage réel du TTS. Déclenchée quand
-     * l'ordonnanceur passe en lecture : la première synthèse a eu lieu,
-     * donc `ttsEngine.id` reflète le moteur réellement actif, repli
-     * compris (voir FallbackTtsEngine). Si le moteur actif est la voix
-     * du système, le modèle neuronal n'est pas installé → proposition.
+     * Audit UX 2 : avant de lancer une narration, propose une fois la voix naturelle si elle
+     * manque. La narration attend la réponse ([answerVoiceOffer]).
      */
-    private fun checkVoiceDownloadPrompt() {
-        if (ttsEngine.id != TtsEngineId.ANDROID_NATIVE) return
+    private fun requestNarration() {
+        val offers = naturalVoiceOffer ?: return playCurrentSentence()
         viewModelScope.launch {
-            val prefs = preferencesRepository.get()
-            val language = voiceDownloadToPropose(
-                prefs,
-                ContentLanguage.ofBook(bookLanguage),
-                resolveVoiceProfile(prefs).engine,
-            ) ?: return@launch
-            _state.value = _state.value.copy(
-                showVoiceDownloadPrompt = true,
-                voiceDownloadPromptLanguage = language,
-                voiceDownloadPromptReplacesVoice = replacedVoice.hasReplacedVoice(language),
-            )
-            preferencesRepository.update {
-                if (language == ContentLanguage.ENGLISH) {
-                    it.copy(hasPromptedEnglishVoiceDownload = true)
-                } else {
-                    it.copy(hasPromptedVoiceDownload = true)
-                }
-            }
+            val offer = offers.offerFor(ContentLanguage.ofBook(bookLanguage))
+            if (offer == null) playCurrentSentence() else _state.value = _state.value.copy(voiceOffer = offer)
+        }
+    }
+
+    private fun answerVoiceOffer(install: Boolean) {
+        val offer = _state.value.voiceOffer ?: return
+        _state.value = _state.value.copy(voiceOffer = null)
+        viewModelScope.launch {
+            naturalVoiceOffer?.answer(offer, install)
+            playCurrentSentence()
         }
     }
 
@@ -2625,20 +2615,3 @@ private const val EYE_REST_REMINDER_SNOOZE_MINUTES = 10
 private fun String.truncateWithEllipsis(maxLength: Int): String =
     if (length <= maxLength) this else take((maxLength - 1).coerceAtLeast(0)) + "…"
 
-/**
- * Voix neuronale à proposer quand la voix système lit à la place de la voix naturelle, ou
- * `null`. Une seule proposition par langue. En anglais, seulement si la voix naturelle était
- * demandée pour ce livre ([bookProfileEngine]) : c'est alors sa voix anglaise qui manque.
- */
-internal fun voiceDownloadToPropose(
-    preferences: UserPreferences,
-    bookLanguage: ContentLanguage,
-    bookProfileEngine: TtsEngineId,
-): ContentLanguage? = when {
-    bookLanguage == ContentLanguage.ENGLISH ->
-        ContentLanguage.ENGLISH.takeIf {
-            !preferences.hasPromptedEnglishVoiceDownload && bookProfileEngine == TtsEngineId.SHERPA_ONNX
-        }
-    preferences.hasPromptedVoiceDownload -> null
-    else -> ContentLanguage.FRENCH
-}
