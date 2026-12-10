@@ -624,16 +624,13 @@ fun ReaderScreen(
         // Bornes fenêtre de la sélection libre active, par mode : en PAGED,
         // celles de la page qui porte la sélection ; en SCROLL, l'union des
         // paragraphes visibles qu'elle touche (ADR-029).
-        var pagedFreeSelectionBounds by remember { mutableStateOf<SelectionPopupBounds?>(null) }
         // Audit UX D50 (partie page) : sélection laissée sur une autre page, que le
         // mot choisi ici peut prolonger ; puis plage étendue et bornes du popup
         // gardées, la page n'ayant plus de sélection native à elle seule.
         var pagedExtendFrom by remember { mutableStateOf<IntRange?>(null) }
-        var pagedExtended by remember { mutableStateOf<Pair<IntRange, Rect>?>(null) }
         LaunchedEffect(freeSelectedRange) {
             if (freeSelectedRange == null) {
                 pagedExtendFrom = null
-                pagedExtended = null
             }
         }
         // Bornes du menu de sélection posées par la page PDF elle-même (image de la page).
@@ -656,8 +653,13 @@ fun ReaderScreen(
                     selectionRegistry.version
                     selectionRegistry.boundsInWindow(range)
                 }
-            ReadingMode.PAGED -> pagedFreeSelectionBounds?.boundsInWindow
-                ?: pagedExtended?.takeIf { it.first == freeSelectedRange }?.second
+            // Masqué pendant un glissement de poignée ou de page ; seule la page affichée compte.
+            ReadingMode.PAGED -> freeSelectedRange
+                ?.takeUnless { isDraggingSelectionHandle }
+                ?.let { range ->
+                    selectionRegistry.version
+                    selectionRegistry.boundsInWindow(range)
+                }
         }
 
         // Phase 4 — purge complète de l'état transitoire de sélection,
@@ -668,9 +670,7 @@ fun ReaderScreen(
         // paragraphes cessent de la dessiner à la même recomposition.
         fun clearSelectionAndPopup() {
             viewModel.onIntent(ReaderIntent.ClearFreeSelection)
-            pagedFreeSelectionBounds = null
             pagedExtendFrom = null
-            pagedExtended = null
         }
         val selectedText = remember(freeSelectedRange, state.currentChapter) {
             val freeRange = freeSelectedRange ?: return@remember ""
@@ -1452,13 +1452,8 @@ fun ReaderScreen(
                             },
                             onFreeSelectionCleared = { viewModel.onIntent(ReaderIntent.ClearFreeSelection) },
                             onSelectionStartedAwayFrom = { previous -> pagedExtendFrom = previous },
-                            onFreeSelectionBoundsInWindow = { ownerKey, bounds ->
-                                pagedFreeSelectionBounds = resolveSelectionPopupBounds(
-                                    current = pagedFreeSelectionBounds,
-                                    ownerKey = ownerKey,
-                                    bounds = bounds,
-                                )
-                            },
+                            selectionRegistry = selectionRegistry,
+                            onSelectionGestureChanged = { isDraggingSelectionHandle = it },
                         )
                     }
                 }
@@ -1523,7 +1518,6 @@ SelectionActionPopup(
                 onExtend = pagedExtendFrom?.takeIf { state.readingMode == ReadingMode.PAGED }?.let { previous ->
                     {
                         val extended = minOf(previous.first, freeSelectedRange.first)..maxOf(previous.last, freeSelectedRange.last)
-                        pagedExtended = extended to selectionBoundsInWindow
                         pagedExtendFrom = null
                         viewModel.onIntent(ReaderIntent.SetFreeSelection(extended.first, extended.last))
                     }
@@ -2119,32 +2113,6 @@ AnnotationTapPopup(
         }
     }
     }
-}
-
-internal data class SelectionPopupBounds(val ownerKey: Int, val boundsInWindow: Rect)
-
-/**
- * Arbitre une écriture de bornes venant de la page [ownerKey] (mode paginé).
- *
- * - Bornes non nulles (`TextToolbar.showMenu`) : le dernier geste terminé
- *   gagne toujours, quel que soit le propriétaire précédent.
- * - Bornes nulles (`TextToolbar.hide`, nettoyage de sortie d'écran) :
- *   n'efface QUE si l'unité émettrice est encore propriétaire. Sans cette
- *   garde, sélectionner un mot dans le paragraphe B pendant que A est
- *   sélectionné pouvait faire disparaître le popup de B — le `hide()` de
- *   A, déclenché par la perte de focus, arrivant après le `showMenu()` de
- *   B. L'ordre exact de ces deux appels internes à `BasicTextField` n'est
- *   pas un contrat : cette fonction rend le résultat indépendant de
- *   l'ordre plutôt que de parier dessus.
- */
-internal fun resolveSelectionPopupBounds(
-    current: SelectionPopupBounds?,
-    ownerKey: Int,
-    bounds: Rect?,
-): SelectionPopupBounds? = when {
-    bounds != null -> SelectionPopupBounds(ownerKey, bounds)
-    current == null || current.ownerKey == ownerKey -> null
-    else -> current
 }
 
 /**

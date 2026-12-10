@@ -74,7 +74,7 @@ pas le besoin, quelle que soit sa fluidité.
    `setSelection`, qui publie la même plage absolue que le geste.
 8. **Mode paginé** : inchangé dans ce lot (`PageBlock`, sélection native par
    page). L'extension du moteur aux pages (D50, partie page) fera l'objet d'une
-   décision séparée.
+   décision séparée. *Caduc : voir la révision « géométrie justifiée, mode paginé ».*
 
 ## Consequences
 
@@ -110,3 +110,24 @@ plage telle qu'elle est affichée : la sélection native du mode paginé n'est p
 élargie aux mots non plus. Le défaut « en faisant d » redevient possible ; il se
 corrige en reprenant la poignée, la loupe montrant la lettre visée. Le surlignage
 posé ne diffère jamais de la sélection affichée.
+
+## Révision du 2026-12-10 : géométrie justifiée, mode paginé
+
+Sur le texte justifié, `getOffsetForPosition`, `getHorizontalPosition` et
+`getBoundingBox` répondent pour la ligne non justifiée (constaté sur Android 14) :
+un appui long en fin de ligne visait un mot plus loin (« et » pour « perdue »),
+et les poignées se posaient à côté des lettres. Le dessin était déjà corrigé
+(`justifiedHorizontal`) ; l'entrée l'est désormais aussi :
+`justifiedCaretAt` (curseur sous le doigt, pour les poignées) et
+`justifiedCharAt` (caractère sous le doigt, pour le tap et l'appui long) en sont
+l'inverse. Sur une ligne coupée dans un mot, la case de la dernière lettre
+s'étend jusqu'au bord : la largeur ajoutée par la justification se mesure alors
+sur le texte de la ligne, trait d'union de césure compris.
+
+La sélection native du mode paginé (`BasicTextField` en lecture seule) suivait la
+même géométrie fausse, sans moyen de la corriger. Le mode paginé adopte donc le
+moteur de ce document : la page affichée s'inscrit seule dans le
+`VisibleTextRegistry`, `SelectionHandlesOverlay` pose les poignées (sans
+défilement automatique), et les bornes du popup viennent du registre. Le point 8
+de la décision est caduc. L'extension d'une page à l'autre (audit UX D50) est
+conservée.

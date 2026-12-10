@@ -49,12 +49,13 @@ private class ActiveDrag(var handle: SelectionHandle, var finger: Offset, val fr
  * texte visé, défilement automatique près des bords. À placer dans la même `Box`
  * que la `LazyColumn`, après elle, à la même taille.
  *
+ * @param listState liste à faire défiler près des bords ; null en mode Pages, sans défilement.
  * @param onDraggingChanged vrai pendant un glissement : le popup d'actions se masque.
  */
 @Composable
 internal fun SelectionHandlesOverlay(
     registry: VisibleTextRegistry,
-    listState: LazyListState,
+    listState: LazyListState?,
     selection: IntRange?,
     onSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
     onDraggingChanged: (Boolean) -> Unit,
@@ -89,7 +90,7 @@ internal fun SelectionHandlesOverlay(
 
     // Défilement automatique tant qu'une poignée est tenue près d'un bord.
     val active = drag
-    if (active != null) {
+    if (active != null && listState != null) {
         LaunchedEffect(active) {
             val edge = with(density) { 56.dp.toPx() }
             val maxStep = with(density) { 14.dp.toPx() }
@@ -133,7 +134,7 @@ internal fun SelectionHandlesOverlay(
                 anchor = {
                     // Relu à chaque placement : suit le défilement sans recomposer.
                     registry.version
-                    listState.firstVisibleItemScrollOffset
+                    listState?.firstVisibleItemScrollOffset
                     dragTick
                     val coords = overlay[0]?.takeIf { it.isAttached }
                     registry.handleAnchor(caret, handle)?.let { rect ->

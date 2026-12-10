@@ -1,5 +1,12 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.selection.SelectionHandlesOverlay
+import com.inktone.feature.reader.selection.VisibleTextRegistry
+import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
+import androidx.compose.ui.semantics.setSelection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.text.BasicText
 import com.inktone.feature.reader.rendering.NoteMarkSize
 import com.inktone.feature.reader.rendering.drawNoteMarks
 import com.inktone.feature.reader.rendering.rememberNoteMarkPainter
@@ -31,9 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +60,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalTextToolbar
-import androidx.compose.ui.platform.TextToolbar
-import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -65,10 +67,8 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.TextFieldValue
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,7 +83,6 @@ import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.LINK_SLOP_X
 import com.inktone.feature.reader.rendering.LINK_SLOP_Y
 import com.inktone.feature.reader.rendering.LocalLinkColor
-import com.inktone.feature.reader.rendering.linkAt
 import com.inktone.feature.reader.rendering.linkNear
 import com.inktone.feature.reader.rendering.withLinkColor
 import com.inktone.domain.model.BookBlock
@@ -133,7 +132,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PagedChapterContent(
+internal fun PagedChapterContent(
     chapter: Chapter?,
     pagination: ChapterPaginationState,
     currentSentenceIndex: Int,
@@ -176,13 +175,11 @@ fun PagedChapterContent(
     freeSelectedRange: IntRange? = null,
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit = { _, _ -> },
     onFreeSelectionCleared: () -> Unit = {},
-    // `ownerKey` — offset absolu de début de la PAGE émettrice. Plusieurs
-    // pages sont montées simultanément (`beyondViewportPageCount = 1`) et
-    // écrivent donc dans le même emplacement de bornes chez le parent :
-    // sans cette identité, le `hide()` tardif d'une page pourrait effacer
-    // le popup qu'une AUTRE page vient d'ouvrir. Arbitrage :
-    // `resolveSelectionPopupBounds` (ReaderScreen).
-    onFreeSelectionBoundsInWindow: (ownerKey: Int, bounds: Rect?) -> Unit = { _, _ -> },
+    // Moteur de sélection commun au défilement (ADR-029) : la page affichée s'y inscrit,
+    // les poignées et les bornes du popup en sont tirées. Null : pas de sélection (tests).
+    selectionRegistry: VisibleTextRegistry? = null,
+    // Vrai pendant un glissement de poignée ou de page : le popup se masque.
+    onSelectionGestureChanged: (Boolean) -> Unit = {},
     // Audit UX D50 (partie page) : appui long sur une page alors qu'une sélection
     // reste sur une autre ; le Lecteur propose de l'étendre jusqu'au mot visé.
     onSelectionStartedAwayFrom: (previous: IntRange) -> Unit = {},
@@ -540,6 +537,8 @@ fun PagedChapterContent(
                             annotations = annotations,
                         ).withLinkColor(linkColor)
                     }
+                    val isDisplayedPage = pageIndex == pagerState.settledPage
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                     PageBlock(
                         pageText = pageText,
                         publicationId = publicationId,
@@ -552,18 +551,12 @@ fun PagedChapterContent(
                         // `settledPage` : la page affichée change une fois la
                         // page posée, pas à mi-geste (trois pages recomposées
                         // pendant l'animation sinon).
-                        isDisplayedPage = pageIndex == pagerState.settledPage,
+                        isDisplayedPage = isDisplayedPage,
                         isReadingRulerEnabled = isReadingRulerEnabled,
                         onCurrentLineY = onCurrentLineY,
                         freeSelectedRange = freeSelectedRangeState,
                         onFreeSelectionChanged = onFreeSelectionChanged,
                         onFreeSelectionCleared = onFreeSelectionCleared,
-                        // Identité de la page émettrice injectée ici : c'est
-                        // le seul endroit qui connaît à la fois le
-                        // `pageOffsetRange` et le callback du parent.
-                        onFreeSelectionBoundsInWindow = { bounds ->
-                            onFreeSelectionBoundsInWindow(pageOffsetRange.first, bounds)
-                        },
                         onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                         onClick = {
                             // Un tap sur un bord tourne la page, le centre garde l'affichage
@@ -580,9 +573,25 @@ fun PagedChapterContent(
                             }
                         },
                     )
+                    }
                 }
             }
         }
+        }
+
+        if (selectionRegistry != null) {
+            var isDraggingHandle by remember { mutableStateOf(false) }
+            val currentOnGestureChanged by rememberUpdatedState(onSelectionGestureChanged)
+            LaunchedEffect(Unit) {
+                snapshotFlow { isDraggingHandle || pagerState.isScrollInProgress }.collect { currentOnGestureChanged(it) }
+            }
+            SelectionHandlesOverlay(
+                registry = selectionRegistry,
+                listState = null,
+                selection = freeSelectedRangeState.value,
+                onSelectionChanged = onFreeSelectionChanged,
+                onDraggingChanged = { isDraggingHandle = it },
+            )
         }
 
         val transitionDirection = chapterTransition.direction
@@ -655,7 +664,6 @@ private fun PageBlock(
     freeSelectedRange: State<IntRange?>,
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
     onFreeSelectionCleared: () -> Unit,
-    onFreeSelectionBoundsInWindow: (Rect?) -> Unit,
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
 ) {
@@ -667,9 +675,6 @@ private fun PageBlock(
     var textLayoutResult by remember(pageOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     var textCoordinates by remember(pageOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
-    // Point du dernier appui, lu sans le consommer : le tap lui-même n'arrive que par
-    // `onValueChange`, qui ne donne qu'un curseur, trop imprécis pour un appel de note.
-    val lastDown = remember(pageOffsetRange) { arrayOfNulls<Offset>(1) }
     val linkSlopX = with(density) { LINK_SLOP_X.toPx() }
     val linkSlopY = with(density) { LINK_SLOP_Y.toPx() }
     val inlineImagePainters = rememberInlineImagePainters(pageText, publicationId)
@@ -709,280 +714,99 @@ private fun PageBlock(
         }
     }
 
-    // Un `BasicTextField` en lecture seule délègue directement à la
-    // sélection NATIVE de Compose (appui long calé sur le mot via
-    // `getWordBoundary`, poignées de glissement caractère par caractère,
-    // aucune réimplémentation gestuelle) — la seule source qui produit
-    // un `TextRange` réellement exact.
-    // Offsets LOCAUX à la page ; réinitialisée à chaque page. La sélection
-    // globale, elle, survit au changement de page pour pouvoir être étendue
-    // depuis une autre page (audit UX D50).
-    var localSelection by remember(pageOffsetRange) { mutableStateOf(TextRange.Zero) }
-
-    // Phase 1 — état local strictement SUBORDONNÉ à l'appartenance
-    // globale. `localSelection` n'est qu'un état visuel transitoire ; la
-    // source de vérité de « qui possède la sélection » reste
-    // `freeSelectedRange` (remonté par le ViewModel). Dès que l'état
-    // global ne pointe plus dans cette page — devenu `null`, ou pointant
-    // désormais vers une AUTRE page — la sélection rendue est
-    // immédiatement `collapsed`, DANS LA MÊME recomposition. Dérivation
-    // pure plutôt qu'un `snapshotFlow`/`LaunchedEffect` de
-    // resynchronisation comme avant : un effet ne s'exécute qu'après la
-    // composition, laissant une frame où les poignées natives restaient
-    // affichées sur une sélection que le reste de l'écran avait déjà
-    // oubliée — et le popup pouvait se rouvrir dans cet intervalle.
-    val globalSelection = freeSelectedRange.value
-    val ownsGlobalSelection = globalSelection != null &&
-        globalSelection.first >= pageOffsetRange.first &&
-        globalSelection.last <= pageOffsetRange.last
-    val selection = if (ownsGlobalSelection) localSelection else TextRange.Zero
-    // `toolbar` ci-dessous est `remember`é : il ne peut pas capturer
-    // `selection` directement (val recalculé à chaque composition — il en
-    // figerait à jamais la toute première valeur, `TextRange.Zero`), d'où
-    // cet État relu à chaque appel.
-    val selectionState = rememberUpdatedState(selection)
-
-    val fieldValue = remember(pageText, selection) { TextFieldValue(pageText, selection) }
-
-    // Phase 2 — visibilité du popup d'actions. Apparition pilotée par
-    // `TextToolbar.showMenu()` (doigt levé), disparition par le
-    // mouvement de la sélection (`onValueChange`, voir la justification
-    // mesurée là-bas) — jamais par une réaction à `freeSelectedRange`.
-    // Non-null ≡ popup visible : ces bornes fenêtre sont l'unique signal
-    // transmis au parent (`onFreeSelectionBoundsInWindow`), qui monte le
-    // popup si et seulement s'il les reçoit.
-    var popupBoundsInWindow by remember(pageOffsetRange) { mutableStateOf<Rect?>(null) }
-    val currentOnBoundsInWindow by rememberUpdatedState(onFreeSelectionBoundsInWindow)
-    val ownsGlobalSelectionState = rememberUpdatedState(ownsGlobalSelection)
-
-    /** Détruit le popup s'il est affiché, sans jamais réémettre inutilement vers le parent. */
-    fun hidePopup() {
-        if (popupBoundsInWindow == null) return
-        popupBoundsInWindow = null
-        currentOnBoundsInWindow(null)
-    }
-
-    // Phase 3 — départ d'écran (page adjacente gardée montée par
-    // `beyondViewportPageCount = 1`, jamais détruite par un simple
-    // swipe) : popup détruit et sélection locale rétractée, sinon
-    // `localSelection` restait active sur cette instance hors écran et
-    // bloquait tout tap ultérieur. La sélection GLOBALE est conservée,
-    // toujours dessinée, pour être étendue depuis une autre page (D50) ;
-    // un tap la referme.
-    LaunchedEffect(isDisplayedPage) {
-        if (!isDisplayedPage) {
-            hidePopup()
-            localSelection = TextRange.Zero
+    // Moteur de sélection commun au défilement (ADR-029) : la sélection native d'un
+    // `BasicTextField` suivait la géométrie non justifiée et visait un mot plus loin en
+    // fin de ligne, poignées comprises. Seule la page affichée reçoit le registre.
+    val registry = LocalVisibleTextRegistry.current
+    if (registry != null) {
+        DisposableEffect(registry, pageOffsetRange) {
+            registry.register(pageOffsetRange)
+            textLayoutResult?.let { registry.updateLayout(pageOffsetRange, it) }
+            textCoordinates?.let { registry.updateCoordinates(pageOffsetRange, it) }
+            onDispose { registry.unregister(pageOffsetRange) }
         }
     }
+    val selectionColor = LocalTextSelectionColors.current.backgroundColor
+    val toggleControlsLabel = stringResource(R.string.block_toggle_controls)
+    val selectLabel = stringResource(R.string.block_select)
 
-    // Le champ dessine lui-même un fond de sélection natif sur
-    // `fieldValue.selection`, qui doublerait le surlignage posé par
-    // `drawAbsoluteRangeHighlight` ci-dessous (seule source qui reste
-    // correcte une fois le champ défocalisé, ex. popup de sélection
-    // ouvert). Fond neutralisé, poignées de glissement inchangées (leur
-    // couleur ne dépend pas de `backgroundColor`).
-    val selectionColors = LocalTextSelectionColors.current
-    val handlesOnlySelectionColors = remember(selectionColors) {
-        TextSelectionColors(handleColor = selectionColors.handleColor, backgroundColor = Color.Transparent)
+    /** Nouvelle sélection sur cette page ; une sélection restée sur une autre page peut y être étendue (D50). */
+    fun select(first: Int, last: Int) {
+        val elsewhere = freeSelectedRange.value?.takeIf { it.first < pageOffsetRange.first || it.last > pageOffsetRange.last }
+        if (elsewhere != null) onSelectionStartedAwayFrom(elsewhere)
+        onFreeSelectionChanged(first, last)
     }
 
-    // Palier 3f.2 (correctif du menu système en double) — `BasicTextField`
-    // appelle `LocalTextToolbar.current.showMenu(rect, ...)` pour afficher
-    // SON menu Copier/Coller. Sans interception, c'est le vrai
-    // `TextToolbar` de la plateforme (barre système blanche, `ActionMode`)
-    // qui s'affiche, EN PLUS du popup sombre de l'app
-    // (`SelectionActionPopup`) — d'où le doublon constaté sur appareil.
-    // Depuis la Phase 2, ce popup n'est plus monté indépendamment de ce
-    // toolbar : c'est CE toolbar qui pilote seul son cycle de vie
-    // (`showMenu`/`hide` ci-dessous). On ne délègue
-    // donc JAMAIS à `defaultToolbar` — le menu système ne doit plus jamais
-    // apparaître. `status` fixé à `Hidden` en conséquence : de son propre
-    // point de vue, ce `TextToolbar` ne montre jamais rien.
-    //
-    // Bug réel trouvé sur appareil (popup sombre à une position aléatoire
-    // à l'écran) : le `rect` fourni en paramètre de `showMenu` n'est PAS
-    // fiable comme bornes de la sélection réelle — c'est l'ancre du menu
-    // système que `BasicTextField` aurait affiché, pas garanti d'être les
-    // bornes pixel-exactes de la sélection rendue. Recalculé ici via le
-    // même mécanisme que `rangeBoundsInWindow` (`getPathForRange` +
-    // `localToWindow`), à partir de la sélection LOCALE réellement
-    // affichée (`selection`, pas le `rect` reçu) — jamais le paramètre
-    // `rect` lui-même.
-    //
-    // Phase 2 — cycle de vie du popup, calqué à l'identique sur celui du
-    // toolbar natif : `hide()` = « le doigt est posé / la sélection
-    // bouge » (glissement de poignée en cours : l'écran doit rester
-    // dégagé pour la loupe native), `showMenu()` = « le doigt est levé,
-    // la sélection est arrêtée ». Aucun anti-rebond côté appelant :
-    // `BasicTextField` appelle déjà `hide()` au début d'un glissement et
-    // `showMenu()` à sa fin, c'est LUI qui porte la notion de geste
-    // terminé — la dupliquer par un délai ne faisait que retarder
-    // l'apparition du popup après un relâchement réel.
-    val toolbar = remember(pageOffsetRange) {
-        object : TextToolbar {
-            override val status: TextToolbarStatus = TextToolbarStatus.Hidden
-
-            override fun showMenu(
-                rect: Rect,
-                onCopyRequested: (() -> Unit)?,
-                onPasteRequested: (() -> Unit)?,
-                onCutRequested: (() -> Unit)?,
-                onSelectAllRequested: (() -> Unit)?,
-            ) {
-                val currentSelection = selectionState.value
-                val absolute = if (currentSelection.collapsed) {
-                    null
-                } else {
-                    (pageOffsetRange.first + currentSelection.min)..(pageOffsetRange.first + currentSelection.max - 1)
+    BasicText(
+        text = pageText,
+        style = textStyle,
+        onTextLayout = { layout ->
+            // §4.2 (audit réactivité) — capture seule : aucune lecture d'état en phase de layout.
+            textLayoutResult = layout
+            registry?.updateLayout(pageOffsetRange, layout)
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned {
+                textCoordinates = it
+                registry?.updateCoordinates(pageOffsetRange, it)
+            }
+            // TalkBack : le double-tap rappelle le HUD, et le texte se sélectionne sans geste.
+            .semantics {
+                onClick(label = toggleControlsLabel) {
+                    onClick()
+                    true
                 }
-                val windowRect = rangeBoundsInWindow(textLayoutResult, textCoordinates, pageOffsetRange, absolute)
-                popupBoundsInWindow = windowRect
-                currentOnBoundsInWindow(windowRect)
+                setSelection(label = selectLabel) { start, end, _ ->
+                    if (start == end) return@setSelection false
+                    select(pageOffsetRange.first + minOf(start, end), pageOffsetRange.first + maxOf(start, end) - 1)
+                    true
+                }
             }
-
-            override fun hide() {
-                if (popupBoundsInWindow == null) return
-                popupBoundsInWindow = null
-                currentOnBoundsInWindow(null)
+            .pointerInput(pageOffsetRange) {
+                detectTapGestures(
+                    onTap = { position ->
+                        // Un tap referme la sélection, sur cette page comme sur une autre (D50).
+                        if (freeSelectedRange.value != null) {
+                            onFreeSelectionCleared()
+                            return@detectTapGestures
+                        }
+                        // Un tap sur un lien le suit ; ailleurs, il tourne la page ou bascule le HUD (D15, D75).
+                        val link = textLayoutResult?.let { pageText.linkNear(it, position, linkSlopX, linkSlopY) }
+                        if (link != null) onLinkTapped(link) else onClick()
+                    },
+                    onLongPress = { position ->
+                        val layout = textLayoutResult ?: return@detectTapGestures
+                        val boundary = layout.getWordBoundary(layout.justifiedCharAt(position))
+                        if (boundary.collapsed) return@detectTapGestures
+                        select(pageOffsetRange.first + boundary.start, pageOffsetRange.first + boundary.end - 1)
+                    },
+                )
             }
-        }
-    }
-
-    CompositionLocalProvider(
-        LocalTextSelectionColors provides handlesOnlySelectionColors,
-        LocalTextToolbar provides toolbar,
-    ) {
-        BasicTextField(
-            value = fieldValue,
-            onValueChange = { newValue ->
-                // Phase 3 — `BasicTextField` consomme en interne les taps
-                // pour positionner son curseur (même en lecture seule) :
-                // un `pointerInput` sibling ne les voit jamais (avalés
-                // avant lui dans l'arène de gestes Compose). Plutôt que de
-                // lutter contre cette priorité, `onValueChange` EST la
-                // seule source de vérité du tap — aucun
-                // `detectTapGestures` concurrent nulle part sur ce champ.
-                //
-                // Passer de non-collapsed à collapsed = annulation
-                // EXPLICITE par l'utilisateur (tap hors de la sélection,
-                // tap dessus, ou poignée ramenée jusqu'à la refermer) :
-                // purge globale + destruction du popup, immédiatement.
-                // Un tap alors qu'il n'y avait rien de sélectionné ne
-                // fait que basculer le HUD.
-                val wasSelecting = !selection.collapsed
-                val selectionChanged = newValue.selection != selection
-                val selectionElsewhere = freeSelectedRange.value.takeIf { !ownsGlobalSelectionState.value }
-                localSelection = newValue.selection
-                if (newValue.selection.collapsed) {
-                    if (wasSelecting) {
-                        onFreeSelectionCleared()
-                        hidePopup()
-                    }
-                    // Sélection conservée d'un changement de page ou étendue jusqu'ici,
-                    // sans sélection native sur cette page : un tap la referme (D50).
-                    if (!wasSelecting && freeSelectedRange.value != null) {
-                        onFreeSelectionCleared()
-                        return@BasicTextField
-                    }
-                    // Un tap sur un lien le suit ; ailleurs, il bascule le HUD (audit UX D15).
-                    val layout = textLayoutResult
-                    val down = lastDown[0]
-                    val link = if (layout != null && down != null) {
-                        pageText.linkNear(layout, down, linkSlopX, linkSlopY)
-                    } else {
-                        pageText.linkAt(newValue.selection.start)
-                    }
-                    if (link != null) onLinkTapped(link) else onClick()
-                } else {
-                    // Phase 2, phase « glissement » — mesuré sur appareil
-                    // (V2206, Android 14) : `TextToolbar.hide()` n'est
-                    // JAMAIS appelé pendant le glissement d'une poignée, et
-                    // `showMenu()` ne l'est qu'au relâchement du doigt. Le
-                    // toolbar ne fournit donc à lui seul aucun signal de
-                    // « geste en cours » — s'y fier laissait le popup
-                    // affiché par-dessus la loupe native pendant tout le
-                    // glissement.
-                    //
-                    // Le seul signal fiable de ce geste est ICI : une
-                    // sélection qui CHANGE alors qu'elle reste non vide,
-                    // c'est l'utilisateur en train de l'ajuster. Le popup
-                    // se masque donc à chaque mouvement, et seul
-                    // `showMenu()` (doigt levé) le fait réapparaître —
-                    // exactement le découpage voulu, branché sur les
-                    // évènements qui existent réellement plutôt que sur
-                    // ceux que l'API laisse supposer.
-                    if (selectionChanged) hidePopup()
-                    if (!wasSelecting && selectionElsewhere != null) onSelectionStartedAwayFrom(selectionElsewhere)
-                    val min = newValue.selection.min
-                    val max = newValue.selection.max
-                    onFreeSelectionChanged(pageOffsetRange.first + min, pageOffsetRange.first + max - 1)
+            .drawWithCache {
+                // §4.2 (audit réactivité) — le `Path` de surlignage est calculé une fois par
+                // changement de plage ou de layout, puis mis en cache.
+                val layout = textLayoutResult
+                val selectionPath = layout?.let { l ->
+                    freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
+                }
+                val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(pageText, layout)
+                val noteMarks = noteMarkOffsets(pageText)
+                onDrawWithContent {
+                    narrationDrawState.draw(
+                        scope = this,
+                        colors = narrationColors,
+                        selectionPath = selectionPath,
+                        selectionColor = selectionColor,
+                    )
+                    drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
+                    if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
                 }
             },
-            readOnly = true,
-            textStyle = textStyle,
-            onTextLayout = { layout ->
-                // §4.2 (audit réactivité) — capture seule du résultat : plus
-                // aucune lecture d'état ni écriture pendant la phase de
-                // layout (voir le `LaunchedEffect` dédié à la règle de
-                // lecture plus haut).
-                textLayoutResult = layout
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { textCoordinates = it }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        lastDown[0] = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
-                    }
-                }
-                // Palier 3f.4 (première passe, pas de spike TalkBack
-                // dédié — voir CHIFFRAGE_LOT_3F_SELECTION_MOT.md) : le tap
-                // tactile réel passe uniquement par `onValueChange`
-                // ci-dessus (Phase 3 — aucun
-                // `pointerInput`/`detectTapGestures` sibling ici, il
-                // perdait systématiquement l'arène de gestes face au tap
-                // interne de `BasicTextField`).
-                // L'action « activer » que TalkBack synthétise
-                // (double-tap après exploration) ne déclenche en revanche
-                // AUCUN évènement tactile ni `onValueChange` — sans cette
-                // action sémantique dédiée, un utilisateur TalkBack ne
-                // pouvait pas du tout rappeler le HUD depuis la zone de
-                // lecture. Même garde que la sélection en cours
-                // (`selection.collapsed`), pour la même raison.
-                .semantics {
-                    onClick(label = "Afficher ou masquer les commandes") {
-                        if (!selection.collapsed) return@onClick false
-                        onClick()
-                        true
-                    }
-                }
-                .drawWithCache {
-                    // §4.2 (audit réactivité) — le `Path` de surlignage est
-                    // calculé UNE fois par changement de plage/layout, puis
-                    // mis en cache par `drawWithCache` : plus d'allocation de
-                    // `Path` à chaque frame via `getPathForRange`.
-                    val layout = textLayoutResult
-                    val selectionPath = layout?.let { l ->
-                        freeSelectedRange.value?.let { absoluteRangePath(l, pageOffsetRange, it) }
-                    }
-                    val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(pageText, layout)
-                    val noteMarks = noteMarkOffsets(pageText)
-                    onDrawWithContent {
-                        narrationDrawState.draw(
-                            scope = this,
-                            colors = narrationColors,
-                            selectionPath = selectionPath,
-                            selectionColor = selectionColors.backgroundColor,
-                        )
-                        drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
-                        if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
-                    }
-                },
-        )
-    }
+    )
 }
 
+/** Bornes fenêtre de la partie de [absolute] dessinée dans ce layout, justification comprise. */
 internal fun rangeBoundsInWindow(
     layout: TextLayoutResult?,
     coords: LayoutCoordinates?,

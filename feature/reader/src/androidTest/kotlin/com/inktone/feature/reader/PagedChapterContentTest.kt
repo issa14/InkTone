@@ -129,10 +129,7 @@ class PagedChapterContentTest {
         }
     }
 
-    /**
-     * N'importe quel nœud portant du texte : une page est un `BasicTextField`, qui
-     * expose `EditableText`, un titre un `Text` (`SemanticsProperties.Text`).
-     */
+    /** N'importe quel nœud portant du texte : une page comme un titre exposent `SemanticsProperties.Text`. */
     private val hasAnyText = SemanticsMatcher("hasAnyText") {
         it.config.contains(SemanticsProperties.EditableText) || it.config.contains(SemanticsProperties.Text)
     }
@@ -307,8 +304,7 @@ class PagedChapterContentTest {
         composeTestRule.waitUntil(timeoutMillis = 3_000) { freeSelection != null }
         val firstSelection = freeSelection!!
 
-        // Les poignées natives de la sélection ajoutent deux racines (popups) :
-        // viser la racine de l'écran, la première.
+        // Viser la racine de l'écran, la première, si d'autres racines (popups) existent.
         composeTestRule.onAllNodes(isRoot())[0].performTouchInput { swipeLeft() }
         composeTestRule.waitUntil(timeoutMillis = 5_000) { displayedTextNodes().any { it.renderedText() != page1Text } }
         composeTestRule.waitForIdle()
