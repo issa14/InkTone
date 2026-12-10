@@ -321,6 +321,19 @@ Numéros de la liste de vérification, pas ceux de l'audit.
    « Définir » disparaît et rien ne le remplace : un espace vide reste. Proposition d'Issa :
    faire monter « Demander à l'IA » à cette place dans ce cas.
 
+**Traités le 2026-12-10 et validés sur appareil par Issa** :
+
+1. Démo de l'onboarding révoquée : `fb1bb2a0`. Une nouvelle démo reste à redéfinir avec Issa.
+2. « Livres lus » rétabli : il compte les livres terminés dans la période (`d7264bf7`).
+3. Bouton « Auto » : pastille pleine et cochée quand il est actif, barre atténuée (`999b1f27`).
+4. Synchronisation :
+   - l'écran s'ouvre sans montrer la configuration à un compte lié (`edf47198`) ;
+   - l'échec venait de l'autorisation Google expirée : reconnexion faite par Issa ;
+   - le bandeau dit désormais la cause et propose « Se reconnecter » (`e87cbb99`, MIGRATION_59_60).
+   - Reste ouvert, hors code : l'application OAuth en mode Test dans Google Cloud fait expirer
+     l'autorisation tous les 7 jours.
+5. « Demander à l'IA » remplace « Définir » au-delà de 3 mots (`e26a73d2`).
+
 ---
 
 ## Clôture
