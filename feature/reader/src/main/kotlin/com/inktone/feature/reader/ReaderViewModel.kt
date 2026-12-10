@@ -1723,15 +1723,17 @@ class ReaderViewModel @Inject constructor(
         preloadScope = CoroutineScope(
             viewModelScope.coroutineContext + Job(viewModelScope.coroutineContext[Job]),
         )
-        // N+1 en premier (direction de lecture probable), puis N-1, puis N+2
-        val targets = sequenceOf(centerIndex + 1, centerIndex - 1, centerIndex + 2)
         preloadScope?.launch {
-            for (idx in targets) {
-                val chapter = chapters.getOrNull(idx) ?: continue
-                val rich = chapter.content as? ChapterContent.Rich
-                if (rich != null && rich.blocks.isNotEmpty()) continue // déjà chargé
-                chapterParser.preload(publicationId, chapter.href, this)
+            // N+1 puis N-1 chargés dans l'état : le mode Pages en dessine les pages de seuil et
+            // en prépare l'entrée. N+2 seulement préchauffé chez le parseur.
+            for (idx in sequenceOf(centerIndex + 1, centerIndex - 1)) {
+                if (idx == centerIndex || chapters.getOrNull(idx) == null) continue
+                loadChapterContentIfNeeded(idx, reportsFailure = false)?.join()
             }
+            val chapter = chapters.getOrNull(centerIndex + 2) ?: return@launch
+            val rich = chapter.content as? ChapterContent.Rich
+            if (rich != null && rich.blocks.isNotEmpty()) return@launch // déjà chargé
+            chapterParser.preload(publicationId, chapter.href, this)
         }
         evictChapterContentOutsideWindow(centerIndex)
     }

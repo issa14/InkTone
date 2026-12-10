@@ -1448,7 +1448,6 @@ fun ReaderScreen(
                             highlightedWordRange = highlightedWordRangeState,
                             annotations = state.annotations,
                             currentChapterIndex = state.currentChapterIndex,
-                            chapterCount = state.chapters.size,
                             textColor = ThemeColors.text(state.resolvedTheme),
                             narratedSentenceRange = narratedSentenceRange,
                             narrationColors = narrationColors,
@@ -1461,11 +1460,6 @@ fun ReaderScreen(
                             hasPreviousChapter = state.hasPreviousChapter,
                             hasNextChapter = state.hasNextChapter,
                             reduceMotion = state.reduceMotion,
-                            surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
-                            isChapterReady = { index ->
-                                val c = state.chapters.getOrNull(index)
-                                c != null && (c.content as? ChapterContent.Rich)?.blocks?.isNotEmpty() == true
-                            },
                             onCurrentLineY = { y -> currentLineYDp = y },
                             onPageChanged = { pageIndex -> pagedLivePageIndex = pageIndex },
                             onManualPageChange = { sentenceIndex ->
@@ -1672,7 +1666,6 @@ SelectionActionPopup(
                             // Audit v1.0.0 (M6) : pas de sommaire pour PDF/TXT.
                             showToc = state.publicationFormat == PublicationFormat.EPUB || isPdf,
                             tocContentDescription = stringResource(if (isPdf && state.tableOfContents.isEmpty()) R.string.reader_go_to_page else R.string.reader_contents),
-                            surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
                             accentColor = ThemeColors.accent(state.resolvedTheme),
                             contentColor = ThemeColors.barContent(state.resolvedTheme),
                             onAccentColor = ThemeColors.onAccent(state.resolvedTheme),

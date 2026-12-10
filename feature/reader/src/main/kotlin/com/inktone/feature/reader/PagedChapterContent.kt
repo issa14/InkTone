@@ -1,5 +1,9 @@
 package com.inktone.feature.reader
 
+import androidx.compose.material3.CircularProgressIndicator
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.key
 import com.inktone.core.designsystem.Motion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -19,26 +23,13 @@ import com.inktone.feature.reader.rendering.rememberNoteMarkPainter
 import com.inktone.feature.reader.rendering.noteMarkOffsets
 import com.inktone.feature.reader.rendering.addNoteMark
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
-import com.inktone.core.designsystem.InkToneSpacing
 
-import android.os.SystemClock
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
-import com.inktone.feature.reader.transition.ChapterTransitionConnection
-import com.inktone.feature.reader.transition.ChapterTransitionDirection
-import com.inktone.feature.reader.transition.ChapterTransitionIndicator
-import com.inktone.feature.reader.transition.ChapterTransitionMath
-import com.inktone.feature.reader.transition.ChapterTransitionState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -151,7 +142,6 @@ internal fun PagedChapterContent(
     highlightedWordRange: State<IntRange?>,
     annotations: List<Annotation>,
     currentChapterIndex: Int,
-    chapterCount: Int = currentChapterIndex + 1,
     textColor: Color,
     isReadingRulerEnabled: Boolean,
     /** Phrase en cours de narration, offsets absolus du chapitre ; teinte douce sous le mot. */
@@ -171,8 +161,6 @@ internal fun PagedChapterContent(
     hasPreviousChapter: Boolean = false,
     hasNextChapter: Boolean = false,
     reduceMotion: Boolean = false,
-    surfaceColor: Color,
-    isChapterReady: (Int) -> Boolean = { true },
     onCurrentLineY: (Dp) -> Unit,
     onPageChanged: (Int) -> Unit = {},
     onManualPageChange: (sentenceIndex: Int) -> Unit = {},
@@ -201,10 +189,29 @@ internal fun PagedChapterContent(
 
     val pageCount = if (chapter != null) pagination.pageCount(chapter.index) else 1
 
-    // Le swipe au-delà de la dernière page est désormais géré par la
-    // transition à résistance spatiale (ChapterTransitionConnection) :
-    // plus de page fantôme.
-    val pagerState = rememberPagerState(pageCount = { pageCount })
+    // Pages de seuil : la dernière page du chapitre précédent en tête, la première du suivant en
+    // queue. Passer d'un chapitre à l'autre est un tour de page comme un autre ; s'y poser change
+    // de chapitre. Présentes dès que le voisin existe, mesuré ou non, pour que le nombre de pages
+    // ne change pas sous le doigt.
+    val previousIndex = chapter?.index?.minus(1)?.takeIf { hasPreviousChapter && it >= 0 }
+    val nextIndex = chapter?.index?.plus(1)?.takeIf { hasNextChapter }
+    val leading = if (previousIndex != null) 1 else 0
+    val totalPages = leading + pageCount + if (nextIndex != null) 1 else 0
+
+    // Chapitre à ouvrir sur sa dernière page : on y revient en tournant la page en arrière
+    // depuis la première, et la lecture reprend là où elle s'était arrêtée.
+    var landOnLastPageOf by remember { mutableStateOf<Int?>(null) }
+
+    // Un pager par chapitre, créé directement sur la bonne page : la page de seuil où l'on
+    // s'est posé et la page d'arrivée sont la même, sans image intermédiaire.
+    val pagerState = key(chapter?.index) {
+        val landsOnLastPage = chapter != null && landOnLastPageOf == chapter.index &&
+            pagination.completeMeasurement(chapter.index) != null
+        rememberPagerState(initialPage = leading + if (landsOnLastPage) pageCount - 1 else 0) { totalPages }
+    }
+
+    val latestOnPrevious = rememberUpdatedState(onPreviousChapter)
+    val latestOnNext = rememberUpdatedState(onNextChapter)
 
     // P5 — échelle haptique de l'app (core:designsystem), jamais une
     // vibration fabriquée sur place.
@@ -232,9 +239,11 @@ internal fun PagedChapterContent(
     // soit l'ordre d'exécution des coroutines.
     var programmaticTargetPage by remember { mutableStateOf<Int?>(null) }
 
+    /** Va à la page [page] du chapitre (hors pages de seuil). */
     suspend fun scrollToPageProgrammatically(page: Int, animate: Boolean) {
-        programmaticTargetPage = page
-        if (animate) pagerState.animateScrollToPage(page) else pagerState.scrollToPage(page)
+        val pagerPage = page + leading
+        programmaticTargetPage = pagerPage
+        if (animate) pagerState.animateScrollToPage(pagerPage) else pagerState.scrollToPage(pagerPage)
     }
 
     // Bug réel trouvé sur appareil (clignotement frénétique après 2-3
@@ -297,9 +306,6 @@ internal fun PagedChapterContent(
     // `pageCount` n'est jamais un swipe : on le détecte et on s'abstient
     // d'émettre.
     var previousPageCount by remember { mutableStateOf(-1) }
-    // Chapitre à ouvrir sur sa dernière page : on y revient en tournant la page en arrière
-    // depuis la première, et la lecture reprend là où elle s'était arrêtée.
-    var landOnLastPageOf by remember { mutableStateOf<Int?>(null) }
 
     // Validation de page sur `settledPage`, jamais `currentPage` : ce dernier
     // bascule dès que le doigt dépasse la moitié de l'écran, ce qui
@@ -311,14 +317,12 @@ internal fun PagedChapterContent(
             previousChapterIndex = chapter?.index
             previousPageCount = pageCount
             programmaticTargetPage = null
-            // Le retour en arrière se place lui-même, dès la mesure prête (ancrage ci-dessous).
-            if (landOnLastPageOf != chapter?.index && pagerState.currentPage != 0) {
-                scrollToPageProgrammatically(0, animate = false)
-            }
             return@LaunchedEffect
         }
         if (pageCount != previousPageCount) {
             previousPageCount = pageCount
+            // Le numéro de page suit quand même un déplacement arrivé en même temps (ancrage).
+            (pagerState.settledPage - leading).takeIf { it in 0 until pageCount }?.let(onPageChanged)
             return@LaunchedEffect
         }
         // Remonte la page réellement affichée — swipe manuel inclus,
@@ -326,10 +330,28 @@ internal fun PagedChapterContent(
         // trouvé sur appareil (lot 3b) : le compteur de la ligne de
         // statut restait figé à 1 pendant un swipe manuel, puisque
         // rien ne faisait remonter la position du pager avant ceci.
-        val page = pagerState.settledPage
+        val settled = pagerState.settledPage
+        // Posé sur une page de seuil : le chapitre voisin prend le relais.
+        if (previousIndex != null && settled == 0) {
+            haptics.tick()
+            // Le chapitre précédent s'ouvre sur sa fin : attendre sa mesure, sans quoi on
+            // arriverait au début avant d'y sauter. Bornée, au cas où son contenu tarderait.
+            withTimeoutOrNull(THRESHOLD_WAIT_MS) {
+                snapshotFlow { pagination.completeMeasurement(previousIndex) != null }.first { it }
+            }
+            landOnLastPageOf = previousIndex
+            latestOnPrevious.value()
+            return@LaunchedEffect
+        }
+        if (nextIndex != null && settled == leading + pageCount) {
+            haptics.tick()
+            latestOnNext.value()
+            return@LaunchedEffect
+        }
+        val page = settled - leading
         onPageChanged(page)
 
-        val wasProgrammatic = programmaticTargetPage == page
+        val wasProgrammatic = programmaticTargetPage == settled
         programmaticTargetPage = null
         if (!wasProgrammatic && chapter != null) {
             // P5 — le cran haptique de la page tournée est posé ICI, dans la
@@ -359,10 +381,12 @@ internal fun PagedChapterContent(
     // (ReaderScreen : HUD en overlay, zone de lecture à hauteur constante).
     LaunchedEffect(chapter?.index, pagination.measurement, currentSentenceIndex) {
         if (chapter != null && landOnLastPageOf == chapter.index) {
-            if (pagination.measurement == null || !pagination.isMeasurementComplete(chapter)) return@LaunchedEffect
+            // La mesure complète de CE chapitre : `isMeasurementComplete` peut encore lire celle du
+            // chapitre quitté, et la dernière page d'une pagination partielle n'est pas la fin.
+            if (pagination.completeMeasurement(chapter.index) == null) return@LaunchedEffect
             landOnLastPageOf = null
             val lastPage = (pagination.pageCount(chapter.index) - 1).coerceAtLeast(0)
-            if (pagerState.currentPage != lastPage) scrollToPageProgrammatically(lastPage, animate = false)
+            if (pagerState.currentPage != lastPage + leading) scrollToPageProgrammatically(lastPage, animate = false)
             val sentenceRange = pagination.sentenceRangeOf(chapter.index, lastPage)
             if (!sentenceRange.isEmpty()) {
                 lastManuallyEmittedSentenceIndex = sentenceRange.first
@@ -380,7 +404,7 @@ internal fun PagedChapterContent(
             pagination.isMeasurementComplete(chapter)
         ) {
             val targetPage = pagination.pageIndexAt(chapter.index, currentSentenceIndex)
-            if (pagerState.currentPage != targetPage) {
+            if (pagerState.currentPage != targetPage + leading) {
                 scrollToPageProgrammatically(targetPage, animate = false)
             }
         }
@@ -389,7 +413,9 @@ internal fun PagedChapterContent(
     // `pagination.measurement` (State) ne bénéficie pas du smart cast
     // Kotlin après un null-check — capturer une copie locale non
     // nullable partout où c'est nécessaire.
-    val currentMeasurement = pagination.measurement
+    // La mesure complète d'abord : à l'entrée dans un voisin, `measurement` est encore celle du
+    // chapitre quitté le temps d'une image, quand la page d'arrivée est déjà dessinée.
+    val currentMeasurement = chapter?.let { pagination.completeMeasurement(it.index) } ?: pagination.measurement
 
     // Offset absolu (chapitre) du mot prononcé, DÉRIVÉ hors composition :
     // seuls le dessin des pages et le suivi de page ci-dessous le lisent.
@@ -424,7 +450,7 @@ internal fun PagedChapterContent(
         snapshotFlow { absoluteHighlightedRange.value }.collectLatest { range ->
             if (range == null) return@collectLatest
             val wordPage = pagination.pageIndexAtOffset(chapterIndex, range.first)
-            if (wordPage >= 0 && wordPage != pagerState.currentPage) {
+            if (wordPage >= 0 && wordPage != pagerState.currentPage - leading) {
                 scrollToPageProgrammatically(wordPage, animate = true)
             }
         }
@@ -438,84 +464,7 @@ internal fun PagedChapterContent(
     // par PageBlock), aucune conversion à faire ici.
     val freeSelectedRangeState = rememberUpdatedState(freeSelectedRange)
 
-    // Transition de chapitre par résistance spatiale (overscroll horizontal).
-    val chapterTransition = remember { ChapterTransitionState() }
     var pagerWidthPx by remember { mutableStateOf(0) }
-    LaunchedEffect(pagerWidthPx) {
-        chapterTransition.thresholdPx = pagerWidthPx * 0.25f
-    }
-
-    val visualPull = remember { Animatable(0f) }
-    // Lot 21 — le rebond élastique passe par Motion.gestureSpring (réduction
-    // de mouvement système) et la préférence applicative reduceMotion (tâche
-    // 4) : plus de spring en dur. Calculé dans la composition (spec @Composable),
-    // consommé dans la coroutine du LaunchedEffect.
-    val pullBackSpec = gesturePullBackSpec(reduceMotion)
-    LaunchedEffect(chapterTransition.isDragging) {
-        if (chapterTransition.isDragging) {
-            snapshotFlow { chapterTransition.pullPx }.collect { visualPull.snapTo(it) }
-        } else {
-            visualPull.animateTo(0f, pullBackSpec)
-        }
-    }
-
-    val latestHasPrevious = rememberUpdatedState(hasPreviousChapter)
-    val latestHasNext = rememberUpdatedState(hasNextChapter)
-    val latestChapterIndex = rememberUpdatedState(currentChapterIndex)
-    val latestChapterCount = rememberUpdatedState(chapterCount)
-    val latestOnPrevious = rememberUpdatedState(onPreviousChapter)
-    val latestOnNext = rememberUpdatedState(onNextChapter)
-    val latestIsChapterReady = rememberUpdatedState(isChapterReady)
-
-    val chapterTransitionConnection = remember(chapterTransition, pagerState) {
-        ChapterTransitionConnection(
-            state = chapterTransition,
-            orientation = Orientation.Horizontal,
-            canPullPrevious = { pagerState.currentPage == 0 && latestHasPrevious.value },
-            canPullNext = { pagerState.currentPage == pagerState.pageCount - 1 && latestHasNext.value },
-            // Bug réel trouvé à l'audit : sans cette garde, un glissement de
-            // sélection de texte au bord du chapitre pouvait être capté par
-            // ce geste de tirage plutôt que par le champ de texte.
-            isSelectionActive = { freeSelectedRangeState.value != null },
-            onCommit = { direction ->
-                // Parité avec le mode SCROLL (ReaderScreen) : bornage
-                // défensif — canPullPrevious/canPullNext ne devraient jamais
-                // laisser `target` sortir de [0, lastIndex], mais un état
-                // transitoirement désynchronisé pendant une transition
-                // rapide ne doit jamais produire un index de chapitre
-                // invalide (sinon `beginLoading` bloque le spinner : voir
-                // KDoc de `isChapterReady`).
-                val target = when (direction) {
-                    ChapterTransitionDirection.PREVIOUS -> (latestChapterIndex.value - 1).coerceAtLeast(0)
-                    ChapterTransitionDirection.NEXT ->
-                        (latestChapterIndex.value + 1).coerceAtMost(latestChapterCount.value - 1)
-                }
-                chapterTransition.beginLoading(target)
-                if (direction == ChapterTransitionDirection.PREVIOUS) {
-                    landOnLastPageOf = target
-                    latestOnPrevious.value()
-                } else {
-                    latestOnNext.value()
-                }
-            },
-            onCancel = { chapterTransition.cancel() },
-        )
-    }
-
-    LaunchedEffect(chapterTransition.isLoading) {
-        if (!chapterTransition.isLoading) return@LaunchedEffect
-        val target = chapterTransition.targetChapterIndex
-        // Chapitre déjà chargé (préchargement des voisins) : aucune attente.
-        if (!latestIsChapterReady.value(target)) {
-            val startedAt = SystemClock.uptimeMillis()
-            snapshotFlow { latestIsChapterReady.value(target) }.first { it }
-            val elapsed = SystemClock.uptimeMillis() - startedAt
-            if (elapsed < ChapterTransitionMath.MIN_LOADING_MS) {
-                delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
-            }
-        }
-        chapterTransition.finish()
-    }
 
     // Position du dernier appui, lue en passe Initial sans rien consommer.
     val lastDownX = remember { FloatArray(1) { -1f } }
@@ -523,14 +472,10 @@ internal fun PagedChapterContent(
     // Tour de page au tap : court et sans rebond ; un tap pendant l'animation part de la page visée.
     val pageTurnSpec: FiniteAnimationSpec<Float> = if (reduceMotion) tween(durationMillis = 0) else Motion.tween(PAGE_TURN_MS)
     fun turnPage(delta: Int) {
+        // Pages de seuil comprises : au bord du chapitre, la page tourne vers le voisin.
         val target = pagerState.targetPage + delta
-        when {
-            target in 0 until pageCount -> pageTurnScope.launch { pagerState.animateScrollToPage(target, animationSpec = pageTurnSpec) }
-            delta > 0 && latestHasNext.value -> latestOnNext.value()
-            delta < 0 && latestHasPrevious.value -> {
-                landOnLastPageOf = latestChapterIndex.value - 1
-                latestOnPrevious.value()
-            }
+        if (target in 0 until pagerState.pageCount) {
+            pageTurnScope.launch { pagerState.animateScrollToPage(target, animationSpec = pageTurnSpec) }
         }
     }
 
@@ -559,14 +504,24 @@ internal fun PagedChapterContent(
                 snapAnimationSpec = if (reduceMotion) tween(durationMillis = 0) else Motion.gestureSpring(Spring.DampingRatioNoBouncy, PAGE_SNAP_STIFFNESS),
                 snapPositionalThreshold = PAGE_SNAP_THRESHOLD,
             ),
-            modifier = modifier
-                .fillMaxSize()
-                .graphicsLayer { translationX = visualPull.value }
-                .nestedScroll(chapterTransitionConnection),
+            modifier = modifier.fillMaxSize(),
             beyondViewportPageCount = 1,
-        ) { pageIndex ->
+        ) { pagerPage ->
             Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-                if (chapter != null && currentMeasurement != null && pageIndex < pageCount) {
+                val pageIndex = pagerPage - leading
+                if (pageIndex < 0 || pageIndex >= pageCount) {
+                    val neighbor = if (pageIndex < 0) previousIndex else nextIndex
+                    if (neighbor != null) {
+                        ThresholdPage(
+                            pagination = pagination,
+                            chapterIndex = neighbor,
+                            atEnd = pageIndex < 0,
+                            textStyle = renderTextStyle,
+                            annotations = annotations,
+                            publicationId = publicationId,
+                        )
+                    }
+                } else if (chapter != null && currentMeasurement != null) {
                 val pageImage = pagination.pageImage(chapter.index, pageIndex)
                 val pageOffsetRange = pagination.pageOffsetRange(chapter.index, pageIndex)
                 if (pageImage != null) {
@@ -581,7 +536,7 @@ internal fun PagedChapterContent(
                             annotations = annotations,
                         ).withLinkColor(linkColor)
                     }
-                    val isDisplayedPage = pageIndex == pagerState.settledPage
+                    val isDisplayedPage = pagerPage == pagerState.settledPage
                     CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                     PageBlock(
                         pageText = pageText,
@@ -637,25 +592,65 @@ internal fun PagedChapterContent(
                 onDraggingChanged = { isDraggingHandle = it },
             )
         }
-
-        val transitionDirection = chapterTransition.direction
-        if (transitionDirection != null) {
-            ChapterTransitionIndicator(
-                direction = transitionDirection,
-                fraction = ChapterTransitionMath.fraction(visualPull.value, chapterTransition.thresholdPx),
-                isLoading = chapterTransition.isLoading,
-                reduceMotion = reduceMotion,
-                contentColor = textColor,
-                surfaceColor = surfaceColor,
-                modifier = Modifier
-                    .align(
-                        if (transitionDirection == ChapterTransitionDirection.PREVIOUS)
-                            Alignment.CenterStart else Alignment.CenterEnd
-                    )
-                    .padding(horizontal = InkToneSpacing.sm),
-            )
-        }
     }
+}
+
+/**
+ * Page de seuil : la dernière page du chapitre précédent ([atEnd]) ou la première du suivant,
+ * dessinée comme elle le sera en y entrant. Vide tant que ce chapitre n'est pas mesuré.
+ */
+@Composable
+private fun ThresholdPage(
+    pagination: ChapterPaginationState,
+    chapterIndex: Int,
+    atEnd: Boolean,
+    textStyle: TextStyle,
+    annotations: List<Annotation>,
+    publicationId: String?,
+) {
+    val measurement = pagination.completeMeasurement(chapterIndex)
+    if (measurement == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = textStyle.color.copy(alpha = 0.5f))
+        }
+        return
+    }
+    val pageIndex = if (atEnd) (pagination.pageCount(chapterIndex) - 1).coerceAtLeast(0) else 0
+    val image = pagination.pageImage(chapterIndex, pageIndex)
+    if (image != null) {
+        PagedImage(image = image, publicationId = publicationId, onClick = {})
+        return
+    }
+    val pageOffsetRange = pagination.pageOffsetRange(chapterIndex, pageIndex)
+    if (pageOffsetRange.isEmpty()) return
+    val linkColor = LocalLinkColor.current
+    val pageText = remember(measurement, pageOffsetRange, annotations, linkColor) {
+        buildPageAnnotatedString(
+            full = measurement.annotatedString,
+            pageOffsetRange = pageOffsetRange,
+            chapterIndex = chapterIndex,
+            annotations = annotations,
+        ).withLinkColor(linkColor)
+    }
+    val none = remember { mutableStateOf<IntRange?>(null) }
+    PageBlock(
+        pageText = pageText,
+        publicationId = publicationId,
+        pageOffsetRange = pageOffsetRange,
+        textStyle = textStyle,
+        highlightedRange = none,
+        narratedSentenceRange = none,
+        narrationColors = NarrationColors.None,
+        reduceMotion = true,
+        isDisplayedPage = false,
+        isReadingRulerEnabled = false,
+        onCurrentLineY = {},
+        freeSelectedRange = none,
+        onFreeSelectionChanged = { _, _ -> },
+        onFreeSelectionCleared = {},
+        onSelectionStartedAwayFrom = {},
+        onClick = {},
+    )
 }
 
 /**
@@ -967,6 +962,9 @@ private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, sta
 
 /** Fraction de la largeur, à chaque bord, où un tap tourne la page (audit UX D75). */
 private const val EDGE_TAP_FRACTION = 0.25f
+
+/** Attente maximale de la mesure du chapitre précédent, posé sur sa page de seuil. */
+private const val THRESHOLD_WAIT_MS = 2_000L
 
 /** Durée du tour de page au tap : au-delà de 250 ms, il paraît mou. */
 private const val PAGE_TURN_MS = 200

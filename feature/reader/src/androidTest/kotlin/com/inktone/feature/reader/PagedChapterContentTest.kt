@@ -117,7 +117,6 @@ class PagedChapterContentTest {
                 annotations = emptyList<Annotation>(),
                 currentChapterIndex = 0,
                 textColor = Color.Black,
-                surfaceColor = Color.White,
                 isReadingRulerEnabled = false,
                 onClick = onClick,
                 onNextChapter = {},
@@ -351,9 +350,7 @@ class PagedChapterContentTest {
                     highlightedWordRange = rememberUpdatedState(null),
                     annotations = emptyList<Annotation>(),
                     currentChapterIndex = current,
-                    chapterCount = chapters.size,
                     textColor = Color.Black,
-                    surfaceColor = Color.White,
                     isReadingRulerEnabled = false,
                     contentPadding = 0.dp,
                     onClick = {},
@@ -377,6 +374,68 @@ class PagedChapterContentTest {
         assertTrue(
             "la dernière phrase du chapitre précédent est affichée",
             displayedTextNodes().any { it.renderedText().contains(texts.last()) },
+        )
+    }
+
+    /** Depuis la dernière page, un glissement ordinaire entre dans le chapitre suivant, sur sa première page. */
+    @Test
+    fun un_glissement_depuis_la_derniere_page_entre_dans_le_chapitre_suivant() {
+        val (base, texts) = manyShortSentencesChapter()
+        val chapters = listOf(base.copy(index = 0, href = "a.xhtml"), base.copy(index = 1, href = "b.xhtml"))
+        var current by mutableStateOf(0)
+        var sentence by mutableStateOf(0)
+
+        composeTestRule.setContent {
+            var areaSize by remember { mutableStateOf(IntSize.Zero) }
+            Box(modifier = Modifier.size(320.dp, 160.dp).onGloballyPositioned { areaSize = it.size }) {
+                val chapter = chapters[current]
+                val pagination = rememberChapterPaginationState(
+                    chapter = chapter,
+                    nextChapter = chapters.getOrNull(current + 1),
+                    previousChapter = chapters.getOrNull(current - 1),
+                    currentSentenceIndex = { sentence },
+                    fontSizeSp = 32,
+                    lineHeightSp = 32,
+                    viewportWidthPx = areaSize.width,
+                    viewportHeightPx = areaSize.height,
+                    paddingPx = 0,
+                )
+                PagedChapterContent(
+                    chapter = chapter,
+                    pagination = pagination,
+                    currentSentenceIndex = sentence,
+                    highlightedWordRange = rememberUpdatedState(null),
+                    annotations = emptyList<Annotation>(),
+                    currentChapterIndex = current,
+                    textColor = Color.Black,
+                    isReadingRulerEnabled = false,
+                    contentPadding = 0.dp,
+                    onClick = {},
+                    onNextChapter = {
+                        current += 1
+                        sentence = 0
+                    },
+                    hasPreviousChapter = current > 0,
+                    hasNextChapter = current < chapters.lastIndex,
+                    onCurrentLineY = {},
+                    onManualPageChange = { sentence = it },
+                )
+            }
+        }
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { displayedTextNodes().isNotEmpty() }
+        repeat(12) {
+            if (current == 0) {
+                composeTestRule.onAllNodes(isRoot())[0].performTouchInput { swipeLeft() }
+                composeTestRule.waitForIdle()
+            }
+        }
+
+        assertEquals("le glissement en fin de chapitre entre dans le suivant", 1, current)
+        assertEquals("le chapitre suivant s'ouvre au début", 0, sentence)
+        assertTrue(
+            "la première phrase du chapitre suivant est affichée",
+            displayedTextNodes().any { it.renderedText().contains(texts.first()) },
         )
     }
 

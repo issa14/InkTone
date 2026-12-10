@@ -1,5 +1,9 @@
 package com.inktone.feature.reader.pagination
 
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
@@ -54,6 +58,13 @@ class ChapterPaginationState internal constructor(
     var measurement by mutableStateOf<ChapterMeasurement?>(null)
         internal set
 
+    // Mesures complètes du chapitre affiché et de ses voisins : le mode Pages dessine les pages de
+    // seuil (dernière du précédent, première du suivant) et entre dans un voisin sans le remesurer.
+    internal val completeMeasurements = mutableStateMapOf<Int, ChapterMeasurement>()
+
+    /** Mesure complète de [chapterIndex] s'il est le chapitre affiché ou un voisin déjà mesuré. */
+    fun completeMeasurement(chapterIndex: Int): ChapterMeasurement? = completeMeasurements[chapterIndex]
+
     // Incrémenté à chaque mise à jour effective du cache du moteur : lui
     // seul rend la pagination "observable" par Compose (le cache interne
     // du moteur est une simple Map mutable, sa mutation ne déclenche pas
@@ -95,7 +106,7 @@ class ChapterPaginationState internal constructor(
     fun pageImage(chapterIndex: Int, pageIndex: Int): BookBlock.ImageBlock? {
         paginationVersion
         val index = engine.pageImageIndex(chapterIndex, pageIndex) ?: return null
-        return measurement?.images?.getOrNull(index)
+        return (completeMeasurements[chapterIndex] ?: measurement)?.images?.getOrNull(index)
     }
 
     /**
@@ -307,6 +318,10 @@ fun rememberChapterPaginationState(
     val measured = remember(styleKey) { HashMap<Int, Pair<Any?, ChapterMeasurement>>() }
     fun cachedMeasurement(target: Chapter): ChapterMeasurement? =
         measured[target.index]?.takeIf { it.first === target.content }?.second
+    fun keepMeasurement(target: Chapter, measurement: ChapterMeasurement) {
+        measured[target.index] = target.content to measurement
+        publishMeasurements(state, measured, listOfNotNull(chapter, nextChapter, previousChapter))
+    }
 
     /** Mesure le chapitre affiché : la première page d'abord, puis tout le chapitre (3a.3). */
     suspend fun measureCurrent(chapter: Chapter) {
@@ -361,7 +376,7 @@ fun rememberChapterPaginationState(
         } else {
             withContext(Dispatchers.Default) { newBackgroundMeasurer().measure(chapter, baseTextStyle, contentWidthPx) }
         }
-        measured[chapter.index] = chapter.content to full
+        keepMeasurement(chapter, full)
         state.measurement = full
         state.bumpIfChanged(
             engine.updateChapter(chapter.index, styleKey, full.lines, full.sentenceStartOffsets, force = true, imageAnchors = full.imageAnchors),
@@ -379,6 +394,7 @@ fun rememberChapterPaginationState(
     // tant que le contenu ne change pas réellement.
     LaunchedEffect(chapter?.index, chapter?.content, styleKey) {
         if (chapter == null || contentWidthPx <= 0) return@LaunchedEffect
+        publishMeasurements(state, measured, listOfNotNull(chapter, nextChapter, previousChapter))
         val known = cachedMeasurement(chapter)
         if (known != null) {
             state.measurement = known
@@ -395,20 +411,48 @@ fun rememberChapterPaginationState(
         if (chapter == null || contentWidthPx <= 0) return@LaunchedEffect
         snapshotFlow { state.measurement }.first { it != null && it === cachedMeasurement(chapter) }
         measured.keys.retainAll(setOfNotNull(chapter.index, nextChapter?.index, previousChapter?.index))
-        for (neighbor in listOfNotNull(nextChapter, previousChapter)) {
-            if (cachedMeasurement(neighbor) != null) continue
-            val neighborMeasurement = withContext(Dispatchers.Default) {
-                newBackgroundMeasurer().measure(neighbor, baseTextStyle, contentWidthPx)
-            }
-            measured[neighbor.index] = neighbor.content to neighborMeasurement
-            engine.updateChapter(
-                neighbor.index, styleKey, neighborMeasurement.lines, neighborMeasurement.sentenceStartOffsets,
-                imageAnchors = neighborMeasurement.imageAnchors,
+        publishMeasurements(state, measured, listOfNotNull(chapter, nextChapter, previousChapter))
+        // Coquille vide (contenu pas encore chargé) : sa mesure d'une page passerait pour complète.
+        val toMeasure = listOfNotNull(nextChapter, previousChapter).filter { neighbor ->
+            (neighbor.content as? ChapterContent.Rich)?.blocks?.isEmpty() != true && cachedMeasurement(neighbor) == null
+        }
+        // Les deux voisins en parallèle : revenir en arrière n'attend pas la mesure du suivant.
+        val results = coroutineScope {
+            toMeasure.map { neighbor ->
+                async(Dispatchers.Default) { neighbor to newBackgroundMeasurer().measure(neighbor, baseTextStyle, contentWidthPx) }
+            }.awaitAll()
+        }
+        for ((neighbor, neighborMeasurement) in results) {
+            keepMeasurement(neighbor, neighborMeasurement)
+            // Forcé : une pagination du même style, faite sur un autre contenu, ne doit pas rester.
+            state.bumpIfChanged(
+                engine.updateChapter(
+                    neighbor.index, styleKey, neighborMeasurement.lines, neighborMeasurement.sentenceStartOffsets,
+                    force = true, imageAnchors = neighborMeasurement.imageAnchors,
+                ),
             )
         }
     }
 
     return state
+}
+
+/**
+ * Recopie dans l'état observable les mesures du style courant qui valent pour le contenu actuel
+ * de [chapters] : une mesure d'un autre style ou d'un autre contenu n'y reste pas.
+ */
+private fun publishMeasurements(
+    state: ChapterPaginationState,
+    measured: Map<Int, Pair<Any?, ChapterMeasurement>>,
+    chapters: List<Chapter>,
+) {
+    val valid = chapters.mapNotNull { chapter ->
+        measured[chapter.index]?.takeIf { it.first === chapter.content }?.let { chapter.index to it.second }
+    }.toMap()
+    state.completeMeasurements.keys.retainAll(valid.keys)
+    valid.forEach { (index, measurement) ->
+        if (state.completeMeasurements[index] !== measurement) state.completeMeasurements[index] = measurement
+    }
 }
 
 /** Doit correspondre à la valeur par défaut de `ChapterTextMeasurer.measureFirstPage` — premier palier de la mesure en deux temps (3a.3). */
