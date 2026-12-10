@@ -319,10 +319,28 @@ class SelectionActionPopupTest {
     }
 
     @Test
-    fun demander_a_l_ia_est_dans_plus_d_actions() {
+    fun demander_a_l_ia_remplace_definir_sur_un_long_passage() {
         composeTestRule.setContent {
             SelectionActionPopup(
-                selectedText = "Un passage sélectionné.",
+                selectedText = "Il était une fois un roi.",
+                selectionBoundsInWindow = someBounds,
+                onHighlight = { _, _ -> },
+                onSaveNote = { _, _, _ -> },
+                onDismiss = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText(text(R.string.selection_ask_ai)).assertExists()
+        composeTestRule.onNodeWithContentDescription(text(R.string.selection_more)).performClick()
+        composeTestRule.onNodeWithText(text(R.string.selection_ask_ai)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text(R.string.selection_share)).assertExists()
+    }
+
+    @Test
+    fun demander_a_l_ia_est_dans_plus_d_actions_pour_un_mot() {
+        composeTestRule.setContent {
+            SelectionActionPopup(
+                selectedText = "chandelier",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
                 onSaveNote = { _, _, _ -> },

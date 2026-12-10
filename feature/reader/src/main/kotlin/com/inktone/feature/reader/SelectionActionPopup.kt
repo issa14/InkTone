@@ -247,8 +247,12 @@ fun SelectionActionPopup(
                         CompactActionButton(icon = AppSymbol.Note, label = stringResource(R.string.selection_note)) {
                             mode = SelectionPopupMode.NOTE_INPUT
                         }
+                        // Un passage trop long pour un dictionnaire laisse sa place à l'IA,
+                        // qui sait l'expliquer : la barre ne garde pas de trou (retour d'Issa, audit UX).
                         if (isDefinable(selectedText)) {
                             CompactActionButton(icon = AppSymbol.Dictionary, label = stringResource(R.string.selection_define), onClick = define)
+                        } else {
+                            CompactActionButton(icon = AppSymbol.Assistant, label = stringResource(R.string.selection_ask_ai), onClick = askAssistant)
                         }
                         // Lot 21, tâche 7 — « Partager » derrière un overflow
                         // « ⋮ » : quatre actions en premier niveau élargiraient
@@ -296,7 +300,9 @@ fun SelectionActionPopup(
                 // conditionnelle de `focusable` est INCHANGÉE (bug device
                 // documenté : ne pas voler le focus à la zone de lecture).
                 SelectionPopupMode.MORE -> Column(modifier = Modifier.padding(InkToneSpacing.xs)) {
-                    PopupActionButton(icon = AppSymbol.Assistant, label = stringResource(R.string.selection_ask_ai), onClick = askAssistant)
+                    if (isDefinable(selectedText)) {
+                        PopupActionButton(icon = AppSymbol.Assistant, label = stringResource(R.string.selection_ask_ai), onClick = askAssistant)
+                    }
                     PopupActionButton(icon = AppSymbol.Share, label = stringResource(R.string.selection_share)) {
                         shareSelection(context, selectedText, shareContext)
                         onDismiss()
