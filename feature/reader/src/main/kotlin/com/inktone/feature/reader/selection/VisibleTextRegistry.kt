@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.text.TextLayoutResult
+import com.inktone.feature.reader.justifiedCaretAt
+import com.inktone.feature.reader.justifiedHorizontal
 import com.inktone.feature.reader.rangeBoundsInWindow
 
 /**
@@ -62,7 +64,7 @@ internal class VisibleTextRegistry {
         val span = nearestBlock(spans, window.y) ?: return null
         val entry = entries.getValue(span.key)
         val local = entry.coordinates!!.windowToLocal(window)
-        return entry.range.first + entry.layout!!.getOffsetForPosition(local)
+        return entry.range.first + entry.layout!!.justifiedCaretAt(local)
     }
 
     /**
@@ -75,10 +77,11 @@ internal class VisibleTextRegistry {
         val entry = entries.values.firstOrNull { charOffset in it.range && it.isReady() } ?: return null
         val layout = entry.layout!!
         val local = (charOffset - entry.range.first).coerceIn(0, layout.layoutInput.text.length - 1)
-        val box = layout.getBoundingBox(local)
-        val x = if (handle == SelectionHandle.START) box.left else box.right
-        val topLeft = entry.coordinates!!.localToWindow(Offset(x, box.top))
-        return Rect(topLeft, entry.coordinates!!.localToWindow(Offset(x, box.bottom)))
+        // Position dessinée, justification comprise : la poignée colle au texte affiché.
+        val line = layout.getLineForOffset(local)
+        val x = layout.justifiedHorizontal(if (handle == SelectionHandle.START) local else local + 1, line)
+        val topLeft = entry.coordinates!!.localToWindow(Offset(x, layout.getLineTop(line)))
+        return Rect(topLeft, entry.coordinates!!.localToWindow(Offset(x, layout.getLineBottom(line))))
     }
 
     /** Bornes fenêtre de la partie visible de [range] (union des blocs), ou null. */

@@ -1,7 +1,12 @@
 package com.inktone.feature.reader
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
+import java.util.WeakHashMap
+import kotlin.math.abs
 
 /**
  * Position horizontale de [offset] sur [line], telle que le texte est dessiné.
@@ -14,13 +19,17 @@ import androidx.compose.ui.text.style.TextAlign
  *   l'élargissant ou, avec la coupure « paragraphe », en le resserrant ; l'écart
  *   est réparti de même ;
  * - la fin d'une ligne coupée par une césure est aussi le début de la suivante :
- *   sa position est alors celle du bord gauche de la ligne d'après.
+ *   sa position est alors celle du bord gauche de la ligne d'après ;
+ * - sur une ligne coupée dans un mot, la case de la dernière lettre s'étire jusqu'au
+ *   bord : la largeur ajoutée par la justification se mesure alors sur le texte de la
+ *   ligne, trait d’union compris ([cutLine]).
  */
 internal fun TextLayoutResult.justifiedHorizontal(offset: Int, line: Int): Float {
     val start = getLineStart(line)
     val visibleEnd = getLineEnd(line, visibleEnd = true)
     val clamped = offset.coerceIn(start, visibleEnd)
-    val natural = naturalHorizontal(clamped, line)
+    // Fin d'une ligne coupée dans un mot : la case de sa dernière lettre est étirée, sa position mesurée.
+    val natural = cutLine(line)?.takeIf { clamped == visibleEnd }?.naturalEnd ?: naturalHorizontal(clamped, line)
     val extra = justificationExtra(line)
     if (extra == 0f) return natural
     val text = layoutInput.text
@@ -41,6 +50,75 @@ private fun TextLayoutResult.justificationExtra(line: Int): Float {
     // Dernière ligne d'un paragraphe : jamais justifiée.
     if (line == lineCount - 1) return 0f
     val end = getLineEnd(line)
-    if (end > 0 && layoutInput.text[end - 1] == '\n') return 0f
+    val text = layoutInput.text
+    if (end > 0 && text[end - 1] == '\n') return 0f
+    cutLine(line)?.let { return it.extra }
     return getLineRight(line) - naturalHorizontal(getLineEnd(line, visibleEnd = true), line)
+}
+
+/** Ligne coupée dans un mot : largeur ajoutée par la justification, et position naturelle de sa fin. */
+private class CutLine(val extra: Float, val naturalEnd: Float)
+
+/** Mesures des lignes coupées dans un mot, par mise en page : faites une fois. */
+private val cutLines = WeakHashMap<TextLayoutResult, MutableMap<Int, CutLine?>>()
+
+/** Null si [line] ne finit pas au milieu d'un mot, ou n'est pas justifiée. */
+private fun TextLayoutResult.cutLine(line: Int): CutLine? {
+    if (layoutInput.style.textAlign != TextAlign.Justify || line == lineCount - 1) return null
+    val end = getLineEnd(line)
+    val text = layoutInput.text
+    if (end !in 1 until text.length || text[end - 1].isWhitespace() || text[end].isWhitespace()) return null
+    return cutLines.getOrPut(this) { HashMap() }.getOrPut(line) {
+        val start = getLineStart(line)
+        val left = getHorizontalPosition(start, usePrimaryDirection = true)
+        val words = naturalWidth(start, end, "")
+        // La césure ajoute un trait d'union ; une coupure après un trait d'union du texte, non.
+        val drawn = if (text[end - 1].isLetter() && text[end].isLetter()) naturalWidth(start, end, "-") else words
+        CutLine(extra = getLineRight(line) - (left + drawn), naturalEnd = left + words)
+    }
+}
+
+/** Largeur du texte [start]..[end] suivi de [suffix], sur une ligne, sans justification. */
+private fun TextLayoutResult.naturalWidth(start: Int, end: Int, suffix: String): Float {
+    val text = layoutInput.text
+    return ParagraphIntrinsics(
+        text = text.substring(start, end) + suffix,
+        style = layoutInput.style.copy(textAlign = TextAlign.Start, textIndent = null),
+        spanStyles = text.spanStyles.mapNotNull { span ->
+            val from = maxOf(span.start, start) - start
+            val to = minOf(span.end, end) - start
+            if (from < to) AnnotatedString.Range(span.item, from, to) else null
+        },
+        placeholders = emptyList(),
+        density = layoutInput.density,
+        fontFamilyResolver = layoutInput.fontFamilyResolver,
+    ).maxIntrinsicWidth
+}
+
+/**
+ * Curseur (position entre deux caractères) le plus proche de [position], tel que le
+ * texte est dessiné : l'inverse de [justifiedHorizontal]. `getOffsetForPosition`
+ * répond pour le texte non justifié et vise un mot plus loin en fin de ligne.
+ */
+internal fun TextLayoutResult.justifiedCaretAt(position: Offset): Int {
+    val line = getLineForVerticalPosition(position.y)
+    val start = getLineStart(line)
+    val end = getLineEnd(line, visibleEnd = true)
+    return (start..end).minBy { abs(justifiedHorizontal(it, line) - position.x) }
+}
+
+/**
+ * Caractère dessiné sous [position], tel que le texte est dessiné : celui dont la
+ * case contient l'abscisse, ou le plus proche hors de la ligne. Sert l'appui long
+ * et le tap, qui visent un caractère et non un intervalle.
+ */
+internal fun TextLayoutResult.justifiedCharAt(position: Offset): Int {
+    val line = getLineForVerticalPosition(position.y)
+    val start = getLineStart(line)
+    val end = getLineEnd(line, visibleEnd = true)
+    if (end <= start) return start
+    for (offset in start until end) {
+        if (position.x < justifiedHorizontal(offset + 1, line)) return offset
+    }
+    return end - 1
 }

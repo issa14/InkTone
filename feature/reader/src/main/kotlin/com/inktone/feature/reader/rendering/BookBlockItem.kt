@@ -49,6 +49,7 @@ import coil.compose.AsyncImage
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.service.EpubResourceResolver
+import com.inktone.feature.reader.justifiedCharAt
 import com.inktone.feature.reader.NarrationColors
 import com.inktone.feature.reader.R
 import com.inktone.feature.reader.absoluteRangePath
@@ -389,7 +390,7 @@ private fun ParagraphBlockText(
                             onClick()
                             return@detectTapGestures
                         }
-                        val localOffset = layout.getOffsetForPosition(position)
+                        val localOffset = layout.justifiedCharAt(position)
                         val link = blockText.linkNear(layout, position, LINK_SLOP_X.toPx(), LINK_SLOP_Y.toPx())
                         if (link != null) {
                             onLinkTapped(link)
@@ -408,7 +409,9 @@ private fun ParagraphBlockText(
                     },
                     onLongPress = { position ->
                         val layout = textLayoutResult ?: return@detectTapGestures
-                        val boundary = layout.getWordBoundary(layout.getOffsetForPosition(position))
+                        // Le caractère dessiné sous le doigt : en texte justifié, le système
+                        // vise un mot plus loin en fin de ligne (Android 14, voir JustifiedTextGeometry).
+                        val boundary = layout.getWordBoundary(layout.justifiedCharAt(position))
                         if (boundary.collapsed) return@detectTapGestures
                         onFreeSelectionChanged(
                             blockOffsetRange.first + boundary.start,

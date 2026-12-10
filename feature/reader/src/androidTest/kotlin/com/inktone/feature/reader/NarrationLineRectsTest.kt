@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
@@ -98,18 +99,21 @@ class NarrationLineRectsTest {
         val result = checkNotNull(layout)
         assert(result.lineCount >= 3)
 
-        // Première ligne, justifiée : son dernier caractère touche le bord droit.
+        // Première ligne, justifiée : son dernier caractère touche le bord droit, ou le
+        // trait d'union quand une césure la coupe (le retrait coupe « ré-apprendre »).
         val firstLine = 0 until result.getLineEnd(0, visibleEnd = true)
+        val end = result.getLineEnd(0)
+        val hyphenated = text[end - 1].isLetter() && text[end].isLetter()
+        val rightEdge = result.size.width - if (hyphenated) result.naturalWidth("-") else 0f
         val lineRect = lineRects(result, text.indices, firstLine).single()
-        assertEquals("fin de la ligne justifiée", result.size.width.toFloat(), lineRect.right, 2f)
+        assertEquals("fin de la ligne justifiée", rightEdge, lineRect.right, 2f)
 
         // Son dernier mot, collé au bord droit, garde sa largeur naturelle.
         val lastWordStart = text.lastIndexOf(' ', firstLine.last) + 1
         val word = lastWordStart..firstLine.last
         val wordRect = lineRects(result, text.indices, word).single()
-        val naturalWidth = result.getHorizontalPosition(word.last + 1, true) - result.getHorizontalPosition(word.first, true)
-        assertEquals(result.size.width.toFloat(), wordRect.right, 2f)
-        assertEquals(naturalWidth, wordRect.width, 2f)
+        assertEquals(rightEdge, wordRect.right, 2f)
+        assertEquals(result.naturalWidth(text.substring(word.first, word.last + 1)), wordRect.width, 2f)
 
         // Dernière ligne, non justifiée : positions inchangées.
         val last = result.lineCount - 1
@@ -117,4 +121,12 @@ class NarrationLineRectsTest {
         val lastRect = lineRects(result, text.indices, lastLine).single()
         assertEquals(result.getHorizontalPosition(lastLine.last + 1, true), lastRect.right, 0.5f)
     }
+
+    /** Largeur de [string] dans le style de ce layout, sans justification. */
+    private fun TextLayoutResult.naturalWidth(string: String): Float = ParagraphIntrinsics(
+        text = string,
+        style = layoutInput.style.copy(textAlign = TextAlign.Start, textIndent = null),
+        density = layoutInput.density,
+        fontFamilyResolver = layoutInput.fontFamilyResolver,
+    ).maxIntrinsicWidth
 }
