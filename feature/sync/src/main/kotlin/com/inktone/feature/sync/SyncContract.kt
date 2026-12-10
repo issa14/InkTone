@@ -18,6 +18,8 @@ data class SyncScreenState(
     val activityLog: List<SyncActivityEvent> = emptyList(),
     val syncAutoEnabled: Boolean = false,
     val syncWifiOnly: Boolean = false,
+    /** Faux tant que l'état du compte n'est pas lu : l'écran n'affiche alors ni configuration ni tableau de bord. */
+    val isLoaded: Boolean = false,
 )
 
 sealed interface SyncIntent {

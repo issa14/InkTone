@@ -140,8 +140,14 @@ fun SyncConfigurationScreen(
             )
         },
     ) { innerPadding ->
+        // Le chargement est une étape de la transition : sinon le contenu sortant, recomposé avec
+        // l'état chargé, montrait la configuration un instant à un compte déjà lié (audit UX 22).
         AnimatedContent(
-            targetState = showOperational,
+            targetState = when {
+                !state.isLoaded -> SyncPane.LOADING
+                showOperational -> SyncPane.OPERATIONAL
+                else -> SyncPane.CONFIGURATION
+            },
             transitionSpec = {
                 if (state.reduceMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
@@ -151,10 +157,11 @@ fun SyncConfigurationScreen(
             },
             label = "sync-configuration-operational",
             modifier = Modifier.padding(innerPadding),
-        ) { operational ->
+        ) { pane ->
             when {
+                pane == SyncPane.LOADING -> Box(Modifier.fillMaxSize())
                 state.syncUiState is SyncUiState.Authenticating -> AuthenticatingContent()
-                operational -> SyncOperationalContent(
+                pane == SyncPane.OPERATIONAL -> SyncOperationalContent(
                     state = state,
                     onIntent = viewModel::onIntent,
                 )
@@ -797,3 +804,5 @@ internal fun activityText(event: SyncActivityEvent): UiText = when (event.type) 
 
 // Noms propres des fournisseurs, identiques dans toutes les langues.
 private const val GOOGLE_DRIVE = "Google Drive"
+
+private enum class SyncPane { LOADING, CONFIGURATION, OPERATIONAL }

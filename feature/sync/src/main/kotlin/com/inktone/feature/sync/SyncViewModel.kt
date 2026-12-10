@@ -53,6 +53,7 @@ class SyncViewModel @Inject constructor(
             activityLog = dashboard.activityLog,
             syncAutoEnabled = preferences.syncAutoEnabled,
             syncWifiOnly = preferences.syncWifiOnly,
+            isLoaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SyncScreenState())
 
