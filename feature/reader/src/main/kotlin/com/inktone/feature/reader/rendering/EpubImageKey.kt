@@ -1,5 +1,8 @@
 package com.inktone.feature.reader.rendering
 
+import coil.key.Keyer
+import coil.request.Options
+
 /**
  * Clé pour les images embarquées dans un EPUB.
  *
@@ -15,4 +18,8 @@ data class EpubImageKey(
     val resourceHref: String,
 ) {
     val cacheKey: String get() = "$publicationId:$resourceHref"
+}
+
+internal class EpubImageKeyer : Keyer<EpubImageKey> {
+    override fun key(data: EpubImageKey, options: Options): String = data.cacheKey
 }

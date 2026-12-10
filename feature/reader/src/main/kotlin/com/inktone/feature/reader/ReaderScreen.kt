@@ -148,6 +148,7 @@ import com.inktone.feature.reader.rendering.resolveLinkTarget
 import com.inktone.feature.reader.rendering.BookBlockItem
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
 import com.inktone.feature.reader.rendering.EpubImageFetcher
+import com.inktone.feature.reader.rendering.EpubImageKeyer
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
@@ -986,7 +987,10 @@ fun ReaderScreen(
         val epubImageLoader = remember(state.epubResourceResolver) {
             state.epubResourceResolver?.let { resolver ->
                 ImageLoader.Builder(context)
-                    .components { add(EpubImageFetcher.Factory(resolver)) }
+                    .components {
+                        add(EpubImageKeyer())
+                        add(EpubImageFetcher.Factory(resolver))
+                    }
                     // AUDIT_REACTIVITE_UX §5.1 — sans budget explicite, ce
                     // second cache mémoire (en plus de celui de l'ImageLoader
                     // par défaut, utilisé par les couvertures de la
