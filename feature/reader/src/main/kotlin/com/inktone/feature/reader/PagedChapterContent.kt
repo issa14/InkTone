@@ -479,6 +479,13 @@ internal fun PagedChapterContent(
         }
     }
 
+    fun handlePageTap() {
+        val x = lastDownX[0]
+        lastDownX[0] = -1f
+        val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat())
+        if (delta == null) onClick() else turnPage(delta)
+    }
+
     // La version à jour de turnPage : le nombre de pages change avec la mesure, une
     // copie figée au lancement de l'effet confondait « page suivante » et « chapitre suivant ».
     val latestTurnPage = rememberUpdatedState<(Int) -> Unit>({ delta -> turnPage(delta) })
@@ -525,7 +532,7 @@ internal fun PagedChapterContent(
                 val pageImage = pagination.pageImage(chapter.index, pageIndex)
                 val pageOffsetRange = pagination.pageOffsetRange(chapter.index, pageIndex)
                 if (pageImage != null) {
-                    PagedImage(image = pageImage, publicationId = publicationId, onClick = onClick)
+                    PagedImage(image = pageImage, publicationId = publicationId, onClick = ::handlePageTap)
                 } else if (!pageOffsetRange.isEmpty()) {
                     val linkColor = LocalLinkColor.current
                     val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor) {
@@ -557,20 +564,7 @@ internal fun PagedChapterContent(
                         onFreeSelectionChanged = onFreeSelectionChanged,
                         onFreeSelectionCleared = onFreeSelectionCleared,
                         onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
-                        onClick = {
-                            // Un tap sur un bord tourne la page, le centre garde l'affichage
-                            // des commandes (audit UX D75). Position lue avant que le champ
-                            // de texte n'avale le tap ; sans appui préalable (accessibilité),
-                            // c'est le centre.
-                            val x = lastDownX[0]
-                            lastDownX[0] = -1f
-                            val width = pagerWidthPx
-                            when {
-                                width > 0 && x >= 0f && x < width * EDGE_TAP_FRACTION -> turnPage(-1)
-                                width > 0 && x > width * (1f - EDGE_TAP_FRACTION) -> turnPage(+1)
-                                else -> onClick()
-                            }
-                        },
+                        onClick = ::handlePageTap,
                     )
                     }
                 }
@@ -659,10 +653,11 @@ private fun ThresholdPage(
  */
 @Composable
 private fun PagedImage(image: BookBlock.ImageBlock, publicationId: String?, onClick: () -> Unit) {
+    val latestOnClick = rememberUpdatedState(onClick)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { onClick() } }
+            .pointerInput(Unit) { detectTapGestures { latestOnClick.value() } }
             .semantics { image.alt?.let { contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {
@@ -960,8 +955,17 @@ private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, sta
     }
 }
 
-/** Fraction de la largeur, à chaque bord, où un tap tourne la page (audit UX D75). */
-private const val EDGE_TAP_FRACTION = 0.25f
+/** Résout le tour de page au tap, avec 20 % à chaque bord et la zone centrale pour le HUD. */
+internal fun pageTurnDeltaAtTap(x: Float, width: Float): Int? {
+    if (width <= 0f || x < 0f || x > width) return null
+    return when {
+        x < width * EDGE_TAP_FRACTION -> -1
+        x >= width * (1f - EDGE_TAP_FRACTION) -> 1
+        else -> null
+    }
+}
+
+private const val EDGE_TAP_FRACTION = 0.20f
 
 /** Attente maximale de la mesure du chapitre précédent, posé sur sa page de seuil. */
 private const val THRESHOLD_WAIT_MS = 2_000L
