@@ -1,5 +1,8 @@
 package com.inktone.feature.reader
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.clip
@@ -26,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
@@ -107,8 +109,8 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
         // de droite (luminosité maximale) qui lui ressemblait trait pour trait.
         val systemLabel = stringResource(R.string.brightness_system)
         val isAuto = live == null
-        // État lisible et annoncé (audit UX 20) : pastille pleine aux couleurs des filtres
-        // actifs, au lieu d'un violet sur violet pâle, et « sélectionné » pour TalkBack.
+        // État lisible d'un coup d'œil (audit UX 20) : pleine, cochée, en couleur d'accent
+        // quand elle est active ; simple contour sinon. TalkBack l'annonce « sélectionné ».
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -117,17 +119,25 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
                 .selectable(selected = isAuto, role = Role.Button, onClick = { live = null })
                 .semantics { contentDescription = systemLabel },
         ) {
-            Text(
-                stringResource(R.string.brightness_auto),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (isAuto) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            val content = if (isAuto) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .background(
-                        if (isAuto) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                        RoundedCornerShape(8.dp),
+                    .then(
+                        if (isAuto) {
+                            Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                        } else {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                        },
                     )
                     .padding(horizontal = InkToneSpacing.sm, vertical = 6.dp),
-            )
+            ) {
+                if (isAuto) {
+                    AppIcon(AppSymbol.Check, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(InkToneSpacing.xs))
+                }
+                Text(stringResource(R.string.brightness_auto), style = MaterialTheme.typography.labelLarge, color = content)
+            }
         }
         Spacer(Modifier.width(InkToneSpacing.sm))
         // Barre de niveau plutôt qu'un curseur chiffré : le chiffre n'apprend
@@ -139,7 +149,8 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
             // l'utilisateur n'aurait plus de quoi viser pour remonter.
             onValueChange = { live = it.coerceAtLeast(MIN_BRIGHTNESS) },
             contentDescription = stringResource(R.string.appearance_brightness),
-            modifier = Modifier.weight(1f),
+            // Atténuée en mode Auto : elle montre la luminosité du système, elle ne la règle pas.
+            modifier = Modifier.weight(1f).alpha(if (isAuto) 0.45f else 1f),
         )
         Spacer(Modifier.width(InkToneSpacing.sm))
         AppIcon(
