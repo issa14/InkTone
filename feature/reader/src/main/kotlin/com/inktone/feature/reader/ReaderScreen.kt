@@ -486,6 +486,8 @@ fun ReaderScreen(
         // la progression revenait. Pire : cette fausse position pouvait
         // être persistée, ou écraser la cible d'un signet.
         var anchoredChapter by remember { mutableStateOf<ChapterAnchorKey?>(null) }
+        // Chapitre à ouvrir par sa fin : on y revient en tirant au-dessus du début du suivant.
+        var landAtEndOfChapter by remember { mutableStateOf<Int?>(null) }
         // Déclencheurs COLLECTÉS (`snapshotFlow`), jamais lus en clés
         // d'effet : une clé se lit pendant la composition et recomposait
         // tout l'écran à chaque phrase. `collectLatest` conserve la sémantique
@@ -504,12 +506,29 @@ fun ReaderScreen(
             // La remontée manuelle est de toute façon ignorée pendant le TTS
             // (K3) : la porte peut rester ouverte.
             if (live.isPlaying) {
+                landAtEndOfChapter = null
                 anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
                 return@collectLatest
             }
 
             val chapterChanged = chapterIndex != previousChapterIndexForAnchor
             previousChapterIndexForAnchor = chapterIndex
+
+            val lastBlock = live.currentChapter?.sentences?.lastOrNull()?.blockIndex?.takeIf { it >= 0 }
+            if (landAtEndOfChapter == chapterIndex && lastBlock != null) {
+                // La phrase en haut de l'écran sera remontée comme position, une fois la liste ancrée.
+                landAtEndOfChapter = null
+                isProgrammaticScroll = true
+                try {
+                    scrollState.scrollToItem(lastBlock)
+                    val step = scrollState.layoutInfo.viewportSize.height.toFloat().coerceAtLeast(1f)
+                    while (scrollState.canScrollForward) scrollState.scrollBy(step)
+                    anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
+                } finally {
+                    isProgrammaticScroll = false
+                }
+                return@collectLatest
+            }
 
             if (!chapterChanged && sentenceIndex == lastManuallyEmittedSentenceIndex) {
                 // Écho de notre propre défilement : la liste est déjà là.
@@ -1255,6 +1274,7 @@ fun ReaderScreen(
                                             .coerceAtMost(latestState.value.chapters.lastIndex)
                                 }
                                 chapterTransition.beginLoading(target)
+                                if (direction == ChapterTransitionDirection.PREVIOUS) landAtEndOfChapter = target
                                 viewModel.onIntent(
                                     if (direction == ChapterTransitionDirection.PREVIOUS)
                                         ReaderIntent.PreviousChapter else ReaderIntent.NextChapter
