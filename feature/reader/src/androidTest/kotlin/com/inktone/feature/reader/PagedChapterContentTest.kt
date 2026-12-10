@@ -112,7 +112,7 @@ class PagedChapterContentTest {
             PagedChapterContent(
                 chapter = chapter,
                 pagination = pagination,
-                currentSentenceIndex = currentSentenceIndex,
+                currentSentenceIndex = { currentSentenceIndex },
                 highlightedWordRange = rememberUpdatedState(highlightedWordRange),
                 annotations = emptyList<Annotation>(),
                 currentChapterIndex = 0,
@@ -346,7 +346,7 @@ class PagedChapterContentTest {
                 PagedChapterContent(
                     chapter = chapter,
                     pagination = pagination,
-                    currentSentenceIndex = sentence,
+                    currentSentenceIndex = { sentence },
                     highlightedWordRange = rememberUpdatedState(null),
                     annotations = emptyList<Annotation>(),
                     currentChapterIndex = current,
@@ -403,7 +403,7 @@ class PagedChapterContentTest {
                 PagedChapterContent(
                     chapter = chapter,
                     pagination = pagination,
-                    currentSentenceIndex = sentence,
+                    currentSentenceIndex = { sentence },
                     highlightedWordRange = rememberUpdatedState(null),
                     annotations = emptyList<Annotation>(),
                     currentChapterIndex = current,

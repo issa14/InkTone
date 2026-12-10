@@ -1450,42 +1450,40 @@ fun ReaderScreen(
                     }
                 }
                 ReadingMode.PAGED -> {
-                    WithLiveValue({ uiState.value.currentSentenceIndex }) { live ->
-                        PagedChapterContent(
-                            pageTurnRequests = pageTurnRequests,
-                            chapter = state.currentChapter,
-                            pagination = pagination,
-                            currentSentenceIndex = live,
-                            highlightedWordRange = highlightedWordRangeState,
-                            annotations = state.annotations,
-                            currentChapterIndex = state.currentChapterIndex,
-                            textColor = ThemeColors.text(state.resolvedTheme),
-                            narratedSentenceRange = narratedSentenceRange,
-                            narrationColors = narrationColors,
-                            isReadingRulerEnabled = state.isReadingRulerEnabled,
-                            contentPadding = readerMargin,
-                            publicationId = state.publicationId.takeIf { state.epubResourceResolver != null },
-                            onClick = { onReadingAreaTap() },
-                            onNextChapter = { viewModel.onIntent(ReaderIntent.NextChapter) },
-                            onPreviousChapter = { viewModel.onIntent(ReaderIntent.PreviousChapter) },
-                            hasPreviousChapter = state.hasPreviousChapter,
-                            hasNextChapter = state.hasNextChapter,
-                            reduceMotion = state.reduceMotion,
-                            onCurrentLineY = { y -> currentLineYDp = y },
-                            onPageChanged = { pageIndex -> pagedLivePageIndex = pageIndex },
-                            onManualPageChange = { sentenceIndex ->
-                                viewModel.onIntent(scrollPositionIntent(sentenceIndex))
-                            },
-                            freeSelectedRange = freeSelectedRange,
-                            onFreeSelectionChanged = { anchor, focus ->
-                                viewModel.onIntent(ReaderIntent.SetFreeSelection(anchor, focus))
-                            },
-                            onFreeSelectionCleared = { viewModel.onIntent(ReaderIntent.ClearFreeSelection) },
-                            onSelectionStartedAwayFrom = { previous -> pagedExtendFrom = previous },
-                            selectionRegistry = selectionRegistry,
-                            onSelectionGestureChanged = { isDraggingSelectionHandle = it },
-                        )
-                    }
+                    PagedChapterContent(
+                        pageTurnRequests = pageTurnRequests,
+                        chapter = state.currentChapter,
+                        pagination = pagination,
+                        currentSentenceIndex = { uiState.value.currentSentenceIndex },
+                        highlightedWordRange = highlightedWordRangeState,
+                        annotations = state.annotations,
+                        currentChapterIndex = state.currentChapterIndex,
+                        textColor = ThemeColors.text(state.resolvedTheme),
+                        narratedSentenceRange = narratedSentenceRange,
+                        narrationColors = narrationColors,
+                        isReadingRulerEnabled = state.isReadingRulerEnabled,
+                        contentPadding = readerMargin,
+                        publicationId = state.publicationId.takeIf { state.epubResourceResolver != null },
+                        onClick = { onReadingAreaTap() },
+                        onNextChapter = { viewModel.onIntent(ReaderIntent.NextChapter) },
+                        onPreviousChapter = { viewModel.onIntent(ReaderIntent.PreviousChapter) },
+                        hasPreviousChapter = state.hasPreviousChapter,
+                        hasNextChapter = state.hasNextChapter,
+                        reduceMotion = state.reduceMotion,
+                        onCurrentLineY = { y -> currentLineYDp = y },
+                        onPageChanged = { pageIndex -> pagedLivePageIndex = pageIndex },
+                        onManualPageChange = { sentenceIndex ->
+                            viewModel.onIntent(scrollPositionIntent(sentenceIndex))
+                        },
+                        freeSelectedRange = freeSelectedRange,
+                        onFreeSelectionChanged = { anchor, focus ->
+                            viewModel.onIntent(ReaderIntent.SetFreeSelection(anchor, focus))
+                        },
+                        onFreeSelectionCleared = { viewModel.onIntent(ReaderIntent.ClearFreeSelection) },
+                        onSelectionStartedAwayFrom = { previous -> pagedExtendFrom = previous },
+                        selectionRegistry = selectionRegistry,
+                        onSelectionGestureChanged = { isDraggingSelectionHandle = it },
+                    )
                 }
                 }
             }

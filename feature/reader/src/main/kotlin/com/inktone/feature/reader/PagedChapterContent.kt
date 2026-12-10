@@ -101,6 +101,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import com.inktone.feature.reader.rendering.drawInlineImages
 import com.inktone.feature.reader.rendering.inlineImageSlots
 import com.inktone.feature.reader.rendering.rememberInlineImagePainters
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
@@ -141,7 +142,7 @@ import kotlinx.coroutines.launch
 internal fun PagedChapterContent(
     chapter: Chapter?,
     pagination: ChapterPaginationState,
-    currentSentenceIndex: Int,
+    currentSentenceIndex: () -> Int,
     /**
      * Mot prononcé, relatif à la phrase courante. Un `State`, jamais une
      * valeur : il change 3 à 5 fois par seconde pendant le TTS, et n'est lu
@@ -323,7 +324,9 @@ internal fun PagedChapterContent(
     // déclenchait vibration, remontée de position au ViewModel et
     // recomposition complète du Lecteur EN PLEINE animation de la page —
     // l'instant précis où une frame perdue se voit le plus.
-    LaunchedEffect(chapter?.index, pagerState.settledPage, pageCount) {
+    // `settledPage` lu par un composable dédié : lu ici, il recomposerait tout le contenu paginé à
+    // chaque page posée. L'effet démarre toujours après la recomposition, pager à jour.
+    ObservedEffect({ pagerState.settledPage }, chapter?.index, pageCount) { settled ->
         if (chapter?.index != previousChapterIndex) {
             previousChapterIndex = chapter?.index
             previousPageCount = pageCount
@@ -334,20 +337,19 @@ internal fun PagedChapterContent(
             ) {
                 pendingChapterLanding = null
             }
-            return@LaunchedEffect
+            return@ObservedEffect
         }
         if (pageCount != previousPageCount) {
             previousPageCount = pageCount
             // Le numéro de page suit quand même un déplacement arrivé en même temps (ancrage).
-            (pagerState.settledPage - leading).takeIf { it in 0 until pageCount }?.let(onPageChanged)
-            return@LaunchedEffect
+            (settled - leading).takeIf { it in 0 until pageCount }?.let(onPageChanged)
+            return@ObservedEffect
         }
         // Remonte la page réellement affichée — swipe manuel inclus,
         // pas seulement la progression pilotée par le TTS. Bug réel
         // trouvé sur appareil (lot 3b) : le compteur de la ligne de
         // statut restait figé à 1 pendant un swipe manuel, puisque
         // rien ne faisait remonter la position du pager avant ceci.
-        val settled = pagerState.settledPage
         // Posé sur une page de seuil : le chapitre voisin prend le relais.
         if (previousIndex != null && settled == 0) {
             haptics.tick()
@@ -358,13 +360,13 @@ internal fun PagedChapterContent(
             }
             pendingChapterLanding = PendingChapterLanding(previousIndex, ChapterLandingPage.LAST_PAGE)
             latestOnPrevious.value()
-            return@LaunchedEffect
+            return@ObservedEffect
         }
         if (nextIndex != null && settled == leading + pageCount) {
             haptics.tick()
             pendingChapterLanding = PendingChapterLanding(nextIndex, ChapterLandingPage.FIRST_PAGE)
             latestOnNext.value()
-            return@LaunchedEffect
+            return@ObservedEffect
         }
         val page = settled - leading
         onPageChanged(page)
@@ -397,14 +399,16 @@ internal fun PagedChapterContent(
     // préfixe (page fausse, voire page vide). La remesure HUD (autrefois
     // cause de clignotement) a par ailleurs été supprimée à la racine
     // (ReaderScreen : HUD en overlay, zone de lecture à hauteur constante).
-    LaunchedEffect(chapter?.index, pagination.measurement, currentSentenceIndex) {
+    // Indice de phrase lu par un composable dédié, pour la même raison : il change à chaque page tournée.
+    val latestCurrentSentenceIndex = rememberUpdatedState(currentSentenceIndex)
+    ObservedEffect({ currentSentenceIndex() }, chapter?.index, pagination.measurement) { currentSentenceIndex ->
         val landing = pendingChapterLanding
         if (chapter != null && landing?.chapterIndex == chapter.index &&
             landing.page == ChapterLandingPage.LAST_PAGE
         ) {
             // La mesure complète de CE chapitre : `isMeasurementComplete` peut encore lire celle du
             // chapitre quitté, et la dernière page d'une pagination partielle n'est pas la fin.
-            if (pagination.completeMeasurement(chapter.index) == null) return@LaunchedEffect
+            if (pagination.completeMeasurement(chapter.index) == null) return@ObservedEffect
             pendingChapterLanding = null
             val lastPage = (pagination.pageCount(chapter.index) - 1).coerceAtLeast(0)
             if (pagerState.currentPage != lastPage + leading) scrollToPageProgrammatically(lastPage, animate = false)
@@ -413,13 +417,13 @@ internal fun PagedChapterContent(
                 lastManuallyEmittedSentenceIndex = sentenceRange.first
                 onManualPageChange(sentenceRange.first)
             }
-            return@LaunchedEffect
+            return@ObservedEffect
         }
         if (currentSentenceIndex == lastManuallyEmittedSentenceIndex) {
             // Écho de notre propre swipe (voir commentaire ci-dessus) :
             // le pager est déjà à la bonne page, ne pas le contredire.
             lastManuallyEmittedSentenceIndex = null
-            return@LaunchedEffect
+            return@ObservedEffect
         }
         if (chapter != null && pagination.measurement != null && pageCount > 0 &&
             pagination.isMeasurementComplete(chapter)
@@ -440,13 +444,12 @@ internal fun PagedChapterContent(
 
     // Offset absolu (chapitre) du mot prononcé, DÉRIVÉ hors composition :
     // seuls le dessin des pages et le suivi de page ci-dessous le lisent.
-    val latestSentenceIndex = rememberUpdatedState(currentSentenceIndex)
     val latestMeasurement = rememberUpdatedState(currentMeasurement)
     val absoluteHighlightedRange = remember(highlightedWordRange, narratedSentenceRange) {
         derivedStateOf {
             val wordRange = highlightedWordRange.value ?: return@derivedStateOf null
             val measurement = latestMeasurement.value ?: return@derivedStateOf null
-            val sentenceIndex = latestSentenceIndex.value
+            val sentenceIndex = latestCurrentSentenceIndex.value()
             if (sentenceIndex !in measurement.sentenceStartOffsets.indices) return@derivedStateOf null
             val sentenceStart = measurement.sentenceStartOffsets[sentenceIndex]
             val sentenceEnd = narratedSentenceRange.value?.last
@@ -557,6 +560,9 @@ internal fun PagedChapterContent(
         ) { pagerPage ->
             Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
                 val pageIndex = pagerPage - leading
+                val isDisplayedPage by remember(pagerState, pagerPage) {
+                    derivedStateOf { pagerPage == pagerState.settledPage }
+                }
                 if (pageIndex < 0 || pageIndex >= pageCount) {
                     val neighbor = if (pageIndex < 0) previousIndex else nextIndex
                     if (neighbor != null) {
@@ -574,7 +580,7 @@ internal fun PagedChapterContent(
                 val pageOffsetRange = pagination.pageOffsetRange(chapter.index, pageIndex)
                 val pageSegments = pagination.pageSegments(chapter.index, pageIndex)
                 if (pageSegments.any { it is PageContentSegment.Figure }) {
-                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { pagerPage == pagerState.settledPage }) {
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                         PagedMixedPage(
                             segments = pageSegments,
                             measurement = currentMeasurement,
@@ -586,7 +592,7 @@ internal fun PagedChapterContent(
                             narratedSentenceRange = narratedSentenceRange,
                             narrationColors = narrationColors,
                             reduceMotion = reduceMotion,
-                            isDisplayedPage = pagerPage == pagerState.settledPage,
+                            isDisplayedPage = isDisplayedPage,
                             isReadingRulerEnabled = isReadingRulerEnabled,
                             onCurrentLineY = onCurrentLineY,
                             freeSelectedRange = freeSelectedRangeState,
@@ -608,7 +614,6 @@ internal fun PagedChapterContent(
                             annotations = annotations,
                         ).withLinkColor(linkColor)
                     }
-                    val isDisplayedPage = pagerPage == pagerState.settledPage
                     CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                     PageBlock(
                         pageText = pageText,
@@ -1238,6 +1243,16 @@ internal fun pageTurnDeltaAtTap(x: Float, width: Float): Int? {
         x >= width * (1f - EDGE_TAP_FRACTION) -> 1
         else -> null
     }
+}
+
+/**
+ * Lance [effect] avec la valeur que lit [read], relancé quand elle ou [keys] changent. [read] est
+ * lu dans le scope de ce composable : seul lui se recompose quand la valeur change, pas l'appelant.
+ */
+@Composable
+private fun <T> ObservedEffect(read: () -> T, vararg keys: Any?, effect: suspend CoroutineScope.(T) -> Unit) {
+    val value = read()
+    LaunchedEffect(*keys, value) { effect(value) }
 }
 
 internal enum class ChapterLandingPage {
