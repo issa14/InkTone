@@ -2301,6 +2301,27 @@ class DatabaseMigrationTest {
         v59.close()
     }
 
+    @Test
+    fun migration_59_vers_60_garde_l_echec_de_synchronisation_sans_cause_connue() {
+        val v59 = helper.createDatabase(TEST_DB_NAME, 59)
+        v59.execSQL(
+            "INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled, language, fontFamily, reduceMotion, dynamicColorEnabled, readingRulerEnabled, dailyGoalMinutes, readingMode, audioGain, useSystemFontScale, lineHeightMultiplier, eyeRestReminderEnabled, eyeRestReminderIntervalMinutes, appTheme, libraryLayoutMode, hasSeenOnboarding, hasPromptedVoiceDownload, hasPromptedEnglishVoiceDownload, syncProvider, syncLastAutoSyncFailed, syncAutoEnabled, syncWifiOnly, readerMarginStep, paragraphSpacingStep, textJustified, keepScreenOn, autoScrollSpeed, recentAnnotationColors, volumeKeysTurnPages, statusLineShowsClock, dictionaryApps) " +
+                "VALUES (1, 'sepia_vintage', 21, 'SHERPA_ONNX', 0, 'fr', 'DEFAULT', 0, 0, 0, 30, 'PAGED', 1.0, 0, 1.4, 0, 60, " +
+                "'SYSTEM', 'GRID_DETAILED', 1, 1, 0, 'GOOGLE_DRIVE', 1, 0, 0, 1, 1, 0, 0, 0, '#FFFFEB3B', 1, 0, '')",
+        )
+        v59.close()
+
+        val v60 = helper.runMigrationsAndValidate(TEST_DB_NAME, 60, true, MIGRATION_59_60)
+
+        v60.query("SELECT syncProvider, syncLastAutoSyncFailed, syncLastFailureReason FROM user_preferences WHERE id = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("GOOGLE_DRIVE", c.getString(0))
+            assertEquals(1, c.getInt(1))
+            assertTrue(c.isNull(2))
+        }
+        v60.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

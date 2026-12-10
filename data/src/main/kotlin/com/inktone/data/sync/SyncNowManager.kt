@@ -127,7 +127,7 @@ class SyncNowManager @Inject constructor(
                     syncActivityLogRepository.appendEvent(
                         SyncActivityEvent(UUID.randomUUID().toString(), SyncActivityEventType.NETWORK_FAILURE, now, failureReason = result.reason),
                     )
-                    syncAccountRepository.markSyncFailed()
+                    syncAccountRepository.markSyncFailed(result.reason)
                 }
             }
             return result

@@ -22,7 +22,6 @@
     <string name="sync_test_and_connect">Tester et connecter</string>
     <string name="sync_local_backup_detail">Sauvegarde chiffrée dans un fichier, sans compte en ligne.</string>
     <string name="sync_open_in_settings">Ouvrir dans les Réglages</string>
-    <string name="sync_auto_failed">La synchronisation automatique a échoué.</string>
     <string name="sync_retry">Réessayer</string>
     <string name="sync_last_sync">Dernière synchronisation %1$s</string>
     <string name="sync_never">Jamais synchronisé</string>
@@ -63,4 +62,10 @@
     <string name="sync_what_is_synced">Vos positions de lecture, signets, surlignages et notes, vos statistiques, vos thèmes et vos règles de prononciation passent d\'un appareil à l\'autre. Les livres eux-mêmes restent sur chaque appareil.</string>
     <string name="sync_personal_server">Serveur personnel (WebDAV)</string>
     <string name="sync_personal_server_help">Nextcloud, ownCloud ou un autre serveur WebDAV : son hébergeur vous en donne l\'adresse.</string>
+    <string name="sync_failed">La dernière synchronisation a échoué.</string>
+    <string name="sync_failed_google_expired">L\'autorisation Google a expiré : reconnectez-vous pour reprendre la synchronisation.</string>
+    <string name="sync_failed_webdav_refused">Le serveur personnel refuse vos identifiants.</string>
+    <string name="sync_failed_network">Le serveur n\'a pas pu être joint. Vérifiez la connexion.</string>
+    <string name="sync_failed_quota">Votre espace Google Drive est plein.</string>
+    <string name="sync_reconnect">Se reconnecter</string>
 </resources>

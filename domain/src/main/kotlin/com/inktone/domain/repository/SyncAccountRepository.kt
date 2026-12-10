@@ -1,6 +1,7 @@
 package com.inktone.domain.repository
 
 import com.inktone.domain.model.SyncAccount
+import com.inktone.domain.service.SyncFailureReason
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -19,6 +20,6 @@ interface SyncAccountRepository {
     /** Met à jour `lastSyncAt` et efface `lastAutoSyncFailed` — un succès efface un échec précédent. */
     suspend fun markSyncSucceeded(at: Long)
 
-    /** Pose `lastAutoSyncFailed = true`, sans toucher à `lastSyncAt` — pilote la bannière persistante du Dashboard (palier C). */
-    suspend fun markSyncFailed()
+    /** Pose `lastAutoSyncFailed = true` et sa cause, sans toucher à `lastSyncAt` : pilote la bannière persistante du Dashboard. */
+    suspend fun markSyncFailed(reason: SyncFailureReason)
 }

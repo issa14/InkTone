@@ -164,6 +164,8 @@ fun SyncConfigurationScreen(
                 pane == SyncPane.OPERATIONAL -> SyncOperationalContent(
                     state = state,
                     onIntent = viewModel::onIntent,
+                    onReconnectGoogle = onConnectGoogle,
+                    onManage = { manualShowConfig = true },
                 )
                 else -> SyncConfigurationContent(
                     state = state,
@@ -494,13 +496,16 @@ private fun LocalBackupCard(onOpenLocalBackup: () -> Unit) {
 /**
  * Écran Opérationnel / Dashboard (tâche 11.8) : header profil, action
  * rapide, flotte d'appareils, deux interrupteurs, journal d'activité.
- * Bannière persistante en tête si la dernière synchro automatique a
- * échoué (`syncLastAutoSyncFailed`) — une snackbar reste le retour des
- * actions manuelles (déjà utilisée pour Export/Import), pas d'une
- * synchro automatique en échec pendant que l'utilisateur est ailleurs.
+ * Bannière persistante en tête si la dernière synchronisation a échoué,
+ * automatique ou manuelle : elle en dit la cause et l'action utile.
  */
 @Composable
-private fun SyncOperationalContent(state: SyncScreenState, onIntent: (SyncIntent) -> Unit) {
+private fun SyncOperationalContent(
+    state: SyncScreenState,
+    onIntent: (SyncIntent) -> Unit,
+    onReconnectGoogle: () -> Unit,
+    onManage: () -> Unit,
+) {
     val account = when (val syncUiState = state.syncUiState) {
         is SyncUiState.Configured -> syncUiState.account
         is SyncUiState.Syncing -> syncUiState.account
@@ -514,7 +519,14 @@ private fun SyncOperationalContent(state: SyncScreenState, onIntent: (SyncIntent
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.lg),
     ) {
         if (account.lastAutoSyncFailed) {
-            item { AutoSyncFailedBanner(onRetry = { onIntent(SyncIntent.SynchronizeNow) }) }
+            item {
+                SyncFailedBanner(
+                    account = account,
+                    onRetry = { onIntent(SyncIntent.SynchronizeNow) },
+                    onReconnectGoogle = onReconnectGoogle,
+                    onManage = onManage,
+                )
+            }
         }
         item { ProfileHeader(account) }
         item {
@@ -543,21 +555,43 @@ private fun SyncOperationalContent(state: SyncScreenState, onIntent: (SyncIntent
     }
 }
 
+/**
+ * Échec de la dernière synchronisation, avec ce qu'il faut faire : une autorisation Google
+ * expirée se renouvelle d'un appui, des identifiants WebDAV refusés se corrigent dans « Gérer ».
+ * « Réessayer » n'aurait rien changé à ces deux cas.
+ */
 @Composable
-private fun AutoSyncFailedBanner(onRetry: () -> Unit) {
+private fun SyncFailedBanner(
+    account: SyncAccount,
+    onRetry: () -> Unit,
+    onReconnectGoogle: () -> Unit,
+    onManage: () -> Unit,
+) {
+    val expired = account.lastFailureReason == SyncFailureReason.INVALID_TOKEN
+    val message = when (account.lastFailureReason) {
+        SyncFailureReason.INVALID_TOKEN -> if (account.provider == SyncProviderId.GOOGLE_DRIVE) R.string.sync_failed_google_expired else R.string.sync_failed_webdav_refused
+        SyncFailureReason.NETWORK -> R.string.sync_failed_network
+        SyncFailureReason.QUOTA_EXCEEDED -> R.string.sync_failed_quota
+        SyncFailureReason.NOT_FOUND, SyncFailureReason.UNKNOWN, null -> R.string.sync_failed
+    }
+    val (actionLabel, action) = when {
+        expired && account.provider == SyncProviderId.GOOGLE_DRIVE -> R.string.sync_reconnect to onReconnectGoogle
+        expired -> R.string.sync_manage to onManage
+        else -> R.string.sync_retry to onRetry
+    }
     InkToneCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
         Row(Modifier.padding(start = InkToneSpacing.lg, top = InkToneSpacing.sm, end = InkToneSpacing.sm, bottom = InkToneSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(AppSymbol.Error, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.width(InkToneSpacing.md))
             Text(
-                stringResource(R.string.sync_auto_failed),
+                stringResource(message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
-            // La relance dans le bandeau même, plutôt qu'un renvoi « ci-dessous » (audit UI P2-12).
-            TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.sync_retry), color = MaterialTheme.colorScheme.onErrorContainer)
+            // L'action dans le bandeau même, plutôt qu'un renvoi « ci-dessous » (audit UI P2-12).
+            TextButton(onClick = action) {
+                Text(stringResource(actionLabel), color = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
     }

@@ -89,6 +89,8 @@ data class UserPreferences(
     val syncLinkedAt: Long? = null,
     val syncLastSyncAt: Long? = null,
     val syncLastAutoSyncFailed: Boolean = false,
+    /** Nom d'un `SyncFailureReason` : cause du dernier échec (MIGRATION_59_60). */
+    val syncLastFailureReason: String? = null,
     // Lot 11, tâche 11.8 — synchro automatique en arrière-plan (WorkManager)
     // et sa contrainte réseau. `syncWifiOnly` n'a d'effet que si
     // `syncAutoEnabled` est vrai (même patron que
@@ -195,6 +197,7 @@ data class UserPreferences(
         syncLinkedAt = syncLinkedAt,
         syncLastSyncAt = syncLastSyncAt,
         syncLastAutoSyncFailed = syncLastAutoSyncFailed,
+        syncLastFailureReason = syncLastFailureReason,
         syncAutoEnabled = syncAutoEnabled,
         syncWifiOnly = syncWifiOnly,
         recentAnnotationColors = recentAnnotationColors,

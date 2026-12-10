@@ -2,6 +2,7 @@ package com.inktone.core.testing.fake
 
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.repository.SyncAccountRepository
+import com.inktone.domain.service.SyncFailureReason
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -17,9 +18,9 @@ class FakeSyncAccountRepository : SyncAccountRepository {
         state.value = null
     }
     override suspend fun markSyncSucceeded(at: Long) {
-        state.value = state.value?.copy(lastSyncAt = at, lastAutoSyncFailed = false)
+        state.value = state.value?.copy(lastSyncAt = at, lastAutoSyncFailed = false, lastFailureReason = null)
     }
-    override suspend fun markSyncFailed() {
-        state.value = state.value?.copy(lastAutoSyncFailed = true)
+    override suspend fun markSyncFailed(reason: SyncFailureReason) {
+        state.value = state.value?.copy(lastAutoSyncFailed = true, lastFailureReason = reason)
     }
 }

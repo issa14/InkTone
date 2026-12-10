@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.service.SyncFailureReason
+
 /**
  * Lot 11, tâche 11.2 — un seul fournisseur actif à la fois (exclusivité
  * mutuelle Drive/WebDAV, décision actée du plan). `WEBDAV` existe déjà
@@ -21,6 +23,8 @@ data class SyncAccount(
     val linkedAt: Long,
     val lastSyncAt: Long? = null,
     val lastAutoSyncFailed: Boolean = false,
+    /** Cause du dernier échec : elle dit quoi faire (se reconnecter, libérer de l'espace…). Null si inconnue. */
+    val lastFailureReason: SyncFailureReason? = null,
 ) {
     init {
         require(accountLabel.isNotBlank()) { "accountLabel ne peut pas être vide" }

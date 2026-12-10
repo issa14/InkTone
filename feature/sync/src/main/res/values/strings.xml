@@ -22,7 +22,6 @@
     <string name="sync_test_and_connect">Test and connect</string>
     <string name="sync_local_backup_detail">Encrypted backup in a file, without an online account.</string>
     <string name="sync_open_in_settings">Open in Settings</string>
-    <string name="sync_auto_failed">Automatic sync failed.</string>
     <string name="sync_retry">Retry</string>
     <string name="sync_last_sync">Last synced %1$s</string>
     <string name="sync_never">Never synced</string>
@@ -62,4 +61,10 @@
     <string name="sync_what_is_synced">Your reading positions, bookmarks, highlights and notes, statistics, themes and pronunciation rules move between your devices. The books themselves stay on each device.</string>
     <string name="sync_personal_server">Personal server (WebDAV)</string>
     <string name="sync_personal_server_help">Nextcloud, ownCloud or another WebDAV server: its host gives you the address.</string>
+    <string name="sync_failed">The last sync failed.</string>
+    <string name="sync_failed_google_expired">Google authorization expired: reconnect to resume syncing.</string>
+    <string name="sync_failed_webdav_refused">The personal server refuses your credentials.</string>
+    <string name="sync_failed_network">The server could not be reached. Check your connection.</string>
+    <string name="sync_failed_quota">Your Google Drive storage is full.</string>
+    <string name="sync_reconnect">Reconnect</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.inktone.data.repository
 
+import com.inktone.domain.service.SyncFailureReason
 import com.inktone.core.testing.fake.FakePreferencesRepository
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncProviderId
@@ -44,13 +45,15 @@ class RoomSyncAccountRepositoryTest {
     fun markSyncSucceeded_efface_l_echec_precedent() = runTest {
         val repository = RoomSyncAccountRepository(FakePreferencesRepository())
         repository.save(SyncAccount(SyncProviderId.GOOGLE_DRIVE, "issa@example.com", linkedAt = 0L))
-        repository.markSyncFailed()
+        repository.markSyncFailed(SyncFailureReason.INVALID_TOKEN)
         assertTrue(repository.get()?.lastAutoSyncFailed == true)
+        assertEquals(SyncFailureReason.INVALID_TOKEN, repository.get()?.lastFailureReason)
 
         repository.markSyncSucceeded(at = 999L)
 
         val account = repository.get()
         assertEquals(999L, account?.lastSyncAt)
         assertEquals(false, account?.lastAutoSyncFailed)
+        assertEquals(null, account?.lastFailureReason)
     }
 }

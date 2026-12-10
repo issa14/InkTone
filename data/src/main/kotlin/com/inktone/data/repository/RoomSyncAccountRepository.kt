@@ -4,6 +4,7 @@ import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncProviderId
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.SyncAccountRepository
+import com.inktone.domain.service.SyncFailureReason
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -31,6 +32,7 @@ class RoomSyncAccountRepository @Inject constructor(
                 syncLinkedAt = account.linkedAt,
                 syncLastSyncAt = account.lastSyncAt,
                 syncLastAutoSyncFailed = account.lastAutoSyncFailed,
+                syncLastFailureReason = account.lastFailureReason?.name,
             )
         }
     }
@@ -39,17 +41,17 @@ class RoomSyncAccountRepository @Inject constructor(
         preferencesRepository.update {
             it.copy(
                 syncProvider = null, syncAccountLabel = null, syncLinkedAt = null,
-                syncLastSyncAt = null, syncLastAutoSyncFailed = false,
+                syncLastSyncAt = null, syncLastAutoSyncFailed = false, syncLastFailureReason = null,
             )
         }
     }
 
     override suspend fun markSyncSucceeded(at: Long) {
-        preferencesRepository.update { it.copy(syncLastSyncAt = at, syncLastAutoSyncFailed = false) }
+        preferencesRepository.update { it.copy(syncLastSyncAt = at, syncLastAutoSyncFailed = false, syncLastFailureReason = null) }
     }
 
-    override suspend fun markSyncFailed() {
-        preferencesRepository.update { it.copy(syncLastAutoSyncFailed = true) }
+    override suspend fun markSyncFailed(reason: SyncFailureReason) {
+        preferencesRepository.update { it.copy(syncLastAutoSyncFailed = true, syncLastFailureReason = reason.name) }
     }
 
     private fun com.inktone.domain.model.UserPreferences.toSyncAccount(): SyncAccount? {
@@ -62,6 +64,7 @@ class RoomSyncAccountRepository @Inject constructor(
             linkedAt = linkedAt,
             lastSyncAt = syncLastSyncAt,
             lastAutoSyncFailed = syncLastAutoSyncFailed,
+            lastFailureReason = syncLastFailureReason?.let { name -> SyncFailureReason.entries.firstOrNull { it.name == name } },
         )
     }
 }

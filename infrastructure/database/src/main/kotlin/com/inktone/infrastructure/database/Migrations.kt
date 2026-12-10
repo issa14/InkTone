@@ -1009,3 +1009,10 @@ val MIGRATION_58_59 = object : Migration(58, 59) {
         db.execSQL("ALTER TABLE `opds_catalogs` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'OPDS'")
     }
 }
+
+/** Cause du dernier échec de synchronisation, pour dire quoi faire (se reconnecter, réseau, quota). */
+val MIGRATION_59_60 = object : Migration(59, 60) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `syncLastFailureReason` TEXT")
+    }
+}
