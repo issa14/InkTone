@@ -62,7 +62,7 @@ pas le besoin, quelle que soit sa fluidité.
 4. **Poignées** : dessinées par le Lecteur, en surimpression de la liste, aux
    extrémités de la plage quand elles sont visibles ; cible tactile de 48 dp.
    Glisser une poignée garde l'autre extrémité fixe et déplace celle-ci au
-   mot (révisé le 2026-11-27, voir plus bas) ; croiser l'autre poignée inverse
+   caractère (au mot du 2026-11-27 au 2026-12-10, voir plus bas) ; croiser l'autre poignée inverse
    les rôles sans perte.
 5. **Loupe** : `Modifier.magnifier` (public et stable dans foundation 1.7.2,
    sans opt-in), centrée sur le doigt pendant le glissement d'une poignée.
@@ -100,3 +100,13 @@ toute plage aux limites des mots avant de l'enregistrer
 (`expandToWordBoundaries`), ce qui couvre aussi la sélection native du mode
 paginé. Alternative écartée : garder le caractère et ne corriger qu'à
 l'enregistrement : le surlignage posé aurait différé de la sélection affichée.
+
+## Révision du 2026-12-10 : retour au caractère
+
+À l'usage, Issa a demandé de retrouver la sélection libre : le calage au mot
+empêchait de surligner une partie de mot (une syllabe, « l’ » d'une élision).
+La poignée glisse de nouveau au caractère. `confirmAnnotation` enregistre la
+plage telle qu'elle est affichée : la sélection native du mode paginé n'est plus
+élargie aux mots non plus. Le défaut « en faisant d » redevient possible ; il se
+corrige en reprenant la poignée, la loupe montrant la lettre visée. Le surlignage
+posé ne diffère jamais de la sélection affichée.

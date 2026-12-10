@@ -1289,11 +1289,9 @@ class ReaderViewModel @Inject constructor(
         val sentences = chapter.sentences
 
         val chapterText = contextTextOf(chapter)
-        // Jamais de surlignage arrêté en plein mot : la poignée a pu être lâchée une
-        // lettre trop tôt, et la sélection native du mode paginé le permet aussi.
-        val freeRange = _state.value.freeSelectionRange
-            ?.let { range -> chapterText?.let { expandToWordBoundaries(it, range) } ?: range }
-            ?: return
+        // Le surlignage reprend la sélection affichée, au caractère près (ADR-029, révision
+        // du 2026-12-10) : une lettre, une syllabe ou « l’ » se surlignent aussi.
+        val freeRange = _state.value.freeSelectionRange ?: return
         val endOffsetExclusive = freeRange.last + 1
         // Lot 21, tâche 6 — les blocs du chapitre alimentent le
         // `paragraphIndex` des Locators (renfort, `charOffset` reste
