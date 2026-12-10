@@ -38,6 +38,7 @@ import com.inktone.domain.service.StatisticsExportService
 import com.inktone.domain.usecase.AddAnnotationUseCase
 import com.inktone.domain.usecase.ApplyAccessibilityPresetUseCase
 import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
+import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
 import com.inktone.domain.usecase.CreateBookmarkUseCase
 import com.inktone.domain.usecase.DeleteAnnotationUseCase
 import com.inktone.domain.usecase.DeleteBookmarkUseCase
@@ -258,6 +259,13 @@ object UseCaseModule {
         chapterParser: ChapterParser,
     ): ChangePublicationLanguageUseCase =
         ChangePublicationLanguageUseCase(publicationRepository, preAnalysisStore, chapterParser)
+
+    @Provides
+    fun provideSetPublicationReadingStatusUseCase(
+        publicationRepository: PublicationRepository,
+        readingStateRepository: ReadingStateRepository,
+    ): SetPublicationReadingStatusUseCase =
+        SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository)
 
     @Provides
     fun provideDeletePublicationUseCase(

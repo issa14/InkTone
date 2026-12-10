@@ -60,7 +60,7 @@ import java.util.Locale
 /**
  * Popup d'actions par livre (UX §Bibliothèque état peuplé) — remplace
  * les points décoratifs (lot 2b.3). 4 actions : favori, épingler,
- * détails, retirer. « Télécharger la couverture » retirée de la cible
+ * statut, détails, retirer. « Télécharger la couverture » retirée de la cible
  * (décision actée, voir UX_FLOW_DESIGN.md).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +70,7 @@ fun BookActionsSheet(
     onDismiss: () -> Unit,
     onToggleFavorite: () -> Unit,
     onTogglePin: () -> Unit,
+    onSetReadingStatus: (Boolean) -> Unit,
     onShowDetails: () -> Unit,
     onRequestDelete: () -> Unit,
 ) {
@@ -97,6 +98,13 @@ fun BookActionsSheet(
                 icon = AppSymbol.Pin,
                 selected = publication.isPinned,
                 onClick = { onDismiss(); onTogglePin() },
+            )
+            val isRead = publication.finishedAt != null
+            BookActionItem(
+                label = stringResource(if (isRead) R.string.book_mark_unread else R.string.book_mark_read),
+                icon = if (isRead) AppSymbol.VisibilityOff else AppSymbol.DoneAll,
+                selected = isRead,
+                onClick = { onDismiss(); onSetReadingStatus(!isRead) },
             )
             BookActionItem(
                 label = stringResource(R.string.book_details),

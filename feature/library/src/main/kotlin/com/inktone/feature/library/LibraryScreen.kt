@@ -321,6 +321,7 @@ fun LibraryScreen(
                         onToggleFavorite = { id, isFavorite -> viewModel.onIntent(LibraryIntent.ToggleFavorite(id, isFavorite)) },
                         onTogglePin = { id, isPinned -> viewModel.onIntent(LibraryIntent.TogglePin(id, isPinned)) },
                         onDelete = { id -> viewModel.onIntent(LibraryIntent.DeletePublication(id)) },
+                        onSetReadingStatus = { id, isRead -> viewModel.onIntent(LibraryIntent.SetReadingStatus(id, isRead)) },
                         onChangeLanguage = { id, language -> viewModel.onIntent(LibraryIntent.ChangeLanguage(id, language)) },
                         onToggleSelection = { id -> viewModel.onIntent(LibraryIntent.ToggleSelection(id)) },
                     )
@@ -486,12 +487,11 @@ internal fun LibraryTopBar(
             Column(Modifier.padding(bottom = InkToneSpacing.xxl)) {
                 Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() })
-                // Icône de document, pas la loupe de la barre : celle-ci cherche
-                // titre et auteur, celle-là le texte (libellé : glossaire).
+                // Recherche dans le document, distincte de la recherche titre/auteur de la barre.
                 // En tête du menu plutôt qu'en bouton flottant : on importe rarement et par lots,
                 // alors qu'on ouvre un livre chaque jour. La bibliothèque vide garde son bouton.
-                ActionSheetItem(stringResource(R.string.library_import_books), AppSymbol.Add) { showActionsSheet = false; onImport() }
-                ActionSheetItem(stringResource(R.string.library_search_books), AppSymbol.Article) { showActionsSheet = false; onOpenTextSearch() }
+                ActionSheetItem(stringResource(R.string.library_import_books), AppSymbol.LibraryAdd) { showActionsSheet = false; onImport() }
+                ActionSheetItem(stringResource(R.string.library_search_books), AppSymbol.FindInPage) { showActionsSheet = false; onOpenTextSearch() }
                 ActionSheetItem(stringResource(R.string.library_random_book), AppSymbol.Reading) { showActionsSheet = false; onOpenRandomBook() }
                 ActionSheetItem(stringResource(R.string.library_sync_now), AppSymbol.Sync) { showActionsSheet = false; onSyncNow() }
             }
@@ -532,6 +532,7 @@ private fun LibraryContent(
     onToggleFavorite: (String, Boolean) -> Unit,
     onTogglePin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
+    onSetReadingStatus: (String, Boolean) -> Unit,
     onChangeLanguage: (String, ContentLanguage) -> Unit,
     onToggleSelection: (String) -> Unit,
 ) = BoxWithConstraints {
@@ -578,6 +579,7 @@ private fun LibraryContent(
                             isStarted = publication.id in state.startedPublicationIds,
                             onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                             onDelete = { onDelete(publication.id) },
+                            onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
                             onChangeLanguage = { onChangeLanguage(publication.id, it) },
                             decodeWidth = coverWidth,
                             onLongClick = { onToggleSelection(publication.id) },
@@ -604,6 +606,7 @@ private fun LibraryContent(
                         isStarted = publication.id in state.startedPublicationIds,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
                         onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         decodeWidth = coverWidth,
                         onLongClick = { onToggleSelection(publication.id) },
@@ -624,6 +627,7 @@ private fun LibraryContent(
                         progressPercent = state.progressMap[publication.id] ?: 0,
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
+                        onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
                         onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
@@ -740,6 +744,7 @@ private fun BookGridCell(
     isStarted: Boolean,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    onSetReadingStatus: (Boolean) -> Unit,
     onChangeLanguage: (ContentLanguage) -> Unit,
     decodeWidth: Dp,
     onLongClick: () -> Unit,
@@ -757,6 +762,7 @@ private fun BookGridCell(
             isStarted = isStarted,
             onTogglePin = onTogglePin,
             onDelete = onDelete,
+            onSetReadingStatus = onSetReadingStatus,
             onChangeLanguage = onChangeLanguage,
             decodeWidth = decodeWidth,
             onLongClick = onLongClick,
@@ -820,6 +826,7 @@ internal fun PublicationListRow(
     progressPercent: Int = 0,
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onSetReadingStatus: (Boolean) -> Unit = {},
     onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
     // Sélection multiple : voir les paramètres du même nom de [BookCover].
     onLongClick: (() -> Unit)? = null,
@@ -949,6 +956,7 @@ internal fun PublicationListRow(
             onDismiss = { showActionsSheet = false },
             onToggleFavorite = onToggleFavorite,
             onTogglePin = onTogglePin,
+            onSetReadingStatus = onSetReadingStatus,
             onShowDetails = { showDetailsSheet = true },
             onRequestDelete = { showDeleteConfirm = true },
         )

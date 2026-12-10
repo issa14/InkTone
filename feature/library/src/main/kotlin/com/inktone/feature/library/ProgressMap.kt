@@ -25,6 +25,10 @@ internal fun computeProgressMap(publications: List<Publication>, readingStates: 
     val stateMap = readingStates.associateBy { it.publicationId }
     return buildMap {
         for (publication in publications) {
+            if (publication.finishedAt != null) {
+                put(publication.id, 100)
+                continue
+            }
             val state = stateMap[publication.id] ?: continue
             val progression = publication.progressionAt(state.locator) ?: continue
             put(publication.id, progressionPercent(progression))

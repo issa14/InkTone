@@ -47,9 +47,12 @@ ICONS = [
     # Mono — contour au repos
     ("symbol_info", "info", False, False),
     ("symbol_search", "search", False, False),
+    ("symbol_done_all", "done_all", False, False),
+    ("symbol_find_in_page", "find_in_page", False, False),
     ("symbol_delete", "delete", False, False),
     ("symbol_edit", "edit", False, False),
     ("symbol_add", "add", False, False),
+    ("symbol_library_add", "library_add", False, False),
     ("symbol_remove", "remove", False, False),
     ("symbol_play", "play_arrow", False, False),
     ("symbol_pause", "pause", False, False),
@@ -81,6 +84,7 @@ ICONS = [
     ("symbol_accessibility", "accessibility", False, False),
     ("symbol_pronunciation", "record_voice_over", False, False),
     ("symbol_add_circle", "add_circle", False, False),
+    ("symbol_travel_explore", "travel_explore", False, False),
 ]
 
 # --- Path parser SVG → VectorDrawable ---

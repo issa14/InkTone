@@ -94,9 +94,12 @@ class RoomPublicationRepository @Inject constructor(
     ): List<Publication> {
         val locators = states.associate { it.publicationId to it.toDomain().locator }
         return publications.mapNotNull { entity ->
-            val locator = locators[entity.id] ?: return@mapNotNull null
             val publication = entity.toDomain()
-            publication.takeIf { it.isFinishedAt(locator) == finished }
+            val locator = locators[entity.id]
+            val isFinished = publication.finishedAt != null ||
+                (locator != null && publication.isFinishedAt(locator))
+            if (!isFinished && locator == null) return@mapNotNull null
+            publication.takeIf { isFinished == finished }
         }
     }
 }

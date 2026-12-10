@@ -66,6 +66,7 @@ enum class AppSymbol(
     Success(R.drawable.ic_symbol_success),
     // Coche seule, sans cercle : à poser dans un anneau qui en tient déjà lieu.
     Check(R.drawable.ic_symbol_check),
+    DoneAll(R.drawable.ic_symbol_done_all),
     SelectAll(R.drawable.ic_symbol_select_all),
     // Jour de lecture du calendrier des statistiques (local_fire_department, plein).
     Flame(R.drawable.ic_symbol_flame),
@@ -73,6 +74,7 @@ enum class AppSymbol(
     // --- Mono — contour au repos ---
     Info(R.drawable.ic_symbol_info),
     Search(R.drawable.ic_symbol_search),
+    FindInPage(R.drawable.ic_symbol_find_in_page),
     Delete(R.drawable.ic_symbol_delete),
     Edit(R.drawable.ic_symbol_edit),
     Add(R.drawable.ic_symbol_add),
@@ -102,6 +104,7 @@ enum class AppSymbol(
      * entrée désactivée.
      */
     Library(R.drawable.ic_symbol_library_big),
+    LibraryAdd(R.drawable.ic_symbol_library_add),
 
     ChevronDown(R.drawable.ic_symbol_chevron_down),
     /**
@@ -151,6 +154,7 @@ enum class AppSymbol(
     Article(R.drawable.ic_symbol_article),
     // Catalogue en ligne qui est un site web, non un flux OPDS (globe « language »).
     Web(R.drawable.ic_symbol_web),
+    TravelExplore(R.drawable.ic_symbol_travel_explore),
     // Ouvre la page courante hors de l'app, dans le navigateur.
     OpenInBrowser(R.drawable.ic_symbol_open_in_new),
     // Barre de mise en forme des notes libres.

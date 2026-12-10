@@ -34,6 +34,16 @@ class LibraryCountsTest {
     }
 
     @Test
+    fun un_livre_marque_comme_lu_sans_position_est_compte_comme_termine() {
+        val markedRead = book("a").copy(finishedAt = 123L)
+
+        val counts = LibraryCounts.of(listOf(markedRead), emptyList())
+
+        assertEquals(0, counts.unread)
+        assertEquals(1, counts.finished)
+    }
+
+    @Test
     fun une_position_sans_livre_ne_compte_pas() {
         val counts = LibraryCounts.of(listOf(book("a")), listOf(stateAt("supprime", 9_900)))
 

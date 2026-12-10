@@ -9,6 +9,7 @@ import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.usecase.DeletePublicationUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
+import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
 import com.inktone.feature.library.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +41,8 @@ class LibraryDetailViewModel @Inject constructor(
     // Audit v1.0.0 (P5) — calcul de progression hors Main (injectable
     // pour les tests, voir di/IoDispatcher.kt).
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val setPublicationReadingStatus: SetPublicationReadingStatusUseCase =
+        SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryDetailUiState())
@@ -67,6 +70,9 @@ class LibraryDetailViewModel @Inject constructor(
             }
             is LibraryDetailIntent.DeletePublication -> viewModelScope.launch {
                 deletePublication(intent.publicationId)
+            }
+            is LibraryDetailIntent.SetReadingStatus -> viewModelScope.launch {
+                setPublicationReadingStatus(intent.publicationId, intent.isRead)
             }
             is LibraryDetailIntent.SetSearchQuery -> _state.value = _state.value.copy(searchQuery = intent.query)
             is LibraryDetailIntent.SetSearchActive -> _state.value = _state.value.copy(

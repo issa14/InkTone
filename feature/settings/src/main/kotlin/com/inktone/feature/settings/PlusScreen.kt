@@ -90,7 +90,7 @@ fun PlusScreen(
                     onOpenLibrary,
                 )
                 InkToneEntryDivider()
-                InkToneEntryRow(AppSymbol.Article, stringResource(R.string.plus_online_catalogs), catalogText(state.catalogCount).resolve(), onOpenCatalogs)
+                InkToneEntryRow(AppSymbol.TravelExplore, stringResource(R.string.plus_online_catalogs), catalogText(state.catalogCount).resolve(), onOpenCatalogs)
                 InkToneEntryDivider()
                 InkToneEntryRow(AppSymbol.Sync, stringResource(R.string.plus_sync), state.sync.label(), onOpenSync)
             }

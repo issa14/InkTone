@@ -73,6 +73,8 @@
     <string name="book_favorite_add">Ajouter aux favoris</string>
     <string name="book_unpin">Détacher</string>
     <string name="book_pin">Épingler</string>
+    <string name="book_mark_read">Marquer comme lu</string>
+    <string name="book_mark_unread">Marquer comme non lu</string>
     <string name="book_details">Détails du livre</string>
     <string name="book_remove">Retirer de la bibliothèque</string>
     <string name="book_remove_title">Retirer « %1$s » ?</string>

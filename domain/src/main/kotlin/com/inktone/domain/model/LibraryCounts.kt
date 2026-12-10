@@ -3,8 +3,8 @@ package com.inktone.domain.model
 /**
  * Inventaire de la bibliothèque. Chaque compte suit la même règle que le filtre du même nom
  * (`PublicationRepository.observeFiltered`) : le nombre affiché sur un filtre est celui des
- * livres qu'il montre. Non lu = aucune position enregistrée ; une position fait un livre en
- * cours ou terminé selon [isFinishedAt].
+ * livres qu'il montre. Non lu = aucune position et aucune date de fin ;
+ * une position fait un livre en cours ou terminé selon [isFinishedAt].
  */
 data class LibraryCounts(
     val total: Int,
@@ -38,6 +38,10 @@ data class LibraryCounts(
             var inProgress = 0
             var finished = 0
             for (publication in publications) {
+                if (publication.finishedAt != null) {
+                    finished++
+                    continue
+                }
                 val locator = locators[publication.id] ?: continue
                 if (publication.isFinishedAt(locator)) finished++ else inProgress++
             }

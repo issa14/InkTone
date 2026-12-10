@@ -201,6 +201,7 @@ sealed interface LibraryIntent {
     data class TogglePin(val publicationId: String, val isPinned: Boolean) : LibraryIntent
     data class ChangeLanguage(val publicationId: String, val language: ContentLanguage) : LibraryIntent
     data class DeletePublication(val publicationId: String) : LibraryIntent
+    data class SetReadingStatus(val publicationId: String, val isRead: Boolean) : LibraryIntent
     data class ChangeFilter(val filter: FilterMode, val value: String? = null) : LibraryIntent
     data class SetSearchQuery(val query: String) : LibraryIntent
 

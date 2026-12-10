@@ -31,14 +31,14 @@ class FakePublicationRepository : PublicationRepository {
                 FilterMode.SERIES -> publications.filter { it.seriesName == value }
                 FilterMode.GENRE -> publications.filter { it.isInGenre(value) }
                 FilterMode.BY_AUTHOR -> publications.filter { value in it.authors }
-                FilterMode.UNREAD -> publications.filter { it.id !in progress }
+                FilterMode.UNREAD -> publications.filter { it.id !in progress && it.finishedAt == null }
                 FilterMode.IN_PROGRESS -> publications.filter { pub ->
                     val chapterIndex = progress[pub.id] ?: return@filter false
-                    chapterIndex < pub.chapterCount - 1
+                    pub.finishedAt == null && chapterIndex < pub.chapterCount - 1
                 }
                 FilterMode.READ -> publications.filter { pub ->
-                    val chapterIndex = progress[pub.id] ?: return@filter false
-                    chapterIndex >= pub.chapterCount - 1
+                    pub.finishedAt != null ||
+                        (progress[pub.id]?.let { chapterIndex -> chapterIndex >= pub.chapterCount - 1 } == true)
                 }
             }
         }

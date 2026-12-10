@@ -72,6 +72,8 @@
     <string name="book_favorite_add">Add to favorites</string>
     <string name="book_unpin">Unpin</string>
     <string name="book_pin">Pin</string>
+    <string name="book_mark_read">Mark as read</string>
+    <string name="book_mark_unread">Mark as unread</string>
     <string name="book_details">Book details</string>
     <string name="book_remove">Remove from library</string>
     <string name="book_remove_title">Remove “%1$s”?</string>

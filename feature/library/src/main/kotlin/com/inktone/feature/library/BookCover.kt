@@ -106,6 +106,7 @@ fun BookCover(
     showOverlays: Boolean = true,
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onSetReadingStatus: (Boolean) -> Unit = {},
     onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
     // Largeur affichée de la couverture, connue d'avance par la grille.
     decodeWidth: Dp = CoverDecodeWidth,
@@ -232,15 +233,15 @@ fun BookCover(
             )
         }
 
-        // Menu ⋮ — coin inférieur droit. Glyphe blanc nu sur un halo sombre fondu, sans
+        // Menu ⋮ — coin inférieur gauche. Glyphe blanc nu sur un halo sombre fondu, sans
         // pastille ni contour : lisible sur toute couverture sans y poser de forme.
         // La progression vit sous la couverture ([CoverProgressLine]).
         if (showOverlays && isSelected == null) {
             // Zone tactile de 48 dp (audit UX C3), glyphe calé dans le coin.
             Box(
-                contentAlignment = Alignment.BottomEnd,
+                contentAlignment = Alignment.BottomStart,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(Alignment.BottomStart)
                     .size(48.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -276,14 +277,14 @@ fun BookCover(
             )
         }
 
-        // Badge favori — coin supérieur droit, visible UNIQUEMENT quand le
+        // Badge favori — coin inférieur droit, visible UNIQUEMENT quand le
         // livre est favori. Indicateur non interactif : la bascule vit dans le
         // menu 3-points.
         if (showOverlays && publication.isFavorite) {
             CoverStateBadge(
                 symbol = AppSymbol.Favorite,
                 contentDescription = stringResource(R.string.library_book_favorite),
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier.align(Alignment.BottomEnd),
             )
         }
 
@@ -320,6 +321,7 @@ fun BookCover(
             onDismiss = { showActionsSheet = false },
             onToggleFavorite = onToggleFavorite,
             onTogglePin = onTogglePin,
+            onSetReadingStatus = onSetReadingStatus,
             onShowDetails = { showDetailsSheet = true },
             onRequestDelete = { showDeleteConfirm = true },
         )
@@ -457,7 +459,7 @@ private fun CoverStateBadge(
 
 /** Fond commun des témoins posés sur une couverture : presque opaque, du thème. */
 @Composable
-private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+private fun overlayContainer() = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
 
 /** Source Coil de la couverture, `null` sans couverture. */
 internal fun coverMemoryCacheKey(coverModel: Any, width: Int, height: Int): MemoryCache.Key =
@@ -475,7 +477,7 @@ private const val CoverHairlineAlpha = 0.08f
 private val SpineHighlightWidth = 2.dp
 private const val SpineHighlightAlpha = 0.14f
 private const val PlaceholderAuthorAlpha = 0.80f
-private val OverlaySize = 24.dp
+private val OverlaySize = 20.dp
 private val MenuHaloSize = 36.dp
 // Ombre douce plutôt que pastille : fondue jusqu'au transparent, elle n'a pas de bord.
 private val MenuHalo = Brush.radialGradient(
@@ -518,7 +520,7 @@ internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifi
 }
 
 private val ProgressLineHeight = 4.dp
-private val OverlayGlyph = 16.dp
+private val OverlayGlyph = 14.dp
 private val OverlayInset = 6.dp
 
 /**

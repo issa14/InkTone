@@ -18,6 +18,7 @@ import com.inktone.domain.usecase.DeletePublicationUseCase
 import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
+import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
 import com.inktone.feature.library.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -57,6 +58,8 @@ class LibraryViewModel @Inject constructor(
     // pour les tests, voir di/IoDispatcher.kt).
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val genreNames: GenreNames,
+    private val setPublicationReadingStatus: SetPublicationReadingStatusUseCase =
+        SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryUiState())
@@ -138,6 +141,9 @@ class LibraryViewModel @Inject constructor(
             }
             is LibraryIntent.DeletePublication -> viewModelScope.launch {
                 deletePublication(intent.publicationId)
+            }
+            is LibraryIntent.SetReadingStatus -> viewModelScope.launch {
+                setPublicationReadingStatus(intent.publicationId, intent.isRead)
             }
             is LibraryIntent.ChangeFilter -> observePublications(intent.filter, intent.value)
             is LibraryIntent.SetSearchQuery -> {
