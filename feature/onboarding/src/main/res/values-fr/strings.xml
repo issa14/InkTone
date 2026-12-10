@@ -13,14 +13,11 @@
     <string name="onboarding_first_book_title">Ajoutez votre\npremier livre</string>
     <string name="onboarding_first_book_body">Livres numériques, PDF et textes, depuis votre téléphone ou un catalogue en ligne.</string>
     <string name="onboarding_page_indicator">Page %1$d sur %2$d</string>
-    <!-- Page de démonstration : texte écrit pour la démo, court et fait pour être dit. Hors lecture, la page reste figée sur onboarding_demo_word. -->
-    <string name="onboarding_demo_chapter">CHAPITRE I · LA LETTRE</string>
-    <string name="onboarding_demo_read">La pluie avait cessé, et la\u0020</string>
-    <string name="onboarding_demo_word">ville</string>
-    <string name="onboarding_demo_next">\u0020entière semblait</string>
-    <string name="onboarding_demo_rest">\u0020retenir son souffle.</string>
-    <string name="onboarding_demo_after">\u0020Sur le quai, Lucie ouvrit enfin la lettre.</string>
-    <string name="onboarding_demo_play">Écouter l\'extrait</string>
-    <string name="onboarding_demo_pause">Mettre en pause</string>
-    <string name="onboarding_demo_listen">Écouter</string>
+    <!-- Page de démonstration : début de « Vingt mille lieues sous les mers » (traduction anglaise de Mercier Lewis, 1872, domaine public). Le mot prononcé est onboarding_demo_word. -->
+    <string name="onboarding_demo_chapter">CHAPITRE I · UN ÉCUEIL FUYANT</string>
+    <string name="onboarding_demo_read">L’année 1866 fut marquée par un événement bizarre, un\u0020</string>
+    <string name="onboarding_demo_word">phénomène</string>
+    <string name="onboarding_demo_next">\u0020inexpliqué et</string>
+    <string name="onboarding_demo_rest">\u0020inexplicable que personne n’a sans doute oublié.</string>
+    <string name="onboarding_demo_after">\u0020Sans parler des rumeurs qui agitaient les populations des ports…</string>
 </resources>
