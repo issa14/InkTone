@@ -56,7 +56,7 @@ fun InkToneNavigationBar(
         unselectedTextColor = scheme.onSurfaceVariant,
     )
     Surface(
-        modifier = modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.sm),
+        modifier = modifier.padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.xs),
         shape = RoundedCornerShape(percent = 50),
         color = scheme.cardContainer,
         shadowElevation = 3.dp,
