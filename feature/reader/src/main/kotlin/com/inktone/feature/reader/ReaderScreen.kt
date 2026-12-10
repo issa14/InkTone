@@ -1045,6 +1045,13 @@ fun ReaderScreen(
                 .padding(bottom = with(density) { statusLineHeightPx.toDp() })
                 .onGloballyPositioned { coordinates -> measuredAreaSize = coordinates.size },
         ) {
+            if (!isPdf) {
+                ReaderPaperEffects(
+                    modifier = Modifier.matchParentSize(),
+                    showBinding = state.readingMode == ReadingMode.PAGED,
+                )
+            }
+
             // Pendant la narration seulement : la position vient du mot prononcé,
             // en lecture silencieuse la bande resterait figée en haut de page
             // (audit UX A17).
@@ -1666,6 +1673,7 @@ SelectionActionPopup(
                             // Audit v1.0.0 (M6) : pas de sommaire pour PDF/TXT.
                             showToc = state.publicationFormat == PublicationFormat.EPUB || isPdf,
                             tocContentDescription = stringResource(if (isPdf && state.tableOfContents.isEmpty()) R.string.reader_go_to_page else R.string.reader_contents),
+                            surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
                             accentColor = ThemeColors.accent(state.resolvedTheme),
                             contentColor = ThemeColors.barContent(state.resolvedTheme),
                             onAccentColor = ThemeColors.onAccent(state.resolvedTheme),
