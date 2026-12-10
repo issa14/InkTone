@@ -39,7 +39,7 @@ data class KpiState(
  * @property choices périodes proposées au choix, de la plus ancienne lue à la période en cours.
  * @property emptyMessage « Aucune lecture en novembre 2026 » pour une période vide, `null` sinon :
  *   le résumé en colonnes n'est alors pas affiché.
- * @property finishedCount livres terminés dans la période.
+ * @property finishedCount livres terminés dans la période, affichés comme « livres lus ».
  * @property total temps de lecture et d'écoute de la période (« 51 h 05 »).
  * @property listening « 45 h 21 d'écoute », `null` sans écoute.
  * @property speed « 235 mots/min en lecture », `null` sans lecture à l'écran mesurée.

@@ -247,10 +247,9 @@ private fun PeriodSection(
             if (period.emptyMessage != null) {
                 Text(period.emptyMessage!!.resolve(), style = MaterialTheme.typography.titleMedium)
             } else {
-                // Le temps de lecture d'abord, puis les livres terminés : « livres lus », compté
-                // après 15 min sans le dire, affichait « 0 livres lus » après 12 min (audit UX 21).
-                // « Terminés » reste à 0 pour que la rangée garde ses colonnes d'une période à
-                // l'autre. L'écoute et la vitesse précisent la durée, rangées sous elle.
+                // « Livres lus » compte les livres finis dans la période, comme on dit « j'ai lu
+                // 30 livres cette année » : pas de seuil de durée caché (audit UX 21). Il reste
+                // à 0 pour que la rangée garde ses colonnes d'une période à l'autre.
                 val finishedLabel = stringResource(if (period.finishedCount > 1) R.string.stats_finished_other else R.string.stats_finished_one)
                 val ofReading = stringResource(R.string.stats_of_reading)
                 val total = period.total.resolve()
