@@ -94,12 +94,14 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import com.inktone.feature.reader.rendering.drawInlineImages
 import com.inktone.feature.reader.rendering.inlineImageSlots
 import com.inktone.feature.reader.rendering.rememberInlineImagePainters
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 /**
@@ -487,28 +489,33 @@ internal fun PagedChapterContent(
 
     // Position du dernier appui, lue en passe Initial sans rien consommer.
     val lastDownX = remember { FloatArray(1) { -1f } }
-    val pageTurnScope = androidx.compose.runtime.rememberCoroutineScope()
+    // Tours de page (taps, touches de volume) joués par l'effet du pager affiché : un rappel
+    // gardé par une page qui saute sa recomposition ne vise jamais un pager ou un scope périmés.
+    val pageTurns = remember { Channel<Int>(Channel.UNLIMITED) }
     // Tour de page au tap : court et sans rebond ; un tap pendant l'animation part de la page visée.
-    val pageTurnSpec: FiniteAnimationSpec<Float> = if (reduceMotion) tween(durationMillis = 0) else Motion.tween(PAGE_TURN_MS)
-    fun turnPage(delta: Int) {
-        // Pages de seuil comprises : au bord du chapitre, la page tourne vers le voisin.
-        val target = pagerState.targetPage + delta
-        if (target in 0 until pagerState.pageCount) {
-            pageTurnScope.launch { pagerState.animateScrollToPage(target, animationSpec = pageTurnSpec) }
+    val pageTurnSpec = rememberUpdatedState<FiniteAnimationSpec<Float>>(
+        if (reduceMotion) tween(durationMillis = 0) else Motion.tween(PAGE_TURN_MS),
+    )
+    LaunchedEffect(pagerState) {
+        for (delta in pageTurns) {
+            // Pages de seuil comprises : au bord du chapitre, la page tourne vers le voisin.
+            val target = pagerState.targetPage + delta
+            if (target in 0 until pagerState.pageCount) {
+                launch { pagerState.animateScrollToPage(target, animationSpec = pageTurnSpec.value) }
+            }
         }
     }
+    LaunchedEffect(pageTurnRequests) { pageTurnRequests.collect { delta -> pageTurns.trySend(delta) } }
 
-    fun handlePageTap() {
-        val x = lastDownX[0]
-        lastDownX[0] = -1f
-        val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat())
-        if (delta == null) onClick() else turnPage(delta)
+    val latestOnClick = rememberUpdatedState(onClick)
+    val onPageTap: () -> Unit = remember {
+        {
+            val x = lastDownX[0]
+            lastDownX[0] = -1f
+            val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat())
+            if (delta == null) latestOnClick.value() else pageTurns.trySend(delta)
+        }
     }
-
-    // La version à jour de turnPage : le nombre de pages change avec la mesure, une
-    // copie figée au lancement de l'effet confondait « page suivante » et « chapitre suivant ».
-    val latestTurnPage = rememberUpdatedState<(Int) -> Unit>({ delta -> turnPage(delta) })
-    LaunchedEffect(pageTurnRequests) { pageTurnRequests.collect { delta -> latestTurnPage.value(delta) } }
 
     Box(
         modifier = Modifier
@@ -518,6 +525,21 @@ internal fun PagedChapterContent(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     lastDownX[0] = down.position.x
+                    // Tap resté libre (marges, zone vide d'une page, pages de seuil) : en passe Main,
+                    // après la page et le pager, avant le `clickable` du Lecteur qui basculerait le HUD.
+                    val first = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == down.id }
+                    if (first == null || first.isConsumed) return@awaitEachGesture
+                    first.consume()
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Main).changes
+                            .firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed || change.isOutOfBounds(size, extendedTouchPadding)) break
+                        if (!change.pressed) {
+                            change.consume()
+                            onPageTap()
+                            break
+                        }
+                    }
                 }
             },
     ) {
@@ -571,11 +593,11 @@ internal fun PagedChapterContent(
                             onFreeSelectionChanged = onFreeSelectionChanged,
                             onFreeSelectionCleared = onFreeSelectionCleared,
                             onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
-                            onClick = ::handlePageTap,
+                            onClick = onPageTap,
                         )
                     }
                 } else if (pageImage != null) {
-                    PagedImage(image = pageImage, publicationId = publicationId, onClick = ::handlePageTap)
+                    PagedImage(image = pageImage, publicationId = publicationId, onClick = onPageTap)
                 } else if (!pageOffsetRange.isEmpty()) {
                     val linkColor = LocalLinkColor.current
                     val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor) {
@@ -607,7 +629,7 @@ internal fun PagedChapterContent(
                         onFreeSelectionChanged = onFreeSelectionChanged,
                         onFreeSelectionCleared = onFreeSelectionCleared,
                         onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
-                        onClick = ::handlePageTap,
+                        onClick = onPageTap,
                     )
                     }
                 }
