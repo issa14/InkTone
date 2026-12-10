@@ -198,16 +198,18 @@ internal fun PagedChapterContent(
     val leading = if (previousIndex != null) 1 else 0
     val totalPages = leading + pageCount + if (nextIndex != null) 1 else 0
 
-    // Chapitre à ouvrir sur sa dernière page : on y revient en tournant la page en arrière
-    // depuis la première, et la lecture reprend là où elle s'était arrêtée.
-    var landOnLastPageOf by remember { mutableStateOf<Int?>(null) }
+    var pendingChapterLanding by remember { mutableStateOf<PendingChapterLanding?>(null) }
 
     // Un pager par chapitre, créé directement sur la bonne page : la page de seuil où l'on
     // s'est posé et la page d'arrivée sont la même, sans image intermédiaire.
     val pagerState = key(chapter?.index) {
-        val landsOnLastPage = chapter != null && landOnLastPageOf == chapter.index &&
-            pagination.completeMeasurement(chapter.index) != null
-        rememberPagerState(initialPage = leading + if (landsOnLastPage) pageCount - 1 else 0) { totalPages }
+        val landingPage = pendingChapterLanding
+            ?.takeIf { it.chapterIndex == chapter?.index }
+            ?.page
+        val hasCompleteMeasurement = chapter != null && pagination.completeMeasurement(chapter.index) != null
+        rememberPagerState(
+            initialPage = leading + initialPageForLanding(landingPage, pageCount, hasCompleteMeasurement),
+        ) { totalPages }
     }
 
     val latestOnPrevious = rememberUpdatedState(onPreviousChapter)
@@ -317,6 +319,12 @@ internal fun PagedChapterContent(
             previousChapterIndex = chapter?.index
             previousPageCount = pageCount
             programmaticTargetPage = null
+            if (pendingChapterLanding?.let {
+                    it.chapterIndex == chapter?.index && it.page == ChapterLandingPage.FIRST_PAGE
+                } == true
+            ) {
+                pendingChapterLanding = null
+            }
             return@LaunchedEffect
         }
         if (pageCount != previousPageCount) {
@@ -339,12 +347,13 @@ internal fun PagedChapterContent(
             withTimeoutOrNull(THRESHOLD_WAIT_MS) {
                 snapshotFlow { pagination.completeMeasurement(previousIndex) != null }.first { it }
             }
-            landOnLastPageOf = previousIndex
+            pendingChapterLanding = PendingChapterLanding(previousIndex, ChapterLandingPage.LAST_PAGE)
             latestOnPrevious.value()
             return@LaunchedEffect
         }
         if (nextIndex != null && settled == leading + pageCount) {
             haptics.tick()
+            pendingChapterLanding = PendingChapterLanding(nextIndex, ChapterLandingPage.FIRST_PAGE)
             latestOnNext.value()
             return@LaunchedEffect
         }
@@ -380,11 +389,14 @@ internal fun PagedChapterContent(
     // cause de clignotement) a par ailleurs été supprimée à la racine
     // (ReaderScreen : HUD en overlay, zone de lecture à hauteur constante).
     LaunchedEffect(chapter?.index, pagination.measurement, currentSentenceIndex) {
-        if (chapter != null && landOnLastPageOf == chapter.index) {
+        val landing = pendingChapterLanding
+        if (chapter != null && landing?.chapterIndex == chapter.index &&
+            landing.page == ChapterLandingPage.LAST_PAGE
+        ) {
             // La mesure complète de CE chapitre : `isMeasurementComplete` peut encore lire celle du
             // chapitre quitté, et la dernière page d'une pagination partielle n'est pas la fin.
             if (pagination.completeMeasurement(chapter.index) == null) return@LaunchedEffect
-            landOnLastPageOf = null
+            pendingChapterLanding = null
             val lastPage = (pagination.pageCount(chapter.index) - 1).coerceAtLeast(0)
             if (pagerState.currentPage != lastPage + leading) scrollToPageProgrammatically(lastPage, animate = false)
             val sentenceRange = pagination.sentenceRangeOf(chapter.index, lastPage)
@@ -964,6 +976,27 @@ internal fun pageTurnDeltaAtTap(x: Float, width: Float): Int? {
         else -> null
     }
 }
+
+internal enum class ChapterLandingPage {
+    FIRST_PAGE,
+    LAST_PAGE,
+}
+
+private data class PendingChapterLanding(
+    val chapterIndex: Int,
+    val page: ChapterLandingPage,
+)
+
+internal fun initialPageForLanding(
+    landingPage: ChapterLandingPage?,
+    pageCount: Int,
+    hasCompleteMeasurement: Boolean,
+): Int =
+    if (landingPage == ChapterLandingPage.LAST_PAGE && hasCompleteMeasurement) {
+        (pageCount - 1).coerceAtLeast(0)
+    } else {
+        0
+    }
 
 private const val EDGE_TAP_FRACTION = 0.20f
 
