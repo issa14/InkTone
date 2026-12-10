@@ -87,10 +87,10 @@ class ChapterTransitionConnection(
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        val direction = state.direction ?: return available
+        val direction = state.direction ?: return Velocity.Zero
         if (!isGestureAllowed()) {
             abandon()
-            return available
+            return Velocity.Zero
         }
         val velocity = if (orientation == Orientation.Vertical) available.y else available.x
         return if (state.resolveRelease(velocity)) {
