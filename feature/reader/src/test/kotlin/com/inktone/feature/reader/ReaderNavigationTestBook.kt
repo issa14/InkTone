@@ -130,11 +130,13 @@ object ReaderNavigationTestBook {
         readingStateRepository: ReadingStateRepository,
         narrationEngine: TtsEngine = FakeTtsEngine(),
         savedStateHandle: androidx.lifecycle.SavedStateHandle = androidx.lifecycle.SavedStateHandle(),
+        initialChapters: List<Chapter> = chapters,
+        chapterParser: com.inktone.domain.service.ChapterParser = BookChapterParser(),
     ): ReaderViewModel {
         val publicationRepository = FakePublicationRepository().apply { insert(publication()) }
         val parser = FakePublicationParser(
             result = ParseResult.Success(
-                documentModel = DocumentModel(chapters = chapters, tableOfContents = emptyList(), resources = emptyList()),
+                documentModel = DocumentModel(chapters = initialChapters, tableOfContents = emptyList(), resources = emptyList()),
                 isDrmProtected = false,
                 metadata = com.inktone.domain.service.PublicationMetadata(title = "Livre de navigation"),
             ),
@@ -166,7 +168,7 @@ object ReaderNavigationTestBook {
             readingSessionRepository = FakeReadingSessionRepository(),
             themeRepository = com.inktone.core.testing.fake.FakeThemeRepository(),
             fixedPageRenderer = com.inktone.core.testing.fake.FakeFixedPageRenderer(),
-            chapterParser = BookChapterParser(),
+            chapterParser = chapterParser,
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(orchestrator, FakeReadingSessionRepository()),
             savedStateHandle = savedStateHandle,

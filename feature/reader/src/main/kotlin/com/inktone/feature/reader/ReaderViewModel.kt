@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.inktone.domain.model.withVoiceProfileId
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.voiceProfileIdFor
@@ -592,6 +594,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     private var scrollPersistJob: Job? = null
+    private var deferredPersistJob: Job? = null
 
     /**
      * Position déplacée par un geste (défilement, panoramique PDF) mais pas
@@ -1783,6 +1786,24 @@ class ReaderViewModel @Inject constructor(
      */
     private fun persistPosition(chapterIndex: Int, sentenceIndex: Int, scope: CoroutineScope = viewModelScope) {
         val publicationId = currentPublicationId ?: return
+        // Une écriture plus récente rend caduque celle qui attendait encore son chapitre.
+        deferredPersistJob?.cancel()
+        deferredPersistJob = null
+        val target = _state.value.chapters.getOrNull(chapterIndex)
+        if (_state.value.publicationFormat != PublicationFormat.PDF &&
+            (target?.content as? ChapterContent.Rich)?.blocks?.isEmpty() == true
+        ) {
+            // Chapitre pas encore chargé (on vient d'y entrer) : sans phrases, pas de Locator.
+            // La position s'écrit dès son arrivée, sinon on rouvrirait le livre dans le chapitre quitté.
+            deferredPersistJob = scope.launch {
+                withTimeoutOrNull(CHAPTER_LOAD_WAIT_MS) {
+                    state.first { (it.chapters.getOrNull(chapterIndex)?.content as? ChapterContent.Rich)?.blocks?.isNotEmpty() != false }
+                } ?: return@launch
+                deferredPersistJob = null
+                persistPosition(chapterIndex, sentenceIndex, scope)
+            }
+            return
+        }
         // Lot 12, tache 12.9 — branche PDF : page = chapitre, jamais
         // de Sentence a chercher (une page scannee n'en a aucune, ce
         // qui faisait echouer silencieusement ce chemin avant cette
@@ -2597,6 +2618,9 @@ class ReaderViewModel @Inject constructor(
 
 /** Tâche 3c.1 — au changement de phrase visible, pas à chaque pixel défilé. */
 private const val SCROLL_PERSIST_DEBOUNCE_MS = 400L
+
+/** Attente maximale du contenu d'un chapitre où l'on vient d'entrer, pour y écrire la position. */
+private const val CHAPTER_LOAD_WAIT_MS = 10_000L
 
 /** Lot 4, tâche 4.7 — sortie de secours si la mise en page n'aboutit jamais. */
 private const val PENDING_HIGHLIGHT_TIMEOUT_MS = 8_000L
