@@ -39,6 +39,7 @@ class VirtualPaginationEngine : VirtualPagination {
         val pageOffsetRanges: List<IntRange>,
         /** Index d'image par page (voir [ImageAnchor]), `null` pour une page de texte. */
         val pageImages: List<Int?>,
+        val pageSegments: List<List<PageContentSegment>>,
     )
 
     private val cache = mutableMapOf<Int, ChapterEntry>()
@@ -68,8 +69,21 @@ class VirtualPaginationEngine : VirtualPagination {
     ): Boolean {
         val existing = cache[chapterIndex]
         if (!force && existing != null && existing.styleKey == styleKey) return false
-        val computed = computePages(lines, sentenceStartOffsets, styleKey.viewportHeightPx.toFloat(), imageAnchors)
-        cache[chapterIndex] = ChapterEntry(styleKey, computed.sentenceRanges, computed.offsetRanges, computed.images)
+        val computed = computePages(
+            lines,
+            sentenceStartOffsets,
+            styleKey.viewportWidthPx.toFloat(),
+            styleKey.viewportHeightPx.toFloat(),
+            styleKey.paddingPx.toFloat(),
+            imageAnchors,
+        )
+        cache[chapterIndex] = ChapterEntry(
+            styleKey,
+            computed.sentenceRanges,
+            computed.offsetRanges,
+            computed.images,
+            computed.segments,
+        )
         return true
     }
 
@@ -83,9 +97,6 @@ class VirtualPaginationEngine : VirtualPagination {
     override fun pageIndexAt(chapterIndex: Int, sentenceIndex: Int): Int {
         val pages = cache[chapterIndex]?.pages ?: return 0
         if (pages.isEmpty()) return 0
-        // Le début du chapitre est sa première page, illustration d'ouverture
-        // comprise : sinon l'ouvrir ou y arriver par un swipe la sauterait (D48).
-        if (sentenceIndex == 0) return 0
         val found = pages.indexOfFirst { sentenceIndex in it }
         if (found >= 0) return found
         return if (sentenceIndex < (pages.firstOrNull { !it.isEmpty() }?.first ?: 0)) 0 else pages.lastIndex
@@ -94,6 +105,9 @@ class VirtualPaginationEngine : VirtualPagination {
     /** Index de l'image affichée par cette page (voir [ImageAnchor]), `null` pour une page de texte. */
     fun pageImageIndex(chapterIndex: Int, pageIndex: Int): Int? =
         cache[chapterIndex]?.pageImages?.getOrNull(pageIndex)
+
+    fun pageSegments(chapterIndex: Int, pageIndex: Int): List<PageContentSegment> =
+        cache[chapterIndex]?.pageSegments?.getOrNull(pageIndex).orEmpty()
 
     override fun sentenceRangeOf(chapterIndex: Int, pageIndex: Int): IntRange =
         cache[chapterIndex]?.pages?.getOrNull(pageIndex) ?: IntRange.EMPTY
@@ -118,6 +132,7 @@ class VirtualPaginationEngine : VirtualPagination {
         val sentenceRanges: List<IntRange>,
         val offsetRanges: List<IntRange>,
         val images: List<Int?>,
+        val segments: List<List<PageContentSegment>>,
     )
 
     /**
@@ -129,58 +144,210 @@ class VirtualPaginationEngine : VirtualPagination {
     private fun computePages(
         lines: List<LineGeometry>,
         sentenceStartOffsets: List<Int>,
+        viewportWidthPx: Float,
         viewportHeightPx: Float,
+        paddingPx: Float,
         imageAnchors: List<ImageAnchor>,
     ): ComputedPages {
         val hasText = lines.isNotEmpty() && sentenceStartOffsets.isNotEmpty()
         if (!hasText && imageAnchors.isEmpty()) {
-            return ComputedPages(listOf(IntRange.EMPTY), listOf(IntRange.EMPTY), listOf(null))
+            return ComputedPages(listOf(IntRange.EMPTY), listOf(IntRange.EMPTY), listOf(null), listOf(emptyList()))
         }
         if (imageAnchors.isEmpty()) {
             val pageLineRanges = computePageLineRanges(lines, viewportHeightPx)
             val offsetRanges = pageLineRanges.map { range -> lines[range.first].startOffset..lines[range.last].endOffset }
             val sentenceRanges = computeSentenceRanges(sentenceStartOffsets, offsetRanges.map { it.last })
-            return ComputedPages(sentenceRanges, offsetRanges, sentenceRanges.map { null })
+            return ComputedPages(
+                sentenceRanges,
+                offsetRanges,
+                sentenceRanges.map { null },
+                offsetRanges.map { listOf(PageContentSegment.Text(it)) },
+            )
         }
-        // Séquence des pages : un index dans `textPageLines`, ou une image.
-        val textPageLines = mutableListOf<IntRange>()
-        val sequence = mutableListOf<Int?>()
-        val sequenceImages = mutableListOf<Int?>()
-        fun addText(fromLine: Int, toLineExclusive: Int) {
-            if (!hasText || fromLine >= toLineExclusive) return
-            computePageLineRanges(lines.subList(fromLine, toLineExclusive), viewportHeightPx).forEach { range ->
-                sequence.add(textPageLines.size)
-                sequenceImages.add(null)
-                textPageLines.add((range.first + fromLine)..(range.last + fromLine))
-            }
-        }
-        var lineCursor = 0
-        for (anchor in imageAnchors.sortedBy { it.textOffset }) {
-            var segmentEnd = lineCursor
-            if (hasText) {
-                while (segmentEnd < lines.size && lines[segmentEnd].startOffset < anchor.textOffset) segmentEnd++
-            }
-            addText(lineCursor, segmentEnd)
-            lineCursor = segmentEnd
-            sequence.add(null)
-            sequenceImages.add(anchor.imageIndex)
-        }
-        addText(lineCursor, lines.size)
 
-        val textOffsetRanges = textPageLines.map { range -> lines[range.first].startOffset..lines[range.last].endOffset }
-        val textSentenceRanges = if (hasText) {
-            computeSentenceRanges(sentenceStartOffsets, textOffsetRanges.map { it.last })
-        } else {
-            emptyList()
-        }
-        // Comme sans image : une page de texte sans début de phrase (fin d'une
-        // très longue dernière phrase) n'est pas comptée.
-        val kept = sequence.indices.filter { i -> sequence[i].let { it == null || it < textSentenceRanges.size } }
-        return ComputedPages(
-            sentenceRanges = kept.map { i -> sequence[i]?.let { textSentenceRanges[it] } ?: IntRange.EMPTY },
-            offsetRanges = kept.map { i -> sequence[i]?.let { textOffsetRanges[it] } ?: IntRange.EMPTY },
-            images = kept.map { i -> sequenceImages[i] },
+        return computeMixedPages(lines, sentenceStartOffsets, viewportWidthPx, viewportHeightPx, paddingPx, imageAnchors)
+    }
+
+    private fun computeMixedPages(
+        lines: List<LineGeometry>,
+        sentenceStartOffsets: List<Int>,
+        viewportWidthPx: Float,
+        viewportHeightPx: Float,
+        paddingPx: Float,
+        imageAnchors: List<ImageAnchor>,
+    ): ComputedPages {
+        data class MutablePage(
+            val segments: MutableList<PageContentSegment> = mutableListOf(),
+            var usedHeightPx: Float = 0f,
         )
+
+        val contentWidthPx = (viewportWidthPx - paddingPx * 2).coerceAtLeast(1f)
+        val figureGapPx = (paddingPx * 0.5f).coerceAtLeast(4f)
+        val pages = mutableListOf<MutablePage>()
+        var current = MutablePage()
+        var previousLineBottom: Float? = null
+
+        fun closePage() {
+            if (current.segments.isNotEmpty()) pages.add(current)
+            current = MutablePage()
+        }
+
+        fun addTextLine(lineIndex: Int) {
+            val line = lines[lineIndex]
+            val lineHeight = (line.bottom - line.top).coerceAtLeast(0f)
+            val gap = if (current.segments.isEmpty()) {
+                0f
+            } else {
+                (line.top - (previousLineBottom ?: line.top)).coerceAtLeast(0f)
+            }
+            if (current.segments.isNotEmpty() && current.usedHeightPx + gap + lineHeight > viewportHeightPx) {
+                closePage()
+            }
+
+            val wasEmpty = current.segments.isEmpty()
+            val range = line.startOffset..(line.endOffset - 1).coerceAtLeast(line.startOffset)
+            val last = current.segments.lastOrNull() as? PageContentSegment.Text
+            if (last != null) {
+                current.segments[current.segments.lastIndex] =
+                    PageContentSegment.Text(last.offsetRange.first..range.last)
+            } else {
+                current.segments.add(PageContentSegment.Text(range))
+            }
+            current.usedHeightPx += if (wasEmpty) lineHeight else gap + lineHeight
+            previousLineBottom = line.bottom
+        }
+
+        var lineCursor = 0
+        var anchorCursor = 0
+        val anchors = imageAnchors.sortedBy { it.textOffset }
+        while (lineCursor < lines.size || anchorCursor < anchors.size) {
+            val anchor = anchors.getOrNull(anchorCursor)
+            val nextLineOffset = lines.getOrNull(lineCursor)?.startOffset ?: Int.MAX_VALUE
+            if (anchor == null || nextLineOffset < anchor.textOffset) {
+                if (lineCursor < lines.size) {
+                    addTextLine(lineCursor++)
+                } else {
+                    break
+                }
+                continue
+            }
+
+            val measuredCaptionLines = anchor.captionOffsetRange?.let { caption ->
+                lines.indices.filter { index ->
+                    lines[index].startOffset <= caption.last && lines[index].endOffset > caption.first
+                }
+            }.orEmpty()
+            val measuredCaptionHeight = if (measuredCaptionLines.isEmpty()) {
+                0f
+            } else {
+                lines[measuredCaptionLines.last()].bottom - lines[measuredCaptionLines.first()].top
+            }
+            val ratio = anchor.aspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f
+            val preferredImageHeight = minOf(contentWidthPx / ratio, viewportHeightPx * MAX_FIGURE_HEIGHT_FRACTION)
+            val minimumReadableHeight = minOf(preferredImageHeight, viewportHeightPx * MIN_FIGURE_HEIGHT_FRACTION)
+            val measuredCaptionGap = if (measuredCaptionLines.isEmpty()) 0f else figureGapPx
+            val captionCanStayWithFigure = measuredCaptionLines.isEmpty() ||
+                measuredCaptionHeight + measuredCaptionGap + figureGapPx + minimumReadableHeight <= viewportHeightPx
+            if (
+                !captionCanStayWithFigure &&
+                anchor.captionBeforeImage &&
+                measuredCaptionLines.isNotEmpty() &&
+                lineCursor <= measuredCaptionLines.last()
+            ) {
+                addTextLine(lineCursor++)
+                continue
+            }
+            val captionWasLaidOutBeforeImage = !captionCanStayWithFigure &&
+                anchor.captionBeforeImage &&
+                measuredCaptionLines.isNotEmpty() &&
+                lineCursor > measuredCaptionLines.last()
+            val captionLines =
+                if (captionCanStayWithFigure && !captionWasLaidOutBeforeImage) measuredCaptionLines else emptyList()
+            val captionRange = anchor.captionOffsetRange.takeIf { captionLines.isNotEmpty() }
+            val captionHeight = if (captionLines.isEmpty()) 0f else measuredCaptionHeight
+            val captionGap = if (captionLines.isEmpty()) 0f else measuredCaptionGap
+            val followingLineIndex = if (captionLines.isNotEmpty()) captionLines.last() + 1 else lineCursor
+            val followingLine = lines.getOrNull(followingLineIndex)
+            val precedingSourceBottom = captionLines.lastOrNull()?.let { lines[it].bottom } ?: previousLineBottom
+            val followingLineGap = if (followingLine != null && precedingSourceBottom != null) {
+                (followingLine.top - precedingSourceBottom).coerceAtLeast(0f)
+            } else {
+                0f
+            }
+            val followingTextHeight = followingLine?.let {
+                followingLineGap + (it.bottom - it.top).coerceAtLeast(0f)
+            } ?: 0f
+            var gapBefore = if (current.segments.isEmpty()) 0f else figureGapPx
+            fun availableImageHeight(reserveFollowingText: Boolean): Float =
+                (
+                    viewportHeightPx - current.usedHeightPx - gapBefore - captionHeight - captionGap - figureGapPx -
+                        (if (reserveFollowingText) followingTextHeight else 0f)
+                    )
+                    .coerceAtLeast(0f)
+
+            var reserveFollowingText = true
+            var imageHeight = minOf(preferredImageHeight, availableImageHeight(reserveFollowingText))
+            if (imageHeight < minimumReadableHeight && current.segments.isNotEmpty()) {
+                closePage()
+                gapBefore = 0f
+                imageHeight = minOf(preferredImageHeight, availableImageHeight(reserveFollowingText))
+            }
+            if (imageHeight < minimumReadableHeight && followingTextHeight > 0f) {
+                reserveFollowingText = false
+                imageHeight = minOf(preferredImageHeight, availableImageHeight(reserveFollowingText))
+            }
+
+            current.segments.add(
+                PageContentSegment.Figure(
+                    imageIndex = anchor.imageIndex,
+                    imageHeightPx = imageHeight,
+                    captionOffsetRange = captionRange,
+                    captionBeforeImage = anchor.captionBeforeImage,
+                    gapBeforePx = gapBefore,
+                    captionGapPx = captionGap,
+                    gapAfterPx = figureGapPx,
+                ),
+            )
+            current.usedHeightPx += gapBefore + imageHeight + captionGap + captionHeight + figureGapPx
+            if (captionLines.isNotEmpty()) {
+                previousLineBottom = lines[captionLines.last()].bottom
+                while (lineCursor < lines.size && lineCursor <= captionLines.last()) lineCursor++
+            }
+            anchorCursor++
+        }
+        if (current.segments.isNotEmpty()) pages.add(current)
+        if (pages.isEmpty()) pages.add(MutablePage())
+
+        val segments = pages.map { it.segments.toList() }
+        val offsetRanges = segments.map { pageSegments ->
+            val ranges = pageSegments.mapNotNull { segment ->
+                when (segment) {
+                    is PageContentSegment.Text -> segment.offsetRange
+                    is PageContentSegment.Figure -> segment.captionOffsetRange
+                }
+            }.filterNot { it.isEmpty() }
+            if (ranges.isEmpty()) IntRange.EMPTY else ranges.minOf { it.first }..ranges.maxOf { it.last }
+        }
+        val sentenceIndicesByPage = Array(pages.size) { mutableListOf<Int>() }
+        sentenceStartOffsets.forEachIndexed { sentenceIndex, offset ->
+            val pageIndex = segments.indexOfFirst { pageSegments ->
+                pageSegments.any { segment ->
+                    val range = when (segment) {
+                        is PageContentSegment.Text -> segment.offsetRange
+                        is PageContentSegment.Figure -> segment.captionOffsetRange
+                    }
+                    range?.let { offset in it } == true
+                }
+            }
+            if (pageIndex >= 0) sentenceIndicesByPage[pageIndex].add(sentenceIndex)
+        }
+        val sentenceRanges = sentenceIndicesByPage.map { indices ->
+            if (indices.isEmpty()) IntRange.EMPTY else indices.first()..indices.last()
+        }
+        val images = segments.map { pageSegments ->
+            pageSegments.filterIsInstance<PageContentSegment.Figure>().firstOrNull()?.imageIndex
+        }
+        return ComputedPages(sentenceRanges, offsetRanges, images, segments)
     }
 
     private fun computeSentenceRanges(sentenceStartOffsets: List<Int>, pageEndOffsets: List<Int>): List<IntRange> {
@@ -210,6 +377,11 @@ class VirtualPaginationEngine : VirtualPagination {
             ranges.add(last.first..lastSentenceIndex)
         }
         return ranges
+    }
+
+    private companion object {
+        const val MAX_FIGURE_HEIGHT_FRACTION = 0.68f
+        const val MIN_FIGURE_HEIGHT_FRACTION = 0.28f
     }
 }
 

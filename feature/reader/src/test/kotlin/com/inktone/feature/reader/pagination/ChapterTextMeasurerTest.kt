@@ -139,6 +139,33 @@ class ChapterTextMeasurerTest {
         assertEquals(listOf(0, 7, 13), result.imageAnchors.map { it.textOffset })
     }
 
+    @Test
+    fun `une legende figure est liee a son image avec le ratio mesure`() {
+        val image = BookBlock.ImageBlock(href = "carte.jpg", intrinsicWidth = 1200, intrinsicHeight = 800)
+        val caption = BookBlock.ParagraphBlock(
+            richText = StyledText.plain("Carte."),
+            globalOffsetRange = 0..5,
+            isFigureCaption = true,
+        )
+        val body = BookBlock.ParagraphBlock(
+            richText = StyledText.plain("Suite."),
+            globalOffsetRange = 7..12,
+        )
+        val chapter = Chapter(
+            index = 0,
+            href = "chap1.xhtml",
+            title = null,
+            content = ChapterContent.Rich(listOf(image, caption, body)),
+        )
+
+        val anchor = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 2000).imageAnchors.single()
+
+        assertEquals(0, anchor.textOffset)
+        assertEquals(0..5, anchor.captionOffsetRange)
+        assertEquals(1.5f, anchor.aspectRatio, 0.001f)
+        assertFalse(anchor.captionBeforeImage)
+    }
+
     /** Audit UX D48 : en mode paginé, un titre était rendu comme du texte courant. */
     @Test
     fun `un titre est mis en forme sans changer le texte mesure`() {

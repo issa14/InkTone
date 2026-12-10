@@ -62,7 +62,7 @@ import java.io.InputStream
  *
  * ## Éléments ignorés (v1)
  *
- * `<table>`, `<figure>`, `<math>`, `<svg>`, `<script>`, `<style>`,
+ * `<figure>` (image et légende structurées), `<math>`, `<script>`, `<style>`,
  * `<head>`, `<br>` (saut de ligne).
  */
 class JsoupChapterParser {
@@ -416,6 +416,18 @@ class JsoupChapterParser {
                     ),
                 )
             }
+            "figcaption" -> {
+                val richText = extractRichText(element)
+                if (richText.plainText.isBlank()) emptyList()
+                else listOf(
+                    BookBlock.ParagraphBlock(
+                        richText = richText,
+                        globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
+                        isFigureCaption = true,
+                    ),
+                )
+            }
+            "figure" -> extractContainerBlocks(element, runningOffset, chapterHref)
             "tr" -> listOfNotNull(tableRowBlock(element, runningOffset))
                 .ifEmpty { extractContainerBlocks(element, runningOffset, chapterHref) }
             // Listes, tableaux : chaque élément devient son propre bloc (audit UX D13).
@@ -468,25 +480,34 @@ class JsoupChapterParser {
             }
             "img" -> {
                 val src = element.attr("src").ifBlank { null }
-                if (src == null) emptyList()
-                else listOf(
+                if (src == null) {
+                    emptyList()
+                } else {
+                    val href = resolveHref(chapterHref, src)
+                    val dimensions = intrinsicSize(
+                        href,
+                        element.attr("width").toIntOrNull(),
+                        element.attr("height").toIntOrNull(),
+                    )
+                    listOf(
                     BookBlock.ImageBlock(
                         // K6, CLAUDE.md : `src` est relatif au chapitre (ex.
                         // "../Images/x.jpg"), pas à la racine de la publication
                         // — résolu ici pour matcher les hrefs de
                         // Publication.resourceWithHref (ReadiumResourceResolver),
                         // qui sont eux relatifs à la racine.
-                        href = resolveHref(chapterHref, src),
+                        href = href,
                         alt = element.attr("alt").takeIf { it.isNotBlank() },
-                        intrinsicWidth = element.attr("width").toIntOrNull(),
-                        intrinsicHeight = element.attr("height").toIntOrNull(),
+                        intrinsicWidth = dimensions.first,
+                        intrinsicHeight = dimensions.second,
                     ),
-                )
+                    )
+                }
             }
             "svg" -> listOfNotNull(extractSvgImageBlock(element, chapterHref))
             "hr" -> listOf(BookBlock.SeparatorBlock)
             // Éléments ignorés : on extrait le texte des enfants comme
-            // paragraphes (ex: <pre>, <code>, <figcaption>, etc.)
+            // paragraphes (ex: <pre>, <code>, etc.)
             else -> {
                 // Vérifier si l'élément contient du texte significatif
                 if (element.ownText().isBlank() && element.children().isEmpty()) emptyList()
@@ -573,12 +594,18 @@ class JsoupChapterParser {
         val svg = if (container.normalName() == "svg") container else container.selectFirst("svg")
         val imageEl = svg?.selectFirst("image") ?: return null
         val src = imageEl.attr("xlink:href").ifBlank { imageEl.attr("href") }.ifBlank { null } ?: return null
+        val href = resolveHref(chapterHref, src)
+        val dimensions = intrinsicSize(
+            href,
+            imageEl.attr("width").toIntOrNull() ?: svg.attr("width").toIntOrNull(),
+            imageEl.attr("height").toIntOrNull() ?: svg.attr("height").toIntOrNull(),
+        )
         return BookBlock.ImageBlock(
-            href = resolveHref(chapterHref, src),
+            href = href,
             alt = imageEl.attr("aria-label").takeIf { it.isNotBlank() }
                 ?: svg.attr("aria-label").takeIf { it.isNotBlank() },
-            intrinsicWidth = imageEl.attr("width").toIntOrNull() ?: svg.attr("width").toIntOrNull(),
-            intrinsicHeight = imageEl.attr("height").toIntOrNull() ?: svg.attr("height").toIntOrNull(),
+            intrinsicWidth = dimensions.first,
+            intrinsicHeight = dimensions.second,
         )
     }
 
@@ -598,12 +625,19 @@ class JsoupChapterParser {
 
         val img = container.selectFirst("img") ?: return null
         val src = img.attr("src").ifBlank { null } ?: return null
+        val href = resolveHref(chapterHref, src)
+        val dimensions = intrinsicSize(href, img.attr("width").toIntOrNull(), img.attr("height").toIntOrNull())
         return BookBlock.ImageBlock(
-            href = resolveHref(chapterHref, src),
+            href = href,
             alt = img.attr("alt").takeIf { it.isNotBlank() },
-            intrinsicWidth = img.attr("width").toIntOrNull(),
-            intrinsicHeight = img.attr("height").toIntOrNull(),
+            intrinsicWidth = dimensions.first,
+            intrinsicHeight = dimensions.second,
         )
+    }
+
+    private fun intrinsicSize(href: String, width: Int?, height: Int?): Pair<Int?, Int?> {
+        val decoded = if (width == null || height == null) imageSizeSource.get()?.invoke(href) else null
+        return (width ?: decoded?.width) to (height ?: decoded?.height)
     }
 
     /**

@@ -109,6 +109,11 @@ class ChapterPaginationState internal constructor(
         return (completeMeasurements[chapterIndex] ?: measurement)?.images?.getOrNull(index)
     }
 
+    fun pageSegments(chapterIndex: Int, pageIndex: Int): List<PageContentSegment> {
+        paginationVersion
+        return engine.pageSegments(chapterIndex, pageIndex)
+    }
+
     /**
      * Vrai si la mesure courante couvre TOUTES les phrases du chapitre
      * (mesure complète) — c'est-à-dire qu'aucune page n'est encore en

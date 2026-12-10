@@ -151,7 +151,7 @@ class EpubChapterParser @Inject constructor(
                 val link = resolveChapterLink(publication, chapterHref)
                 val chapterIndex = publication.readingOrder.indexOf(link).coerceAtLeast(0)
 
-                val chapter = imageChapterOrNull(link, chapterHref, chapterIndex) ?: run {
+                val chapter = imageChapterOrNull(publication, link, chapterHref, chapterIndex) ?: run {
                     val stream = openResourceStream(publication, link, chapterHref)
                     jsoupParser.parse(
                         inputStream = stream,
@@ -179,8 +179,14 @@ class EpubChapterParser @Inject constructor(
      * vide. Contourne complètement Jsoup pour ce cas : construit
      * directement un [Chapter] à un seul [BookBlock.ImageBlock].
      */
-    private fun imageChapterOrNull(link: Link, chapterHref: String, chapterIndex: Int): Chapter? {
+    private fun imageChapterOrNull(
+        publication: Publication,
+        link: Link,
+        chapterHref: String,
+        chapterIndex: Int,
+    ): Chapter? {
         if (link.mediaType?.type?.equals("image", ignoreCase = true) != true) return null
+        val imageSize = imageSizeLoader(publication)(chapterHref)
         return Chapter(
             index = chapterIndex,
             href = chapterHref,
@@ -190,8 +196,8 @@ class EpubChapterParser @Inject constructor(
                     com.inktone.domain.model.BookBlock.ImageBlock(
                         href = chapterHref,
                         alt = null,
-                        intrinsicWidth = null,
-                        intrinsicHeight = null,
+                        intrinsicWidth = imageSize?.width,
+                        intrinsicHeight = imageSize?.height,
                     ),
                 ),
             ),
@@ -251,7 +257,7 @@ class EpubChapterParser @Inject constructor(
                 val link = resolveChapterLink(publication, chapterHref)
                 val chapterIndex = publication.readingOrder.indexOf(link).coerceAtLeast(0)
 
-                imageChapterOrNull(link, chapterHref, chapterIndex) ?: run {
+                imageChapterOrNull(publication, link, chapterHref, chapterIndex) ?: run {
                     val stream = openResourceStream(publication, link, chapterHref)
                     jsoupParser.parse(
                         inputStream = stream,
@@ -290,7 +296,7 @@ class EpubChapterParser @Inject constructor(
                 chapterHrefs.map { chapterHref ->
                     val link = resolveChapterLink(publication, chapterHref)
                     val chapterIndex = publication.readingOrder.indexOf(link).coerceAtLeast(0)
-                    imageChapterOrNull(link, chapterHref, chapterIndex) ?: jsoupParser.parse(
+                    imageChapterOrNull(publication, link, chapterHref, chapterIndex) ?: jsoupParser.parse(
                         inputStream = openResourceStream(publication, link, chapterHref),
                         baseUrl = chapterHref,
                         chapterIndex = chapterIndex,

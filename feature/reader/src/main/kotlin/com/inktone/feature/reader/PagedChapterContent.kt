@@ -31,7 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -56,6 +60,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +79,9 @@ import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Chapter
 import com.inktone.feature.reader.pagination.ChapterPaginationState
+import com.inktone.feature.reader.pagination.ChapterMeasurement
 import com.inktone.feature.reader.pagination.ChapterTextMeasurer
+import com.inktone.feature.reader.pagination.PageContentSegment
 import com.inktone.feature.reader.rendering.EpubImageKey
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.LINK_SLOP_X
@@ -543,7 +550,31 @@ internal fun PagedChapterContent(
                 } else if (chapter != null && currentMeasurement != null) {
                 val pageImage = pagination.pageImage(chapter.index, pageIndex)
                 val pageOffsetRange = pagination.pageOffsetRange(chapter.index, pageIndex)
-                if (pageImage != null) {
+                val pageSegments = pagination.pageSegments(chapter.index, pageIndex)
+                if (pageSegments.any { it is PageContentSegment.Figure }) {
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { pagerPage == pagerState.settledPage }) {
+                        PagedMixedPage(
+                            segments = pageSegments,
+                            measurement = currentMeasurement,
+                            chapterIndex = currentChapterIndex,
+                            annotations = annotations,
+                            publicationId = publicationId,
+                            textStyle = renderTextStyle,
+                            highlightedRange = highlightedRangeState,
+                            narratedSentenceRange = narratedSentenceRange,
+                            narrationColors = narrationColors,
+                            reduceMotion = reduceMotion,
+                            isDisplayedPage = pagerPage == pagerState.settledPage,
+                            isReadingRulerEnabled = isReadingRulerEnabled,
+                            onCurrentLineY = onCurrentLineY,
+                            freeSelectedRange = freeSelectedRangeState,
+                            onFreeSelectionChanged = onFreeSelectionChanged,
+                            onFreeSelectionCleared = onFreeSelectionCleared,
+                            onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                            onClick = ::handlePageTap,
+                        )
+                    }
+                } else if (pageImage != null) {
                     PagedImage(image = pageImage, publicationId = publicationId, onClick = ::handlePageTap)
                 } else if (!pageOffsetRange.isEmpty()) {
                     val linkColor = LocalLinkColor.current
@@ -623,6 +654,30 @@ private fun ThresholdPage(
     }
     val pageIndex = if (atEnd) (pagination.pageCount(chapterIndex) - 1).coerceAtLeast(0) else 0
     val image = pagination.pageImage(chapterIndex, pageIndex)
+    val segments = pagination.pageSegments(chapterIndex, pageIndex)
+    if (segments.any { it is PageContentSegment.Figure }) {
+        PagedMixedPage(
+            segments = segments,
+            measurement = measurement,
+            chapterIndex = chapterIndex,
+            annotations = annotations,
+            publicationId = publicationId,
+            textStyle = textStyle,
+            highlightedRange = remember { mutableStateOf(null) },
+            narratedSentenceRange = remember { mutableStateOf(null) },
+            narrationColors = NarrationColors.None,
+            reduceMotion = true,
+            isDisplayedPage = false,
+            isReadingRulerEnabled = false,
+            onCurrentLineY = {},
+            freeSelectedRange = remember { mutableStateOf(null) },
+            onFreeSelectionChanged = { _, _ -> },
+            onFreeSelectionCleared = {},
+            onSelectionStartedAwayFrom = {},
+            onClick = {},
+        )
+        return
+    }
     if (image != null) {
         PagedImage(image = image, publicationId = publicationId, onClick = {})
         return
@@ -664,11 +719,15 @@ private fun ThresholdPage(
  * l'échelle de la page. Un tap bascule les commandes, comme sur une page de texte.
  */
 @Composable
-private fun PagedImage(image: BookBlock.ImageBlock, publicationId: String?, onClick: () -> Unit) {
+private fun PagedImage(
+    image: BookBlock.ImageBlock,
+    publicationId: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxSize(),
+) {
     val latestOnClick = rememberUpdatedState(onClick)
     Box(
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = modifier
             .pointerInput(Unit) { detectTapGestures { latestOnClick.value() } }
             .semantics { image.alt?.let { contentDescription = it } },
         contentAlignment = Alignment.Center,
@@ -682,6 +741,187 @@ private fun PagedImage(image: BookBlock.ImageBlock, publicationId: String?, onCl
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
+}
+
+@Composable
+private fun PagedMixedPage(
+    segments: List<PageContentSegment>,
+    measurement: ChapterMeasurement,
+    chapterIndex: Int,
+    annotations: List<Annotation>,
+    publicationId: String?,
+    textStyle: TextStyle,
+    highlightedRange: State<IntRange?>,
+    narratedSentenceRange: State<IntRange?>,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
+    isDisplayedPage: Boolean,
+    isReadingRulerEnabled: Boolean,
+    onCurrentLineY: (Dp) -> Unit,
+    freeSelectedRange: State<IntRange?>,
+    onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
+    onFreeSelectionCleared: () -> Unit,
+    onSelectionStartedAwayFrom: (IntRange) -> Unit,
+    onClick: () -> Unit,
+) {
+    val density = LocalDensity.current
+    Column(modifier = Modifier.fillMaxSize()) {
+        segments.forEach { segment ->
+            when (segment) {
+                is PageContentSegment.Text -> {
+                    PagedTextSegment(
+                        measurement = measurement,
+                        offsetRange = segment.offsetRange,
+                        chapterIndex = chapterIndex,
+                        annotations = annotations,
+                        publicationId = publicationId,
+                        textStyle = textStyle,
+                        highlightedRange = highlightedRange,
+                        narratedSentenceRange = narratedSentenceRange,
+                        narrationColors = narrationColors,
+                        reduceMotion = reduceMotion,
+                        isDisplayedPage = isDisplayedPage,
+                        isReadingRulerEnabled = isReadingRulerEnabled,
+                        onCurrentLineY = onCurrentLineY,
+                        freeSelectedRange = freeSelectedRange,
+                        onFreeSelectionChanged = onFreeSelectionChanged,
+                        onFreeSelectionCleared = onFreeSelectionCleared,
+                        onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                        onClick = onClick,
+                    )
+                }
+
+                is PageContentSegment.Figure -> {
+                    val image = measurement.images.getOrNull(segment.imageIndex) ?: return@forEach
+                    if (segment.gapBeforePx > 0f) {
+                        Spacer(Modifier.height(with(density) { segment.gapBeforePx.toDp() }))
+                    }
+                    if (segment.captionBeforeImage) {
+                        segment.captionOffsetRange?.let { captionRange ->
+                            PagedTextSegment(
+                                measurement = measurement,
+                                offsetRange = captionRange,
+                                chapterIndex = chapterIndex,
+                                annotations = annotations,
+                                publicationId = publicationId,
+                                textStyle = textStyle,
+                                highlightedRange = highlightedRange,
+                                narratedSentenceRange = narratedSentenceRange,
+                                narrationColors = narrationColors,
+                                reduceMotion = reduceMotion,
+                                isDisplayedPage = isDisplayedPage,
+                                isReadingRulerEnabled = isReadingRulerEnabled,
+                                onCurrentLineY = onCurrentLineY,
+                                freeSelectedRange = freeSelectedRange,
+                                onFreeSelectionChanged = onFreeSelectionChanged,
+                                onFreeSelectionCleared = onFreeSelectionCleared,
+                                onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                onClick = onClick,
+                            )
+                            if (segment.captionGapPx > 0f) {
+                                Spacer(Modifier.height(with(density) { segment.captionGapPx.toDp() }))
+                            }
+                        }
+                    }
+                    PagedImage(
+                        image = image,
+                        publicationId = publicationId,
+                        onClick = onClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(with(density) { segment.imageHeightPx.toDp() }),
+                    )
+                    if (!segment.captionBeforeImage) segment.captionOffsetRange?.let { captionRange ->
+                        if (segment.captionGapPx > 0f) {
+                            Spacer(Modifier.height(with(density) { segment.captionGapPx.toDp() }))
+                        }
+                        PagedTextSegment(
+                            measurement = measurement,
+                            offsetRange = captionRange,
+                            chapterIndex = chapterIndex,
+                            annotations = annotations,
+                            publicationId = publicationId,
+                            textStyle = textStyle,
+                            highlightedRange = highlightedRange,
+                            narratedSentenceRange = narratedSentenceRange,
+                            narrationColors = narrationColors,
+                            reduceMotion = reduceMotion,
+                            isDisplayedPage = isDisplayedPage,
+                            isReadingRulerEnabled = isReadingRulerEnabled,
+                            onCurrentLineY = onCurrentLineY,
+                            freeSelectedRange = freeSelectedRange,
+                            onFreeSelectionChanged = onFreeSelectionChanged,
+                            onFreeSelectionCleared = onFreeSelectionCleared,
+                            onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                            onClick = onClick,
+                        )
+                    }
+                    if (segment.gapAfterPx > 0f) {
+                        Spacer(Modifier.height(with(density) { segment.gapAfterPx.toDp() }))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PagedTextSegment(
+    measurement: ChapterMeasurement,
+    offsetRange: IntRange,
+    chapterIndex: Int,
+    annotations: List<Annotation>,
+    publicationId: String?,
+    textStyle: TextStyle,
+    highlightedRange: State<IntRange?>,
+    narratedSentenceRange: State<IntRange?>,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
+    isDisplayedPage: Boolean,
+    isReadingRulerEnabled: Boolean,
+    onCurrentLineY: (Dp) -> Unit,
+    freeSelectedRange: State<IntRange?>,
+    onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
+    onFreeSelectionCleared: () -> Unit,
+    onSelectionStartedAwayFrom: (IntRange) -> Unit,
+    onClick: () -> Unit,
+) {
+    val linkColor = LocalLinkColor.current
+    val pageText = remember(measurement, offsetRange, annotations, linkColor) {
+        buildPageAnnotatedString(
+            full = measurement.annotatedString,
+            pageOffsetRange = offsetRange,
+            chapterIndex = chapterIndex,
+            annotations = annotations,
+        ).withLinkColor(linkColor)
+    }
+    val density = LocalDensity.current
+    var segmentTopPx by remember(offsetRange) { mutableStateOf(0f) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { segmentTopPx = it.positionInParent().y },
+    ) {
+        PageBlock(
+            pageText = pageText,
+            publicationId = publicationId,
+            pageOffsetRange = offsetRange,
+            textStyle = textStyle,
+            highlightedRange = highlightedRange,
+            narratedSentenceRange = narratedSentenceRange,
+            narrationColors = narrationColors,
+            reduceMotion = reduceMotion,
+            isDisplayedPage = isDisplayedPage,
+            isReadingRulerEnabled = isReadingRulerEnabled,
+            onCurrentLineY = { y -> onCurrentLineY(with(density) { segmentTopPx.toDp() } + y) },
+            freeSelectedRange = freeSelectedRange,
+            onFreeSelectionChanged = onFreeSelectionChanged,
+            onFreeSelectionCleared = onFreeSelectionCleared,
+            onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+            onClick = onClick,
+            fillAvailableHeight = false,
+        )
     }
 }
 
@@ -712,6 +952,7 @@ private fun PageBlock(
     onFreeSelectionCleared: () -> Unit,
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
+    fillAvailableHeight: Boolean = true,
 ) {
     val onLinkTapped = LocalLinkTapHandler.current
     // Keyé sur `pageOffsetRange`, comme `selection`/`pendingShowJob`
@@ -792,7 +1033,7 @@ private fun PageBlock(
             registry?.updateLayout(pageOffsetRange, layout)
         },
         modifier = Modifier
-            .fillMaxSize()
+            .then(if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
             .onGloballyPositioned {
                 textCoordinates = it
                 registry?.updateCoordinates(pageOffsetRange, it)

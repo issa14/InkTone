@@ -77,6 +77,22 @@ class FilePreAnalysisStoreTest {
     }
 
     @Test
+    fun `le statut de legende figure survit au round-trip`() = runTest {
+        val store = tempStore()
+        val base = chapter(0, "chap1.xhtml", "Carte du monde.")
+        val caption = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
+        val withCaption = base.copy(
+            content = ChapterContent.Rich(listOf(caption.copy(isFigureCaption = true))),
+        )
+
+        store.save("pub-1", "hash-abc", listOf(withCaption))
+
+        val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")
+        val block = ((reloaded?.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock)
+        assertTrue(block.isFigureCaption)
+    }
+
+    @Test
     fun `les images en ligne d'un paragraphe survivent au round-trip`() = runTest {
         val store = tempStore()
         val text = "2 ${StyledText.IMAGE_PLACEHOLDER} f3!"

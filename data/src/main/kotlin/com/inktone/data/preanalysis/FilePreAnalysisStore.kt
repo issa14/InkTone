@@ -173,6 +173,6 @@ class FilePreAnalysisStore @Inject constructor(
          * 15 : une rangée de tableau forme un paragraphe, cellules côte à côte ; les blocs et
          *     les offsets des tableaux changent.
          */
-        const val PARSER_VERSION = 15
+        const val PARSER_VERSION = 16
     }
 }

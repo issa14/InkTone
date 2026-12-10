@@ -53,11 +53,29 @@ data class PaginationStyleKey(
 /**
  * Image placée avant le texte qui commence à [textOffset] (repère de
  * l'`AnnotatedString` mesuré ; la longueur du texte pour une image en fin de
- * chapitre). [imageIndex] désigne l'image dans `ChapterMeasurement.images` :
- * le moteur ne connaît pas le modèle du domaine. Chaque image occupe sa propre
- * page, le texte n'étant jamais coupé en son milieu par elle (audit UX D48).
+ * chapitre). [imageIndex] désigne l'image dans `ChapterMeasurement.images`.
+ * Une légende de figure est mesurée comme texte et reste associée à l'image ;
+ * l'image peut partager sa page avec le texte qui la précède ou la suit.
  */
 data class ImageAnchor(
     val textOffset: Int,
     val imageIndex: Int,
+    val aspectRatio: Float = 1f,
+    val captionOffsetRange: IntRange? = null,
+    val captionBeforeImage: Boolean = false,
 )
+
+/** Ordered content laid out inside one virtual page. */
+sealed interface PageContentSegment {
+    data class Text(val offsetRange: IntRange) : PageContentSegment
+
+    data class Figure(
+        val imageIndex: Int,
+        val imageHeightPx: Float,
+        val captionOffsetRange: IntRange?,
+        val captionBeforeImage: Boolean,
+        val gapBeforePx: Float,
+        val captionGapPx: Float,
+        val gapAfterPx: Float,
+    ) : PageContentSegment
+}

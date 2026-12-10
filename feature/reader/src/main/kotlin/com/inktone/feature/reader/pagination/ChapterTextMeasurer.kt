@@ -162,7 +162,14 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
             return ChapterMeasurement(
                 AnnotatedString(""), emptyList(), emptyList(),
                 images = images,
-                imageAnchors = images.indices.map { ImageAnchor(textOffset = 0, imageIndex = it) },
+                imageAnchors = images.indices.map { imageIndex ->
+                    val image = images[imageIndex]
+                    ImageAnchor(
+                        textOffset = 0,
+                        imageIndex = imageIndex,
+                        aspectRatio = image.aspectRatioOrSquare(),
+                    )
+                },
             )
         }
 
@@ -295,12 +302,46 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
         val anchors = mutableListOf<ImageAnchor>()
         blocks.forEachIndexed { index, block ->
             if (block !is BookBlock.ImageBlock) return@forEachIndexed
-            val nextTextStart = ((index + 1) until blocks.size).firstNotNullOfOrNull { textBlockStarts[it] }
+            val nextCaptionIndex = (index + 1).takeIf { next ->
+                (blocks.getOrNull(next) as? BookBlock.ParagraphBlock)?.isFigureCaption == true
+            }
+            val previousCaptionIndex = (index - 1).takeIf { previous ->
+                (blocks.getOrNull(previous) as? BookBlock.ParagraphBlock)?.isFigureCaption == true &&
+                    blocks.getOrNull(previous - 1) !is BookBlock.ImageBlock
+            }
+            val captionIndex = nextCaptionIndex ?: previousCaptionIndex
+            val captionStart = captionIndex?.let { textBlockStarts[it] }
+            val captionBlock = captionIndex?.let { blocks[it] as? BookBlock.ParagraphBlock }
+            val captionRange = if (captionStart != null && captionBlock != null) {
+                captionStart..(captionStart + captionBlock.richText.plainText.lastIndex)
+            } else {
+                null
+            }
+            val nextTextStart = captionStart
+                ?: ((index + 1) until blocks.size).firstNotNullOfOrNull { textBlockStarts[it] }
             val offset = nextTextStart ?: if (coversAllText) textLength else return@forEachIndexed
-            anchors.add(ImageAnchor(textOffset = offset, imageIndex = images.size))
+            anchors.add(
+                ImageAnchor(
+                    textOffset = offset,
+                    imageIndex = images.size,
+                    aspectRatio = block.aspectRatioOrSquare(),
+                    captionOffsetRange = captionRange,
+                    captionBeforeImage = previousCaptionIndex != null && nextCaptionIndex == null,
+                ),
+            )
             images.add(block)
         }
         return images to anchors
+    }
+
+    private fun BookBlock.ImageBlock.aspectRatioOrSquare(): Float {
+        val width = intrinsicWidth
+        val height = intrinsicHeight
+        return if (width != null && height != null && width > 0 && height > 0) {
+            width.toFloat() / height
+        } else {
+            1f
+        }
     }
 
     /**

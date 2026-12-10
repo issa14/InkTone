@@ -41,6 +41,7 @@ sealed class BookBlock {
      * @param isBlockquote `true` pour un `<blockquote>` — seule distinction
      *   sémantique de bloc conservée face à un `<p>`/`<div>` ordinaire
      *   (mise en italique par [com.inktone.feature.reader.rendering.BookBlockStyleMapper]).
+     * @param isFigureCaption `true` pour le texte d'un `<figcaption>`, associé à l'image voisine en mode Pages.
      * @param alignment centrage ou alignement à droite posé par le livre (CSS `text-align`,
      *   `<center>`, `align`) ; le reste suit le réglage « Texte justifié » du Lecteur (audit UX D16).
      * @param firstLineIndentEm retrait de première ligne posé par `text-indent`, en em.
@@ -49,6 +50,7 @@ sealed class BookBlock {
         val richText: StyledText,
         override val globalOffsetRange: IntRange,
         val isBlockquote: Boolean = false,
+        val isFigureCaption: Boolean = false,
         override val alignment: BlockAlignment = BlockAlignment.START,
         override val firstLineIndentEm: Float = 0f,
     ) : BookBlock() {
@@ -92,8 +94,8 @@ sealed class BookBlock {
      *
      * @param href Chemin de la ressource image dans l'archive EPUB.
      * @param alt Texte alternatif pour l'accessibilité.
-     * @param intrinsicWidth Largeur intrinsèque en px (attribut HTML width), ou null.
-     * @param intrinsicHeight Hauteur intrinsèque en px (attribut HTML height), ou null.
+     * @param intrinsicWidth Largeur intrinsèque en px, déclarée ou décodée, ou null.
+     * @param intrinsicHeight Hauteur intrinsèque en px, déclarée ou décodée, ou null.
      */
     data class ImageBlock(
         val href: String,

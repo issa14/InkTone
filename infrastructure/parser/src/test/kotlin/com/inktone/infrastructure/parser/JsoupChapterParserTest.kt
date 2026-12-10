@@ -474,6 +474,17 @@ class JsoupChapterParserTest {
         assertTrue(blocks[0] is BookBlock.ImageBlock)
         val legende = blocks[1] as BookBlock.ParagraphBlock
         assertEquals("Carte du monde.", legende.richText.plainText)
+        assertTrue(legende.isFigureCaption)
+    }
+
+    @Test
+    fun `image sans dimensions HTML recupere ses dimensions intrinseques`() {
+        val html = """<html><body><img src="carte.png"/></body></html>"""
+        val image = richBlocks(parse(html, imageSizes = mapOf("carte.png" to ImageSize(1200, 800))))
+            .single() as BookBlock.ImageBlock
+
+        assertEquals(1200, image.intrinsicWidth)
+        assertEquals(800, image.intrinsicHeight)
     }
 
     @Test

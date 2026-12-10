@@ -305,7 +305,7 @@ class VirtualPaginationEngineTest {
     }
 
     @Test
-    fun `une image au milieu a sa propre page, entre deux pages de texte qu'elle ne coupe pas`() {
+    fun `une image au milieu partage la page avec le texte quand le seuil le permet`() {
         val engine = VirtualPaginationEngine()
         val (lines, offsets) = uniformLines(4) // 4 lignes de 20 px : tiennent sur une page de 100 px
         val anchor = ImageAnchor(textOffset = offsets[2], imageIndex = 0)
@@ -314,11 +314,127 @@ class VirtualPaginationEngineTest {
         assertEquals(3, engine.pageCount(0))
         assertEquals(listOf(null, 0, null), (0 until 3).map { engine.pageImageIndex(0, it) })
         assertEquals(0..1, engine.sentenceRangeOf(0, 0))
-        assertTrue(engine.sentenceRangeOf(0, 1).isEmpty())
-        assertEquals(2..3, engine.sentenceRangeOf(0, 2))
-        assertEquals(offsets[2], engine.pageOffsetRange(0, 2).first)
-        assertEquals(2, engine.pageIndexAt(0, 2))
+        assertEquals(2..2, engine.sentenceRangeOf(0, 1))
+        assertEquals(3..3, engine.sentenceRangeOf(0, 2))
+        assertTrue(engine.pageSegments(0, 1).first() is PageContentSegment.Figure)
+        assertTrue(engine.pageSegments(0, 1).last() is PageContentSegment.Text)
+        assertEquals(offsets[3], engine.pageOffsetRange(0, 2).first)
+        assertEquals(1, engine.pageIndexAt(0, 2))
         assertEquals(2, engine.pageIndexAtOffset(0, offsets[3]))
+    }
+
+    @Test
+    fun `lignes apres une image continuent sur la meme page`() {
+        val engine = VirtualPaginationEngine()
+        val style = defaultStyleKey.copy(viewportWidthPx = 120, viewportHeightPx = 100, paddingPx = 0)
+        val (lines, offsets) = uniformLines(2, lineHeight = 20f)
+        engine.updateChapter(
+            0,
+            style,
+            lines,
+            offsets,
+            imageAnchors = listOf(ImageAnchor(textOffset = offsets[1], imageIndex = 0)),
+        )
+
+        assertEquals(1, engine.pageCount(0))
+        val segments = engine.pageSegments(0, 0)
+        assertTrue(segments[0] is PageContentSegment.Text)
+        assertTrue(segments[1] is PageContentSegment.Figure)
+        assertTrue(segments[2] is PageContentSegment.Text)
+        assertEquals(0..1, engine.sentenceRangeOf(0, 0))
+    }
+
+    @Test
+    fun `legende reste dans le groupe image et est comptee dans la hauteur`() {
+        val engine = VirtualPaginationEngine()
+        val style = defaultStyleKey.copy(viewportWidthPx = 120, viewportHeightPx = 100, paddingPx = 0)
+        val (lines, offsets) = uniformLines(3, lineHeight = 20f)
+        val captionRange = lines[1].startOffset..lines[1].endOffset
+        engine.updateChapter(
+            0,
+            style,
+            lines,
+            offsets,
+            imageAnchors = listOf(
+                ImageAnchor(
+                    textOffset = captionRange.first,
+                    imageIndex = 0,
+                    aspectRatio = 1f,
+                    captionOffsetRange = captionRange,
+                ),
+            ),
+        )
+
+        val figure = engine.pageSegments(0, 0).filterIsInstance<PageContentSegment.Figure>().single()
+        assertEquals(captionRange, figure.captionOffsetRange)
+        assertTrue(engine.pageOffsetRange(0, 0).contains(captionRange.first))
+        assertEquals(0, engine.pageIndexAtOffset(0, captionRange.first))
+    }
+
+    @Test
+    fun `une legende trop haute reprend comme texte sans reduire l image sous le seuil`() {
+        val engine = VirtualPaginationEngine()
+        val style = defaultStyleKey.copy(viewportWidthPx = 120, viewportHeightPx = 100, paddingPx = 0)
+        val (lines, offsets) = uniformLines(4, lineHeight = 30f)
+        val captionRange = lines[0].startOffset..(lines[2].endOffset - 1)
+        engine.updateChapter(
+            0,
+            style,
+            lines,
+            offsets,
+            imageAnchors = listOf(
+                ImageAnchor(
+                    textOffset = captionRange.first,
+                    imageIndex = 0,
+                    aspectRatio = 1f,
+                    captionOffsetRange = captionRange,
+                ),
+            ),
+        )
+
+        val figure = engine.pageSegments(0, 0).filterIsInstance<PageContentSegment.Figure>().single()
+        assertTrue(figure.imageHeightPx >= 28f)
+        assertEquals(null, figure.captionOffsetRange)
+        assertTrue(engine.pageSegments(0, 0).any { it is PageContentSegment.Text })
+        assertTrue(engine.pageCount(0) > 1)
+
+        engine.updateChapter(
+            1,
+            style,
+            lines,
+            offsets,
+            imageAnchors = listOf(
+                ImageAnchor(
+                    textOffset = captionRange.first,
+                    imageIndex = 0,
+                    aspectRatio = 1f,
+                    captionOffsetRange = captionRange,
+                    captionBeforeImage = true,
+                ),
+            ),
+        )
+        assertTrue(engine.pageSegments(1, 0).all { it is PageContentSegment.Text })
+        val followingFigure = engine.pageSegments(1, 1).filterIsInstance<PageContentSegment.Figure>().single()
+        assertEquals(null, followingFigure.captionOffsetRange)
+    }
+
+    @Test
+    fun `une image trop petite dans l'espace restant est repoussee avec une ligne suivante`() {
+        val engine = VirtualPaginationEngine()
+        val style = defaultStyleKey.copy(viewportWidthPx = 120, viewportHeightPx = 100, paddingPx = 0)
+        val (lines, offsets) = uniformLines(5, lineHeight = 20f)
+        engine.updateChapter(
+            0,
+            style,
+            lines,
+            offsets,
+            imageAnchors = listOf(ImageAnchor(textOffset = offsets[3], imageIndex = 0)),
+        )
+
+        assertEquals(3, engine.pageCount(0))
+        val figurePage = engine.pageSegments(0, 1)
+        assertTrue(figurePage.first() is PageContentSegment.Figure)
+        assertTrue(figurePage.last() is PageContentSegment.Text)
     }
 
     @Test
