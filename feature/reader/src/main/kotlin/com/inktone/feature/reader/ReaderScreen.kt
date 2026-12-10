@@ -1268,15 +1268,19 @@ fun ReaderScreen(
                     LaunchedEffect(chapterTransition.isLoading) {
                         if (!chapterTransition.isLoading) return@LaunchedEffect
                         val target = chapterTransition.targetChapterIndex
-                        val startedAt = SystemClock.uptimeMillis()
-                        snapshotFlow {
+                        fun isReady(): Boolean {
                             val chapter = latestState.value.chapters.getOrNull(target)
-                            chapter != null &&
+                            return chapter != null &&
                                 (chapter.content as? ChapterContent.Rich)?.blocks?.isNotEmpty() == true
-                        }.first { it }
-                        val elapsed = SystemClock.uptimeMillis() - startedAt
-                        if (elapsed < ChapterTransitionMath.MIN_LOADING_MS) {
-                            delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
+                        }
+                        // Chapitre déjà chargé (préchargement des voisins) : aucune attente.
+                        if (!isReady()) {
+                            val startedAt = SystemClock.uptimeMillis()
+                            snapshotFlow { isReady() }.first { it }
+                            val elapsed = SystemClock.uptimeMillis() - startedAt
+                            if (elapsed < ChapterTransitionMath.MIN_LOADING_MS) {
+                                delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
+                            }
                         }
                         chapterTransition.finish()
                     }

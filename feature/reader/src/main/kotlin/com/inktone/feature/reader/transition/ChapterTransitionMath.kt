@@ -21,7 +21,7 @@ object ChapterTransitionMath {
     /** Tirage maximal autorisé, en multiple du seuil (overshoot visuel). */
     const val MAX_PULL_RATIO = 1.2f
 
-    /** Durée minimale du spinner de chargement (évite un flash si le chapitre est en cache). */
+    /** Durée minimale du spinner quand le chapitre doit encore être chargé : évite un flash bref. */
     const val MIN_LOADING_MS = 400L
 
     fun accumulate(pullPx: Float, delta: Float): Float = pullPx + delta * DAMPING

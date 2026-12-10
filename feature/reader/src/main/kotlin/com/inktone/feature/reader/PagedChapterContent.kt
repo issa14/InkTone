@@ -476,11 +476,14 @@ internal fun PagedChapterContent(
     LaunchedEffect(chapterTransition.isLoading) {
         if (!chapterTransition.isLoading) return@LaunchedEffect
         val target = chapterTransition.targetChapterIndex
-        val startedAt = SystemClock.uptimeMillis()
-        snapshotFlow { latestIsChapterReady.value(target) }.first { it }
-        val elapsed = SystemClock.uptimeMillis() - startedAt
-        if (elapsed < ChapterTransitionMath.MIN_LOADING_MS) {
-            delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
+        // Chapitre déjà chargé (préchargement des voisins) : aucune attente.
+        if (!latestIsChapterReady.value(target)) {
+            val startedAt = SystemClock.uptimeMillis()
+            snapshotFlow { latestIsChapterReady.value(target) }.first { it }
+            val elapsed = SystemClock.uptimeMillis() - startedAt
+            if (elapsed < ChapterTransitionMath.MIN_LOADING_MS) {
+                delay(ChapterTransitionMath.MIN_LOADING_MS - elapsed)
+            }
         }
         chapterTransition.finish()
     }
