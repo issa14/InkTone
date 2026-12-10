@@ -1,5 +1,11 @@
 package com.inktone.feature.reader
 
+import com.inktone.core.designsystem.Motion
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.PagerDefaults
 import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
@@ -514,10 +520,12 @@ internal fun PagedChapterContent(
     // Position du dernier appui, lue en passe Initial sans rien consommer.
     val lastDownX = remember { FloatArray(1) { -1f } }
     val pageTurnScope = androidx.compose.runtime.rememberCoroutineScope()
+    // Tour de page au tap : court et sans rebond ; un tap pendant l'animation part de la page visée.
+    val pageTurnSpec: FiniteAnimationSpec<Float> = if (reduceMotion) tween(durationMillis = 0) else Motion.tween(PAGE_TURN_MS)
     fun turnPage(delta: Int) {
-        val target = pagerState.currentPage + delta
+        val target = pagerState.targetPage + delta
         when {
-            target in 0 until pageCount -> pageTurnScope.launch { pagerState.animateScrollToPage(target) }
+            target in 0 until pageCount -> pageTurnScope.launch { pagerState.animateScrollToPage(target, animationSpec = pageTurnSpec) }
             delta > 0 && latestHasNext.value -> latestOnNext.value()
             delta < 0 && latestHasPrevious.value -> {
                 landOnLastPageOf = latestChapterIndex.value - 1
@@ -544,6 +552,13 @@ internal fun PagedChapterContent(
     ) {
         HorizontalPager(
             state = pagerState,
+            // Un glissement court suffit à tourner la page, jamais plus d'une à la fois, sans rebond.
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                pagerSnapDistance = PagerSnapDistance.atMost(1),
+                snapAnimationSpec = if (reduceMotion) tween(durationMillis = 0) else Motion.gestureSpring(Spring.DampingRatioNoBouncy, PAGE_SNAP_STIFFNESS),
+                snapPositionalThreshold = PAGE_SNAP_THRESHOLD,
+            ),
             modifier = modifier
                 .fillMaxSize()
                 .graphicsLayer { translationX = visualPull.value }
@@ -952,3 +967,12 @@ private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, sta
 
 /** Fraction de la largeur, à chaque bord, où un tap tourne la page (audit UX D75). */
 private const val EDGE_TAP_FRACTION = 0.25f
+
+/** Durée du tour de page au tap : au-delà de 250 ms, il paraît mou. */
+private const val PAGE_TURN_MS = 200
+
+/** Part de la largeur à glisser pour tourner la page (0,5 par défaut dans Compose). */
+private const val PAGE_SNAP_THRESHOLD = 0.3f
+
+/** Raideur du calage de page après un glissement : plus vive que le défaut (400). */
+private const val PAGE_SNAP_STIFFNESS = 800f
