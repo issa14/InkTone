@@ -73,6 +73,10 @@ class VirtualPaginationEngine : VirtualPagination {
         return true
     }
 
+    internal fun retainChapters(chapterIndices: Set<Int>) {
+        cache.keys.retainAll(chapterIndices)
+    }
+
     override fun pageCount(chapterIndex: Int): Int =
         cache[chapterIndex]?.pages?.size?.coerceAtLeast(1) ?: 1
 

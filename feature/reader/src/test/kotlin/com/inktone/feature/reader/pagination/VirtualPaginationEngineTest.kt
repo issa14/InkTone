@@ -75,6 +75,22 @@ class VirtualPaginationEngineTest {
     }
 
     @Test
+    fun `retainChapters libere les paginations hors de la fenetre active`() {
+        val engine = VirtualPaginationEngine()
+        val (lines, offsets) = uniformLines(20)
+        engine.updateChapter(0, defaultStyleKey, lines, offsets)
+        engine.updateChapter(1, defaultStyleKey, lines, offsets)
+        val retainedPageCount = engine.pageCount(1)
+
+        assertTrue(engine.pageCount(0) > 1)
+        engine.retainChapters(setOf(1))
+
+        assertEquals(1, engine.pageCount(0))
+        assertEquals(retainedPageCount, engine.pageCount(1))
+        assertEquals(-1, engine.pageIndexAtOffset(0, 0))
+    }
+
+    @Test
     fun `aller-retour sentenceRangeOf de pageIndexAt contient toujours l index d origine`() {
         val engine = VirtualPaginationEngine()
         val (lines, offsets) = uniformLines(37)

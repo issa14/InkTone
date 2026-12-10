@@ -449,6 +449,7 @@ private fun publishMeasurements(
     val valid = chapters.mapNotNull { chapter ->
         measured[chapter.index]?.takeIf { it.first === chapter.content }?.let { chapter.index to it.second }
     }.toMap()
+    state.engine.retainChapters(chapters.mapTo(mutableSetOf()) { it.index })
     state.completeMeasurements.keys.retainAll(valid.keys)
     valid.forEach { (index, measurement) ->
         if (state.completeMeasurements[index] !== measurement) state.completeMeasurements[index] = measurement
