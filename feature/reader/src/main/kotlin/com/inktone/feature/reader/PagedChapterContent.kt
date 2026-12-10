@@ -291,6 +291,9 @@ internal fun PagedChapterContent(
     // `pageCount` n'est jamais un swipe : on le détecte et on s'abstient
     // d'émettre.
     var previousPageCount by remember { mutableStateOf(-1) }
+    // Chapitre à ouvrir sur sa dernière page : on y revient en tournant la page en arrière
+    // depuis la première, et la lecture reprend là où elle s'était arrêtée.
+    var landOnLastPageOf by remember { mutableStateOf<Int?>(null) }
 
     // Validation de page sur `settledPage`, jamais `currentPage` : ce dernier
     // bascule dès que le doigt dépasse la moitié de l'écran, ce qui
@@ -302,7 +305,10 @@ internal fun PagedChapterContent(
             previousChapterIndex = chapter?.index
             previousPageCount = pageCount
             programmaticTargetPage = null
-            if (pagerState.currentPage != 0) scrollToPageProgrammatically(0, animate = false)
+            // Le retour en arrière se place lui-même, dès la mesure prête (ancrage ci-dessous).
+            if (landOnLastPageOf != chapter?.index && pagerState.currentPage != 0) {
+                scrollToPageProgrammatically(0, animate = false)
+            }
             return@LaunchedEffect
         }
         if (pageCount != previousPageCount) {
@@ -346,6 +352,18 @@ internal fun PagedChapterContent(
     // cause de clignotement) a par ailleurs été supprimée à la racine
     // (ReaderScreen : HUD en overlay, zone de lecture à hauteur constante).
     LaunchedEffect(chapter?.index, pagination.measurement, currentSentenceIndex) {
+        if (chapter != null && landOnLastPageOf == chapter.index) {
+            if (pagination.measurement == null || !pagination.isMeasurementComplete(chapter)) return@LaunchedEffect
+            landOnLastPageOf = null
+            val lastPage = (pagination.pageCount(chapter.index) - 1).coerceAtLeast(0)
+            if (pagerState.currentPage != lastPage) scrollToPageProgrammatically(lastPage, animate = false)
+            val sentenceRange = pagination.sentenceRangeOf(chapter.index, lastPage)
+            if (!sentenceRange.isEmpty()) {
+                lastManuallyEmittedSentenceIndex = sentenceRange.first
+                onManualPageChange(sentenceRange.first)
+            }
+            return@LaunchedEffect
+        }
         if (currentSentenceIndex == lastManuallyEmittedSentenceIndex) {
             // Écho de notre propre swipe (voir commentaire ci-dessus) :
             // le pager est déjà à la bonne page, ne pas le contredire.
@@ -467,7 +485,12 @@ internal fun PagedChapterContent(
                         (latestChapterIndex.value + 1).coerceAtMost(latestChapterCount.value - 1)
                 }
                 chapterTransition.beginLoading(target)
-                if (direction == ChapterTransitionDirection.PREVIOUS) latestOnPrevious.value() else latestOnNext.value()
+                if (direction == ChapterTransitionDirection.PREVIOUS) {
+                    landOnLastPageOf = target
+                    latestOnPrevious.value()
+                } else {
+                    latestOnNext.value()
+                }
             },
             onCancel = { chapterTransition.cancel() },
         )
@@ -496,7 +519,10 @@ internal fun PagedChapterContent(
         when {
             target in 0 until pageCount -> pageTurnScope.launch { pagerState.animateScrollToPage(target) }
             delta > 0 && latestHasNext.value -> latestOnNext.value()
-            delta < 0 && latestHasPrevious.value -> latestOnPrevious.value()
+            delta < 0 && latestHasPrevious.value -> {
+                landOnLastPageOf = latestChapterIndex.value - 1
+                latestOnPrevious.value()
+            }
         }
     }
 

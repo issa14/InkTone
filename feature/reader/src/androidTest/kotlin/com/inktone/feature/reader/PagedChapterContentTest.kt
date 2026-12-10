@@ -19,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -318,6 +319,65 @@ class PagedChapterContentTest {
 
         assertEquals("la sélection de la page 1 est proposée à l'extension", firstSelection, extendFrom)
         assertTrue("le mot choisi est sur la page 2", freeSelection!!.first > firstSelection.last)
+    }
+
+    /** Revenir en arrière depuis la première page ouvre le chapitre précédent sur sa dernière page. */
+    @Test
+    fun revenir_en_arriere_depuis_la_premiere_page_ouvre_le_chapitre_precedent_sur_sa_fin() {
+        val (base, texts) = manyShortSentencesChapter()
+        val chapters = listOf(base.copy(index = 0, href = "a.xhtml"), base.copy(index = 1, href = "b.xhtml"))
+        var current by mutableStateOf(1)
+        var sentence by mutableStateOf(0)
+
+        composeTestRule.setContent {
+            var areaSize by remember { mutableStateOf(IntSize.Zero) }
+            Box(modifier = Modifier.size(320.dp, 160.dp).onGloballyPositioned { areaSize = it.size }) {
+                val chapter = chapters[current]
+                val pagination = rememberChapterPaginationState(
+                    chapter = chapter,
+                    nextChapter = chapters.getOrNull(current + 1),
+                    previousChapter = chapters.getOrNull(current - 1),
+                    currentSentenceIndex = { sentence },
+                    fontSizeSp = 32,
+                    lineHeightSp = 32,
+                    viewportWidthPx = areaSize.width,
+                    viewportHeightPx = areaSize.height,
+                    paddingPx = 0,
+                )
+                PagedChapterContent(
+                    chapter = chapter,
+                    pagination = pagination,
+                    currentSentenceIndex = sentence,
+                    highlightedWordRange = rememberUpdatedState(null),
+                    annotations = emptyList<Annotation>(),
+                    currentChapterIndex = current,
+                    chapterCount = chapters.size,
+                    textColor = Color.Black,
+                    surfaceColor = Color.White,
+                    isReadingRulerEnabled = false,
+                    contentPadding = 0.dp,
+                    onClick = {},
+                    onNextChapter = {},
+                    onPreviousChapter = {
+                        current -= 1
+                        sentence = 0
+                    },
+                    hasPreviousChapter = current > 0,
+                    onCurrentLineY = {},
+                    onManualPageChange = { sentence = it },
+                )
+            }
+        }
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { displayedTextNodes().isNotEmpty() }
+        composeTestRule.onRoot().performTouchInput { click(Offset(width * 0.1f, centerY)) }
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { current == 0 && sentence > 0 }
+        composeTestRule.waitForIdle()
+        assertTrue(
+            "la dernière phrase du chapitre précédent est affichée",
+            displayedTextNodes().any { it.renderedText().contains(texts.last()) },
+        )
     }
 
     @Test

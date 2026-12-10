@@ -751,6 +751,7 @@ fun ReaderScreen(
         val pagination = rememberChapterPaginationState(
             chapter = if (isPdf) null else state.currentChapter,
             nextChapter = if (isPdf) null else state.chapters.getOrNull(state.currentChapterIndex + 1),
+            previousChapter = if (isPdf) null else state.chapters.getOrNull(state.currentChapterIndex - 1),
             currentSentenceIndex = { uiState.value.currentSentenceIndex },
             fontSizeSp = state.effectiveSettings.fontSize,
             lineHeightSp = lineHeightSp,

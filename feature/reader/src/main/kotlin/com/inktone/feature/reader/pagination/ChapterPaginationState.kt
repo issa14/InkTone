@@ -1,5 +1,7 @@
 package com.inktone.feature.reader.pagination
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -215,6 +217,8 @@ fun paginationStyleKeyFrom(
 fun rememberChapterPaginationState(
     chapter: Chapter?,
     nextChapter: Chapter?,
+    // Mesuré d'avance comme le suivant : revenir en arrière ouvre ce chapitre sur sa dernière page.
+    previousChapter: Chapter? = null,
     // Lecture différée : la phrase courante change à chaque paragraphe
     // franchi ; n'est lue qu'au lancement d'une mesure (ancrage du préfixe
     // à mesurer en priorité), jamais pendant la composition de l'appelant.
@@ -297,17 +301,15 @@ fun rememberChapterPaginationState(
 
     val currentSentenceIndexAtOpen = rememberUpdatedState(currentSentenceIndex)
 
-    // Le CONTENU fait partie de la clé, pas seulement le numéro : à
-    // l'ouverture, le chapitre courant arrive d'abord comme coquille vide
-    // (contenu chargé ensuite, en parallèle). Clé sur le seul numéro, la
-    // mesure tournait une fois sur cette coquille — 0 phrase, mesure
-    // « complète » d'un chapitre vide — et n'était jamais relancée à
-    // l'arrivée du texte : pas de compteur de pages, et en mode paginé un
-    // pager réduit à cette mesure vide, dont les pages ne tournaient pas.
-    // Une même instance de contenu se compare par identité : aucun coût
-    // tant que le contenu ne change pas réellement.
-    LaunchedEffect(chapter?.index, chapter?.content, styleKey) {
-        if (chapter == null || contentWidthPx <= 0) return@LaunchedEffect
+    // Mesures complètes du chapitre courant et de ses voisins, pour ce style : entrer dans un
+    // chapitre voisin reprend sa mesure au lieu de la refaire. Le contenu se compare par
+    // identité, comme dans la clé de l'effet ci-dessous.
+    val measured = remember(styleKey) { HashMap<Int, Pair<Any?, ChapterMeasurement>>() }
+    fun cachedMeasurement(target: Chapter): ChapterMeasurement? =
+        measured[target.index]?.takeIf { it.first === target.content }?.second
+
+    /** Mesure le chapitre affiché : la première page d'abord, puis tout le chapitre (3a.3). */
+    suspend fun measureCurrent(chapter: Chapter) {
         val sentences = chapter.sentences
         val totalSentenceCount = sentences.size
         val targetSentenceIndex = currentSentenceIndexAtOpen.value()
@@ -359,20 +361,49 @@ fun rememberChapterPaginationState(
         } else {
             withContext(Dispatchers.Default) { newBackgroundMeasurer().measure(chapter, baseTextStyle, contentWidthPx) }
         }
+        measured[chapter.index] = chapter.content to full
         state.measurement = full
         state.bumpIfChanged(
             engine.updateChapter(chapter.index, styleKey, full.lines, full.sentenceStartOffsets, force = true, imageAnchors = full.imageAnchors),
         )
+    }
 
-        // Préchargement du chapitre suivant (3a.3, évalué) : le chapitre
-        // affiché a priorité (mesuré en premier, ci-dessus).
-        if (nextChapter != null) {
-            val nextMeasurement = withContext(Dispatchers.Default) {
-                newBackgroundMeasurer().measure(nextChapter, baseTextStyle, contentWidthPx)
+    // Le CONTENU fait partie de la clé, pas seulement le numéro : à
+    // l'ouverture, le chapitre courant arrive d'abord comme coquille vide
+    // (contenu chargé ensuite, en parallèle). Clé sur le seul numéro, la
+    // mesure tournait une fois sur cette coquille — 0 phrase, mesure
+    // « complète » d'un chapitre vide — et n'était jamais relancée à
+    // l'arrivée du texte : pas de compteur de pages, et en mode paginé un
+    // pager réduit à cette mesure vide, dont les pages ne tournaient pas.
+    // Une même instance de contenu se compare par identité : aucun coût
+    // tant que le contenu ne change pas réellement.
+    LaunchedEffect(chapter?.index, chapter?.content, styleKey) {
+        if (chapter == null || contentWidthPx <= 0) return@LaunchedEffect
+        val known = cachedMeasurement(chapter)
+        if (known != null) {
+            state.measurement = known
+            state.bumpIfChanged(
+                engine.updateChapter(chapter.index, styleKey, known.lines, known.sentenceStartOffsets, force = true, imageAnchors = known.imageAnchors),
+            )
+        } else {
+            measureCurrent(chapter)
+        }
+    }
+
+    // Préchargement des voisins (3a.3), une fois le chapitre affiché mesuré en entier : il a priorité.
+    LaunchedEffect(chapter?.index, chapter?.content, styleKey, nextChapter?.content, previousChapter?.content) {
+        if (chapter == null || contentWidthPx <= 0) return@LaunchedEffect
+        snapshotFlow { state.measurement }.first { it != null && it === cachedMeasurement(chapter) }
+        measured.keys.retainAll(setOfNotNull(chapter.index, nextChapter?.index, previousChapter?.index))
+        for (neighbor in listOfNotNull(nextChapter, previousChapter)) {
+            if (cachedMeasurement(neighbor) != null) continue
+            val neighborMeasurement = withContext(Dispatchers.Default) {
+                newBackgroundMeasurer().measure(neighbor, baseTextStyle, contentWidthPx)
             }
+            measured[neighbor.index] = neighbor.content to neighborMeasurement
             engine.updateChapter(
-                nextChapter.index, styleKey, nextMeasurement.lines, nextMeasurement.sentenceStartOffsets,
-                imageAnchors = nextMeasurement.imageAnchors,
+                neighbor.index, styleKey, neighborMeasurement.lines, neighborMeasurement.sentenceStartOffsets,
+                imageAnchors = neighborMeasurement.imageAnchors,
             )
         }
     }
