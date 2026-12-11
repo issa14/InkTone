@@ -71,8 +71,7 @@ object BookBlockStyleMapper {
         val aligned = when (block.alignment) {
             BlockAlignment.CENTER -> styled.copy(textAlign = TextAlign.Center)
             BlockAlignment.END -> styled.copy(textAlign = TextAlign.End)
-            BlockAlignment.START ->
-                if (block.hasInlineImages() && styled.textAlign == TextAlign.Justify) styled.copy(textAlign = TextAlign.Start) else styled
+            BlockAlignment.START -> styled
         }
         return if (block.firstLineIndentEm > 0f) {
             aligned.copy(textIndent = TextIndent(firstLine = block.firstLineIndentEm.em))

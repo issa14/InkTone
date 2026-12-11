@@ -34,13 +34,11 @@ class InlineImagesTest {
     }
 
     @Test
-    fun `un paragraphe a images en ligne n'est pas justifie`() {
+    fun `un paragraphe a images en ligne reste justifie comme les autres`() {
         val base = TextStyle(textAlign = TextAlign.Justify)
         val withImages = BookBlock.ParagraphBlock(StyledText(text, inlineImages = images), 0 until text.length)
-        val plain = BookBlock.ParagraphBlock(StyledText.plain("Texte."), 0 until 6)
 
-        assertEquals(TextAlign.Start, BookBlockStyleMapper.textStyleFor(withImages, base).textAlign)
-        assertEquals(TextAlign.Justify, BookBlockStyleMapper.textStyleFor(plain, base).textAlign)
+        assertEquals(TextAlign.Justify, BookBlockStyleMapper.textStyleFor(withImages, base).textAlign)
     }
 
     @Test

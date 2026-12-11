@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.em
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Size as CoilSize
-import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.InlineImage
+import com.inktone.feature.reader.justifiedBoundingBox
 
 /** Annotation qui porte le href d'une image en ligne dans un texte construit. */
 internal const val INLINE_IMAGE_TAG = "inktone.inlineImage"
@@ -72,7 +72,7 @@ internal fun inlineImageSlots(text: AnnotatedString, layout: TextLayoutResult): 
     if (annotations.isEmpty()) return emptyList()
     val em = with(layout.layoutInput.density) { fontSize.toPx() }
     return annotations.filter { it.start < layout.layoutInput.text.length }.map { annotation ->
-        val bounds = layout.getPathForRange(annotation.start, annotation.start + 1).getBounds()
+        val bounds = layout.justifiedBoundingBox(annotation.start)
         InlineImageSlot(
             href = annotation.item,
             centerX = bounds.center.x,
@@ -104,14 +104,6 @@ private fun Size.isSpecified(): Boolean = this != Size.Unspecified
 
 /** Ajout à l'espace « chiffre » (environ 0,55 em) pour réserver la largeur d'une figurine. */
 private val PLACEHOLDER_WIDENING = 0.45.em
-
-/**
- * Paragraphe portant des images en ligne : aligné à gauche plutôt que justifié. Sur une ligne
- * justifiée, les positions de Compose ignorent l'étirement des espaces, et chaque image
- * glisserait du cumul de ceux qui la précèdent.
- */
-internal fun BookBlock.hasInlineImages(): Boolean =
-    this is BookBlock.ParagraphBlock && richText.inlineImages.isNotEmpty()
 
 /** Filtre des illustrations du livre, fourni par l'écran du Lecteur : [com.inktone.feature.reader.ThemeColors.imageFilter]. */
 val LocalReaderImageFilter = staticCompositionLocalOf<ColorFilter?> { null }

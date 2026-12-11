@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextLayoutResult
@@ -37,6 +38,15 @@ internal fun TextLayoutResult.justifiedHorizontal(offset: Int, line: Int): Float
     if (spaces == 0) return natural
     val before = (start until clamped).count { text[it] == ' ' }
     return natural + extra * before / spaces
+}
+
+/** Case de [offset] telle que dessinée : `getBoundingBox` recalé en largeur sur [justifiedHorizontal]. */
+internal fun TextLayoutResult.justifiedBoundingBox(offset: Int): Rect {
+    val box = getBoundingBox(offset)
+    val line = getLineForOffset(offset)
+    val start = justifiedHorizontal(offset, line)
+    val end = justifiedHorizontal(offset + 1, line)
+    return Rect(minOf(start, end), box.top, maxOf(start, end), box.bottom)
 }
 
 private fun TextLayoutResult.naturalHorizontal(offset: Int, line: Int): Float {
