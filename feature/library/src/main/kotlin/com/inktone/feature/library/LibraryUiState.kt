@@ -88,14 +88,14 @@ internal fun List<Publication>.filterAndSort(
     sortOrder: LibrarySortOrder,
     genreNames: GenreNames,
 ): List<Publication> {
-    val searched = if (searchQuery.isBlank()) {
-        this
+    // Insensible aux accents comme à la casse : « eleve » trouve « Élève », « emile » trouve « Émile Zola ».
+    val tokens = searchWords(searchQuery)
+    val ranks: Map<String, Int>? = if (tokens.isEmpty()) {
+        null
     } else {
-        // Insensible aux accents comme à la casse : « eleve » trouve
-        // « Élève », « emile » trouve « Émile Zola ».
-        val needle = searchQuery.foldedForSearch()
-        filter { it.matchesSearch(needle, genreNames) }
+        buildMap { for (publication in this@filterAndSort) publication.searchRank(tokens, genreNames)?.let { put(publication.id, it) } }
     }
+    val searched = if (ranks == null) this else filter { it.id in ranks }
     val filtered = if (selectedFormats.isEmpty()) {
         searched
     } else {
@@ -128,7 +128,9 @@ internal fun List<Publication>.filterAndSort(
     // Lot 2b.1 — les livres épinglés remontent en tête, quel que soit le
     // tri actif. sortedByDescending est stable : l'ordre issu du tri
     // ci-dessus est conservé au sein de chaque groupe (épinglé/non).
-    return sorted.sortedByDescending { it.isPinned }
+    val pinnedFirst = sorted.sortedByDescending { it.isPinned }
+    // En recherche, la pertinence prime ; le tri choisi et l'épinglage départagent chaque rang.
+    return if (ranks == null) pinnedFirst else pinnedFirst.sortedBy { ranks.getValue(it.id) }
 }
 
 /**
@@ -161,14 +163,32 @@ private fun frenchCollator(): Collator =
 private val HTML_TAG = Regex("<[^>]*>")
 
 /**
- * Titre, auteurs, série, étiquettes du fichier, genres, éditeur et description (décision de
- * l'auteur, audit UX) — jamais le texte des livres, réservé à la recherche
- * plein texte. Les balises de la description ne sont pas cherchées.
+ * Rang de [this] pour [tokens], ou null s'il ne correspond pas : 0 si tous les mots cherchés
+ * figurent dans le titre, la série ou les auteurs, 1 s'il faut aussi les étiquettes du
+ * fichier, les genres, l'éditeur ou la description (décision de l'auteur, audit UX) —
+ * jamais le texte des livres, réservé à la recherche plein texte. Les balises de la
+ * description ne sont pas cherchées.
+ *
+ * Chaque mot cherché doit commencer un mot : « logical » ne trouve pas « Psychological ».
  */
-private fun Publication.matchesSearch(needle: String, genreNames: GenreNames): Boolean =
-    (sequenceOf(title, seriesName, publisher, description?.replace(HTML_TAG, " ")) + authors.asSequence() + subjects.asSequence() +
-        sequence { genres.forEach { yield(genreNames.nameOf(it)) } })
-        .any { it != null && it.foldedForSearch().contains(needle) }
+private fun Publication.searchRank(tokens: List<String>, genreNames: GenreNames): Int? {
+    val primary = wordsOf(sequenceOf(title, seriesName) + authors.asSequence())
+    if (tokens.allStartWords(primary)) return 0
+    val secondary = wordsOf(
+        sequenceOf(publisher, description?.replace(HTML_TAG, " ")) + subjects.asSequence() +
+            sequence { genres.forEach { yield(genreNames.nameOf(it)) } },
+    )
+    return if (tokens.allStartWords(primary + secondary)) 1 else null
+}
+
+private fun List<String>.allStartWords(words: List<String>): Boolean = all { token -> words.any { it.startsWith(token) } }
+
+private fun wordsOf(texts: Sequence<String?>): List<String> = texts.filterNotNull().flatMap { searchWords(it) }.toList()
+
+/** Mots de [text] sous leur forme de comparaison ; l'apostrophe et le trait d'union les séparent. */
+private fun searchWords(text: String): List<String> = text.foldedForSearch().split(WORD_SEPARATORS).filter { it.isNotEmpty() }
+
+private val WORD_SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
 
 /** Forme de comparaison pour la recherche : minuscules, sans accents. */
 private val combiningMarks = Regex("\\p{Mn}+")

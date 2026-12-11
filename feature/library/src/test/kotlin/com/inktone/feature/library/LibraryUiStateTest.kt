@@ -167,4 +167,51 @@ class LibraryUiStateTest {
         assertEquals(listOf("4"), found("baleine"))
         assertEquals("les balises HTML ne sont pas cherchées", emptyList<String>(), found("<i>"))
     }
+
+    @Test
+    fun un_mot_cherche_doit_commencer_un_mot_du_livre() {
+        val publications = listOf(
+            publication("1", "Logical Chess", "Irving Chernev", importDate = 0L),
+            publication("2", "Shutter Island", "Dennis Lehane", importDate = 0L).copy(subjects = listOf("Psychological Fiction")),
+        )
+        fun found(query: String) = LibraryUiState(publications = publications, searchQuery = query)
+            .withDerivedFields(TestGenreNames).displayedPublications.map { it.id }
+
+        assertEquals(listOf("1"), found("logical"))
+        assertEquals("le début d'un mot suffit", listOf("1"), found("logi"))
+        assertEquals(listOf("2"), found("psycho"))
+    }
+
+    @Test
+    fun chaque_mot_cherche_peut_venir_d_un_champ_different() {
+        val publications = listOf(
+            publication("1", "Germinal", "Émile Zola", importDate = 0L),
+            publication("2", "Nana", "Émile Zola", importDate = 0L),
+            publication("3", "L'Art de la guerre", "Sun Tzu", importDate = 0L),
+            publication("4", "Le Petit Prince", "Antoine de Saint-Exupéry", importDate = 0L),
+        )
+        fun found(query: String) = LibraryUiState(publications = publications, searchQuery = query)
+            .withDerivedFields(TestGenreNames).displayedPublications.map { it.id }
+
+        assertEquals(listOf("1"), found("zola germ"))
+        assertEquals(listOf("1", "2"), found("emil zo"))
+        assertEquals("l'apostrophe sépare les mots", listOf("3"), found("art"))
+        assertEquals(listOf("3"), found("l'art"))
+        assertEquals("le trait d'union sépare les mots", listOf("4"), found("exupery"))
+        assertEquals(emptyList<String>(), found("zola prince"))
+    }
+
+    @Test
+    fun en_recherche_titre_et_auteur_passent_avant_la_description() {
+        val state = LibraryUiState(
+            publications = listOf(
+                publication("1", "Autre livre", "X", importDate = 2L).copy(description = "Un voyage en mer."),
+                publication("2", "Le Voyage", "Y", importDate = 1L),
+            ),
+            searchQuery = "voyage",
+            sortOrder = LibrarySortOrder.RECENTLY_ADDED,
+        ).withDerivedFields(TestGenreNames)
+
+        assertEquals(listOf("2", "1"), state.displayedPublications.map { it.id })
+    }
 }
