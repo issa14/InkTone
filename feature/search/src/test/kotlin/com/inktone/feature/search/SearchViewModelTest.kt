@@ -3,6 +3,8 @@ package com.inktone.feature.search
 import androidx.lifecycle.SavedStateHandle
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeSearchService
+import com.inktone.domain.model.ChapterHeading
+import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.service.SearchResult
@@ -74,5 +76,32 @@ class SearchViewModelTest {
 
         assertEquals(listOf<String?>(null), searchService.searchedPublicationIds)
         assertEquals(mapOf("livre-a" to "Moby Dick"), vm.state.value.bookTitles)
+    }
+
+    @Test
+    fun chaque_resultat_porte_le_titre_du_sommaire_ou_il_tombe() = runTest {
+        publicationRepository.insert(
+            Publication(
+                id = "livre-a", title = "Moby Dick", format = PublicationFormat.EPUB,
+                fileUri = "content://a", fileHash = "h", fileSize = 1, chapterCount = 3, importDate = 0L,
+                chapterHeadings = ChapterHeadings(
+                    listOf(ChapterHeading(1, 0, "Loomings"), ChapterHeading(2, 400, "The Carpet-Bag")),
+                ),
+            ),
+        )
+        val avantSousTitre = SearchResult("livre-a", Locator(resourceHref = "ch2.xhtml", chapterIndex = 2, charOffset = 10), "Une baleine.")
+        val apresSousTitre = SearchResult("livre-a", Locator(resourceHref = "ch2.xhtml", chapterIndex = 2, charOffset = 500), "La baleine.")
+        val couverture = SearchResult("livre-a", Locator(resourceHref = "cover.xhtml", chapterIndex = 0, charOffset = 0), "Baleine.")
+        searchService.nextSearchResult = listOf(avantSousTitre, apresSousTitre, couverture)
+        val vm = viewModel(publicationId = "livre-a")
+
+        vm.onIntent(SearchIntent.QueryChanged("baleine"))
+        advanceUntilIdle()
+
+        // Hors sommaire (couverture) : pas de titre, l'écran affiche la position.
+        assertEquals(
+            mapOf(avantSousTitre to "Loomings", apresSousTitre to "The Carpet-Bag"),
+            vm.state.value.chapterTitles,
+        )
     }
 }

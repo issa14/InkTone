@@ -2,11 +2,13 @@ package com.inktone.feature.search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.SearchResult
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.usecase.SearchPublicationUseCase
+import com.inktone.domain.valueobject.isFixedPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,17 +53,31 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             queryFlow.debounce(300).collectLatest { query ->
                 val results = searchPublication(query, publicationId)
+                val publications = results.mapTo(HashSet()) { it.publicationId }
+                    .associateWith { publicationRepository.getById(it) }
                 // Recherche globale : chaque résultat dit de quel livre il vient.
-                val titles = if (publicationId != null) emptyMap() else bookTitlesFor(results)
-                _state.value = _state.value.copy(results = results, bookTitles = titles, isSearching = false)
+                val titles = if (publicationId != null) {
+                    emptyMap()
+                } else {
+                    publications.mapValues { (_, publication) -> publication?.title?.cleanedForDisplay().orEmpty() }
+                }
+                _state.value = _state.value.copy(
+                    results = results,
+                    bookTitles = titles,
+                    chapterTitles = chapterTitlesOf(results, publications),
+                    isSearching = false,
+                )
             }
         }
     }
 
-    private suspend fun bookTitlesFor(results: List<SearchResult>): Map<String, String> =
-        results.mapTo(HashSet()) { it.publicationId }.associateWith { id ->
-            publicationRepository.getById(id)?.title?.cleanedForDisplay().orEmpty()
-        }
+    /** Titre du sommaire de chaque résultat : l'index du fichier ne correspond pas aux chapitres du livre. */
+    private fun chapterTitlesOf(results: List<SearchResult>, publications: Map<String, Publication?>): Map<SearchResult, String> =
+        results.mapNotNull { result ->
+            // Une page fixe (PDF, EPUB page par page) se repère par son numéro.
+            if (result.locator.isFixedPage) return@mapNotNull null
+            publications[result.publicationId]?.chapterHeadings?.titleAt(result.locator)?.let { result to it }
+        }.toMap()
 
     fun onIntent(intent: SearchIntent) {
         when (intent) {

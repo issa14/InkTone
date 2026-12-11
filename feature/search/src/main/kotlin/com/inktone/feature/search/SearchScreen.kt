@@ -47,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.ui.percentText
+import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 import com.inktone.domain.service.SearchResult
+import com.inktone.domain.valueobject.isFixedPage
 import java.text.Normalizer
 import java.util.Locale
 
@@ -169,6 +171,7 @@ fun SearchScreen(
                 SearchResultItem(
                     result = result,
                     bookTitle = state.bookTitles[result.publicationId],
+                    chapterTitle = state.chapterTitles[result],
                     query = state.query,
                     onClick = { viewModel.onIntent(SearchIntent.NavigateToResult(result)) },
                 )
@@ -181,10 +184,22 @@ fun SearchScreen(
  * D.6 — Snippet avec surlignage du terme recherché.
  */
 @Composable
-private fun SearchResultItem(result: SearchResult, bookTitle: String?, query: String, onClick: () -> Unit) {
+private fun SearchResultItem(
+    result: SearchResult,
+    bookTitle: String?,
+    chapterTitle: String?,
+    query: String,
+    onClick: () -> Unit,
+) {
     // La position distingue des résultats dont les extraits se ressemblent.
     ListItem(
-        overlineContent = { Text(stringResource(R.string.search_result_chapter, result.locator.chapterIndex + 1)) },
+        overlineContent = {
+            Text(
+                chapterTitle ?: positionText(result.locator.isFixedPage, result.locator.chapterIndex).resolve(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         headlineContent = {
             Text(
                 // Couleur du schéma : un jaune fixe tombait à 4,3:1 sous le texte en thème sombre.
