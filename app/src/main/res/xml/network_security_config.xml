@@ -12,7 +12,9 @@
     (a) les catalogues par défaut (Gutenberg, Feedbooks) sont codés en
         dur en HTTPS et non éditables vers http:// depuis l'UI ;
     (b) `AddCatalogBottomSheet` affiche un avertissement explicite et
-        non désactivable si l'URL saisie est http://.
+        non désactivable si l'URL saisie est http:// ;
+    (c) le client WebDAV refuse HTTP et ne suit pas les redirections HTTPS
+        vers HTTP.
 
   Aucun contournement TLS ici : un catalogue https:// avec certificat
   invalide échoue normalement — ce n'est pas la même chose que le

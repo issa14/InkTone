@@ -210,6 +210,7 @@
     <string name="library_sync_failed_token">Échec de la synchronisation : reconnectez votre compte.</string>
     <string name="library_sync_failed_quota">Échec de la synchronisation : l\'espace du compte est plein.</string>
     <string name="library_sync_failed_network">Échec de la synchronisation : serveur injoignable.</string>
+    <string name="library_sync_failed_https">La synchronisation WebDAV exige une adresse HTTPS. Reconnectez-vous avec une adresse https://.</string>
     <string name="library_sync_failed_not_found">Échec de la synchronisation : données introuvables sur le serveur.</string>
     <string name="library_sync_failed">Échec de la synchronisation</string>
     <string name="notes_filter_free">Notes libres</string>

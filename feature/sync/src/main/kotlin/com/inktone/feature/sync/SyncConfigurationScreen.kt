@@ -571,6 +571,7 @@ private fun SyncFailedBanner(
     val message = when (account.lastFailureReason) {
         SyncFailureReason.INVALID_TOKEN -> if (account.provider == SyncProviderId.GOOGLE_DRIVE) R.string.sync_failed_google_expired else R.string.sync_failed_webdav_refused
         SyncFailureReason.NETWORK -> R.string.sync_failed_network
+        SyncFailureReason.INSECURE_CONNECTION -> R.string.sync_failed_webdav_https
         SyncFailureReason.QUOTA_EXCEEDED -> R.string.sync_failed_quota
         SyncFailureReason.NOT_FOUND, SyncFailureReason.UNKNOWN, null -> R.string.sync_failed
     }
@@ -830,6 +831,7 @@ internal fun activityText(event: SyncActivityEvent): UiText = when (event.type) 
             SyncFailureReason.INVALID_TOKEN -> R.string.sync_event_failed_token
             SyncFailureReason.QUOTA_EXCEEDED -> R.string.sync_event_failed_quota
             SyncFailureReason.NETWORK -> R.string.sync_event_failed_network
+            SyncFailureReason.INSECURE_CONNECTION -> R.string.sync_event_failed_https
             SyncFailureReason.NOT_FOUND -> R.string.sync_event_failed_not_found
             SyncFailureReason.UNKNOWN, null -> R.string.sync_event_failed
         },

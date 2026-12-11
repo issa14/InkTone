@@ -16,7 +16,7 @@ data class SyncRemoteFile(
  * quota, `IOException`, 404) vers l'une de ces causes plutôt que de
  * laisser fuir une exception non typée jusqu'à l'UI.
  */
-enum class SyncFailureReason { INVALID_TOKEN, QUOTA_EXCEEDED, NETWORK, NOT_FOUND, UNKNOWN }
+enum class SyncFailureReason { INVALID_TOKEN, QUOTA_EXCEEDED, NETWORK, INSECURE_CONNECTION, NOT_FOUND, UNKNOWN }
 
 sealed interface SyncOperationResult {
     data object Success : SyncOperationResult

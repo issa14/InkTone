@@ -3,7 +3,6 @@ package com.inktone.infrastructure.sync.webdav
 import com.inktone.domain.service.SyncFailureReason
 import com.inktone.domain.service.SyncOperationResult
 import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -28,9 +27,11 @@ private class InMemoryWebDavCredentialsStore : WebDavCredentialsStoreContract {
  */
 class WebDavSyncProviderTest {
     private val server = MockWebServer()
+    private val tls = WebDavTestTls()
 
     @Before
     fun setUp() {
+        tls.configure(server)
         server.start()
     }
 
@@ -61,7 +62,7 @@ class WebDavSyncProviderTest {
     @Test
     fun list_parse_le_multistatus_et_ignore_la_racine() = runTest {
         server.enqueue(MockResponse().setBody(multistatus))
-        val provider = WebDavSyncProvider(OkHttpClient(), store())
+        val provider = WebDavSyncProvider(tls.client(), store())
 
         val files = provider.list()
 
@@ -76,7 +77,7 @@ class WebDavSyncProviderTest {
     @Test
     fun upload_envoie_un_PUT_avec_authentification_basic() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
-        val provider = WebDavSyncProvider(OkHttpClient(), store())
+        val provider = WebDavSyncProvider(tls.client(), store())
 
         val result = provider.upload("snapshot-a.json", byteArrayOf(1, 2, 3))
 
@@ -89,7 +90,7 @@ class WebDavSyncProviderTest {
     @Test
     fun upload_distingue_un_echec_d_authentification() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        val provider = WebDavSyncProvider(OkHttpClient(), store())
+        val provider = WebDavSyncProvider(tls.client(), store())
 
         val result = provider.upload("snapshot-a.json", byteArrayOf(1)) as SyncOperationResult.Failed
 
@@ -100,7 +101,7 @@ class WebDavSyncProviderTest {
     fun download_rend_les_octets_ou_null_sur_404() = runTest {
         server.enqueue(MockResponse().setBody("contenu"))
         server.enqueue(MockResponse().setResponseCode(404))
-        val provider = WebDavSyncProvider(OkHttpClient(), store())
+        val provider = WebDavSyncProvider(tls.client(), store())
 
         assertEquals("contenu", provider.download("snapshot-a.json")?.decodeToString())
         assertNull(provider.download("absent.json"))
@@ -111,7 +112,7 @@ class WebDavSyncProviderTest {
         server.enqueue(MockResponse().setResponseCode(204))
         server.enqueue(MockResponse().setResponseCode(207))
         server.enqueue(MockResponse().setResponseCode(401))
-        val provider = WebDavSyncProvider(OkHttpClient(), store())
+        val provider = WebDavSyncProvider(tls.client(), store())
 
         assertTrue(provider.delete("snapshot-a.json") is SyncOperationResult.Success)
         assertTrue(provider.testConnection("${server.url("/webdav/")}", "issa", "secret") is SyncOperationResult.Success)
@@ -121,12 +122,51 @@ class WebDavSyncProviderTest {
 
     @Test
     fun operations_sans_identifiants_rendent_un_echec_type_sans_IO() = runTest {
-        val provider = WebDavSyncProvider(OkHttpClient(), InMemoryWebDavCredentialsStore())
+        val provider = WebDavSyncProvider(tls.client(), InMemoryWebDavCredentialsStore())
 
         val result = provider.upload("snapshot-a.json", byteArrayOf(1)) as SyncOperationResult.Failed
 
         assertEquals(SyncFailureReason.INVALID_TOKEN, result.reason)
         assertNull(provider.download("snapshot-a.json"))
         assertEquals(emptyList<Any>(), provider.list())
+    }
+
+    @Test
+    fun http_est_refuse_sans_envoyer_les_identifiants_ni_les_donnees() = runTest {
+        val httpUrl = server.url("/webdav/").toString().replaceFirst("https://", "http://")
+        val credentialsStore = store(httpUrl)
+        val provider = WebDavSyncProvider(tls.client(), credentialsStore)
+
+        val connection = provider.testConnection(httpUrl, "issa", "secret") as SyncOperationResult.Failed
+        val upload = provider.upload("snapshot-a.json", byteArrayOf(1, 2, 3)) as SyncOperationResult.Failed
+        val delete = provider.delete("snapshot-a.json") as SyncOperationResult.Failed
+
+        assertEquals(SyncFailureReason.INSECURE_CONNECTION, connection.reason)
+        assertEquals(SyncFailureReason.INSECURE_CONNECTION, upload.reason)
+        assertEquals(SyncFailureReason.INSECURE_CONNECTION, delete.reason)
+        assertNull(provider.download("snapshot-a.json"))
+        assertEquals(emptyList<Any>(), provider.list())
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun redirection_https_vers_http_ne_est_pas_suivie() = runTest {
+        val cleartextServer = MockWebServer()
+        cleartextServer.start()
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(302)
+                    .addHeader("Location", cleartextServer.url("/downgrade").toString()),
+            )
+            val provider = WebDavSyncProvider(tls.client(), store())
+
+            val result = provider.testConnection(server.url("/webdav/").toString(), "issa", "secret")
+
+            assertTrue(result is SyncOperationResult.Failed)
+            assertEquals(0, cleartextServer.requestCount)
+        } finally {
+            cleartextServer.shutdown()
+        }
     }
 }

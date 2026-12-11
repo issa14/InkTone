@@ -1121,6 +1121,7 @@ internal fun syncResultMessage(result: SyncOperationResult): UiText = when (resu
             SyncFailureReason.INVALID_TOKEN -> R.string.library_sync_failed_token
             SyncFailureReason.QUOTA_EXCEEDED -> R.string.library_sync_failed_quota
             SyncFailureReason.NETWORK -> R.string.library_sync_failed_network
+            SyncFailureReason.INSECURE_CONNECTION -> R.string.library_sync_failed_https
             SyncFailureReason.NOT_FOUND -> R.string.library_sync_failed_not_found
             SyncFailureReason.UNKNOWN -> R.string.library_sync_failed
         },

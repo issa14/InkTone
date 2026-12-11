@@ -202,6 +202,7 @@
     <string name="library_sync_failed_token">Sync failed: reconnect your account.</string>
     <string name="library_sync_failed_quota">Sync failed: the account storage is full.</string>
     <string name="library_sync_failed_network">Sync failed: server unreachable.</string>
+    <string name="library_sync_failed_https">WebDAV sync requires HTTPS. Reconnect using an https:// address.</string>
     <string name="library_sync_failed_not_found">Sync failed: data not found on the server.</string>
     <string name="library_sync_failed">Sync failed</string>
     <string name="notes_filter_free">Free notes</string>

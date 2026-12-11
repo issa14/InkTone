@@ -18,7 +18,7 @@
     <string name="sync_connection_failed_title">Échec de la connexion</string>
     <string name="sync_webdav_connection_failed_title">Échec de la connexion WebDAV</string>
     <string name="sync_google_connection_failed">La connexion à Google a échoué. Réessayez.</string>
-    <string name="sync_webdav_connection_failed">La connexion au serveur WebDAV a échoué. Vérifiez l\'adresse et les identifiants.</string>
+    <string name="sync_webdav_connection_failed">La connexion WebDAV a échoué. Vérifiez l\'adresse HTTPS et les identifiants.</string>
     <!-- Titres des écrans hébergés par la navigation -->
     <string name="pronunciation_title">Prononciation</string>
     <string name="about_title">À propos</string>

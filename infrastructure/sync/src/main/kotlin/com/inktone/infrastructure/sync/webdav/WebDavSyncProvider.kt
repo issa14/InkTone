@@ -8,6 +8,7 @@ import com.inktone.domain.service.SyncRemoteFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -50,6 +51,10 @@ class WebDavSyncProvider @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val credentialsStore: WebDavCredentialsStoreContract,
 ) : SyncProvider {
+    private val webDavHttpClient = okHttpClient.newBuilder()
+        .followSslRedirects(false)
+        .build()
+
     override val id = SyncProviderId.WEBDAV
 
     /** Teste la connexion avec des identifiants explicites (avant persistance). */
@@ -57,9 +62,11 @@ class WebDavSyncProvider @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val request = propfindRequest(baseUrl(url), depth = 0, username, password)
-                okHttpClient.newCall(request).execute().use { response ->
+                webDavHttpClient.newCall(request).execute().use { response ->
                     if (response.isSuccessful) SyncOperationResult.Success else response.toWebDavFailure()
                 }
+            } catch (e: InsecureWebDavUrlException) {
+                e.toSyncFailure()
             } catch (e: IOException) {
                 SyncOperationResult.Failed(SyncFailureReason.NETWORK, e.message ?: "Erreur réseau")
             } catch (e: IllegalArgumentException) {
@@ -77,11 +84,15 @@ class WebDavSyncProvider @Inject constructor(
                     .header("Authorization", Credentials.basic(credentials.username, credentials.password))
                     .put(bytes.toRequestBody(OCTET_STREAM_MEDIA_TYPE))
                     .build()
-                okHttpClient.newCall(request).execute().use { response ->
+                webDavHttpClient.newCall(request).execute().use { response ->
                     if (response.isSuccessful) SyncOperationResult.Success else response.toWebDavFailure()
                 }
+            } catch (e: InsecureWebDavUrlException) {
+                e.toSyncFailure()
             } catch (e: IOException) {
                 SyncOperationResult.Failed(SyncFailureReason.NETWORK, e.message ?: "Erreur réseau")
+            } catch (e: IllegalArgumentException) {
+                e.toWebDavUrlFailure()
             }
         }
 
@@ -93,10 +104,12 @@ class WebDavSyncProvider @Inject constructor(
                     .header("Authorization", Credentials.basic(credentials.username, credentials.password))
                     .get()
                     .build()
-                okHttpClient.newCall(request).execute().use { response ->
+                webDavHttpClient.newCall(request).execute().use { response ->
                     if (response.isSuccessful) response.body?.bytes() else null
                 }
             } catch (e: IOException) {
+                null
+            } catch (e: IllegalArgumentException) {
                 null
             }
         }
@@ -105,12 +118,14 @@ class WebDavSyncProvider @Inject constructor(
         withCredentialsOr(emptyList()) { credentials ->
             try {
                 val request = propfindRequest(baseUrl(credentials.url), depth = 1, credentials.username, credentials.password)
-                okHttpClient.newCall(request).execute().use { response ->
+                webDavHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@withCredentialsOr emptyList()
                     val body = response.body?.string() ?: return@withCredentialsOr emptyList()
                     parseMultistatus(body)
                 }
             } catch (e: IOException) {
+                emptyList()
+            } catch (e: IllegalArgumentException) {
                 emptyList()
             }
         }
@@ -123,11 +138,15 @@ class WebDavSyncProvider @Inject constructor(
                     .header("Authorization", Credentials.basic(credentials.username, credentials.password))
                     .delete()
                     .build()
-                okHttpClient.newCall(request).execute().use { response ->
+                webDavHttpClient.newCall(request).execute().use { response ->
                     if (response.isSuccessful) SyncOperationResult.Success else response.toWebDavFailure()
                 }
+            } catch (e: InsecureWebDavUrlException) {
+                e.toSyncFailure()
             } catch (e: IOException) {
                 SyncOperationResult.Failed(SyncFailureReason.NETWORK, e.message ?: "Erreur réseau")
+            } catch (e: IllegalArgumentException) {
+                e.toWebDavUrlFailure()
             }
         }
 
@@ -144,13 +163,17 @@ class WebDavSyncProvider @Inject constructor(
             .method("PROPFIND", PROPFIND_BODY.toRequestBody(XML_MEDIA_TYPE))
             .build()
 
-    private fun baseUrl(url: String): String = url.trimEnd('/')
+    private fun baseUrl(url: String): String {
+        val parsed = url.toHttpUrlOrNull() ?: throw IllegalArgumentException("URL WebDAV invalide")
+        if (!parsed.isHttps) throw InsecureWebDavUrlException()
+        return parsed.toString().trimEnd('/')
+    }
 
     // Percent-encode le segment de chemin (esprit K6 : normaliser les
     // noms de ressources avant de construire une URL). Noms internes
     // sûrs aujourd'hui, mais un hôte futur ne devrait pas casser l'URL.
-    private fun fileUrl(baseUrl: String, fileName: String): String =
-        "$baseUrl/${encodePathSegment(fileName)}"
+    private fun fileUrl(url: String, fileName: String): String =
+        "${baseUrl(url)}/${encodePathSegment(fileName)}"
 
     private fun encodePathSegment(segment: String): String =
         java.net.URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
@@ -199,6 +222,15 @@ class WebDavSyncProvider @Inject constructor(
     private fun parseHttpDate(value: String): Long =
         runCatching { Instant.from(DateTimeFormatter.RFC_1123_DATE_TIME.parse(value)).toEpochMilli() }.getOrElse { 0L }
 }
+
+private class InsecureWebDavUrlException :
+    IllegalArgumentException("WebDAV exige une adresse HTTPS")
+
+private fun InsecureWebDavUrlException.toSyncFailure() =
+    SyncOperationResult.Failed(SyncFailureReason.INSECURE_CONNECTION, message ?: "WebDAV exige une adresse HTTPS")
+
+private fun IllegalArgumentException.toWebDavUrlFailure() =
+    SyncOperationResult.Failed(SyncFailureReason.UNKNOWN, message ?: "URL WebDAV invalide")
 
 /** Distingue les causes d'échec HTTP plutôt qu'un `else` unique — même leçon que [GoogleDriveSyncProvider] (lot 5). */
 private fun Response.toWebDavFailure(): SyncOperationResult.Failed = when (code) {

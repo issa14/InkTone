@@ -45,6 +45,7 @@
     <string name="sync_event_failed_token">Échec de la synchronisation : reconnectez votre compte.</string>
     <string name="sync_event_failed_quota">Échec de la synchronisation : l\'espace du compte est plein.</string>
     <string name="sync_event_failed_network">Échec de la synchronisation : serveur injoignable.</string>
+    <string name="sync_event_failed_https">Échec de la synchronisation : WebDAV exige une adresse HTTPS.</string>
     <string name="sync_event_failed_not_found">Échec de la synchronisation : données introuvables sur le serveur.</string>
     <plurals name="sync_event_sessions_skipped">
         <item quantity="one">%1$d session de lecture ignorée : livre absent de cet appareil</item>
@@ -61,11 +62,12 @@
     <string name="sync_google_account">Compte Google</string>
     <string name="sync_what_is_synced">Vos positions de lecture, signets, surlignages et notes, vos statistiques, vos thèmes et vos règles de prononciation passent d\'un appareil à l\'autre. Les livres eux-mêmes restent sur chaque appareil.</string>
     <string name="sync_personal_server">Serveur personnel (WebDAV)</string>
-    <string name="sync_personal_server_help">Nextcloud, ownCloud ou un autre serveur WebDAV : son hébergeur vous en donne l\'adresse.</string>
+    <string name="sync_personal_server_help">Nextcloud, ownCloud ou un autre serveur WebDAV : utilisez l\'adresse HTTPS fournie par l\'hébergeur. Les adresses HTTP ne sont pas acceptées.</string>
     <string name="sync_failed">La dernière synchronisation a échoué.</string>
     <string name="sync_failed_google_expired">L\'autorisation Google a expiré : reconnectez-vous pour reprendre la synchronisation.</string>
     <string name="sync_failed_webdav_refused">Le serveur personnel refuse vos identifiants.</string>
     <string name="sync_failed_network">Le serveur n\'a pas pu être joint. Vérifiez la connexion.</string>
+    <string name="sync_failed_webdav_https">WebDAV exige une adresse HTTPS. Reconnectez-vous avec une adresse https://.</string>
     <string name="sync_failed_quota">Votre espace Google Drive est plein.</string>
     <string name="sync_reconnect">Se reconnecter</string>
 </resources>
