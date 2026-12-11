@@ -53,12 +53,13 @@ class ImportPublicationUseCaseTest {
             currentParserVersion = 1,
         )
 
-        importPublication("content://fake/livre.epub")
+        val publication = (importPublication("content://fake/livre.epub") as ImportResult.Success).publication
 
         assertEquals(
             listOf(0 to "cover.xhtml", 1 to "ch1.xhtml", 2 to "ch2.xhtml"),
-            searchService.indexedChapters,
+            searchService.indexedDocuments[publication.id]?.chapters?.map { it.index to it.href },
         )
+        assertEquals(listOf(publication.id), searchService.indexedDocumentCalls)
     }
 
     /** Audit UX 14 : un livre tout juste importé nomme ses positions d'après son sommaire. */
@@ -245,8 +246,13 @@ class ImportPublicationUseCaseTest {
 
         val publication = (importPublication("content://fake/livre.epub") as ImportResult.Success).publication
 
-        // Le chapitre après le chapitre cassé est indexé, à sa position.
-        assertEquals(listOf(0 to "ch1.xhtml", 2 to "ch3.xhtml"), searchService.indexedChapters)
+        // Les chapitres lisibles restent indexés à leur position dans le lot.
+        assertEquals(
+            listOf(0 to "ch1.xhtml", 2 to "ch3.xhtml"),
+            searchService.indexedDocuments[publication.id]?.chapters
+                ?.filter { it.sentences.isNotEmpty() }
+                ?.map { it.index to it.href },
+        )
         // Livre neuf : ancré d'emblée pour ce parseur, aucune position à recaler.
         assertEquals(1, publicationRepository.getById(publication.id)?.locatorAnchorVersion)
         // Longueurs alignées sur les positions : 0 pour le chapitre cassé.
@@ -254,5 +260,45 @@ class ImportPublicationUseCaseTest {
         assertEquals(listOf(11, 0, 11), lengths?.values)
         // Un chapitre manque à l'index : le livre reste à réindexer en tâche de fond (audit UX D11).
         assertEquals(0, publicationRepository.getById(publication.id)?.searchIndexVersion)
+    }
+
+    @Test
+    fun `un echec de l'indexation groupee laisse la publication a finaliser`() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        val searchService = FakeSearchService().apply {
+            indexPublicationFailure = IllegalStateException("échec d'indexation")
+        }
+        val importPublication = ImportPublicationUseCase(
+            publicationParser = FakePublicationParser(
+                result = ParseResult.Success(
+                    documentModel = DocumentModel(
+                        chapters = listOf(
+                            Chapter(
+                                index = 0,
+                                href = "ch1.xhtml",
+                                title = null,
+                                content = ChapterContent.Rich(emptyList()),
+                            ),
+                        ),
+                        tableOfContents = emptyList(),
+                        resources = emptyList(),
+                    ),
+                    isDrmProtected = false,
+                    metadata = PublicationMetadata(title = "Titre"),
+                ),
+            ),
+            publicationRepository = publicationRepository,
+            fileStorageService = FakeFileStorageService(),
+            searchService = searchService,
+            chapterParser = FakeChapterParser(),
+            currentParserVersion = 1,
+        )
+
+        val publication = (importPublication("content://fake/livre.epub") as ImportResult.Success).publication
+
+        assertEquals(listOf(publication.id), searchService.indexedDocumentCalls)
+        assertEquals(0, publicationRepository.getById(publication.id)?.searchIndexVersion)
+        assertEquals(1, publicationRepository.getById(publication.id)?.locatorAnchorVersion)
+        assertEquals(1, publicationRepository.getById(publication.id)?.chapterLengths?.values?.size)
     }
 }

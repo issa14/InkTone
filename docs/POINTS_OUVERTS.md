@@ -33,9 +33,10 @@ toujours ouvert dans le code.
 
 ## Performances
 
-- **Import** : après le correctif CSS, le poste suivant est l'index plein texte
-  (27 s sur 84 s pour le coffret GoT), puis un import en deux temps. Mesure :
-  `ImportProfilingTest` (`infrastructure/worker`, androidTest).
+- **Import** : coffret GoT (`ImportProfilingTest`, `infrastructure/worker`,
+  androidTest) importé en 77 s une fois l'index plein texte regroupé, contre
+  88 s avant (index : 26 s → 13 s). Le parsing des chapitres en prend
+  désormais 60 s : prochain levier, un import en deux temps.
 
 ## Publication Play Store
 

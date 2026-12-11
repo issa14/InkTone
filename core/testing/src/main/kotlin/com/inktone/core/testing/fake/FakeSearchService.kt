@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeSearchService : SearchService {
     val indexedDocuments = mutableMapOf<String, DocumentModel>()
+    val indexedDocumentCalls = mutableListOf<String>()
+    var indexPublicationFailure: Exception? = null
 
     /** Chapitres indexés phrase par phrase : (index de chapitre, href), dans l'ordre d'appel. */
     val indexedChapters = mutableListOf<Pair<Int, String>>()
@@ -39,6 +41,8 @@ class FakeSearchService : SearchService {
     }
 
     override suspend fun indexPublication(publicationId: String, documentModel: DocumentModel) {
+        indexedDocumentCalls += publicationId
+        indexPublicationFailure?.let { throw it }
         indexedDocuments[publicationId] = documentModel
     }
 

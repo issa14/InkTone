@@ -144,8 +144,8 @@ class ImportPublicationUseCase(
         // chapter.sentences y est vide, donc indexPublication n'indexerait
         // rien. On parse chaque chapitre via ChapterParser (seul point du
         // plan qui accepte ce cout : Tache 7.3, mesure par
-        // ImportBenchmarkTest) et on indexe le contenu reel via
-        // indexSentences.
+        // ImportBenchmarkTest), puis on indexe les chapitres parsés en un
+        // seul lot, sans transaction FTS par chapitre.
         //
         // Le PDF a rejoint ce cas le 2026-08-26 : son parseur extrayait
         // jusque-la tout le livre a chaque parse, y compris a l'ouverture du
@@ -181,14 +181,16 @@ class ImportPublicationUseCase(
                         return@forEachIndexed
                     }
                     lengthChapters += chapter
-                    try {
-                        searchService.indexSentences(publication.id, position, chapter.href, chapter.sentences)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        // Ce chapitre seul manque à l'index : le livre reste à réindexer.
-                        indexComplete = false
-                    }
+                }
+                try {
+                    searchService.indexPublication(
+                        publication.id,
+                        documentModel.copy(chapters = lengthChapters),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    indexComplete = false
                 }
                 if (indexComplete) publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
                 // Longueurs sans objet pour un PDF, dont la progression se compte en pages.

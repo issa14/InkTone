@@ -11,6 +11,7 @@ import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.data.repository.RoomPublicationRepository
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
+import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.repository.PublicationRepository
@@ -203,6 +204,9 @@ class ImportProfilingTest {
         private val delegate: SearchService,
         private val t: Timings,
     ) : SearchService by delegate {
+        override suspend fun indexPublication(publicationId: String, documentModel: DocumentModel) =
+            timed({ t.index += it }) { delegate.indexPublication(publicationId, documentModel) }
+
         override suspend fun indexSentences(
             publicationId: String,
             chapterIndex: Int,
