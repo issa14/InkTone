@@ -544,6 +544,8 @@ fun ReaderScreen(
             if (landAtEndOfChapter == chapterIndex && lastBlock != null) {
                 // La phrase en haut de l'écran sera remontée comme position, une fois la liste ancrée.
                 landAtEndOfChapter = null
+                // Défiler jusqu'au bout exige la mise en page des paragraphes de CE chapitre.
+                snapshotFlow { scrollState.layoutInfo.shownChapter() }.first { it == chapterIndex }
                 isProgrammaticScroll = true
                 try {
                     scrollState.scrollToItem(lastBlock)
@@ -581,13 +583,19 @@ fun ReaderScreen(
                 if (live.currentChapter?.sentences?.isNotEmpty() == true) anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
                 return@collectLatest
             }
-            isProgrammaticScroll = true
-            try {
-                scrollState.scrollToItem(targetBlock)
-                anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
-            } finally {
-                isProgrammaticScroll = false
+            if (scrollState.layoutInfo.shownChapter() == chapterIndex) {
+                isProgrammaticScroll = true
+                try {
+                    scrollState.scrollToItem(targetBlock)
+                } finally {
+                    isProgrammaticScroll = false
+                }
+            } else {
+                // La liste montre encore l'ancien chapitre : `scrollToItem` viserait ses
+                // paragraphes. Appliqué à la prochaine mise en page, celle du chapitre visé.
+                scrollState.requestScrollToItem(targetBlock)
             }
+            anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
             }
         }
 
@@ -634,7 +642,7 @@ fun ReaderScreen(
                 // Liste pas encore ancrée sur CE chapitre : sa position
                 // visible n'est pas celle du lecteur, ne rien remonter.
                 if (anchoredChapter != currentAnchorKey) return@derivedStateOf null
-                val firstVisibleBlock = firstReadBlockIndex(scrollState.layoutInfo.visibleItemsInfo)
+                val firstVisibleBlock = firstReadBlockIndex(scrollState.layoutInfo.visibleItemsInfo, uiState.value.currentChapterIndex)
                     ?: return@derivedStateOf null
                 // Le paragraphe en tête est déjà celui de la phrase courante
                 // (après un ancrage, une pause du TTS, un signet en milieu de
@@ -2324,8 +2332,15 @@ private data class ChapterAnchorKey(val href: String, val blockCount: Int, val s
  * (`contentPadding`) compte comme visible pour Compose ; le retenir ferait
  * reculer la reprise d'un paragraphe à chaque ouverture (K3).
  */
-internal fun firstReadBlockIndex(visibleItems: List<LazyListItemInfo>): Int? =
-    visibleItems.firstOrNull { it.offset + it.size > 0 }?.index
+internal fun firstReadBlockIndex(visibleItems: List<LazyListItemInfo>, chapterIndex: Int): Int? =
+    visibleItems.firstOrNull { it.offset + it.size > 0 }
+        // Liste pas encore recomposée sur ce chapitre : sa position n'est pas celle du lecteur.
+        ?.takeIf { chapterOfScrollBlockKey(it.key) == chapterIndex }
+        ?.index
+
+/** Chapitre dont la liste du mode défilement montre les paragraphes, d'après leurs clés. */
+private fun LazyListLayoutInfo.shownChapter(): Int? =
+    visibleItemsInfo.firstOrNull()?.key?.let(::chapterOfScrollBlockKey)
 
 /**
  * Hauteur de la réglette dans la zone de lecture (audit UX A17). En défilement,
@@ -2394,3 +2409,6 @@ internal fun scrollBlockKey(chapterIndex: Int, index: Int, block: com.inktone.do
     val range = block.globalOffsetRange
     return if (range != null) "$chapterIndex-${range.first}" else "$chapterIndex-b$index"
 }
+
+/** Chapitre d'une clé de [scrollBlockKey] ; null pour une clé d'une autre forme. */
+internal fun chapterOfScrollBlockKey(key: Any): Int? = (key as? String)?.substringBefore('-', "")?.toIntOrNull()
