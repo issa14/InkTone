@@ -80,4 +80,13 @@
     <string name="natural_voice_offer_english_body">Kristin lit les livres anglais hors ligne et surligne chaque mot prononcé. Elle se télécharge une fois (%1$d Mo), par Wi-Fi. En attendant, la voix du téléphone lit.</string>
     <string name="natural_voice_offer_install">Installer et écouter</string>
     <string name="natural_voice_offer_listen_now">Écouter avec la voix du téléphone</string>
+    <!-- Copier ou partager un passage annoté (Lecteur, Carnet) -->
+    <string name="passage_copy">Copier le passage</string>
+    <string name="passage_share">Partager le passage</string>
+    <string name="passage_copied">Passage copié</string>
+    <string name="passage_excerpt_only">Le passage complet n\'a pas pu être relu : seul l\'extrait est repris.</string>
+    <string name="passage_unavailable">Impossible de récupérer le passage.</string>
+    <string name="passage_share_quote">« %1$s »</string>
+    <string name="passage_share_source">— %1$s</string>
+    <string name="passage_share_note">Ma note : %1$s</string>
 </resources>

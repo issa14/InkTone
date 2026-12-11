@@ -25,6 +25,7 @@ import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.valueobject.Locator
 import com.inktone.feature.reader.navigation.NavigationMode
+import com.inktone.domain.usecase.AnnotationPassage
 
 /** B.1 — Mode de lecture : défilement vertical ou paginé horizontal. */
 enum class ReadingMode { SCROLL, PAGED }
@@ -473,6 +474,12 @@ sealed interface ReaderIntent {
     /** Lot 22, tâche 11 — suppression depuis `BookmarkPanel` (onglets Notes/Surlignages). */
     data class DeleteAnnotation(val id: String) : ReaderIntent
 
+    /** Copie le texte complet couvert par les Locators d'un surlignage ou d'une note. */
+    data class CopyAnnotationPassage(val id: String) : ReaderIntent
+
+    /** Partage le passage complet d'un surlignage ou d'une note, avec son livre et sa note. */
+    data class ShareAnnotationPassage(val id: String) : ReaderIntent
+
     /** Lot 22, tâche 11 — édition de note depuis `BookmarkPanel` (onglet Notes). */
     data class UpdateAnnotationNote(val id: String, val content: String?) : ReaderIntent
 
@@ -687,4 +694,11 @@ sealed interface ReaderIntent {
 
     /** Appui long sur une page PDF : sélectionner le mot à [offset] de la page [pageIndex]. */
     data class SelectPdfWord(val pageIndex: Int, val offset: Int) : ReaderIntent
+}
+
+sealed interface ReaderEffect {
+    /** [isComplete] faux : seul l'extrait stocké a pu être repris, l'écran le dit. */
+    data class CopyPassage(val text: String, val isComplete: Boolean) : ReaderEffect
+    data class SharePassage(val passage: AnnotationPassage, val note: String?) : ReaderEffect
+    data object PassageUnavailable : ReaderEffect
 }

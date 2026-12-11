@@ -9,9 +9,6 @@ toujours ouvert dans le code.
 
 ## Défauts
 
-- **« Copier le passage » copie un extrait tronqué** : l'extrait d'une
-  annotation est coupé à `Annotation.MAX_EXCERPT_LENGTH`
-  (`ReaderViewModel.kt`, `take(Annotation.MAX_EXCERPT_LENGTH)`).
 - **Pré-analyse retentée à chaque démarrage** : `RefreshStalePreAnalysesUseCase`
   échouait sur « L'Art d'avoir toujours raison » (page de titre hors
   `readingOrder`) et recommençait indéfiniment. Non revérifié depuis.

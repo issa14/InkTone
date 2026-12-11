@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.LibraryItemFilter
 import com.inktone.domain.model.LibraryItemSortOrder
+import com.inktone.domain.usecase.AnnotationPassage
 
 /**
  * Lot 4, tâche 4.6 — reconstruction de la vue globale « Marque-pages et
@@ -45,6 +46,8 @@ sealed interface LibraryItemsIntent {
     data object ConfirmDelete : LibraryItemsIntent
     data object CancelDelete : LibraryItemsIntent
     data class TogglePin(val item: LibraryItem) : LibraryItemsIntent
+    data class CopyPassage(val item: LibraryItem) : LibraryItemsIntent
+    data class SharePassage(val item: LibraryItem) : LibraryItemsIntent
     data object LoadMore : LibraryItemsIntent
     data object CreateFreeNote : LibraryItemsIntent
 }
@@ -58,4 +61,9 @@ sealed interface LibraryItemsEffect {
     ) : LibraryItemsEffect
 
     data class OpenFreeNote(val noteId: String?) : LibraryItemsEffect
+
+    /** [isComplete] faux : seul l'extrait stocké a pu être repris, l'écran le dit. */
+    data class CopyPassage(val text: String, val isComplete: Boolean) : LibraryItemsEffect
+    data class SharePassage(val passage: AnnotationPassage, val note: String?) : LibraryItemsEffect
+    data object PassageUnavailable : LibraryItemsEffect
 }

@@ -13,6 +13,8 @@ import com.inktone.domain.service.ChapterParser
 class FakeChapterParser(
     /** Chapitres dont la lecture échoue, comme une page corrompue. */
     private val failingHrefs: Set<String> = emptySet(),
+    /** Chapitres rendus tels quels pour leur href ; les autres sont vides. */
+    private val chaptersByHref: Map<String, Chapter> = emptyMap(),
 ) : ChapterParser {
 
     private val registered = mutableMapOf<String, String>()
@@ -30,7 +32,7 @@ class FakeChapterParser(
         fragment: String?,
     ): Chapter = if (chapterHref in failingHrefs) {
         throw IllegalStateException("chapitre illisible : $chapterHref")
-    } else Chapter(
+    } else chaptersByHref[chapterHref] ?: Chapter(
         index = 0,
         href = chapterHref,
         title = null,

@@ -60,6 +60,7 @@ import com.inktone.core.designsystem.Motion
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.ui.R as UiR
 import com.inktone.core.ui.UiText
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
@@ -103,6 +104,8 @@ fun BookmarkPanel(
     // l'onglet Notes ; la suppression s'applique aux trois onglets.
     onDeleteAnnotation: (Annotation) -> Unit,
     onEditAnnotationNote: (Annotation) -> Unit,
+    onCopyPassage: (String) -> Unit,
+    onSharePassage: (String) -> Unit,
     onDeleteBookmark: (Bookmark) -> Unit,
     onEditBookmarkNote: (Bookmark) -> Unit,
 ) {
@@ -222,8 +225,8 @@ fun BookmarkPanel(
                     // `*Tab`.
                     HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
                         when (BookmarkPanelTab.entries[page]) {
-                            BookmarkPanelTab.NOTES -> NotesTab(notes, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote)
-                            BookmarkPanelTab.HIGHLIGHTS -> HighlightsTab(highlights, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote)
+                            BookmarkPanelTab.NOTES -> NotesTab(notes, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote, onCopyPassage, onSharePassage)
+                            BookmarkPanelTab.HIGHLIGHTS -> HighlightsTab(highlights, onAnnotationClick, requestAnnotationDeletion, onEditAnnotationNote, onCopyPassage, onSharePassage)
                             BookmarkPanelTab.BOOKMARKS -> BookmarksTab(bookmarks, onBookmarkClick, requestBookmarkDeletion, onEditBookmarkNote)
                         }
                     }
@@ -240,6 +243,8 @@ private fun NotesTab(
     onClick: (Annotation) -> Unit,
     onDelete: (Annotation) -> Unit,
     onEdit: (Annotation) -> Unit,
+    onCopyPassage: (String) -> Unit,
+    onSharePassage: (String) -> Unit,
 ) {
     if (notes.isEmpty()) {
         EmptyTabMessage(AppSymbol.Note, R.string.notes_empty_notes, R.string.notes_empty_notes_hint)
@@ -281,6 +286,8 @@ private fun NotesTab(
                     editLabel = stringResource(R.string.notes_edit_note),
                     onEdit = { onEdit(annotation) },
                     copyText = annotation.excerpt,
+                    onCopyPassage = { onCopyPassage(annotation.id) },
+                    onSharePassage = { onSharePassage(annotation.id) },
                     onDelete = { onDelete(annotation) },
                 )
             }
@@ -294,6 +301,8 @@ private fun HighlightsTab(
     onClick: (Annotation) -> Unit,
     onDelete: (Annotation) -> Unit,
     onEdit: (Annotation) -> Unit,
+    onCopyPassage: (String) -> Unit,
+    onSharePassage: (String) -> Unit,
 ) {
     if (highlights.isEmpty()) {
         EmptyTabMessage(AppSymbol.Highlight, R.string.notes_empty_highlights, R.string.notes_empty_highlights_hint)
@@ -342,6 +351,8 @@ private fun HighlightsTab(
                     editLabel = stringResource(if (annotation.content.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
                     onEdit = { onEdit(annotation) },
                     copyText = annotation.excerpt,
+                    onCopyPassage = { onCopyPassage(annotation.id) },
+                    onSharePassage = { onSharePassage(annotation.id) },
                     onDelete = { onDelete(annotation) },
                 )
             }
@@ -447,8 +458,9 @@ private fun EmptyTabMessage(icon: AppSymbol, @StringRes title: Int, @StringRes h
 
 /**
  * Actions d'une ligne derrière un seul bouton : un crayon et une corbeille
- * permanents sur chaque ligne chargeaient la liste. « Copier le passage »
- * n'apparaît que si la ligne porte un extrait.
+ * permanents sur chaque ligne chargeaient la liste. Pour une annotation,
+ * copier et partager passent par le Lecteur, qui relit le passage entier ;
+ * pour un signet, la copie porte sur son titre.
  */
 @Composable
 private fun RowActionsMenu(
@@ -456,6 +468,8 @@ private fun RowActionsMenu(
     editLabel: String,
     onEdit: () -> Unit,
     copyText: String?,
+    onCopyPassage: (() -> Unit)? = null,
+    onSharePassage: (() -> Unit)? = null,
     onDelete: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -472,16 +486,27 @@ private fun RowActionsMenu(
                 onClick = { expanded = false; onEdit() },
             )
             val passage = copyText?.takeIf { it.isNotBlank() }?.excerptForDisplay()
-            if (passage != null) {
+            if (passage != null || onCopyPassage != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.notes_copy_passage)) },
+                    text = { Text(stringResource(UiR.string.passage_copy)) },
                     leadingIcon = { AppIcon(AppSymbol.Copy, contentDescription = null) },
                     onClick = {
                         expanded = false
-                        clipboardManager.setText(AnnotatedString(passage))
-                        // Même retour que « Copier » dans la sélection du texte.
-                        Toast.makeText(context, context.getString(R.string.notes_passage_copied), Toast.LENGTH_SHORT).show()
+                        if (onCopyPassage != null) {
+                            onCopyPassage()
+                        } else if (passage != null) {
+                            clipboardManager.setText(AnnotatedString(passage))
+                            // Même retour que « Copier » dans la sélection du texte.
+                            Toast.makeText(context, context.getString(UiR.string.passage_copied), Toast.LENGTH_SHORT).show()
+                        }
                     },
+                )
+            }
+            if (onSharePassage != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(UiR.string.passage_share)) },
+                    leadingIcon = { AppIcon(AppSymbol.Share, contentDescription = null) },
+                    onClick = { expanded = false; onSharePassage() },
                 )
             }
             DropdownMenuItem(

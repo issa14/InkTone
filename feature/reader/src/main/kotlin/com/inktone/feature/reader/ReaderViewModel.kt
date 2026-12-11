@@ -75,6 +75,7 @@ import com.inktone.domain.usecase.UpdateAnnotationUseCase
 import com.inktone.domain.usecase.UpdateBookmarkNoteUseCase
 import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
+import com.inktone.domain.usecase.GetAnnotationPassageUseCase
 import com.inktone.domain.valueobject.Locator
 import com.inktone.feature.reader.di.ApplicationScope
 import com.inktone.feature.reader.navigation.ExplicitNavigationKind
@@ -84,6 +85,7 @@ import com.inktone.feature.reader.navigation.ReadingNavigationReducer
 import com.inktone.feature.reader.navigation.ViewportPosition
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -93,6 +95,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
@@ -100,6 +103,7 @@ import java.util.UUID
 import java.nio.ByteBuffer
 import javax.inject.Inject
 import com.inktone.domain.model.plainText
+import com.inktone.domain.model.sliceChapterText
 
 /**
  * MVI complet du Reader (Tâche 4.5) — remplace le squelette à une seule
@@ -157,6 +161,8 @@ class ReaderViewModel @Inject constructor(
     private val edgeServiceStatus: EdgeServiceStatusSource = EdgeServiceStatusSource { EdgeServiceStatus.AVAILABLE },
     // Null dans les tests qui ne portent pas sur la proposition de voix : la narration part directement.
     private val naturalVoiceOffer: NaturalVoiceOfferUseCase? = null,
+    // Passage entier d'une annotation, à copier ou partager ; construit des dépendances déjà là par défaut dans les tests.
+    private val getAnnotationPassage: GetAnnotationPassageUseCase = GetAnnotationPassageUseCase(publicationRepository, chapterParser),
     // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
@@ -167,6 +173,9 @@ class ReaderViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(ReaderUiState())
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
+
+    private val _effects = Channel<ReaderEffect>(Channel.BUFFERED)
+    val effects = _effects.receiveAsFlow()
 
     // §3.3 — le surlignage mot-à-mot est publié dans un StateFlow distinct,
     // hors de l'état monolithique : sa cadence (un mot prononcé, 3 à 5 fois/s)
@@ -482,6 +491,8 @@ class ReaderViewModel @Inject constructor(
                 updateBookmarkNote(intent.id, intent.note.trim().ifBlank { null })
             }
             is ReaderIntent.DeleteAnnotation -> viewModelScope.launch { deleteAnnotation(intent.id) }
+            is ReaderIntent.CopyAnnotationPassage -> deliverAnnotationPassage(intent.id, share = false)
+            is ReaderIntent.ShareAnnotationPassage -> deliverAnnotationPassage(intent.id, share = true)
             is ReaderIntent.UpdateAnnotationNote -> updateAnnotationNote(intent.id, intent.content)
             is ReaderIntent.NavigateToLocator ->
                 navigateToLocator(intent.locator, event = explicit(ExplicitNavigationKind.TOC))
@@ -1241,6 +1252,21 @@ class ReaderViewModel @Inject constructor(
             annotationRepository.observeForPublication(publicationId).collect { annotations ->
                 _state.value = _state.value.copy(annotations = annotations)
             }
+        }
+    }
+
+    /** Copie ou partage le passage entier d'une annotation, relu dans le livre (voir [GetAnnotationPassageUseCase]). */
+    private fun deliverAnnotationPassage(annotationId: String, share: Boolean) {
+        viewModelScope.launch {
+            val annotation = _state.value.annotations.firstOrNull { it.id == annotationId }
+            val passage = annotation?.let { getAnnotationPassage(it.publicationId, it.startLocator, it.endLocator, it.excerpt) }
+            _effects.send(
+                when {
+                    passage == null -> ReaderEffect.PassageUnavailable
+                    share -> ReaderEffect.SharePassage(passage, annotation.content)
+                    else -> ReaderEffect.CopyPassage(passage.text, passage.isComplete)
+                },
+            )
         }
     }
 

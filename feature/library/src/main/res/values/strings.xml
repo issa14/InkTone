@@ -168,6 +168,7 @@
     <string name="notes_sort_chronological">Chronological</string>
     <string name="notes_sort_alphabetical">Alphabetical</string>
     <string name="notes_delete">Delete</string>
+    <string name="notes_passage_actions">Passage actions</string>
     <string name="notes_delete_bookmark_title">Delete this bookmark?</string>
     <string name="notes_delete_highlight_title">Delete this highlight?</string>
     <string name="notes_delete_note_title">Delete this note?</string>

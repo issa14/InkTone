@@ -110,8 +110,6 @@
     <string name="notes_delete_bookmark_title">Supprimer ce signet ?</string>
     <string name="notes_delete_message">Cette action est irréversible.</string>
     <string name="notes_delete">Supprimer</string>
-    <string name="notes_copy_passage">Copier le passage</string>
-    <string name="notes_passage_copied">Passage copié</string>
     <string name="annotation_delete_question">Supprimer ?</string>
     <string name="annotation_edit">Modifier</string>
     <string name="annotation_kind_highlight">Surlignage</string>

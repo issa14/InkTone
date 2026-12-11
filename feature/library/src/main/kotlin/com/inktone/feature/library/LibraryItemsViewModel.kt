@@ -8,6 +8,7 @@ import com.inktone.domain.model.LibraryItemSortOrder
 import com.inktone.domain.model.LibraryItemType
 import com.inktone.domain.repository.LibraryItemRepository
 import com.inktone.domain.usecase.DeleteLibraryItemUseCase
+import com.inktone.domain.usecase.GetAnnotationPassageUseCase
 import com.inktone.domain.usecase.ToggleLibraryItemPinUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -26,6 +27,7 @@ class LibraryItemsViewModel @Inject constructor(
     private val libraryItemRepository: LibraryItemRepository,
     private val deleteLibraryItem: DeleteLibraryItemUseCase,
     private val toggleLibraryItemPin: ToggleLibraryItemPinUseCase,
+    private val getAnnotationPassage: GetAnnotationPassageUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryItemsUiState())
@@ -80,11 +82,32 @@ class LibraryItemsViewModel @Inject constructor(
             is LibraryItemsIntent.TogglePin -> viewModelScope.launch {
                 toggleLibraryItemPin(intent.item.type, intent.item.id, !intent.item.isPinned)
             }
+            is LibraryItemsIntent.CopyPassage -> viewModelScope.launch { deliverPassage(intent.item, share = false) }
+            is LibraryItemsIntent.SharePassage -> viewModelScope.launch { deliverPassage(intent.item, share = true) }
             is LibraryItemsIntent.LoadMore -> {
                 if (!_state.value.canLoadMore) return
                 _state.value = _state.value.copy(visibleLimit = _state.value.visibleLimit + LIBRARY_ITEMS_PAGE_SIZE)
             }
         }
+    }
+
+    /** Passage entier d'un surlignage ou d'une note, relu dans le livre : l'extrait affiché est borné. */
+    private suspend fun deliverPassage(item: LibraryItem, share: Boolean) {
+        val publicationId = item.publicationId
+        val start = item.startLocator
+        val end = item.endLocator
+        val passage = if (publicationId != null && start != null && end != null) {
+            getAnnotationPassage(publicationId, start, end, item.excerpt)
+        } else {
+            null
+        }
+        _effects.send(
+            when {
+                passage == null -> LibraryItemsEffect.PassageUnavailable
+                share -> LibraryItemsEffect.SharePassage(passage, item.note)
+                else -> LibraryItemsEffect.CopyPassage(passage.text, passage.isComplete)
+            },
+        )
     }
 
     private fun confirmDelete() {

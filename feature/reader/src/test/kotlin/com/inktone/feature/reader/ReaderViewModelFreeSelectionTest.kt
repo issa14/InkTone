@@ -12,6 +12,7 @@ import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeThemeRepository
 import com.inktone.core.testing.fake.FakeTtsEngine
 import com.inktone.core.testing.fake.FakeVoiceProfileRepository
+import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.model.Chapter
@@ -32,6 +33,8 @@ import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.GetVoiceProfilesUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -54,19 +57,19 @@ class ReaderViewModelFreeSelectionTest {
     @get:Rule
     val mainRule = ReaderMainDispatcherRule(dispatcher)
 
-    private fun oneSentenceChapter() = Chapter(
+    private fun oneSentenceChapter(text: String = "Bonjour le monde.") = Chapter(
         index = 0,
         href = "OEBPS/chapter1.xhtml",
         title = null,
         content = ChapterContent.Rich(
             blocks = listOf(
                 BookBlock.ParagraphBlock(
-                    richText = StyledText.plain("Bonjour le monde."),
-                    globalOffsetRange = 0 until 18,
+                    richText = StyledText.plain(text),
+                    globalOffsetRange = 0 until text.length,
                 ),
             ),
         ),
-        sentences = listOf(Sentence(index = 0, text = "Bonjour le monde.", startOffset = 0, endOffset = 18)),
+        sentences = listOf(Sentence(index = 0, text = text, startOffset = 0, endOffset = text.length)),
     )
 
     private suspend fun buildViewModel(
@@ -74,13 +77,14 @@ class ReaderViewModelFreeSelectionTest {
         publicationRepository: FakePublicationRepository,
         bookmarkRepository: FakeBookmarkRepository,
         annotationRepository: FakeAnnotationRepository,
+        chapter: Chapter = oneSentenceChapter(),
     ): ReaderViewModel {
         val preferencesRepository = FakePreferencesRepository()
         preferencesRepository.update(UserPreferences(eyeRestReminderEnabled = false))
         val parser = FakePublicationParser(
             result = ParseResult.Success(
                 documentModel = DocumentModel(
-                    chapters = listOf(oneSentenceChapter()),
+                    chapters = listOf(chapter),
                     tableOfContents = emptyList(),
                     resources = emptyList(),
                 ),
@@ -106,7 +110,7 @@ class ReaderViewModelFreeSelectionTest {
             readingSessionRepository = FakeReadingSessionRepository(),
             themeRepository = FakeThemeRepository(),
             fixedPageRenderer = com.inktone.core.testing.fake.FakeFixedPageRenderer(),
-            chapterParser = FakeChapterParser(),
+            chapterParser = FakeChapterParser(chaptersByHref = mapOf(chapter.href to chapter)),
             epubResourceResolver = FakeEpubResourceResolver(),
             narrationSessionContinuation = NarrationSessionContinuation(
                 PlaybackOrchestrator(FakeTtsEngine(), FakeAudioPlayer(), UpdateReadingStateUseCase(FakeReadingStateRepository()), GetReadingStateUseCase(FakeReadingStateRepository()), FakeChapterParser(), FakePublicationRepository(), FakePublicationParser(), FakePreferencesRepository(), FakeVoiceProfileRepository(), FakeTtsSegmentCache(), FakePronunciationRuleRepository()),
@@ -183,6 +187,40 @@ class ReaderViewModelFreeSelectionTest {
         assertEquals(16, annotation.endLocator.charOffset)
         assertEquals("monde", annotation.excerpt)
 
+        viewModel.cancelCheckpointTimerForTest()
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun copier_une_annotation_retrouve_le_passage_complet_au_dela_de_l_extrait_stocke() = runTest {
+        val passage = "mot ".repeat(100).trimEnd()
+        val readingStateRepository = FakeReadingStateRepository()
+        val publicationRepository = FakePublicationRepository()
+        val annotationRepository = FakeAnnotationRepository()
+        val viewModel = buildViewModel(
+            readingStateRepository,
+            publicationRepository,
+            FakeBookmarkRepository(),
+            annotationRepository,
+            oneSentenceChapter(passage),
+        )
+        openTestPublication(viewModel, publicationRepository)
+
+        viewModel.onIntent(ReaderIntent.SetFreeSelection(0, passage.lastIndex))
+        viewModel.onIntent(ReaderIntent.ConfirmAnnotation(AnnotationColor.YELLOW))
+        dispatcher.scheduler.runCurrent()
+
+        val annotation = viewModel.state.value.annotations.single()
+        assertEquals(Annotation.MAX_EXCERPT_LENGTH, annotation.excerpt?.length)
+
+        val effects = mutableListOf<ReaderEffect>()
+        val collection = launch(dispatcher) { viewModel.effects.collect { effects += it } }
+        dispatcher.scheduler.runCurrent()
+        viewModel.onIntent(ReaderIntent.CopyAnnotationPassage(annotation.id))
+        dispatcher.scheduler.runCurrent()
+        collection.cancel()
+
+        assertEquals(listOf(ReaderEffect.CopyPassage(passage, isComplete = true)), effects)
         viewModel.cancelCheckpointTimerForTest()
         dispatcher.scheduler.runCurrent()
     }

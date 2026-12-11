@@ -2,14 +2,22 @@ package com.inktone.feature.library
 
 import com.inktone.core.testing.fake.FakeAnnotationRepository
 import com.inktone.core.testing.fake.FakeBookmarkRepository
+import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeFreeNoteRepository
 import com.inktone.core.testing.fake.FakeLibraryItemRepository
+import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.LibraryItem
 import com.inktone.domain.model.LibraryItemFilter
 import com.inktone.domain.model.LibraryItemSortOrder
 import com.inktone.domain.model.LibraryItemType
+import com.inktone.domain.model.Publication
+import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.Sentence
 import com.inktone.domain.usecase.DeleteLibraryItemUseCase
+import com.inktone.domain.usecase.GetAnnotationPassageUseCase
 import com.inktone.domain.usecase.ToggleLibraryItemPinUseCase
 import com.inktone.domain.valueobject.Locator
 import kotlinx.coroutines.Dispatchers
@@ -69,10 +77,13 @@ class LibraryItemsViewModelTest {
         annotationRepository: FakeAnnotationRepository = FakeAnnotationRepository(),
         bookmarkRepository: FakeBookmarkRepository = FakeBookmarkRepository(),
         freeNoteRepository: FakeFreeNoteRepository = FakeFreeNoteRepository(),
+        publicationRepository: FakePublicationRepository = FakePublicationRepository(),
+        chapterParser: FakeChapterParser = FakeChapterParser(),
     ) = LibraryItemsViewModel(
         libraryItemRepository = libraryItemRepository,
         deleteLibraryItem = DeleteLibraryItemUseCase(annotationRepository, bookmarkRepository, freeNoteRepository),
         toggleLibraryItemPin = ToggleLibraryItemPinUseCase(annotationRepository, bookmarkRepository, freeNoteRepository),
+        getAnnotationPassage = GetAnnotationPassageUseCase(publicationRepository, chapterParser),
     )
 
     @Test
@@ -205,5 +216,53 @@ class LibraryItemsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf("fn-1", "nt-1", "bm-1"), viewModel.state.value.items.map { it.id })
+    }
+
+    @Test
+    fun copier_un_passage_le_relit_dans_le_livre() = runTest {
+        val sentence = "Un passage bien plus long que l'extrait conservé."
+        val chapter = Chapter(
+            index = 0, href = "ch1.xhtml", title = null, content = ChapterContent.Rich(emptyList()),
+            sentences = listOf(Sentence(0, sentence, startOffset = 10, endOffset = 10 + sentence.length)),
+        )
+        val publications = FakePublicationRepository().apply {
+            insert(
+                Publication(
+                    id = "pub-1", title = "Livre", authors = listOf("Autrice"), format = PublicationFormat.EPUB,
+                    fileUri = "content://x", fileHash = "h", fileSize = 1L, chapterCount = 1, importDate = 0L,
+                ),
+            )
+        }
+        val item = highlightItem("hl-1").copy(endLocator = Locator(resourceHref = "ch1.xhtml", chapterIndex = 0, charOffset = 10 + sentence.length))
+        val repository = FakeLibraryItemRepository().apply { state.value = listOf(item) }
+        val viewModel = buildViewModel(
+            repository,
+            publicationRepository = publications,
+            chapterParser = FakeChapterParser(chaptersByHref = mapOf("ch1.xhtml" to chapter)),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryItemsIntent.CopyPassage(item))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LibraryItemsEffect.CopyPassage(sentence, isComplete = true), viewModel.effects.first())
+
+        viewModel.onIntent(LibraryItemsIntent.SharePassage(item))
+        dispatcher.scheduler.advanceUntilIdle()
+        val shared = viewModel.effects.first() as LibraryItemsEffect.SharePassage
+        assertEquals(sentence, shared.passage.text)
+        assertEquals(listOf("Autrice"), shared.passage.authors)
+    }
+
+    @Test
+    fun un_livre_supprime_laisse_copier_l_extrait_en_le_signalant() = runTest {
+        val item = noteItem("note-1")
+        val repository = FakeLibraryItemRepository().apply { state.value = listOf(item) }
+        val viewModel = buildViewModel(repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryItemsIntent.CopyPassage(item))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(LibraryItemsEffect.CopyPassage("Un passage annoté", isComplete = false), viewModel.effects.first())
     }
 }

@@ -3,6 +3,7 @@ package com.inktone.feature.reader
 import com.inktone.domain.model.progressionPercent
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.ui.NaturalVoiceOfferSheet
+import com.inktone.core.ui.R as UiR
 import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -93,6 +94,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalTextToolbar
@@ -136,6 +138,7 @@ import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingTheme
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.model.sliceChapterText
 import com.inktone.feature.reader.pagination.rememberChapterPaginationState
 import com.inktone.feature.reader.navigation.NavigationMode
 import coil.ImageLoader
@@ -160,6 +163,8 @@ import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
+import com.inktone.core.ui.passageShareText
+import com.inktone.core.ui.shareText
 
 /**
  * `effectiveSettings` (theme, taille de police) arrive déjà résolu dans
@@ -292,6 +297,26 @@ fun ReaderScreen(
     val resources = LocalContext.current.resources
     val bookmarkAddedMessage = stringResource(R.string.reader_bookmark_added)
     val addNoteLabel = stringResource(R.string.notes_add_note)
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, clipboardManager) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is ReaderEffect.CopyPassage -> {
+                    clipboardManager.setText(AnnotatedString(effect.text))
+                    snackbarHostState.showSnackbar(
+                        resources.getString(if (effect.isComplete) UiR.string.passage_copied else UiR.string.passage_excerpt_only),
+                    )
+                }
+                is ReaderEffect.SharePassage -> {
+                    val passage = effect.passage
+                    context.shareText(passageShareText(resources, passage.text, passage.bookTitle, passage.authors, effect.note))
+                    if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
+                }
+                ReaderEffect.PassageUnavailable -> snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
+            }
+        }
+    }
     LaunchedEffect(state.pendingBookmarkNoteId) {
         if (state.pendingBookmarkNoteId == null) return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
@@ -1991,6 +2016,8 @@ SelectionActionPopup(
                     onClose = { viewModel.onIntent(ReaderIntent.ToggleBookmarkList) },
                     onDeleteAnnotation = { annotation -> viewModel.onIntent(ReaderIntent.DeleteAnnotation(annotation.id)) },
                     onEditAnnotationNote = { annotation -> chrome.editingAnnotation = annotation },
+                    onCopyPassage = { id -> viewModel.onIntent(ReaderIntent.CopyAnnotationPassage(id)) },
+                    onSharePassage = { id -> viewModel.onIntent(ReaderIntent.ShareAnnotationPassage(id)) },
                     onDeleteBookmark = { bookmark -> viewModel.onIntent(ReaderIntent.DeleteBookmark(bookmark.id)) },
                     onEditBookmarkNote = { bookmark -> chrome.editingBookmark = bookmark },
                 )

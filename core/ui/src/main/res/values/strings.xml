@@ -81,4 +81,13 @@
     <string name="natural_voice_offer_english_body">Kristin reads English books offline and highlights each spoken word. It downloads once (%1$d MB), over Wi-Fi. Meanwhile, the device voice reads.</string>
     <string name="natural_voice_offer_install">Install and listen</string>
     <string name="natural_voice_offer_listen_now">Listen with the device voice</string>
+    <!-- Copier ou partager un passage annoté (Lecteur, Carnet) -->
+    <string name="passage_copy">Copy passage</string>
+    <string name="passage_share">Share passage</string>
+    <string name="passage_copied">Passage copied</string>
+    <string name="passage_excerpt_only">The full passage could not be read back: only the excerpt is used.</string>
+    <string name="passage_unavailable">Could not retrieve the passage.</string>
+    <string name="passage_share_quote">“%1$s”</string>
+    <string name="passage_share_source">— %1$s</string>
+    <string name="passage_share_note">My note: %1$s</string>
 </resources>

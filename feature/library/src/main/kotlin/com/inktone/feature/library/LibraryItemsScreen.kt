@@ -67,6 +67,14 @@ import com.inktone.core.designsystem.rememberAppHaptics
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.R as DesignR
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import com.inktone.core.ui.R as UiR
+import com.inktone.core.ui.passageShareText
+import com.inktone.core.ui.shareText
 import com.inktone.core.ui.UiText
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
@@ -92,14 +100,31 @@ fun LibraryItemsScreen(
     viewModel: LibraryItemsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
+            val resources = context.resources
             when (effect) {
                 is LibraryItemsEffect.NavigateToReader ->
                     onNavigateToReader(effect.publicationId, effect.resourceHref, effect.chapterIndex, effect.charOffset)
                 is LibraryItemsEffect.OpenFreeNote ->
                     onOpenFreeNote(effect.noteId)
+                is LibraryItemsEffect.CopyPassage -> {
+                    clipboardManager.setText(AnnotatedString(effect.text))
+                    snackbarHostState.showSnackbar(
+                        resources.getString(if (effect.isComplete) UiR.string.passage_copied else UiR.string.passage_excerpt_only),
+                    )
+                }
+                is LibraryItemsEffect.SharePassage -> {
+                    val passage = effect.passage
+                    context.shareText(passageShareText(resources, passage.text, passage.bookTitle, passage.authors, effect.note))
+                    if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
+                }
+                LibraryItemsEffect.PassageUnavailable ->
+                    snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
             }
         }
     }
@@ -110,6 +135,7 @@ fun LibraryItemsScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = LocalBottomBarInset.current)) },
         topBar = {
             SearchPillTopBar(
                 query = state.searchQuery,
@@ -206,6 +232,8 @@ fun LibraryItemsScreen(
                                 onClick = { viewModel.onIntent(LibraryItemsIntent.OpenItem(item)) },
                                 onTogglePin = { viewModel.onIntent(LibraryItemsIntent.TogglePin(item)) },
                                 onRequestDelete = { viewModel.onIntent(LibraryItemsIntent.RequestDelete(item)) },
+                                onCopyPassage = { viewModel.onIntent(LibraryItemsIntent.CopyPassage(item)) },
+                                onSharePassage = { viewModel.onIntent(LibraryItemsIntent.SharePassage(item)) },
                                 )
                             }
                         }
@@ -283,6 +311,8 @@ private fun LibraryItemRow(
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onRequestDelete: () -> Unit,
+    onCopyPassage: () -> Unit,
+    onSharePassage: () -> Unit,
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         // Course franche plutôt que les 56 dp par défaut : un pouce qui fait défiler la
@@ -319,6 +349,9 @@ private fun LibraryItemRow(
         val haptics = rememberAppHaptics()
         val pinLabel = stringResource(if (item.isPinned) R.string.book_unpin else R.string.book_pin)
         val deleteLabel = stringResource(R.string.notes_delete)
+        val copyLabel = stringResource(UiR.string.passage_copy)
+        val shareLabel = stringResource(UiR.string.passage_share)
+        val isPassage = item.type == LibraryItemType.HIGHLIGHT || item.type == LibraryItemType.NOTE
         // Sans carte : un trait vertical, dans la couleur du surlignage, marque le passage ;
         // le livre est porté par l'en-tête du groupe, ou par la ligne dans le fil chronologique.
         // Fond opaque pour couvrir le balayage.
@@ -326,21 +359,22 @@ private fun LibraryItemRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
-                // Épingler est une action rare : elle passe en appui long
-                // plutôt que d'occuper un bouton de 48 dp sur CHAQUE ligne.
-                // Le retour haptique remplace l'affordance visuelle disparue
-                // — sans lui, rien ne confirmerait que l'appui a pris.
+                // Appui long = épingler, raccourci des lignes sans menu (signets, notes libres) ;
+                // le retour haptique confirme que l'appui a pris.
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = { haptics.tick(); onTogglePin() },
                 )
-                // Épingler (appui long) et supprimer (balayage) n'avaient
-                // aucun équivalent pour TalkBack : deux actions nommées.
+                // Appui long et balayage n'ont pas d'équivalent TalkBack : des actions nommées.
                 .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(pinLabel) { onTogglePin(); true },
-                        CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true },
-                    )
+                    customActions = buildList {
+                        if (isPassage) {
+                            add(CustomAccessibilityAction(copyLabel) { onCopyPassage(); true })
+                            add(CustomAccessibilityAction(shareLabel) { onSharePassage(); true })
+                        }
+                        add(CustomAccessibilityAction(pinLabel) { onTogglePin(); true })
+                        add(CustomAccessibilityAction(deleteLabel) { onRequestDelete(); true })
+                    }
                 }
                 .height(IntrinsicSize.Min)
                 .padding(vertical = EntryVerticalPadding),
@@ -429,6 +463,59 @@ private fun LibraryItemRow(
                     modifier = Modifier.padding(start = InkToneSpacing.sm).size(16.dp),
                 )
             }
+            // Copier et partager n'avaient aucun geste : un menu sur les seuls passages, qui
+            // reprend aussi épingler et supprimer, jusque-là cachés dans l'appui long et le balayage.
+            if (isPassage) {
+                PassageActionsMenu(
+                    pinLabel = pinLabel,
+                    onCopyPassage = onCopyPassage,
+                    onSharePassage = onSharePassage,
+                    onTogglePin = onTogglePin,
+                    onRequestDelete = onRequestDelete,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassageActionsMenu(
+    pinLabel: String,
+    onCopyPassage: () -> Unit,
+    onSharePassage: () -> Unit,
+    onTogglePin: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            AppIcon(
+                AppSymbol.MoreActions,
+                contentDescription = stringResource(R.string.notes_passage_actions),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(UiR.string.passage_copy)) },
+                leadingIcon = { AppIcon(AppSymbol.Copy, contentDescription = null) },
+                onClick = { expanded = false; onCopyPassage() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(UiR.string.passage_share)) },
+                leadingIcon = { AppIcon(AppSymbol.Share, contentDescription = null) },
+                onClick = { expanded = false; onSharePassage() },
+            )
+            DropdownMenuItem(
+                text = { Text(pinLabel) },
+                leadingIcon = { AppIcon(AppSymbol.Pin, contentDescription = null) },
+                onClick = { expanded = false; onTogglePin() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.notes_delete)) },
+                leadingIcon = { AppIcon(AppSymbol.Delete, contentDescription = null) },
+                onClick = { expanded = false; onRequestDelete() },
+            )
         }
     }
 }

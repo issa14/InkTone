@@ -65,6 +65,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -93,6 +95,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -124,6 +128,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -150,6 +156,8 @@ class BookmarkPanelTest {
                 onClose = { closed = true },
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -172,6 +180,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = { deletedId = it.id },
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -199,6 +209,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = { editedId = it.id },
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -222,6 +234,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = { deletedId = it.id },
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -248,6 +262,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = { deletedId = it.id },
                 onEditBookmarkNote = {},
             )
@@ -274,6 +290,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = { editedId = it.id },
             )
@@ -298,6 +316,8 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = { deletedId = it.id },
                 onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
@@ -324,15 +344,64 @@ class BookmarkPanelTest {
                 onClose = {},
                 onDeleteAnnotation = {},
                 onEditAnnotationNote = { editedId = it.id },
+                onCopyPassage = {},
+                onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
             )
         }
 
         composeTestRule.onNodeWithContentDescription(text(R.string.notes_highlight_actions)).performClick()
-        // Sans extrait, rien à copier : l'entrée n'est pas proposée.
-        composeTestRule.onNodeWithText(text(R.string.notes_copy_passage)).assertDoesNotExist()
         composeTestRule.onNodeWithText(text(R.string.notes_add_note)).performClick()
         assertEquals("highlight-1", editedId)
+    }
+
+    @Test
+    fun copier_le_passage_le_demande_au_lecteur_meme_sans_extrait() {
+        var copiedId: String? = null
+        composeTestRule.setContent {
+            BookmarkPanel(
+                bookmarks = emptyList(),
+                annotations = listOf(highlightWithoutNote()),
+                onBookmarkClick = {},
+                onAnnotationClick = {},
+                onClose = {},
+                onDeleteAnnotation = {},
+                onEditAnnotationNote = {},
+                onCopyPassage = { copiedId = it },
+                onSharePassage = {},
+                onDeleteBookmark = {},
+                onEditBookmarkNote = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_highlight_actions)).performClick()
+        // Le passage est relu dans le livre : l'extrait, tronqué ou absent, n'y suffit pas.
+        composeTestRule.onNodeWithText(text(UiR.string.passage_copy)).performClick()
+        assertEquals("highlight-1", copiedId)
+    }
+
+    @Test
+    fun partager_le_passage_le_demande_au_lecteur() {
+        var sharedId: String? = null
+        composeTestRule.setContent {
+            BookmarkPanel(
+                bookmarks = emptyList(),
+                annotations = listOf(highlightWithoutNote()),
+                onBookmarkClick = {},
+                onAnnotationClick = {},
+                onClose = {},
+                onDeleteAnnotation = {},
+                onEditAnnotationNote = {},
+                onCopyPassage = {},
+                onSharePassage = { sharedId = it },
+                onDeleteBookmark = {},
+                onEditBookmarkNote = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription(text(R.string.notes_highlight_actions)).performClick()
+        composeTestRule.onNodeWithText(text(UiR.string.passage_share)).performClick()
+        assertEquals("highlight-1", sharedId)
     }
 }

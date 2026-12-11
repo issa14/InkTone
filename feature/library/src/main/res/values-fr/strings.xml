@@ -176,6 +176,7 @@
     <string name="notes_sort_chronological">Chronologique</string>
     <string name="notes_sort_alphabetical">Alphabétique</string>
     <string name="notes_delete">Supprimer</string>
+    <string name="notes_passage_actions">Actions sur le passage</string>
     <string name="notes_delete_bookmark_title">Supprimer ce signet ?</string>
     <string name="notes_delete_highlight_title">Supprimer ce surlignage ?</string>
     <string name="notes_delete_note_title">Supprimer cette note ?</string>

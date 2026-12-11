@@ -35,6 +35,7 @@ import com.inktone.domain.service.OpdsDownloadScheduler
 import com.inktone.domain.service.OpdsFeedParser
 import com.inktone.domain.service.OpdsHttpClient
 import com.inktone.domain.service.StatisticsExportService
+import com.inktone.domain.usecase.GetAnnotationPassageUseCase
 import com.inktone.domain.usecase.AddAnnotationUseCase
 import com.inktone.domain.usecase.ApplyAccessibilityPresetUseCase
 import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
@@ -246,6 +247,12 @@ object UseCaseModule {
     fun provideToggleFavoriteUseCase(
         publicationRepository: PublicationRepository,
     ): ToggleFavoriteUseCase = ToggleFavoriteUseCase(publicationRepository)
+
+    @Provides
+    fun provideGetAnnotationPassageUseCase(
+        publicationRepository: PublicationRepository,
+        chapterParser: ChapterParser,
+    ): GetAnnotationPassageUseCase = GetAnnotationPassageUseCase(publicationRepository, chapterParser)
 
     @Provides
     fun provideTogglePinUseCase(
