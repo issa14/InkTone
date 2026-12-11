@@ -9,6 +9,7 @@ import com.inktone.core.designsystem.reducedMotionDuration
 
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,13 +40,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Shader
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
@@ -67,6 +76,7 @@ import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import java.io.File
+import kotlin.random.Random
 
 /**
  * Carte de couverture de bibliothèque — image réelle (Coil) ou dégradé
@@ -89,6 +99,7 @@ import java.io.File
  * @param showOverlays  progression et témoins posés sur la couverture,
  *   appui long — désactivés pour la miniature du mode Liste
  *   ([PublicationListRow] porte ses propres contrôles, lot 2b.4).
+ * @param physicalBookFinish  ajoute les détails de matière et de pli à la couverture héro.
  */
 @Composable
 fun BookCover(
@@ -118,6 +129,7 @@ fun BookCover(
     onLongClick: (() -> Unit)? = null,
     // `null` hors sélection ; sinon la couverture porte une coche, et plus de menu ⋮.
     isSelected: Boolean? = null,
+    physicalBookFinish: Boolean = false,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -140,6 +152,7 @@ fun BookCover(
     // et le dégradé de repli ([CoverPlaceholder]) reste visible dessous
     // (voir §4.7) — même résultat visuel, sans I/O sur le thread de rendu.
     val coverModel = publication.coverModel()
+    val coverShape = if (physicalBookFinish) HeroCoverShape else CoverShape
 
     // E.2 — contentDescription global pour TalkBack. Seule annonce du livre :
     // badge et légende de la grille détaillée n'en ajoutent pas une seconde.
@@ -166,12 +179,12 @@ fun BookCover(
     Box(
         modifier = modifier
             .aspectRatio(CoverAspectRatio)
-            .then(if (elevation > 0.dp) Modifier.shadow(elevation, CoverShape, clip = false) else Modifier)
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, coverShape, clip = false) else Modifier)
             // Même cadre partout : léger rayon et filet, pour qu'une couverture
             // claire ne se fonde pas dans le fond et qu'aucun écran ne la
             // traite autrement (ombre, rayon propre).
-            .clip(CoverShape)
-            .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), CoverShape)
+            .clip(coverShape)
+            .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), coverShape)
             .semantics {
                 contentDescription = a11yLabel
                 if (isSelected != null) selected = isSelected
@@ -231,6 +244,10 @@ fun BookCover(
                 modifier = Modifier.fillMaxSize(),
                 onState = { st -> if (st is AsyncImagePainter.State.Error) coverFailed = true },
             )
+        }
+
+        if (physicalBookFinish) {
+            HeroBookSurfaceFinish(Modifier.fillMaxSize())
         }
 
         // Menu ⋮ — coin inférieur gauche. Glyphe blanc nu sur un halo sombre fondu, sans
@@ -471,9 +488,91 @@ internal fun Publication.coverModel(): Any? = coverUri?.let { if (it.startsWith(
 internal const val CoverAspectRatio = 0.7f
 
 private val CoverShape = InkToneShapes.extraSmall
+internal val HeroCoverShape = RoundedCornerShape(
+    topStart = 2.dp,
+    topEnd = 4.dp,
+    bottomEnd = 4.dp,
+    bottomStart = 2.dp,
+)
 private val CoverDefaultElevation = 2.dp
 private val CoverHairlineWidth = 0.5.dp
 private const val CoverHairlineAlpha = 0.08f
+
+@Composable
+private fun HeroBookSurfaceFinish(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.07f),
+                    Color.Transparent,
+                    Color.Black.copy(alpha = 0.025f),
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            ),
+        )
+        drawIntoCanvas { canvas ->
+            canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paperGrainPaint)
+        }
+
+        val oneDp = 1.dp.toPx()
+        val twoDp = 2.dp.toPx()
+        val threeDp = 3.dp.toPx()
+        val fourDp = 4.dp.toPx()
+        val leftToRight = layoutDirection == LayoutDirection.Ltr
+        val startEdge = if (leftToRight) 0f else size.width
+        val grooveX = if (leftToRight) twoDp else size.width - twoDp
+        val reflectionX = if (leftToRight) threeDp else size.width - threeDp
+        val lineTop = fourDp
+        val lineBottom = size.height - fourDp
+        val highlight = Color.White.copy(alpha = 0.28f)
+
+        drawLine(
+            color = highlight,
+            start = Offset(fourDp, oneDp),
+            end = Offset(size.width - fourDp, oneDp),
+            strokeWidth = oneDp,
+        )
+        drawLine(
+            color = highlight,
+            start = Offset(startEdge + if (leftToRight) oneDp else -oneDp, lineTop),
+            end = Offset(startEdge + if (leftToRight) oneDp else -oneDp, lineBottom),
+            strokeWidth = oneDp,
+        )
+        drawLine(
+            color = Color.Black.copy(alpha = 0.2f),
+            start = Offset(grooveX, lineTop),
+            end = Offset(grooveX, lineBottom),
+            strokeWidth = oneDp,
+        )
+        drawLine(
+            color = highlight,
+            start = Offset(reflectionX, lineTop),
+            end = Offset(reflectionX, lineBottom),
+            strokeWidth = oneDp,
+        )
+    }
+}
+
+private val paperGrainPaint: AndroidPaint by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    val random = Random(PAPER_GRAIN_SEED)
+    val pixels = IntArray(PAPER_GRAIN_TILE_SIZE * PAPER_GRAIN_TILE_SIZE) {
+        if (random.nextBoolean()) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+    }
+    val bitmap = Bitmap.createBitmap(PAPER_GRAIN_TILE_SIZE, PAPER_GRAIN_TILE_SIZE, Bitmap.Config.ARGB_8888).apply {
+        setPixels(pixels, 0, PAPER_GRAIN_TILE_SIZE, 0, 0, PAPER_GRAIN_TILE_SIZE, PAPER_GRAIN_TILE_SIZE)
+    }
+    AndroidPaint().apply {
+        shader = BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        alpha = PAPER_GRAIN_ALPHA
+        isFilterBitmap = false
+    }
+}
+
+private const val PAPER_GRAIN_TILE_SIZE = 96
+private const val PAPER_GRAIN_ALPHA = 13
+private const val PAPER_GRAIN_SEED = 0x1A2B3C
 private val SpineHighlightWidth = 2.dp
 private const val SpineHighlightAlpha = 0.14f
 private const val PlaceholderAuthorAlpha = 0.80f

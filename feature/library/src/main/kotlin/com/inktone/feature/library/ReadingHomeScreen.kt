@@ -50,6 +50,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
@@ -294,16 +295,32 @@ private fun HeroBookCard(
                 .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
             cover = {
                 Box(propagateMinConstraints = true) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .shadow(HeroCoverElevation, HeroCoverShape, clip = false)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHighest,
+                                HeroCoverShape,
+                            )
+                            .border(
+                                0.5.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                HeroCoverShape,
+                            ),
+                    )
                     BookCover(
                         publication = publication,
                         onClick = onOpen,
                         onToggleFavorite = {},
+                        modifier = Modifier.padding(end = HeroCoverDepth, bottom = HeroCoverDepth),
                         progressPercent = progressPercent ?: 0,
                         isStarted = isStarted,
                         showTitle = false,
                         showOverlays = false,
+                        physicalBookFinish = true,
                         decodeWidth = HeroCoverMaxWidth,
-                        elevation = HeroCoverElevation,
+                        elevation = 0.dp,
                     )
                     if (isFinished) FinishedBadge()
                 }
@@ -593,6 +610,7 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, isSta
 private val RecentCoverWidth = 92.dp
 private val HeroCoverMinWidth = 120.dp
 private val HeroCoverMaxWidth = 200.dp
+private val HeroCoverDepth = 3.dp
 private val HeroCoverElevation = 10.dp
 private val HeroButtonPadding = PaddingValues(horizontal = InkToneSpacing.md, vertical = 10.dp)
 private val CardVerticalPadding = 16.dp
