@@ -54,6 +54,12 @@
     <string name="about_license_onnxruntime">ONNX Runtime (inference)</string>
     <string name="about_license_sherpa">sherpa-onnx (speech synthesis)</string>
     <string name="about_license_espeak">espeak-ng (phonemization)</string>
+    <string name="about_espeak_gpl_text">GPL-3.0-or-later license text</string>
+    <string name="about_espeak_gpl_text_subtitle">Included in the app; available offline</string>
+    <string name="about_espeak_sources">Corresponding source code</string>
+    <string name="about_espeak_sources_subtitle">InkTone, sherpa-onnx and pinned eSpeak-ng sources</string>
+    <string name="about_espeak_gpl_title">GNU General Public License, version 3</string>
+    <string name="about_espeak_gpl_close">Close</string>
     <string name="about_license_fonts">Literata, Work Sans, OpenDyslexic, Source Serif 4 fonts</string>
     <!-- Position dans un livre -->
     <string name="format_position_page">Page %1$d</string>

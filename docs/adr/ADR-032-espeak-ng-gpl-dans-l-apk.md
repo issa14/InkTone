@@ -1,6 +1,6 @@
 # ADR-032 : espeak-ng (GPL-3.0) dans l'APK distribué
 
-**Status :** Proposed
+**Status :** Accepted
 **Date :** 2026-12-07
 
 ## Context
@@ -50,4 +50,14 @@ avant la première publication sur le Play Store.
 
 ## Decision
 
-À prendre par Issa.
+Acceptée par Issa le 2026-12-11 : **option 1**, distribuer l'APK avec
+espeak-ng et respecter la GPL-3.0-or-later.
+
+- Le texte complet de la GPL est embarqué dans l'application et consultable
+  hors ligne depuis À propos → Licences.
+- Les sources correspondantes, leurs révisions exactes et les instructions
+  de reconstruction de l'AAR sont publiées dans
+  [`docs/legal/ESPEAK_NG_GPL_SOURCE.md`](../legal/ESPEAK_NG_GPL_SOURCE.md).
+- À propos donne accès au texte et à ce document depuis la version distribuée.
+- Le code InkTone reste sous MIT ; l'APK distribué est soumis aux obligations
+  applicables à la combinaison avec le composant GPL.

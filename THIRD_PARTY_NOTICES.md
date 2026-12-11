@@ -44,17 +44,20 @@ licence MIT du dépôt.
 ## Binaires non versionnés
 
 `app/libs/sherpa-onnx-1.13.4.aar` est requis pour builder mais n'est pas
-versionné (voir `.gitignore`). Il provient du projet
-[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) et doit
-être récupéré depuis les artefacts amont.
+versionné (voir `.gitignore`). Il est construit depuis sherpa-onnx
+[`v1.13.4`](https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.4) (Apache-2.0),
+avec les bibliothèques JNI de son
+[archive Android officielle](https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.4/sherpa-onnx-v1.13.4-android.tar.bz2).
+La reconstruction est documentée dans
+[`docs/legal/ESPEAK_NG_GPL_SOURCE.md`](docs/legal/ESPEAK_NG_GPL_SOURCE.md).
 
 **Il contient espeak-ng, sous GPL-3.0-or-later.** `libsherpa-onnx-jni.so`
 compile [espeak-ng](https://github.com/espeak-ng/espeak-ng) (via
-piper-phonemize) pour la phonétisation des voix Piper, et chaque archive de
-voix livre son dossier `espeak-ng-data/`, sous la même licence. La GPL ne
-restreint pas l'usage commercial, mais toute distribution de l'APK doit
-donner accès aux sources correspondantes : celles de ce dépôt, celles de
-sherpa-onnx 1.13.4 et celles de la version d'espeak-ng qu'il embarque.
+piper-phonemize, MIT) pour la phonétisation des voix Piper, et chaque archive
+de voix livre son dossier `espeak-ng-data/`, sous la même licence. Les sources
+correspondantes et leurs révisions exactes sont publiées dans le document
+ci-dessus. Le texte GPL-3.0 est aussi inclus dans l'application et accessible
+depuis À propos → Licences.
 
 ## Bibliothèques liées
 

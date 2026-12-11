@@ -120,12 +120,12 @@ This repository enforces a strict rule: no document claims a feature is finished
 
 ## Building from source
 
-> **Do this first.** `app/libs/sherpa-onnx-1.13.4.aar` is required to build but **is not versioned**. Fetch it from the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project artefacts and drop it at that path, or the build fails immediately.
+> **Do this first.** `app/libs/sherpa-onnx-1.13.4.aar` is required to build but **is not versioned**. Rebuild it from the [sherpa-onnx v1.13.4 Android archive](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.4) using [`docs/legal/ESPEAK_NG_GPL_SOURCE.md`](docs/legal/ESPEAK_NG_GPL_SOURCE.md), then place it at that path.
 
 ```bash
 git clone https://github.com/issa14/InkTone.git
 cd InkTone
-# drop app/libs/sherpa-onnx-1.13.4.aar in place (see above)
+# drop app/libs/sherpa-onnx-1.13.4.aar in place (see instructions above)
 ./gradlew build          # compile, unit tests, architecture rules
 ./gradlew :app:installDebug
 ```

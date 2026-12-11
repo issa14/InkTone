@@ -16,16 +16,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -154,7 +158,7 @@ fun AboutScreen(
                     },
                 )
                 InkToneEntryDivider()
-                LicensesEntry()
+                LicensesEntry(versionName)
             }
 
             Spacer(Modifier.height(InkToneSpacing.lg))
@@ -216,8 +220,10 @@ private fun EngagementPillar(icon: AppSymbol, title: String, subtitle: String, m
 
 /** Dernière rangée de la carte : se déplie sur place. */
 @Composable
-private fun LicensesEntry() {
+private fun LicensesEntry(versionName: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var showGplLicense by rememberSaveable { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
     InkToneEntryRow(
         AppSymbol.Article,
         stringResource(R.string.about_licenses),
@@ -231,23 +237,71 @@ private fun LicensesEntry() {
         },
     )
     if (expanded) {
-        Column(Modifier.padding(start = InkToneSpacing.lg, end = InkToneSpacing.lg, bottom = InkToneSpacing.md)) {
-            LicenseRow(stringResource(R.string.about_license_inktone), "MIT")
-            LicenseRow(stringResource(R.string.about_license_readium), "BSD-3-Clause")
-            LicenseRow(stringResource(R.string.about_license_pdfium), "BSD-3-Clause")
-            // Attribution obligatoire : la voix siwis et le modele d'alignement
-            // force sont sous CC-BY-4.0, qui impose de crediter l'auteur dans
-            // l'application distribuee, pas seulement dans le depot (THIRD_PARTY_NOTICES.md).
-            LicenseRow(stringResource(R.string.about_license_siwis), "CC-BY-4.0")
-            LicenseRow(stringResource(R.string.about_license_nemo), "CC-BY-4.0")
-            LicenseRow(stringResource(R.string.about_license_onnxruntime), "MIT")
-            LicenseRow(stringResource(R.string.about_license_sherpa), "Apache-2.0")
-            // Compilé dans la bibliothèque de sherpa-onnx et livré avec chaque voix (THIRD_PARTY_NOTICES.md).
-            LicenseRow(stringResource(R.string.about_license_espeak), "GPL-3.0")
-            LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
-            LicenseRow(stringResource(R.string.about_license_fonts), "SIL Open Font License 1.1")
+        Column(Modifier.padding(bottom = InkToneSpacing.md)) {
+            Column(Modifier.padding(horizontal = InkToneSpacing.lg)) {
+                LicenseRow(stringResource(R.string.about_license_inktone), "MIT")
+                LicenseRow(stringResource(R.string.about_license_readium), "BSD-3-Clause")
+                LicenseRow(stringResource(R.string.about_license_pdfium), "BSD-3-Clause")
+                // CC-BY-4.0 impose cette attribution dans l'application distribuée.
+                LicenseRow(stringResource(R.string.about_license_siwis), "CC-BY-4.0")
+                LicenseRow(stringResource(R.string.about_license_nemo), "CC-BY-4.0")
+                LicenseRow(stringResource(R.string.about_license_onnxruntime), "MIT")
+                LicenseRow(stringResource(R.string.about_license_sherpa), "Apache-2.0")
+                LicenseRow(stringResource(R.string.about_license_espeak), "GPL-3.0-or-later")
+                LicenseRow("Jetpack Compose, Room, Hilt, Media3, WorkManager", "Apache-2.0")
+                LicenseRow(stringResource(R.string.about_license_fonts), "SIL Open Font License 1.1")
+            }
+            InkToneEntryDivider()
+            InkToneEntryRow(
+                AppSymbol.Article,
+                stringResource(R.string.about_espeak_gpl_text),
+                stringResource(R.string.about_espeak_gpl_text_subtitle),
+                onClick = { showGplLicense = true },
+            )
+            InkToneEntryDivider()
+            InkToneEntryRow(
+                AppSymbol.Article,
+                stringResource(R.string.about_espeak_sources),
+                stringResource(R.string.about_espeak_sources_subtitle),
+                onClick = {
+                    uriHandler.openUri(
+                        "https://github.com/issa14/InkTone/blob/v$versionName/docs/legal/ESPEAK_NG_GPL_SOURCE.md",
+                    )
+                },
+            )
         }
     }
+    if (showGplLicense) {
+        GplLicenseDialog(onDismiss = { showGplLicense = false })
+    }
+}
+
+@Composable
+private fun GplLicenseDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val licenseText = remember(context) {
+        context.resources.openRawResource(R.raw.gpl_3_0).bufferedReader().use { it.readText() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.about_espeak_gpl_title)) },
+        text = {
+            Column(
+                Modifier
+                    .heightIn(max = 440.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                SelectionContainer {
+                    Text(licenseText, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.about_espeak_gpl_close))
+            }
+        },
+    )
 }
 
 @Composable

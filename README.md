@@ -120,12 +120,12 @@ Ce dépôt applique une règle stricte : aucun document ne déclare une fonction
 
 ## Compiler depuis les sources
 
-> **À faire en premier.** `app/libs/sherpa-onnx-1.13.4.aar` est requis pour compiler mais **n'est pas versionné**. Récupérez-le depuis les artefacts du projet [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) et déposez-le à ce chemin, sinon le build échoue immédiatement.
+> **À faire en premier.** `app/libs/sherpa-onnx-1.13.4.aar` est requis pour compiler mais **n'est pas versionné**. Reconstruisez-le depuis l'archive Android de [sherpa-onnx v1.13.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.4) en suivant [`docs/legal/ESPEAK_NG_GPL_SOURCE.md`](docs/legal/ESPEAK_NG_GPL_SOURCE.md), puis déposez-le à ce chemin.
 
 ```bash
 git clone https://github.com/issa14/InkTone.git
 cd InkTone
-# déposer app/libs/sherpa-onnx-1.13.4.aar (voir ci-dessus)
+# déposer app/libs/sherpa-onnx-1.13.4.aar (voir les instructions ci-dessus)
 ./gradlew build          # compile, tests unitaires, règles d'architecture
 ./gradlew :app:installDebug
 ```
