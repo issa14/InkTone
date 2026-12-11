@@ -60,7 +60,7 @@
     <string name="sync_resume_chapter">Reprendre au chapitre %1$d</string>
     <string name="sync_position_progress">%1$s, %2$s</string>
     <string name="sync_google_account">Compte Google</string>
-    <string name="sync_what_is_synced">Vos positions de lecture, signets, surlignages et notes, vos statistiques, vos thèmes et vos règles de prononciation passent d\'un appareil à l\'autre. Les livres eux-mêmes restent sur chaque appareil.</string>
+    <string name="sync_what_is_synced">Vos positions, signets, annotations, notes et courts extraits ou contextes textuels, vos statistiques, thèmes et règles de prononciation sont synchronisés. Les fichiers des livres restent sur chaque appareil.</string>
     <string name="sync_personal_server">Serveur personnel (WebDAV)</string>
     <string name="sync_personal_server_help">Nextcloud, ownCloud ou un autre serveur WebDAV : utilisez l\'adresse HTTPS fournie par l\'hébergeur. Les adresses HTTP ne sont pas acceptées.</string>
     <string name="sync_failed">La dernière synchronisation a échoué.</string>

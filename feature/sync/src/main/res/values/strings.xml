@@ -59,7 +59,7 @@
     <string name="sync_resume_chapter">Resume at chapter %1$d</string>
     <string name="sync_position_progress">%1$s, %2$s</string>
     <string name="sync_google_account">Google account</string>
-    <string name="sync_what_is_synced">Your reading positions, bookmarks, highlights and notes, statistics, themes and pronunciation rules move between your devices. The books themselves stay on each device.</string>
+    <string name="sync_what_is_synced">Your positions, bookmarks, annotations, notes and short text excerpts or contexts are synced, along with statistics, themes and pronunciation rules. Book files stay on each device.</string>
     <string name="sync_personal_server">Personal server (WebDAV)</string>
     <string name="sync_personal_server_help">Nextcloud, ownCloud or another WebDAV server: use the HTTPS address from its host. HTTP addresses are not accepted.</string>
     <string name="sync_failed">The last sync failed.</string>

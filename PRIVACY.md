@@ -1,15 +1,15 @@
 # Politique de confidentialité — InkTone
 
-**Dernière mise à jour : 23 août 2026 · Version 1.0.0**
+**Dernière mise à jour : 11 décembre 2026 · Version 1.1.1**
 
 InkTone est un lecteur d'ebooks avec synthèse vocale, conçu pour fonctionner
 sans connexion. Ce document décrit précisément ce que l'application collecte,
 ce qu'elle envoie, et à qui.
 
-En résumé : **InkTone ne collecte aucune donnée personnelle, n'affiche aucune
-publicité et n'embarque aucun outil de mesure d'audience.** Vos livres, votre
-position de lecture et vos statistiques restent sur votre appareil, sauf si
-vous activez explicitement un service en ligne.
+En résumé : **pas de compte InkTone, pas de publicité ni de mesure
+d'audience.** Vos livres et vos données restent sur l'appareil, sauf lorsque
+vous utilisez explicitement une fonction en ligne (synchronisation, catalogue,
+téléchargement de voix ou service vocal distant).
 
 ---
 
@@ -20,8 +20,7 @@ vous activez explicitement un service en ligne.
   mesure d'audience, aucun traceur publicitaire, aucun identifiant
   publicitaire.
 - **Aucune publicité**, aucun contenu sponsorisé.
-- **Aucune revente ni partage de données** avec des tiers à des fins
-  commerciales — il n'y a rien à vendre.
+- **Aucune revente de données** ni partage à des fins publicitaires.
 - **Aucun accès global à votre stockage.** L'application n'a ni la permission
   `MANAGE_EXTERNAL_STORAGE`, ni `READ_EXTERNAL_STORAGE`. Elle n'accède qu'aux
   fichiers que vous désignez vous-même, via le sélecteur du système
@@ -40,24 +39,30 @@ l'application, et n'est jamais transmis sans action de votre part :
 | Statistiques de lecture | durées de lecture et d'écoute, séries de jours, horaires d'activité |
 | Réglages | thème, taille du texte, voix, vitesse, règles de prononciation |
 
-**Désinstaller l'application efface l'ensemble de ces données.** Elles ne
-survivent nulle part ailleurs.
+La désinstallation efface les données locales de l'application. Elle ne
+supprime pas les instantanés déjà envoyés à Google Drive ou à un serveur
+WebDAV, et ne révoque pas l'autorisation Google côté serveur.
 
-Les fichiers de vos livres, eux, restent là où vous les avez rangés :
-InkTone les lit, il ne les déplace pas et n'en envoie jamais le contenu.
+Les fichiers complets de vos livres restent là où vous les avez rangés :
+InkTone les lit, ne les déplace pas et ne les téléverse jamais. Toutefois,
+la synchronisation peut transmettre les courts extraits et contextes décrits
+ci-dessous ; Edge-TTS transmet le texte lu si vous choisissez cette voix.
 
 ## 3. Connexions réseau
 
 InkTone fonctionne intégralement hors ligne. Chaque connexion listée ci-dessous
-est **soit désactivée par défaut, soit déclenchée par une action explicite**.
+est désactivée par défaut, configurée par vous ou déclenchée par une action
+explicite.
 
 ### 3.1 Téléchargement des voix
 
 Les modèles de synthèse vocale ne sont pas embarqués dans l'application. Quand
-vous en demandez un, il est téléchargé depuis les publications du projet
-**sherpa-onnx**, sur GitHub :
+vous en demandez un, il est téléchargé depuis une publication GitHub :
 
-- `github.com/k2-fsa/sherpa-onnx` — modèles de voix et d'alignement.
+- Siwis (français) : publication du projet InkTone, sur
+  `github.com/issa14/InkTone`.
+- Kristin (anglais) et le modèle d'alignement NeMo : publications du projet
+  `github.com/k2-fsa/sherpa-onnx`.
 
 Aucune donnée personnelle n'accompagne cette requête. Elle relève de la
 politique de confidentialité de GitHub.
@@ -71,27 +76,41 @@ Si — et seulement si — vous configurez la synchronisation :
   inaccessible aux autres applications. InkTone ne peut ni lire ni modifier vos
   autres fichiers Drive. Points contactés : `accounts.google.com`,
   `oauth2.googleapis.com`, `www.googleapis.com`.
-- **WebDAV** : le serveur que vous indiquez, et lui seul.
+- **WebDAV** : le serveur HTTPS que vous indiquez, et lui seul. Les URL
+  `http://` sont refusées, y compris si une redirection HTTPS pointe vers HTTP.
 
-Sont synchronisés votre progression et vos statistiques de lecture, vos
-signets, vos annotations et surlignages, vos thèmes personnalisés et vos règles
-de prononciation — **jamais les fichiers de vos livres**.
+La synchronisation transmet les positions et statistiques de lecture, les
+signets, annotations, notes libres, thèmes personnalisés et règles de
+prononciation. Elle transmet aussi des identifiants de publications, leurs
+empreintes de fichiers, les marqueurs de suppression et des données de
+réconciliation.
 
-Cet instantané est déposé en clair dans cet espace : il n'est pas chiffré par
-un mot de passe comme l'est un export de sauvegarde. Il est protégé par le
-compte qui l'héberge — le vôtre — et par rien d'autre.
+Les positions peuvent inclure le chemin de ressource et jusqu'à 32 caractères
+de contexte avant et après chaque emplacement. Les extraits d'annotations et
+de signets sont limités à 280 caractères ; le texte de vos notes et règles de
+prononciation est transmis tel quel. **Les fichiers complets des livres ne
+sont jamais envoyés.**
+
+L'instantané est envoyé en JSON sans chiffrement de bout en bout : HTTPS
+chiffre le transport vers Google ou le serveur WebDAV, mais le fournisseur
+choisi peut lire les données qu'il héberge.
 
 Les jetons d'authentification et les identifiants WebDAV sont chiffrés au repos
-par le trousseau Android (`EncryptedSharedPreferences`, AES-256-GCM). Vous
-pouvez révoquer l'accès à tout moment depuis l'application, ou depuis les
-réglages de votre compte Google.
+par le trousseau Android (`EncryptedSharedPreferences`, AES-256-GCM). La
+déconnexion efface ces secrets locaux, mais ne supprime pas l'instantané
+distant. Elle ne révoque pas non plus l'autorisation OAuth chez Google :
+révoquez-la dans les réglages de votre compte Google si vous le souhaitez.
+Les fichiers WebDAV restants doivent être supprimés sur le serveur.
 
 ### 3.3 Catalogues OPDS (aucun par défaut)
 
 Si vous ajoutez un catalogue, InkTone contacte **l'adresse que vous avez
 saisie**, avec les identifiants que vous lui confiez (chiffrés au repos). Ces
 serveurs sont tiers : leurs pratiques de confidentialité leur appartiennent et
-InkTone n'en répond pas.
+InkTone n'en répond pas. Une adresse `http://` est acceptée avec un
+avertissement non désactivable, mais le trafic vers ce catalogue n'est pas
+chiffré : n'utilisez ce mode que pour un serveur de confiance sur votre réseau
+local. Préférez HTTPS, surtout si vous fournissez des identifiants.
 
 ### 3.4 Voix cloud Edge-TTS (désactivée par défaut)
 
@@ -101,9 +120,12 @@ Microsoft pour être synthétisé** — c'est la contrepartie inévitable d'une 
 distante. Les moteurs locaux (Sherpa-ONNX, voix système Android) n'envoient
 rien.
 
-Ce service s'appuie sur une API non officielle et peut cesser de fonctionner
-sans préavis. Il relève des conditions d'utilisation de Microsoft, qu'InkTone
-ne couvre pas.
+Quand Edge est sélectionné, InkTone peut aussi consulter un petit fichier
+d'état public hébergé sur GitHub Gist, au plus une fois par jour. Cette
+vérification ne transmet ni texte de livre ni identifiant de compte. Le service
+de synthèse s'appuie sur une API Microsoft non officielle et peut cesser de
+fonctionner sans préavis. Il relève des conditions d'utilisation de Microsoft,
+qu'InkTone ne couvre pas.
 
 ### 3.5 Rapports de plantage (désactivés par défaut)
 
@@ -132,7 +154,7 @@ nulle part.
 
 | Permission | Pourquoi |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS, utiliser Edge-TTS ou envoyer un rapport de plantage opt-in |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | poursuivre la narration écran éteint |
 | `POST_NOTIFICATIONS` | afficher les contrôles de lecture et la progression d'un import |
 | `WAKE_LOCK` | empêcher la mise en veille pendant la narration |
@@ -143,25 +165,28 @@ localisation, au micro, à la caméra, ni au stockage global.
 
 ## 6. Enfants
 
-InkTone ne s'adresse pas spécifiquement aux enfants et ne collecte sciemment
-aucune donnée les concernant. Rien n'étant collecté, aucune donnée d'aucun
-utilisateur, mineur ou non, ne se trouve entre nos mains.
+InkTone ne s'adresse pas spécifiquement aux enfants et ne leur demande pas de
+données. Les fonctions en ligne transmettent les données décrites dans cette
+politique aux fournisseurs choisis ou activés par l'utilisateur.
 
 ## 7. Vos droits
 
-Vos données étant exclusivement sur votre appareil :
+Pour les données locales et les copies envoyées à un service :
 
 - **Y accéder** : elles sont dans l'application, et l'export de sauvegarde
   vous en donne une copie complète.
-- **Les effacer** : désinstaller l'application les supprime intégralement.
-  L'écran Réglages permet aussi de réinitialiser les préférences et de vider
-  le cache.
+- **Les effacer** : désinstaller l'application supprime les données locales.
+  Cela ne supprime pas les instantanés distants. La déconnexion WebDAV efface
+  les identifiants locaux, pas les fichiers du serveur ; la déconnexion Google
+  efface les jetons locaux, mais l'autorisation doit être révoquée dans le
+  compte Google.
 - **Les emporter** : l'export de sauvegarde (chiffré) et l'export de
   statistiques (CSV, JSON) sont à votre disposition.
 
-Pour les données transmises à un service tiers que vous avez activé
-(Google Drive, Microsoft, un serveur OPDS ou WebDAV), adressez-vous à ce
-service : InkTone n'en détient pas de copie.
+Pour les données transmises à un service tiers que vous avez activé (Google
+Drive, Microsoft, un catalogue OPDS ou un serveur WebDAV), adressez-vous à ce
+service pour connaître ses durées de conservation et supprimer les copies qui
+y sont hébergées.
 
 ## 8. Modifications
 
