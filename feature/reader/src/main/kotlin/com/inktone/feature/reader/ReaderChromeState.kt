@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -7,7 +9,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.Bookmark
 
@@ -99,6 +104,11 @@ internal class ReaderChromeState {
         hudActivityTick++
     }
 
+    /** Doigt posé sur le HUD : relance son délai, sans le faire apparaître s'il est masqué. */
+    fun onHudPressed() {
+        if (isHudVisible) hudActivityTick++
+    }
+
     /** Appui sur la zone de lecture : basculement du HUD. */
     fun onReadingAreaTap(isPlaying: Boolean) {
         if (isPlaying) {
@@ -158,3 +168,17 @@ internal class ReaderChromeState {
 
 @Composable
 internal fun rememberReaderChromeState(): ReaderChromeState = remember { ReaderChromeState() }
+
+/**
+ * Relance le délai d'auto-masquage du HUD dès qu'un doigt se pose sur [this],
+ * sans consommer l'événement ; sans effet tant que le HUD est masqué. Relancé
+ * au seul clic, le délai pouvait échoir pendant l'appui : le panneau quittait
+ * la composition et le clic visé (« Écouter ») était perdu.
+ */
+internal fun Modifier.keepsHudVisibleOnPress(chrome: ReaderChromeState): Modifier =
+    pointerInput(chrome) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            chrome.onHudPressed()
+        }
+    }

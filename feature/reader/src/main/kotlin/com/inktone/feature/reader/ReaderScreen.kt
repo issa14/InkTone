@@ -887,7 +887,8 @@ fun ReaderScreen(
                 onBack = onBack,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .zIndex(1f),
+                    .zIndex(1f)
+                    .keepsHudVisibleOnPress(chrome),
                 surfaceColor = ThemeColors.barSurface(state.resolvedTheme),
                 contentColor = ThemeColors.barContent(state.resolvedTheme),
                 // Action la plus fréquente d'un lecteur, à un geste (audit UI P2-9).
@@ -1594,7 +1595,12 @@ SelectionActionPopup(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.fillMaxWidth().onSizeChanged { hudBottomHeightPx = it.height }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { hudBottomHeightPx = it.height }
+                    .keepsHudVisibleOnPress(chrome),
+            ) {
                 if (chrome.isHudVisible) {
                     // 3e.1 — pendant le TTS, la barre pilule remplace le panneau
                     // unifié (navigation par chapitre, retirée du panneau au lot

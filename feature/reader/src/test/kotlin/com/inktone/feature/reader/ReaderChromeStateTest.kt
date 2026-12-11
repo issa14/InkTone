@@ -31,6 +31,29 @@ class ReaderChromeStateTest {
     }
 
     @Test
+    fun un_doigt_pose_sur_le_bandeau_visible_relance_son_delai() {
+        val chrome = ReaderChromeState()
+        val tickBefore = chrome.hudActivityTick
+
+        chrome.onHudPressed()
+
+        assertTrue(chrome.isHudVisible)
+        assertTrue("l'appui en cours ne doit pas être coupé par l'auto-masquage", chrome.hudActivityTick > tickBefore)
+    }
+
+    @Test
+    fun un_doigt_pose_sur_la_zone_du_bandeau_masque_ne_le_fait_pas_apparaitre() {
+        val chrome = ReaderChromeState()
+        chrome.onReadingAreaTap(isPlaying = false)
+        val tickBefore = chrome.hudActivityTick
+
+        chrome.onHudPressed()
+
+        assertFalse(chrome.isHudVisible)
+        assertEquals(tickBefore, chrome.hudActivityTick)
+    }
+
+    @Test
     fun pendant_la_lecture_audio_l_appui_suit_un_cycle_a_trois_temps() {
         val chrome = ReaderChromeState()
 
