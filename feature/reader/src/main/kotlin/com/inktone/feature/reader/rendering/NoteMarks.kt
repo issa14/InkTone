@@ -12,6 +12,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.domain.model.Annotation
+import com.inktone.feature.reader.justifiedBoundingBox
 
 /*
  * Repère des notes dans le texte (audit UX 16) : un passage annoté d'une note ressemblait
@@ -43,7 +44,7 @@ internal fun DrawScope.drawNoteMarks(offsets: List<Int>, layout: TextLayoutResul
     val length = layout.layoutInput.text.length
     for (offset in offsets) {
         if (offset !in 0 until length) continue
-        val box = layout.getBoundingBox(offset)
+        val box = layout.justifiedBoundingBox(offset)
         // Ancrée sur la ligne de base : le haut de la boîte inclut l'interligne et
         // posait l'icône sur la ligne du dessus.
         val baseline = layout.getLineBaseline(layout.getLineForOffset(offset))

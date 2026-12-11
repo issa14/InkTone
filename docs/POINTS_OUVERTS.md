@@ -15,10 +15,6 @@ toujours ouvert dans le code.
 - **Pré-analyse retentée à chaque démarrage** : `RefreshStalePreAnalysesUseCase`
   échouait sur « L'Art d'avoir toujours raison » (page de titre hors
   `readingOrder`) et recommençait indéfiniment. Non revérifié depuis.
-- **Lignes justifiées** : les positions Compose (`getBoundingBox`,
-  `getPathForRange`) ignorent l'étirement des espaces ; les paragraphes à
-  figurines sont pour l'instant alignés à gauche. Le surlignage de narration
-  pourrait dériver de la même façon (non vérifié).
 
 ## Manques
 

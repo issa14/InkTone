@@ -9,6 +9,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
+import com.inktone.feature.reader.justifiedBoundingBox
 
 /** Étiquette de l'annotation portant l'adresse d'un lien dans un [AnnotatedString] (audit UX D15). */
 internal const val LINK_ANNOTATION_TAG = "href"
@@ -27,7 +28,7 @@ internal fun AnnotatedString.linkNear(layout: TextLayoutResult, position: Offset
     var bestDistance = Float.MAX_VALUE
     for (link in getStringAnnotations(LINK_ANNOTATION_TAG, 0, length)) {
         for (offset in link.start until minOf(link.end, laidOut)) {
-            val box = layout.getBoundingBox(offset)
+            val box = layout.justifiedBoundingBox(offset)
             val dx = maxOf(box.left - position.x, 0f, position.x - box.right)
             val dy = maxOf(box.top - position.y, 0f, position.y - box.bottom)
             if (dx > slopX || dy > slopY) continue
