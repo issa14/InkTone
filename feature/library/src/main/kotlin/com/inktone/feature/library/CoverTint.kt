@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import coil.imageLoader
@@ -22,11 +23,11 @@ import kotlin.math.PI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Teinte dominante de la couverture, `null` tant qu'elle est inconnue ou si l'image est sans couleur. */
+/** Teinte (0–360°) dominante de la couverture, `null` tant qu'elle est inconnue ou si l'image est sans couleur. */
 @Composable
-internal fun rememberCoverTint(coverModel: Any?): State<Color?> {
+internal fun rememberCoverHue(coverModel: Any?): State<Float?> {
     val context = LocalContext.current
-    return produceState<Color?>(initialValue = null, coverModel) {
+    return produceState<Float?>(initialValue = null, coverModel) {
         value = null
         if (coverModel == null) return@produceState
         val request = ImageRequest.Builder(context)
@@ -36,7 +37,7 @@ internal fun rememberCoverTint(coverModel: Any?): State<Color?> {
             .allowHardware(false)
             .build()
         val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
-        value = bitmap?.let { withContext(Dispatchers.Default) { dominantTint(it.pixels())?.let(::Color) } }
+        value = bitmap?.let { withContext(Dispatchers.Default) { dominantHue(it.pixels()) } }
     }
 }
 
@@ -44,10 +45,11 @@ private fun Bitmap.pixels(): IntArray = IntArray(width * height).also { getPixel
 
 /**
  * Teinte dominante, pondérée par la couleur des pixels : le papier blanc et le noir ne comptent
- * pas. Clarté et saturation sont ramenées à une valeur fixe, pour qu'une couverture sombre ou
- * criarde donne un halo aussi discret qu'une autre. `null` si l'image est presque grise.
+ * pas. Seule la teinte est gardée : clarté et saturation viennent du thème ([coverHaloColor],
+ * [coverAccent]), pour qu'une couverture pâle ou criarde reste lisible. `null` si l'image est
+ * presque grise.
  */
-internal fun dominantTint(pixels: IntArray): Int? {
+internal fun dominantHue(pixels: IntArray): Float? {
     if (pixels.isEmpty()) return null
     val bins = FloatArray(HUE_BINS)
     var total = 0f
@@ -68,8 +70,7 @@ internal fun dominantTint(pixels: IntArray): Int? {
         x += cos(angle) * bins[bin]
         y += sin(angle) * bins[bin]
     }
-    val hue = ((atan2(y, x) / (2 * PI) + 1) % 1 * 360).toFloat()
-    return tintOf(hue)
+    return ((atan2(y, x) / (2 * PI) + 1) % 1 * 360).toFloat()
 }
 
 private fun hueAndChroma(pixel: Int): Pair<Float, Float> {
@@ -87,13 +88,32 @@ private fun hueAndChroma(pixel: Int): Pair<Float, Float> {
     return sector * 60f to chroma
 }
 
-private fun tintOf(hue: Float): Int {
-    fun channel(n: Int): Int {
-        val k = (n + hue / 60f) % 6
-        val value = TINT_VALUE * (1 - TINT_SATURATION * maxOf(0f, minOf(k, 4 - k, 1f)))
-        return (value * 255).toInt()
+/** Couleur du halo : franche, mais assez claire en clair et assez sourde en sombre pour rester un fond. */
+internal fun coverHaloColor(hue: Float, light: Boolean): Color =
+    if (light) Color.hsv(hue, HALO_LIGHT_SATURATION, HALO_LIGHT_VALUE) else Color.hsv(hue, HALO_DARK_SATURATION, HALO_DARK_VALUE)
+
+/**
+ * Accent tiré de la couverture pour le texte et les traits posés sur [background] : la teinte du
+ * livre, poussée vers le noir (fond clair) ou le blanc (fond sombre) jusqu'à tenir
+ * [MIN_ACCENT_CONTRAST] sur ce fond. Lisible quelle que soit la couverture, une jaune pâle comprise.
+ */
+internal fun coverAccent(hue: Float, background: Color): Color {
+    val light = background.luminance() >= 0.5f
+    val start = if (light) Color.hsv(hue, ACCENT_LIGHT_SATURATION, ACCENT_LIGHT_VALUE) else Color.hsv(hue, ACCENT_DARK_SATURATION, ACCENT_DARK_VALUE)
+    val toward = if (light) Color.Black else Color.White
+    var step = 0
+    var accent = start
+    while (contrast(accent, background) < MIN_ACCENT_CONTRAST && step < ACCENT_STEPS) {
+        step++
+        accent = lerp(start, toward, step / ACCENT_STEPS.toFloat())
     }
-    return (0xFF shl 24) or (channel(5) shl 16) or (channel(3) shl 8) or channel(1)
+    return accent
+}
+
+internal fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
 /** Halo elliptique derrière la couverture, éteint avant le bas de la carte. */
@@ -120,10 +140,18 @@ private const val SAMPLE_SIZE = 48
 private const val HUE_BINS = 24
 private const val MIN_PIXEL_CHROMA = 0.12f
 private const val MIN_MEAN_CHROMA = 0.015f
-private const val TINT_VALUE = 0.8f
-private const val TINT_SATURATION = 0.45f
-private const val LIGHT_STRENGTH = 0.30f
-private const val DARK_STRENGTH = 0.20f
+private const val HALO_LIGHT_SATURATION = 0.55f
+private const val HALO_LIGHT_VALUE = 0.85f
+private const val HALO_DARK_SATURATION = 0.8f
+private const val HALO_DARK_VALUE = 0.75f
+private const val ACCENT_LIGHT_SATURATION = 0.75f
+private const val ACCENT_LIGHT_VALUE = 0.55f
+private const val ACCENT_DARK_SATURATION = 0.7f
+private const val ACCENT_DARK_VALUE = 0.85f
+private const val MIN_ACCENT_CONTRAST = 4.5f
+private const val ACCENT_STEPS = 20
+private const val LIGHT_STRENGTH = 0.45f
+private const val DARK_STRENGTH = 0.75f
 private const val HALO_CENTER_Y = 0.32f
 private const val HALO_RADIUS = 0.7f
 private const val HALO_REACH = 0.42f

@@ -13,7 +13,8 @@ import org.junit.Rule
 import org.junit.Test
 
 // Textes lus dans les ressources : le test suit la langue du téléphone.
-private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+private fun text(id: Int, vararg args: Any): String =
+    InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
  * Non-régression du menu 3-points : les actions de la cible UX y sont, et la
@@ -63,6 +64,31 @@ class LibraryTopBarActionsSheetTest {
         // Réglages : seulement dans l'onglet Plus (Lot Navigation basse, C.4).
         composeTestRule.onNodeWithText("Réglages").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Réglages").assertDoesNotExist()
+    }
+
+    @Test
+    fun le_tri_personnalise_est_annonce_dans_la_description_du_bouton() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                LibraryTopBar(
+                    searchQuery = "",
+                    onSearchQueryChange = {},
+                    isSearchActive = false,
+                    onSearchActiveChange = {},
+                    sortOrder = LibrarySortOrder.TITLE,
+                    onSortOrderChange = {},
+                    layoutMode = LibraryLayoutMode.GRID_COVERS,
+                    onLayoutModeChange = {},
+                    selectedFormats = emptySet<PublicationFormat>(),
+                    onToggleFormat = {},
+                    onClearFormats = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription(
+            text(R.string.library_display_and_sort_active, text(R.string.library_sort_title)),
+        ).assertExists()
     }
 
 }

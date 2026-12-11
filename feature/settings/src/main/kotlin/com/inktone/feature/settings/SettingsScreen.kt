@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -761,11 +762,19 @@ private fun ToggleSetting(label: String, checked: Boolean, onCheckedChange: (Boo
     ListItem(
         headlineContent = { Text(label) },
         supportingContent = description?.let { { Text(it) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier.scale(SETTINGS_SWITCH_SCALE),
+            )
+        },
         colors = settingsItemColors(),
         modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
     )
 }
+
+internal const val SETTINGS_SWITCH_SCALE = 0.75f
 
 /**
  * Lot 6, Palier B — dialogue de confirmation générique pour les actions

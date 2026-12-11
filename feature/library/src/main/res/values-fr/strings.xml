@@ -187,6 +187,7 @@
     <string name="library_search_rest">Rechercher un livre</string>
     <string name="library_search_active">Titre, auteur, série, genre…</string>
     <string name="library_display_and_sort">Affichage et tri</string>
+    <string name="library_display_and_sort_active">Affichage et tri, tri actuel : %1$s</string>
     <string name="library_title">Bibliothèque</string>
     <string name="library_import_books">Importer des livres</string>
     <string name="library_search_books">Rechercher dans les livres</string>

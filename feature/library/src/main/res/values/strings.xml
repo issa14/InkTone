@@ -179,6 +179,7 @@
     <string name="library_search_rest">Search for a book</string>
     <string name="library_search_active">Title, author, series, genre…</string>
     <string name="library_display_and_sort">Display and sort</string>
+    <string name="library_display_and_sort_active">Display and sort, currently sorted by %1$s</string>
     <string name="library_title">Library</string>
     <string name="library_import_books">Import books</string>
     <string name="library_search_books">Search inside books</string>

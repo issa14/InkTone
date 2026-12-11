@@ -18,7 +18,7 @@ class PaletteContrastTest {
 
     // Fonds réels du thème (Color.kt)
     private val lightBg = Color(0xFFF4EEE3)   // Color.kt background
-    private val darkBg = Color(0xFF0F1419)    // Color.kt background sombre
+    private val darkBg = Color(0xFF100E0C)    // Color.kt background sombre
 
     // Nouvelles couleurs primary (Deadly Depths)
     private val primaryLight = Color(0xFF2C1E67)        // Accent700

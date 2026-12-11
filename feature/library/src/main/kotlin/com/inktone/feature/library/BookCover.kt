@@ -492,7 +492,12 @@ private val MenuHalo = Brush.radialGradient(
  * Hauteur réservée même à 0 %, pour garder les titres alignés d'une cellule à l'autre.
  */
 @Composable
-internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifier, thickness: Dp = ProgressLineHeight) {
+internal fun CoverProgressLine(
+    progressPercent: Int,
+    modifier: Modifier = Modifier,
+    thickness: Dp = ProgressLineHeight,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
     val animatedFraction by animateFloatAsState(
         targetValue = progressPercent.coerceIn(0, 100) / 100f,
         animationSpec = Motion.tween(),
@@ -513,7 +518,7 @@ internal fun CoverProgressLine(progressPercent: Int, modifier: Modifier = Modifi
                     .fillMaxWidth(animatedFraction)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(color),
             )
         }
     }

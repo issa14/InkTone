@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.Motion
@@ -439,6 +440,9 @@ internal fun LibraryTopBar(
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
     var showActionsSheet by remember { mutableStateOf(false) }
+    val colorScheme = MaterialTheme.colorScheme
+    val isLight = colorScheme.background.luminance() >= 0.5f
+    val hasCustomSort = sortOrder != LibrarySortOrder.RECENTLY_ADDED
 
     SearchPillTopBar(
         query = searchQuery,
@@ -451,7 +455,18 @@ internal fun LibraryTopBar(
             // Tri, type de fichier et mise en page : le statut se filtre par
             // les puces, « Filtrer » annonçait ce que la fenêtre ne fait pas.
             IconButton(onClick = { showFilterDialog = true }) {
-                AppIcon(AppSymbol.Sort, contentDescription = stringResource(R.string.library_display_and_sort))
+                AppIcon(
+                    AppSymbol.Sort,
+                    contentDescription = if (hasCustomSort) {
+                        stringResource(
+                            R.string.library_display_and_sort_active,
+                            stringResource(sortOrder.labelRes()),
+                        )
+                    } else {
+                        stringResource(R.string.library_display_and_sort)
+                    },
+                    tint = if (isLight && hasCustomSort) colorScheme.primary else colorScheme.onSurfaceVariant,
+                )
             }
             IconButton(onClick = { showActionsSheet = true }) {
                 AppIcon(AppSymbol.MoreActions, contentDescription = stringResource(R.string.library_book_actions))

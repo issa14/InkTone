@@ -268,7 +268,7 @@ private fun PronunciationRuleRow(
         Switch(
             checked = rule.isEnabled,
             onCheckedChange = { onToggle() },
-            modifier = Modifier.scale(SWITCH_SCALE),
+            modifier = Modifier.scale(SETTINGS_SWITCH_SCALE),
         )
     }
 }
@@ -387,7 +387,7 @@ private fun PronunciationRuleDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(checked = wholeWord, onCheckedChange = null, modifier = Modifier.scale(SWITCH_SCALE))
+                        Switch(checked = wholeWord, onCheckedChange = null, modifier = Modifier.scale(SETTINGS_SWITCH_SCALE))
                     }
                 }
                 // La suppression partage la ligne du mode avancé : loin d'« Enregistrer », et la
@@ -442,6 +442,5 @@ internal fun wholeWordExample(originalText: String): UiText {
     }
 }
 
-private const val SWITCH_SCALE = 0.75f
 private const val DISABLED_ALPHA = 0.55f
 private val FAB_CLEARANCE = 88.dp

@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.luminance
 /**
  * Palette de marque "Deadly Depths" (Sous-lot 2a) — violet signature
  * InkTone, remplace le bleu legacy. Contraste vérifié WCAG 2.x sur les
- * fonds réels (#F4EEE3 / #0F1419). En sombre, `primary` est un lavande
+ * fonds réels (#F4EEE3 / #100E0C). En sombre, `primary` est un lavande
  * clair : Material l'emploie comme couleur de texte (boutons texte, liens,
  * onglets), il doit tenir 4,5:1 sur les surfaces. Le violet profond de la
  * marque y passe en `primaryContainer`.
@@ -77,24 +77,25 @@ val InkToneDarkColorScheme = darkColorScheme(
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0F1419),
-    onBackground = Color(0xFFE2E2E6),
-    surface = Color(0xFF1A202C),
-    onSurface = Color(0xFFE2E2E6),
-    // Même raison qu'en clair : teinte bleu-gris de la marque, pas la base Material.
-    surfaceDim = Color(0xFF0F1419),
-    surfaceBright = Color(0xFF353C4A),
-    surfaceContainerLowest = Color(0xFF0B0F14),
-    surfaceContainerLow = Color(0xFF141A24),
-    surfaceContainer = Color(0xFF1B2230),
-    surfaceContainerHigh = Color(0xFF232A37),
-    surfaceContainerHighest = Color(0xFF2D3442),
-    surfaceVariant = Color(0xFF44464F),
-    onSurfaceVariant = Color(0xFFC4C6D0),
-    outline = Color(0xFF8E9099),
-    outlineVariant = Color(0xFF44464F),
-    inverseSurface = Color(0xFFE2E2E6),
-    inverseOnSurface = Color(0xFF1B1B1F),
+    // Encre chaude, pendant sombre du papier crème du thème clair : des noirs bruns plutôt que
+    // bleutés, sous lesquels le halo des couvertures garde sa couleur.
+    background = Color(0xFF100E0C),
+    onBackground = Color(0xFFECE6DC),
+    surface = Color(0xFF211D19),
+    onSurface = Color(0xFFECE6DC),
+    surfaceDim = Color(0xFF100E0C),
+    surfaceBright = Color(0xFF3A352E),
+    surfaceContainerLowest = Color(0xFF0B0A08),
+    surfaceContainerLow = Color(0xFF181613),
+    surfaceContainer = Color(0xFF211D19),
+    surfaceContainerHigh = Color(0xFF2A2621),
+    surfaceContainerHighest = Color(0xFF35302A),
+    surfaceVariant = Color(0xFF48433B),
+    onSurfaceVariant = Color(0xFFBDB5A8),
+    outline = Color(0xFF959087),
+    outlineVariant = Color(0xFF48433B),
+    inverseSurface = Color(0xFFECE6DC),
+    inverseOnSurface = Color(0xFF211D19),
     inversePrimary = Color(0xFF7661D1),
     scrim = Color.Black,
 )

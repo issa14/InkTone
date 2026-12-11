@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
@@ -41,6 +43,7 @@ import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
+import com.inktone.core.designsystem.cardContainer
 
 /**
  * Barre des onglets Livres et Notes : pas de titre, la recherche toujours visible en
@@ -68,7 +71,9 @@ internal fun SearchPillTopBar(
     TopAppBar(
         windowInsets = ReservedInsets.topAppBar,
         title = {
-            val searchColors = InkToneTextField.searchColors()
+            val colorScheme = MaterialTheme.colorScheme
+            val isLight = colorScheme.background.luminance() >= 0.5f
+            val searchColors = InkToneTextField.searchColors(containerColor = colorScheme.cardContainer)
             val searchShape = InkToneTextField.searchShape
             val interactionSource = remember { MutableInteractionSource() }
             // Champ de base habillé du décor Material : le TextField impose 56 dp de haut,
@@ -84,6 +89,13 @@ internal fun SearchPillTopBar(
                     .fillMaxWidth()
                     .padding(end = fieldEndPadding)
                     .height(SearchFieldHeight)
+                    .then(
+                        if (isLight && isActive) {
+                            Modifier.border(1.dp, colorScheme.primary.copy(alpha = SEARCH_ACTIVE_BORDER_ALPHA), searchShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .onFocusChanged { if (it.isFocused && !isActive) onActiveChange(true) },
             ) { innerTextField ->
                 TextFieldDefaults.DecorationBox(
@@ -105,10 +117,18 @@ internal fun SearchPillTopBar(
                         Crossfade(targetState = isActive, label = "searchLeading") { active ->
                             if (active) {
                                 IconButton(onClick = { onActiveChange(false) }) {
-                                    AppIcon(AppSymbol.Back, contentDescription = stringResource(R.string.library_search_close))
+                                    AppIcon(
+                                        AppSymbol.Back,
+                                        contentDescription = stringResource(R.string.library_search_close),
+                                        tint = if (isLight) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             } else {
-                                AppIcon(AppSymbol.Search, contentDescription = null)
+                                AppIcon(
+                                    AppSymbol.Search,
+                                    contentDescription = null,
+                                    tint = if (isLight) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     },
@@ -143,3 +163,4 @@ internal fun SearchPillTopBar(
 }
 
 private val SearchFieldHeight = 48.dp
+private const val SEARCH_ACTIVE_BORDER_ALPHA = 0.55f

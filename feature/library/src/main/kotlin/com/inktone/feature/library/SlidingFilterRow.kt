@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
@@ -108,19 +110,37 @@ private fun SlidingIndicator(bounds: Rect) {
     val left by animateFloatAsState(bounds.left, spec, label = "pillLeft")
     val width by animateFloatAsState(bounds.width, spec, label = "pillWidth")
     val density = LocalDensity.current
+    val colorScheme = MaterialTheme.colorScheme
+    val isLight = colorScheme.background.luminance() >= 0.5f
     Box(
         Modifier
             .offset { IntOffset(left.roundToInt(), (bounds.top + PillTouchInset.toPx()).roundToInt()) }
             .size(with(density) { width.toDp() }, with(density) { bounds.height.toDp() } - PillTouchInset * 2)
-            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            .background(
+                if (isLight) colorScheme.primaryContainer else colorScheme.secondaryContainer,
+                CircleShape,
+            )
+            .then(
+                if (isLight) {
+                    Modifier.border(1.dp, colorScheme.primary.copy(alpha = SELECTED_PILL_BORDER_ALPHA), CircleShape)
+                } else {
+                    Modifier
+                },
+            ),
     )
 }
 
 @Composable
 private fun FilterPill(label: String, count: Int?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberAppHaptics()
+    val colorScheme = MaterialTheme.colorScheme
+    val selectedColor = if (colorScheme.background.luminance() >= 0.5f) {
+        colorScheme.primary
+    } else {
+        colorScheme.onSecondaryContainer
+    }
     val color by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) selectedColor else colorScheme.onSurfaceVariant,
         label = "pillText",
     )
     val locale = LocalConfiguration.current.locales[0]
@@ -199,6 +219,7 @@ internal val PillHorizontalPadding = 14.dp
 
 /** Atténuation du compte : reste au-dessus de 4,5:1 sur le fond de la rangée. */
 private const val COUNT_ALPHA = 0.8f
+private const val SELECTED_PILL_BORDER_ALPHA = 0.42f
 
 internal val PillVerticalPadding = 8.dp
 

@@ -44,11 +44,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.stringResource
@@ -131,6 +135,10 @@ fun ReadingHomeScreen(
                 .windowInsetsPadding(ReservedInsets.statusBars),
         ) {
             val bottomInset = LocalBottomBarInset.current
+            // Teinte du livre mis en avant : halo et accents de la carte, anneau d'objectif en sombre.
+            val hero = state.currentBook ?: state.finishedBook ?: state.suggestedBook
+            val coverHue by rememberCoverHue(remember(hero?.coverUri) { hero?.coverModel() })
+            val colors = rememberHomeColors(coverHue)
             when {
                 // Premier chargement : rien plutôt qu'un squelette, le splash le couvre.
                 state.isLoading -> Unit
@@ -151,6 +159,7 @@ fun ReadingHomeScreen(
                         state.goal?.let { goal ->
                             DailyGoalRow(
                                 goal = goal,
+                                colors = colors,
                                 onClick = onOpenStatistics,
                                 modifier = Modifier.padding(horizontal = InkToneSpacing.lg),
                             )
@@ -160,6 +169,7 @@ fun ReadingHomeScreen(
                         HomeCard(
                             availableHeight = availableHeight,
                             state = state,
+                            colors = colors,
                             onIntent = viewModel::onIntent,
                             onChooseBook = { onChooseBook(state.hasUnreadBooks) },
                         )
@@ -194,6 +204,7 @@ fun ReadingHomeScreen(
 private fun HomeCard(
     availableHeight: Dp,
     state: ReadingHomeUiState,
+    colors: HomeColors,
     onIntent: (ReadingHomeIntent) -> Unit,
     onChooseBook: () -> Unit,
 ) {
@@ -205,9 +216,11 @@ private fun HomeCard(
             availableHeight = availableHeight,
             publication = current,
             progressPercent = state.currentBookProgressPercent,
+            colors = colors,
+            showHalo = false,
             onOpen = { onIntent(ReadingHomeIntent.ContinueReading) },
         ) {
-            ReadingProgress(state.currentBookProgressPercent, state.remainingMinutes)
+            ReadingProgress(state.currentBookProgressPercent, state.remainingMinutes, colors.accent)
             ReadActions(
                 readLabel = stringResource(R.string.home_continue),
                 isNarrating = state.isCurrentBookNarrating,
@@ -219,6 +232,7 @@ private fun HomeCard(
             availableHeight = availableHeight,
             publication = finished,
             progressPercent = state.progressMap[finished.id],
+            colors = colors,
             label = "Vous avez terminé",
             isFinished = true,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(finished.id)) },
@@ -229,6 +243,7 @@ private fun HomeCard(
             availableHeight = availableHeight,
             publication = suggested,
             progressPercent = null,
+            colors = colors,
             label = "Prêt à commencer",
             isStarted = false,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
@@ -259,24 +274,23 @@ private fun HeroBookCard(
     availableHeight: Dp,
     publication: Publication,
     progressPercent: Int?,
+    colors: HomeColors,
+    showHalo: Boolean = true,
     onOpen: () -> Unit,
     label: String? = null,
     isFinished: Boolean = false,
     isStarted: Boolean = true,
     details: @Composable ColumnScope.() -> Unit,
 ) {
-    val tint by rememberCoverTint(remember(publication.coverUri) { publication.coverModel() })
-    val haloColor = animateColorAsState(
-        targetValue = tint ?: Color.Transparent,
-        animationSpec = tween(reducedMotionDuration(Motion.DURATION_SLOW_MS)),
-        label = "coverHalo",
-    )
     InkToneCard(modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg)) {
         CoverFillingLayout(
             targetHeight = availableHeight - CardVerticalPadding * 2,
             modifier = Modifier
                 .fillMaxWidth()
-                .coverHalo({ haloColor.value }, MaterialTheme.colorScheme.cardContainer)
+                .then(
+                    if (showHalo) Modifier.coverHalo({ colors.halo }, MaterialTheme.colorScheme.cardContainer)
+                    else Modifier,
+                )
                 .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
             cover = {
                 Box(propagateMinConstraints = true) {
@@ -359,6 +373,15 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
     // « Écouter » était coupé en « Écout » (audit UX 7).
     val stacked = LocalDensity.current.fontScale > StackedButtonsFontScale
     val buttonWidth = if (stacked) Modifier.fillMaxWidth() else Modifier
+    val scheme = MaterialTheme.colorScheme
+    val readButtonColors = if (scheme.background.luminance() < 0.5f) {
+        ButtonDefaults.buttonColors(
+            containerColor = scheme.inversePrimary,
+            contentColor = Color.White,
+        )
+    } else {
+        ButtonDefaults.buttonColors()
+    }
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = HeroActionsGap),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -368,6 +391,7 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
         Button(
             onClick = onRead,
             modifier = buttonWidth.weight(1.25f),
+            colors = readButtonColors,
             contentPadding = HeroButtonPadding,
         ) {
             Text(readLabel)
@@ -375,7 +399,11 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
         FilledTonalButton(
             onClick = onToggleListening,
             modifier = buttonWidth.weight(1f),
-            colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            // Neutre chaud plutôt que lavande : la couleur de la carte vient de la couverture.
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
             contentPadding = HeroButtonPadding,
         ) {
             AppIcon(
@@ -434,15 +462,15 @@ private fun BookStrip(
 
 /** Trait de progression et ses deux repères ; rien si ni l'un ni l'autre n'est connu. */
 @Composable
-private fun ReadingProgress(progressPercent: Int?, remainingMinutes: Long?) {
+private fun ReadingProgress(progressPercent: Int?, remainingMinutes: Long?, accent: Color) {
     if (progressPercent == null && remainingMinutes == null) return
     Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        progressPercent?.let { CoverProgressLine(it, thickness = 3.dp) }
+        progressPercent?.let { CoverProgressLine(it, thickness = 3.dp, color = accent) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 text = progressPercent?.let { stringResource(R.string.library_book_progress_read, percentText(it).resolve()) }.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = accent,
             )
             remainingMinutes?.let {
                 Text(
@@ -457,7 +485,7 @@ private fun ReadingProgress(progressPercent: Int?, remainingMinutes: Long?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DailyGoalRow(goal: DailyGoalState, colors: HomeColors, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // Sans carte : en tête d'écran, une ligne d'information discrète plutôt qu'une bannière.
     Row(
         modifier = modifier
@@ -476,6 +504,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Mo
             )
             CircularProgressIndicator(
                 progress = { animatedProgress },
+                color = colors.ring,
                 modifier = Modifier.size(36.dp),
                 strokeWidth = 3.dp,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -485,7 +514,7 @@ private fun DailyGoalRow(goal: DailyGoalState, onClick: () -> Unit, modifier: Mo
                 AppIcon(
                     AppSymbol.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = colors.ring,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -663,3 +692,22 @@ internal fun streakLine(goal: DailyGoalState): UiText? = when {
 }
 
 private const val StackedButtonsFontScale = 1.3f
+
+/** Couleurs que l'écran tire de la couverture mise en avant ; celles du thème sans couverture colorée. */
+@Stable
+private class HomeColors(halo: State<Color>, accent: State<Color>, ring: State<Color>) {
+    val halo by halo
+    val accent by accent
+    val ring by ring
+}
+
+@Composable
+private fun rememberHomeColors(coverHue: Float?): HomeColors {
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.background.luminance() >= 0.5f
+    val spec = tween<Color>(reducedMotionDuration(Motion.DURATION_SLOW_MS))
+    val halo = animateColorAsState(coverHue?.let { coverHaloColor(it, light) } ?: Color.Transparent, spec, label = "coverHalo")
+    val accent = animateColorAsState(coverHue?.let { coverAccent(it, scheme.cardContainer) } ?: scheme.primary, spec, label = "coverAccent")
+    val ring = if (light) rememberUpdatedState(scheme.primary) else accent
+    return remember(halo, accent, ring) { HomeColors(halo, accent, ring) }
+}
