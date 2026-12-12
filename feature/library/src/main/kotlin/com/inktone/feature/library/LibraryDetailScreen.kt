@@ -185,8 +185,11 @@ fun LibraryDetailScreen(
                         IconButton(onClick = { viewModel.onIntent(LibraryDetailIntent.SetSearchActive(true)) }) {
                             AppIcon(AppSymbol.Search, contentDescription = stringResource(R.string.library_search))
                         }
-                        IconButton(onClick = { showFilterDialog = true }) {
-                            AppIcon(AppSymbol.Filter, contentDescription = stringResource(R.string.library_filter))
+                        // Une série se lit dans l'ordre de ses tomes : ni tri ni filtre de format.
+                        if (category != LibraryDetailCategory.SERIES) {
+                            IconButton(onClick = { showFilterDialog = true }) {
+                                AppIcon(AppSymbol.Filter, contentDescription = stringResource(R.string.library_filter))
+                            }
                         }
                     },
                     colors = inkToneTopAppBarColors(),
@@ -283,7 +286,6 @@ fun LibraryDetailScreen(
             onDismiss = { showFilterDialog = false },
             showStatusFilter = false,
             showLayoutSection = false,
-            showVolumeSort = category == LibraryDetailCategory.SERIES,
         )
     }
 }

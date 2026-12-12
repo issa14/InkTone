@@ -45,8 +45,7 @@ data class LibraryDetailUiState(
     /** Progression de la série (statut, tome ciblé, compteur, trous) — catégorie SERIES uniquement. */
     val seriesProgress: SeriesProgress? = null,
     /**
-     * Lignes éditoriales du détail d'une série, hors recherche, sélection, tri
-     * autre que par tome et filtre de format :
+     * Lignes éditoriales du détail d'une série, hors recherche et sélection :
      * tomes avec repère, intercalaires des tomes manquants, sans numéro regroupés
      * en fin. Vide = liste plate habituelle.
      */
@@ -72,10 +71,9 @@ data class LibraryDetailUiState(
             null
         }
         val progress = if (category == LibraryDetailCategory.SERIES) seriesProgress(publications, startedIds) else null
-        // Liste éditoriale seulement dans l'ordre des tomes et sans filtre de format :
-        // sinon un tome trié ailleurs ou filtré serait annoncé « absent ».
-        val browsing = category == LibraryDetailCategory.SERIES && searchQuery.isBlank() && selectedIds.isEmpty() &&
-            sortOrder == LibrarySortOrder.VOLUME && selectedFormats.isEmpty()
+        // Le détail d'une série n'a ni tri ni filtre de format : seules la recherche
+        // et la sélection ramènent une liste plate.
+        val browsing = category == LibraryDetailCategory.SERIES && searchQuery.isBlank() && selectedIds.isEmpty()
         return copy(
             displayedPublications = displayed,
             selectedIds = selected,

@@ -44,7 +44,7 @@ import com.inktone.domain.model.PublicationFormat
  * Remplace le menu de tri et la bascule de disposition de la barre du
  * haut (lot 2a, tâche 2a.2).
  *
- * [showStatusFilter] = false depuis l'écran de détail Séries/Tags
+ * [showStatusFilter] = false depuis l'écran de détail d'un genre
  * (lot 2a.4) : y appliquer un changement de statut (ALL/UNREAD/...)
  * réinitialiserait le filtre serveur SERIES/TAG qui définit cet écran.
  * [showLayoutSection] = false au même endroit : cet écran est toujours
@@ -68,8 +68,6 @@ fun LibraryFilterDialog(
     onDismiss: () -> Unit,
     showStatusFilter: Boolean = true,
     showLayoutSection: Boolean = true,
-    /** Le tri par tome n'a de sens que dans le détail d'une série. */
-    showVolumeSort: Boolean = false,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -99,7 +97,8 @@ fun LibraryFilterDialog(
                         FilterSectionTitle(stringResource(R.string.library_sort_by))
                         Column(Modifier.selectableGroup()) {
                             LibrarySortOrder.entries
-                                .filter { showVolumeSort || it != LibrarySortOrder.VOLUME }
+                                // Le tri par tome est celui, fixe, du détail d'une série, qui n'ouvre pas ce dialogue.
+                                .filter { it != LibrarySortOrder.VOLUME }
                                 .forEach { order ->
                                     FilterRadioRow(
                                         label = stringResource(order.labelRes()),
