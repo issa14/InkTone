@@ -37,8 +37,12 @@ object SeriesNormalizer {
     /**
      * Version des règles de dérivation. L'incrémenter fait recalculer, au backfill suivant, toutes
      * les formes dérivées — jamais une surcharge manuelle.
+     *
+     * 2 : ajoute la déduction d'une série absente des métadonnées (`SeriesInference`). Sans ce
+     * changement de version, les livres déjà dérivés à la version 1 n'auraient jamais reçu de
+     * proposition : le backfill les considérait comme traités.
      */
-    const val DERIVATION_VERSION = 1
+    const val DERIVATION_VERSION = 2
 
     /** Clé canonique d'un nom : minuscules, sans accents ni ligatures, ponctuation repliée en espaces. */
     fun normalize(value: String): String {

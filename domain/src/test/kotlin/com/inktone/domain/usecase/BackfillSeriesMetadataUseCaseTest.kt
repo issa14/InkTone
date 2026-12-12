@@ -118,6 +118,30 @@ class BackfillSeriesMetadataUseCaseTest {
     }
 
     @Test
+    fun `un livre deja derive a l'ancienne version est repris pour la deduction`() = runTest {
+        // Cas réel du téléphone : la première passe (version 1, sans déduction) a marqué les
+        // livres « traités » sans leur trouver de série. Sans changement de version, ils
+        // n'auraient jamais reçu de proposition.
+        val repository = FakePublicationRepository().apply {
+            insert(
+                book("1", series = null, title = "Harry Potter - T01 - L'école des sorciers")
+                    .copy(seriesDerivedVersion = 1),
+            )
+            insert(
+                book("2", series = null, title = "Harry Potter - T02 - La chambre des secrets")
+                    .copy(seriesDerivedVersion = 1),
+            )
+        }
+
+        val outcome = BackfillSeriesMetadataUseCase(repository)()
+
+        assertEquals(2, outcome.inferred)
+        assertEquals("harry potter", repository.getById("1")!!.seriesNormalizedKey)
+        assertEquals(1f, repository.getById("1")!!.seriesIndex)
+        assertEquals(2f, repository.getById("2")!!.seriesIndex)
+    }
+
+    @Test
     fun `une bibliotheque fournie est traitee en une passe`() = runTest {
         val repository = FakePublicationRepository()
         repeat(480) { index ->

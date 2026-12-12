@@ -62,7 +62,7 @@ class BackfillSeriesMetadataUseCase(
                 displayName = canonical?.displayName ?: guess?.displayName,
                 status = canonical?.status ?: guess?.let { SeriesStatus.SUSPICIOUS },
                 version = SeriesNormalizer.DERIVATION_VERSION,
-                extractedIndex = canonical?.index,
+                extractedIndex = canonical?.index ?: guess?.index,
             )
             filled++
             if (guess != null) inferredCount++

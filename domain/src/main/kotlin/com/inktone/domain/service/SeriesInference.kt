@@ -9,6 +9,8 @@ data class InferredSeries(
     val displayName: String,
     val key: String,
     val source: Source,
+    /** Tome lu dans le titre (« T04 », « Tome 4 »), quand le fichier n'en déclare aucun. */
+    val index: Float? = null,
 ) {
     enum class Source {
         /** Un sujet DC commun à plusieurs livres (« Harry Potter »). */
@@ -138,7 +140,12 @@ object SeriesInference {
             .map { tokens.take(it).joinToString(" ") }
             .firstOrNull { it in keys } ?: return null
         val display = this[best]?.mostFrequent() ?: return null
-        return InferredSeries(display, best, InferredSeries.Source.TITLE_PREFIX)
+        return InferredSeries(
+            displayName = display,
+            key = best,
+            source = InferredSeries.Source.TITLE_PREFIX,
+            index = volumeFromTitle(publication.title),
+        )
     }
 
     // ─── Aides ──────────────────────────────────────────────────────────────────────────────────
@@ -151,6 +158,21 @@ object SeriesInference {
         if (words.size == 1 && words.first().length < 5) return false
         return words.none { it.all { char -> char.isDigit() } }
     }
+
+    /**
+     * Tome écrit dans le titre, forme courante des EPUB français : « Titre - T04 - … »,
+     * « Titre, Tome 4 », « Titre, T4 ». Jamais deviné s'il n'est pas écrit.
+     */
+    internal fun volumeFromTitle(title: String): Float? {
+        VolumeInTitle.find(title)?.let { match ->
+            return match.groupValues[1].replace(',', '.').toFloatOrNull()
+        }
+        return null
+    }
+
+    private val VolumeInTitle = Regex(
+        """(?i)(?:\bT(?:ome)?\s*\.?\s*|\bvol(?:ume)?\s*\.?\s*|\bbook\s*)(\d{1,3}(?:[.,]\d+)?)\b""",
+    )
 
     private fun MutableSet<String>.mostFrequent(): String =
         groupingBy { it }.eachCount().entries
