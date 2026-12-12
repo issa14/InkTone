@@ -222,10 +222,12 @@ fun LibraryScreen(
                     allSelected = state.selectedIds.size == state.displayedPublications.size,
                     allFavorite = selection.all { it.isFavorite },
                     allPinned = selection.all { it.isPinned },
+                    allRead = selection.all { it.finishedAt != null },
                     onClose = { viewModel.onIntent(LibraryIntent.ClearSelection) },
                     onToggleAll = { viewModel.onIntent(LibraryIntent.ToggleSelectAll) },
                     onToggleFavorite = { viewModel.onIntent(LibraryIntent.ToggleSelectionFavorite) },
                     onTogglePin = { viewModel.onIntent(LibraryIntent.ToggleSelectionPin) },
+                    onToggleRead = { viewModel.onIntent(LibraryIntent.ToggleSelectionRead) },
                     onDelete = { showDeleteSelection = true },
                     scrollBehavior = topBarScrollBehavior,
                 )

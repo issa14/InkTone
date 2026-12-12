@@ -35,10 +35,12 @@ internal fun SelectionTopBar(
     allSelected: Boolean,
     allFavorite: Boolean,
     allPinned: Boolean,
+    allRead: Boolean,
     onClose: () -> Unit,
     onToggleAll: () -> Unit,
     onToggleFavorite: () -> Unit,
     onTogglePin: () -> Unit,
+    onToggleRead: () -> Unit,
     onDelete: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
@@ -77,6 +79,13 @@ internal fun SelectionTopBar(
                     AppSymbol.Pin,
                     contentDescription = stringResource(if (allPinned) R.string.book_unpin else R.string.book_pin),
                     selected = allPinned,
+                )
+            }
+            IconButton(onClick = onToggleRead) {
+                AppIcon(
+                    if (allRead) AppSymbol.VisibilityOff else AppSymbol.DoneAll,
+                    contentDescription = stringResource(if (allRead) R.string.book_mark_unread else R.string.book_mark_read),
+                    selected = allRead,
                 )
             }
             IconButton(onClick = onDelete) {

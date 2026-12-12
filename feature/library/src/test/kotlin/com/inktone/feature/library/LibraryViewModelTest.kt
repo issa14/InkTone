@@ -414,6 +414,22 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun `marquer comme lu de la selection - tous si l'un ne l'est pas, non lus s'ils le sont tous`() = runTest {
+        val repository = FakePublicationRepository()
+        val viewModel = selectionViewModel(repository, "a", "b")
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryIntent.ToggleSelectionRead)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repository.observeAll().first().all { it.finishedAt != null })
+
+        viewModel.onIntent(LibraryIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryIntent.ToggleSelectionRead)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repository.observeAll().first().all { it.finishedAt == null })
+    }
+
+    @Test
     fun `tout selectionner porte sur les livres affiches et se defait au second appui`() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("favori").copy(isFavorite = true))

@@ -249,6 +249,7 @@ sealed interface LibraryIntent {
     /** Épinglés pour tous, sauf s'ils le sont déjà tous : alors aucun. */
     data object ToggleSelectionPin : LibraryIntent
     data object DeleteSelection : LibraryIntent
+    data object ToggleSelectionRead : LibraryIntent
 }
 
 /**

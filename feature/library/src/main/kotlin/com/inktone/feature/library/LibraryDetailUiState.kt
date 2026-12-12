@@ -73,6 +73,7 @@ sealed interface LibraryDetailIntent {
     data object ToggleSelectionFavorite : LibraryDetailIntent
     data object ToggleSelectionPin : LibraryDetailIntent
     data object DeleteSelection : LibraryDetailIntent
+    data object ToggleSelectionRead : LibraryDetailIntent
 }
 
 sealed interface LibraryDetailEffect {

@@ -108,6 +108,10 @@ class LibraryDetailViewModel @Inject constructor(
             LibraryDetailIntent.DeleteSelection -> actOnSelection { books ->
                 books.forEach { deletePublication(it.id) }
             }
+            LibraryDetailIntent.ToggleSelectionRead -> actOnSelection { books ->
+                val read = !books.all { it.finishedAt != null }
+                books.forEach { setPublicationReadingStatus(it.id, read) }
+            }
         }
     }
 

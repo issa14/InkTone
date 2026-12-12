@@ -225,6 +225,10 @@ class LibraryViewModel @Inject constructor(
             LibraryIntent.DeleteSelection -> actOnSelection { books ->
                 books.forEach { deletePublication(it.id) }
             }
+            LibraryIntent.ToggleSelectionRead -> actOnSelection { books ->
+                val read = !books.all { it.finishedAt != null }
+                books.forEach { setPublicationReadingStatus(it.id, read) }
+            }
             LibraryIntent.SyncNow -> viewModelScope.launch {
                 // UX §Bottom sheet 3-points (tranché) : si aucun service de
                 // sync n'est configuré, le tap ouvre directement l'écran de

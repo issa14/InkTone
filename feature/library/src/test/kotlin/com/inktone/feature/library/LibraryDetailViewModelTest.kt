@@ -204,4 +204,28 @@ class LibraryDetailViewModelTest {
         assertEquals(null, repository.getById("1"))
         assertEquals("2", repository.getById("2")!!.id)
     }
+
+    @Test
+    fun marquer_comme_lu_bascule_la_selection_puis_la_redeferme() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "S"))
+        repository.insert(publication("2", seriesName = "S"))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "S"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectionRead)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repository.getById("1")!!.finishedAt != null)
+        assertTrue(repository.getById("2")!!.finishedAt != null)
+        assertEquals(emptySet<String>(), viewModel.state.value.selectedIds)
+
+        // Tout est déjà lu : le second geste repasse à non lu.
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectionRead)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, repository.getById("1")!!.finishedAt)
+        assertEquals(null, repository.getById("2")!!.finishedAt)
+    }
 }
