@@ -1,7 +1,6 @@
 package com.inktone.feature.library
 
 import androidx.compose.ui.platform.LocalDensity
-import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
@@ -326,7 +325,6 @@ fun LibraryScreen(
                         onTogglePin = { id, isPinned -> viewModel.onIntent(LibraryIntent.TogglePin(id, isPinned)) },
                         onDelete = { id -> viewModel.onIntent(LibraryIntent.DeletePublication(id)) },
                         onSetReadingStatus = { id, isRead -> viewModel.onIntent(LibraryIntent.SetReadingStatus(id, isRead)) },
-                        onChangeLanguage = { id, language -> viewModel.onIntent(LibraryIntent.ChangeLanguage(id, language)) },
                         onToggleSelection = { id -> viewModel.onIntent(LibraryIntent.ToggleSelection(id)) },
                         onEditMetadata = onEditMetadata,
                     )
@@ -469,7 +467,6 @@ private fun LibraryContent(
     onTogglePin: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onSetReadingStatus: (String, Boolean) -> Unit,
-    onChangeLanguage: (String, ContentLanguage) -> Unit,
     onToggleSelection: (String) -> Unit,
     onEditMetadata: (String) -> Unit,
 ) = BoxWithConstraints {
@@ -517,7 +514,6 @@ private fun LibraryContent(
                             onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                             onDelete = { onDelete(publication.id) },
                             onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
-                            onChangeLanguage = { onChangeLanguage(publication.id, it) },
                             decodeWidth = coverWidth,
                             onLongClick = { onToggleSelection(publication.id) },
                             isSelected = selectionOf(publication.id),
@@ -545,7 +541,6 @@ private fun LibraryContent(
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
                         onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
-                        onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         decodeWidth = coverWidth,
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
@@ -567,7 +562,6 @@ private fun LibraryContent(
                         onTogglePin = { onTogglePin(publication.id, !publication.isPinned) },
                         onDelete = { onDelete(publication.id) },
                         onSetReadingStatus = { isRead -> onSetReadingStatus(publication.id, isRead) },
-                        onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
                         onEditMetadata = { onEditMetadata(publication.id) },
@@ -685,7 +679,6 @@ private fun BookGridCell(
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
     onSetReadingStatus: (Boolean) -> Unit,
-    onChangeLanguage: (ContentLanguage) -> Unit,
     decodeWidth: Dp,
     onLongClick: () -> Unit,
     isSelected: Boolean?,
@@ -704,7 +697,6 @@ private fun BookGridCell(
             onTogglePin = onTogglePin,
             onDelete = onDelete,
             onSetReadingStatus = onSetReadingStatus,
-            onChangeLanguage = onChangeLanguage,
             decodeWidth = decodeWidth,
             onLongClick = onLongClick,
             isSelected = isSelected,
@@ -769,7 +761,6 @@ internal fun PublicationListRow(
     onTogglePin: () -> Unit = {},
     onDelete: () -> Unit = {},
     onSetReadingStatus: (Boolean) -> Unit = {},
-    onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
     // Sélection multiple : voir les paramètres du même nom de [BookCover].
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean? = null,
@@ -930,7 +921,6 @@ internal fun PublicationListRow(
         BookDetailsSheet(
             publication = publication,
             onDismiss = { showDetailsSheet = false },
-            onChangeLanguage = onChangeLanguage,
             onEditMetadata = onEditMetadata,
         )
     }

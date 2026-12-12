@@ -13,12 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.IconButton
 import com.inktone.domain.valueobject.ContentLanguage
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -175,13 +170,10 @@ fun DeleteConfirmationDialog(
 fun BookDetailsSheet(
     publication: Publication,
     onDismiss: () -> Unit,
-    // `null` : langue affichée sans pouvoir la changer (écran qui ne la gère pas).
-    onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
-    // `null` : pas d'édition des métadonnées (écran qui n'y mène pas).
+    // `null` : pas d'édition des métadonnées (écran qui n'y mène pas), donc pas de crayon.
     onEditMetadata: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
-    var showLanguageDialog by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
@@ -189,30 +181,36 @@ fun BookDetailsSheet(
                 .padding(bottom = InkToneSpacing.xxl)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                publication.title.cleanedForDisplay(),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+            // La fiche se lit ; un seul crayon mène à l'écran qui corrige tout le livre.
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    publication.title.cleanedForDisplay(),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = InkToneSpacing.sm)
+                        .semantics { heading() },
+                )
+                if (onEditMetadata != null) {
+                    IconButton(onClick = onEditMetadata) {
+                        AppIcon(
+                            AppSymbol.Edit,
+                            contentDescription = stringResource(R.string.book_detail_edit),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             if (!publication.subtitle.isNullOrBlank()) {
                 Text(publication.subtitle!!, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(InkToneSpacing.sm))
             if (publication.authors.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_authors), publication.authors.cleanedAuthorsForDisplay())
             publication.publisher?.let { DetailRow(stringResource(R.string.book_detail_publisher), it) }
-            if (onEditMetadata != null) {
-                EditableDetailRow(
-                    stringResource(R.string.publication_info_field_title),
-                    publication.title.cleanedForDisplay(),
-                    onClick = onEditMetadata,
-                )
-            }
-            val languageValue = languageForDisplay(publication.language, LocalConfiguration.current.locales[0]).resolve()
-            if (onChangeLanguage != null) {
-                EditableDetailRow(stringResource(R.string.book_detail_language), languageValue, onClick = { showLanguageDialog = true })
-            } else {
-                DetailRow(stringResource(R.string.book_detail_language), languageValue)
-            }
+            DetailRow(
+                stringResource(R.string.book_detail_language),
+                languageForDisplay(publication.language, LocalConfiguration.current.locales[0]).resolve(),
+            )
             DetailRow(stringResource(R.string.book_detail_format), publication.format.name)
             DetailRow(stringResource(R.string.book_detail_size), fileSizeText(publication.fileSize).resolve())
             // Lot 12, tâche 12.12 — libellé conditionnel selon le format :
@@ -241,17 +239,6 @@ fun BookDetailsSheet(
             }
         }
     }
-    if (showLanguageDialog && onChangeLanguage != null) {
-        BookLanguageDialog(
-            current = publication.contentLanguage,
-            onConfirm = { language ->
-                showLanguageDialog = false
-                // Une langue déclarée « en-US » vaut déjà l'anglais : rien à réécrire.
-                if (ContentLanguage.parse(publication.language) != language) onChangeLanguage(language)
-            },
-            onDismiss = { showLanguageDialog = false },
-        )
-    }
 }
 
 @Composable
@@ -263,65 +250,12 @@ private fun DetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun EditableDetailRow(label: String, value: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClickLabel = stringResource(R.string.book_detail_change), role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DetailLabel(label)
-        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        AppIcon(AppSymbol.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
 private fun DetailLabel(label: String) {
     Text(
         label,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.width(96.dp),
-    )
-}
-
-/** Choix de la langue du livre parmi celles que l'app sait découper, lire et césurer. */
-@Composable
-internal fun BookLanguageDialog(
-    current: ContentLanguage,
-    onConfirm: (ContentLanguage) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var selected by remember(current) { mutableStateOf(current) }
-    val locale = LocalConfiguration.current.locales[0]
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.book_language_title)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.book_language_explanation))
-                Spacer(Modifier.height(InkToneSpacing.md))
-                // Groupe à choix unique : TalkBack annonce « sélectionné » et « 1 sur 2 ».
-                Column(Modifier.selectableGroup()) {
-                    ContentLanguage.SUPPORTED.forEach { language ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .selectable(selected = language == selected, role = Role.RadioButton, onClick = { selected = language }),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = language == selected, onClick = null)
-                            Text(languageDisplayName(language.code, locale), modifier = Modifier.padding(start = InkToneSpacing.sm))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.book_language_confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) } },
     )
 }
 
@@ -370,7 +304,7 @@ internal fun descriptionForDisplay(raw: String): AnnotatedString {
  * (« Français », « Anglais »). Un code que la plateforme ne connaît pas
  * est affiché tel quel plutôt que perdu.
  */
-private fun languageDisplayName(code: String, locale: Locale): String {
+internal fun languageDisplayName(code: String, locale: Locale): String {
     val name = Locale.forLanguageTag(code).getDisplayLanguage(locale)
     return if (name.isBlank() || name.equals(code, ignoreCase = true)) code
     else name.replaceFirstChar { it.titlecase(locale) }

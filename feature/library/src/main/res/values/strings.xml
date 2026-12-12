@@ -146,10 +146,9 @@
     <string name="book_detail_pages">Pages</string>
     <string name="book_detail_chapters">Chapters</string>
     <string name="book_detail_imported">Imported on</string>
-    <string name="book_detail_change">Change</string>
+    <string name="book_detail_edit">Edit book info</string>
     <string name="book_language_title">Book language</string>
     <string name="book_language_explanation">Used to split sentences, choose the voice and hyphenate words at the end of lines.</string>
-    <string name="book_language_confirm">OK</string>
     <string name="book_language_default">%1$s (default)</string>
     <string name="book_language_read_in">%1$s, read in %2$s</string>
     <!-- Onglet Lecture -->

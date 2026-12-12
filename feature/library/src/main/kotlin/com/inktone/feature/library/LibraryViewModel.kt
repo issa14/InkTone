@@ -1,6 +1,5 @@
 package com.inktone.feature.library
 
-import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
@@ -45,7 +44,6 @@ class LibraryViewModel @Inject constructor(
     private val readingStateRepository: ReadingStateRepository,
     private val toggleFavorite: ToggleFavoriteUseCase,
     private val togglePin: TogglePinUseCase,
-    private val changeLanguage: ChangePublicationLanguageUseCase,
     private val deletePublication: DeletePublicationUseCase,
     private val importProgressObserver: ImportProgressObserver,
     private val importResultsStore: ImportResultsStore,
@@ -135,9 +133,6 @@ class LibraryViewModel @Inject constructor(
             }
             is LibraryIntent.TogglePin -> viewModelScope.launch {
                 togglePin(intent.publicationId, intent.isPinned)
-            }
-            is LibraryIntent.ChangeLanguage -> viewModelScope.launch {
-                changeLanguage(intent.publicationId, intent.language)
             }
             is LibraryIntent.DeletePublication -> viewModelScope.launch {
                 deletePublication(intent.publicationId)

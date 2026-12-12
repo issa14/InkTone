@@ -1,9 +1,13 @@
 package com.inktone.feature.library
 
+import com.inktone.core.testing.fake.FakeChapterParser
+import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import com.inktone.domain.usecase.UpdatePublicationMetadataUseCase
+import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -29,8 +33,14 @@ class PublicationInfoViewModelTest {
     @After
     fun tearDown() { Dispatchers.resetMain() }
 
-    private fun publication() = Publication(
-        id = "book-1", title = "Titre", authors = listOf("Auteur un", "Auteur deux"),
+    private fun viewModel(repository: FakePublicationRepository) = PublicationInfoViewModel(
+        repository,
+        UpdatePublicationMetadataUseCase(repository),
+        ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()),
+    )
+
+    private fun publication(language: String? = null) = Publication(
+        id = "book-1", title = "Titre", authors = listOf("Auteur un", "Auteur deux"), language = language,
         format = PublicationFormat.EPUB, fileUri = "content://fake/1", fileHash = "hash-1",
         fileSize = 100L, chapterCount = 10, importDate = 0L,
     )
@@ -38,7 +48,7 @@ class PublicationInfoViewModelTest {
     @Test
     fun charge_le_titre_et_les_auteurs_du_livre() = runTest(dispatcher) {
         val repository = FakePublicationRepository().apply { insert(publication()) }
-        val viewModel = PublicationInfoViewModel(repository, UpdatePublicationMetadataUseCase(repository))
+        val viewModel = viewModel(repository)
 
         viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
         dispatcher.scheduler.advanceUntilIdle()
@@ -52,7 +62,7 @@ class PublicationInfoViewModelTest {
     @Test
     fun un_titre_blanc_desactive_l_enregistrement() = runTest(dispatcher) {
         val repository = FakePublicationRepository().apply { insert(publication()) }
-        val viewModel = PublicationInfoViewModel(repository, UpdatePublicationMetadataUseCase(repository))
+        val viewModel = viewModel(repository)
 
         viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
         dispatcher.scheduler.advanceUntilIdle()
@@ -64,7 +74,7 @@ class PublicationInfoViewModelTest {
     @Test
     fun enregistre_le_titre_et_les_auteurs_normalises_puis_se_ferme() = runTest(dispatcher) {
         val repository = FakePublicationRepository().apply { insert(publication()) }
-        val viewModel = PublicationInfoViewModel(repository, UpdatePublicationMetadataUseCase(repository))
+        val viewModel = viewModel(repository)
         viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -83,11 +93,42 @@ class PublicationInfoViewModelTest {
     @Test
     fun un_livre_introuvable_emette_une_fermeture() = runTest(dispatcher) {
         val repository = FakePublicationRepository()
-        val viewModel = PublicationInfoViewModel(repository, UpdatePublicationMetadataUseCase(repository))
+        val viewModel = viewModel(repository)
 
         viewModel.onIntent(PublicationInfoIntent.Load("absent"))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(PublicationInfoEffect.Missing, viewModel.effects.first())
+    }
+
+    @Test
+    fun enregistre_la_langue_choisie() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication(language = "fr")) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(ContentLanguage.FRENCH, viewModel.state.value.language)
+        viewModel.onIntent(PublicationInfoIntent.SetLanguage(ContentLanguage.ENGLISH))
+        viewModel.onIntent(PublicationInfoIntent.Save)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("en", repository.getById("book-1")!!.language)
+    }
+
+    @Test
+    fun corriger_le_titre_ne_reecrit_pas_la_langue_declaree() = runTest(dispatcher) {
+        // « de » n'est pas prise en charge : le livre est traité en français sans que
+        // la langue déclarée soit réécrite tant que l'utilisateur ne la choisit pas.
+        val repository = FakePublicationRepository().apply { insert(publication(language = "de")) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(PublicationInfoIntent.SetTitle("Autre titre"))
+        viewModel.onIntent(PublicationInfoIntent.Save)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("de", repository.getById("book-1")!!.language)
     }
 }

@@ -1,7 +1,6 @@
 package com.inktone.feature.library
 
 import com.inktone.core.ui.UiText
-import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.LibraryCounts
 import com.inktone.domain.model.Publication
@@ -225,7 +224,6 @@ sealed interface LibraryIntent {
 
     data class ToggleFavorite(val publicationId: String, val isFavorite: Boolean) : LibraryIntent
     data class TogglePin(val publicationId: String, val isPinned: Boolean) : LibraryIntent
-    data class ChangeLanguage(val publicationId: String, val language: ContentLanguage) : LibraryIntent
     data class DeletePublication(val publicationId: String) : LibraryIntent
     data class SetReadingStatus(val publicationId: String, val isRead: Boolean) : LibraryIntent
     data class ChangeFilter(val filter: FilterMode, val value: String? = null) : LibraryIntent

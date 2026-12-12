@@ -1,6 +1,5 @@
 package com.inktone.feature.library
 
-import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.FilterMode
@@ -37,7 +36,6 @@ class LibraryDetailViewModel @Inject constructor(
     private val readingStateRepository: ReadingStateRepository,
     private val toggleFavorite: ToggleFavoriteUseCase,
     private val togglePin: TogglePinUseCase,
-    private val changeLanguage: ChangePublicationLanguageUseCase,
     private val deletePublication: DeletePublicationUseCase,
     // Audit v1.0.0 (P5) — calcul de progression hors Main (injectable
     // pour les tests, voir di/IoDispatcher.kt).
@@ -66,9 +64,6 @@ class LibraryDetailViewModel @Inject constructor(
             }
             is LibraryDetailIntent.TogglePin -> viewModelScope.launch {
                 togglePin(intent.publicationId, intent.isPinned)
-            }
-            is LibraryDetailIntent.ChangeLanguage -> viewModelScope.launch {
-                changeLanguage(intent.publicationId, intent.language)
             }
             is LibraryDetailIntent.DeletePublication -> viewModelScope.launch {
                 deletePublication(intent.publicationId)

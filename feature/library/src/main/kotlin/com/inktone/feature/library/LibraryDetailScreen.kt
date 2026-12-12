@@ -259,7 +259,6 @@ fun LibraryDetailScreen(
                                         onSetReadingStatus = { isRead ->
                                             viewModel.onIntent(LibraryDetailIntent.SetReadingStatus(publication.id, isRead))
                                         },
-                                        onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
                                         onLongClick = { viewModel.onIntent(LibraryDetailIntent.ToggleSelection(publication.id)) },
                                         isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
                                         onEditMetadata = { onEditMetadata(publication.id) },
