@@ -241,6 +241,7 @@ fun LibraryDetailScreen(
             onDismiss = { showFilterDialog = false },
             showStatusFilter = false,
             showLayoutSection = false,
+            showVolumeSort = category == LibraryDetailCategory.SERIES,
         )
     }
 }

@@ -49,6 +49,7 @@
     <string name="library_sort_title">Titre</string>
     <string name="library_sort_author">Auteur</string>
     <string name="library_sort_recently_opened">Récents</string>
+    <string name="library_sort_volume">Tome</string>
     <string name="library_layout_covers">Couvertures seules</string>
     <string name="library_layout_detailed">Grille détaillée</string>
     <string name="library_layout_list">Liste</string>

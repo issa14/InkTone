@@ -165,6 +165,22 @@ class LibraryUiStateTest {
         assertEquals("zodiaque", state.seriesGroups.last().key)
     }
 
+    @Test
+    fun tri_par_tome_range_dans_l_ordre_et_relegue_les_sans_numero() {
+        val state = LibraryUiState(
+            publications = listOf(
+                publication("1", "Tome 2", "X", importDate = 0L).copy(seriesDerivedIndex = 2f),
+                publication("2", "Tome 1", "X", importDate = 0L).copy(seriesDerivedIndex = 1f, isPinned = true),
+                publication("3", "Intégrale", "X", importDate = 0L),
+                publication("4", "Tome 3", "X", importDate = 0L).copy(seriesDerivedIndex = 3f),
+            ),
+            sortOrder = LibrarySortOrder.VOLUME,
+        ).withDerivedFields(TestGenreNames)
+
+        // L'épinglage ne casse pas l'ordre des tomes ; un livre sans numéro finit par titre.
+        assertEquals(listOf("2", "1", "4", "3"), state.displayedPublications.map { it.id })
+    }
+
     /** Décision de l'auteur (audit UX) : au-delà du titre et de l'auteur, sans le texte des livres. */
     @Test
     fun recherche_porte_sur_serie_tags_editeur_et_description() {

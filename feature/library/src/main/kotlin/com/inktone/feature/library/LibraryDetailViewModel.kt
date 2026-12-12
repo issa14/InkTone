@@ -130,6 +130,12 @@ class LibraryDetailViewModel @Inject constructor(
             LibraryDetailCategory.SERIES -> FilterMode.SERIES
             LibraryDetailCategory.GENRE -> FilterMode.GENRE
         }
+        // Une série se lit dans l'ordre de ses tomes ; un genre garde l'ordre d'import.
+        _state.value = _state.value.copy(
+            category = category,
+            value = value,
+            sortOrder = if (category == LibraryDetailCategory.SERIES) LibrarySortOrder.VOLUME else LibrarySortOrder.RECENTLY_ADDED,
+        )
         observeJob = viewModelScope.launch {
             // Positions observées, plus lues une seule fois : pour un genre, le
             // flux des publications ne réémet pas quand seule une position

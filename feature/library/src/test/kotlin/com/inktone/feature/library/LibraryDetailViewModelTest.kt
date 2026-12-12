@@ -76,6 +76,21 @@ class LibraryDetailViewModelTest {
     }
 
     @Test
+    fun une_serie_s_ouvre_triee_par_tome_un_genre_garde_l_ordre_d_import() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "Trilogie du Vide"))
+        val viewModel = buildViewModel(repository)
+
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "Trilogie du Vide"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LibrarySortOrder.VOLUME, viewModel.state.value.sortOrder)
+
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "Fantasy"))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LibrarySortOrder.RECENTLY_ADDED, viewModel.state.value.sortOrder)
+    }
+
+    @Test
     fun charge_uniquement_les_publications_du_genre_demande() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("1", subjects = listOf("Fantasy")))

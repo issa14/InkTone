@@ -127,11 +127,24 @@ internal fun List<Publication>.filterAndSort(
         }
         LibrarySortOrder.RECENTLY_ADDED -> filtered.sortedByDescending { it.importDate }
         LibrarySortOrder.RECENTLY_OPENED -> filtered.sortedByDescending { it.lastOpened ?: 0L }
+        // Ordre des tomes : les livres sans numéro finissent par titre, jamais en tête.
+        LibrarySortOrder.VOLUME -> {
+            val collator = frenchCollator()
+            filtered
+                .map { it to it.seriesEffectiveIndex }
+                .sortedWith(
+                    compareBy<Pair<Publication, Float?>, Float?>(nullsLast()) { it.second }
+                        .thenBy(collator) { it.first.title },
+                )
+                .map { it.first }
+        }
     }
     // Lot 2b.1 — les livres épinglés remontent en tête, quel que soit le
     // tri actif. sortedByDescending est stable : l'ordre issu du tri
     // ci-dessus est conservé au sein de chaque groupe (épinglé/non).
-    val pinnedFirst = sorted.sortedByDescending { it.isPinned }
+    // Exception : l'ordre des tomes reste strict, sinon un livre épinglé
+    // casserait la lecture d'une série.
+    val pinnedFirst = if (sortOrder == LibrarySortOrder.VOLUME) sorted else sorted.sortedByDescending { it.isPinned }
     // En recherche, la pertinence prime ; le tri choisi et l'épinglage départagent chaque rang.
     return if (ranks == null) pinnedFirst else pinnedFirst.sortedBy { ranks.getValue(it.id) }
 }
@@ -206,7 +219,7 @@ private fun String.foldedForSearch(): String =
     combiningMarks.replace(Normalizer.normalize(this, Normalizer.Form.NFD), "").lowercase(Locale.FRENCH)
 
 /** Lot 2a.1 — « Récents » et « Récemment lus » fusionnés en RECENTLY_OPENED (decision actee, un seul `lastOpened` dans le domaine). */
-enum class LibrarySortOrder { RECENTLY_ADDED, TITLE, AUTHOR, RECENTLY_OPENED }
+enum class LibrarySortOrder { RECENTLY_ADDED, TITLE, AUTHOR, RECENTLY_OPENED, VOLUME }
 
 /** Lot 2a.1 — 2 dispositions, pas 3 : GRID (couverture + titre) retiree, decision finale UX (grille couvertures seules). */
 /**

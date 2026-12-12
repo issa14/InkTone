@@ -68,6 +68,8 @@ fun LibraryFilterDialog(
     onDismiss: () -> Unit,
     showStatusFilter: Boolean = true,
     showLayoutSection: Boolean = true,
+    /** Le tri par tome n'a de sens que dans le détail d'une série. */
+    showVolumeSort: Boolean = false,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -96,13 +98,15 @@ fun LibraryFilterDialog(
                     Column(Modifier.weight(1f)) {
                         FilterSectionTitle(stringResource(R.string.library_sort_by))
                         Column(Modifier.selectableGroup()) {
-                            LibrarySortOrder.entries.forEach { order ->
-                                FilterRadioRow(
-                                    label = stringResource(order.labelRes()),
-                                    selected = sortOrder == order,
-                                    onClick = { onSortOrderChange(order) },
-                                )
-                            }
+                            LibrarySortOrder.entries
+                                .filter { showVolumeSort || it != LibrarySortOrder.VOLUME }
+                                .forEach { order ->
+                                    FilterRadioRow(
+                                        label = stringResource(order.labelRes()),
+                                        selected = sortOrder == order,
+                                        onClick = { onSortOrderChange(order) },
+                                    )
+                                }
                         }
                     }
                     if (showStatusFilter) {

@@ -22,6 +22,7 @@ internal fun LibrarySortOrder.labelRes(): Int = when (this) {
     LibrarySortOrder.TITLE -> R.string.library_sort_title
     LibrarySortOrder.AUTHOR -> R.string.library_sort_author
     LibrarySortOrder.RECENTLY_OPENED -> R.string.library_sort_recently_opened
+    LibrarySortOrder.VOLUME -> R.string.library_sort_volume
 }
 
 @StringRes
