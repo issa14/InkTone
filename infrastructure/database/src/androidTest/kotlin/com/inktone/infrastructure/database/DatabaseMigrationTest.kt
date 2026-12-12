@@ -2322,6 +2322,28 @@ class DatabaseMigrationTest {
         v60.close()
     }
 
+    @Test
+    fun migration_60_vers_61_preserve_les_notes_et_initialise_les_citations() {
+        val v60 = helper.createDatabase(TEST_DB_NAME, 60)
+        v60.execSQL(
+            """
+            INSERT INTO free_notes (id, title, content, publicationId, color, isPinned, createdAt, updatedAt)
+            VALUES ('note-1', 'Carnet', '> « Passage »', NULL, NULL, 0, 100, 200)
+            """.trimIndent(),
+        )
+        v60.close()
+
+        val v61 = helper.runMigrationsAndValidate(TEST_DB_NAME, 61, true, MIGRATION_60_61)
+
+        v61.query("SELECT title, content, citationsJson FROM free_notes WHERE id = 'note-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Carnet", cursor.getString(0))
+            assertEquals("> « Passage »", cursor.getString(1))
+            assertEquals("[]", cursor.getString(2))
+        }
+        v61.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

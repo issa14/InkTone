@@ -12,6 +12,7 @@ import com.inktone.core.testing.fake.RecordingAudioPlayer
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.FreeNote
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
@@ -19,6 +20,7 @@ import com.inktone.domain.usecase.DeleteFreeNoteUseCase
 import com.inktone.domain.usecase.GetFreeNoteUseCase
 import com.inktone.domain.usecase.ReadTextAloudUseCase
 import com.inktone.domain.usecase.SaveFreeNoteUseCase
+import androidx.compose.ui.text.input.TextFieldValue
 import com.inktone.domain.valueobject.Locator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -181,6 +183,116 @@ class FreeNoteEditorViewModelTest {
         vm.onIntent(FreeNoteEditorIntent.HighlightInserted(quote))
         assertFalse(vm.state.value.isQuotePickerOpen)
         assertEquals("pub-9", vm.state.value.publicationId)
+        assertEquals(Locator("ch1.xhtml", 0, charOffset = 10), vm.state.value.citations.single().locator)
+    }
+
+    @Test
+    fun une_citation_et_son_locator_sont_sauvegardes_avec_la_note() = runTest {
+        val notes = FakeFreeNoteRepository()
+        val annotations = FakeAnnotationRepository().apply {
+            insert(annotation("hl-1", "pub-9", "Passage à retrouver", createdAt = 100L))
+        }
+        val vm = buildViewModel(freeNoteRepository = notes, annotationRepository = annotations)
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.SetContent("> « Passage à retrouver »"))
+        vm.onIntent(FreeNoteEditorIntent.OpenQuotePicker)
+        advanceUntilIdle()
+        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(vm.state.value.visibleQuotes.single()))
+        advanceUntilIdle()
+
+        val saved = vm.state.value
+        assertEquals(1, saved.citations.size)
+        assertEquals("hl-1", saved.citations.single().annotationId)
+        assertEquals(saved.citations, notes.getById(saved.noteId)?.citations)
+    }
+
+    @Test
+    fun effacer_le_blockquote_detache_la_citation_et_donne_de_quoi_la_remettre() = runTest {
+        val notes = FakeFreeNoteRepository()
+        val annotations = FakeAnnotationRepository().apply {
+            insert(annotation("hl-1", "pub-9", "Passage à retrouver", createdAt = 100L))
+        }
+        val publications = FakePublicationRepository().apply { insert(publication("pub-9", "L'Odyssée")) }
+        val vm = buildViewModel(
+            freeNoteRepository = notes,
+            annotationRepository = annotations,
+            publicationRepository = publications,
+        )
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.OpenQuotePicker)
+        advanceUntilIdle()
+        val quote = vm.state.value.visibleQuotes.single()
+        val block = formatHighlightQuote(quote)
+        vm.onIntent(FreeNoteEditorIntent.SetContent("Avant\n\n$block\n\nAprès"))
+        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(quote))
+        advanceUntilIdle()
+        assertEquals(1, vm.state.value.citations.size)
+
+        // Effacer la citation, c'est effacer son texte : les deux partent ensemble.
+        vm.onIntent(FreeNoteEditorIntent.SetContent("Avant\n\nAprès"))
+        advanceUntilIdle()
+
+        assertTrue("le lien part avec le texte", vm.state.value.citations.isEmpty())
+        val effect = vm.effects.first()
+        val removals = (effect as FreeNoteEditorEffect.CitationsRemoved).removals
+        assertEquals("hl-1", removals.single().citation.annotationId)
+        assertEquals("Avant", removals.single().beforeContext)
+        assertEquals("Après", removals.single().afterContext)
+        assertEquals(
+            "l'annulation remet le passage à sa place",
+            "Avant\n\n$block\n\nAprès",
+            TextFieldValue("Avant\n\nAprès").restoreCitations(removals).text,
+        )
+    }
+
+    @Test
+    fun une_correction_dans_le_passage_cite_ne_detache_pas_le_lien() = runTest {
+        val notes = FakeFreeNoteRepository()
+        val annotations = FakeAnnotationRepository().apply {
+            insert(annotation("hl-1", "pub-9", "Passage à retrouver", createdAt = 100L))
+        }
+        val publications = FakePublicationRepository().apply { insert(publication("pub-9", "L'Odyssée")) }
+        val vm = buildViewModel(
+            freeNoteRepository = notes,
+            annotationRepository = annotations,
+            publicationRepository = publications,
+        )
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.SetContent("> « Passage à retrouver »\n> — L'Odyssée"))
+        vm.onIntent(FreeNoteEditorIntent.OpenQuotePicker)
+        advanceUntilIdle()
+        vm.onIntent(FreeNoteEditorIntent.HighlightInserted(vm.state.value.visibleQuotes.single()))
+        advanceUntilIdle()
+
+        vm.onIntent(FreeNoteEditorIntent.SetContent("> « Passage corrigé »\n> — L'Odyssée"))
+        advanceUntilIdle()
+
+        assertEquals(1, vm.state.value.citations.size)
+    }
+
+    @Test
+    fun une_citation_annulee_est_rejouee_avec_la_note() = runTest {
+        val notes = FakeFreeNoteRepository()
+        val vm = buildViewModel(freeNoteRepository = notes)
+        advanceUntilIdle()
+        val citation = FreeNoteCitation(
+            id = "c1",
+            annotationId = "hl-1",
+            publicationId = "pub-9",
+            publicationTitle = "L'Odyssée",
+            excerpt = "Passage à retrouver",
+            locator = Locator("ch1.xhtml", 0, charOffset = 10),
+        )
+
+        vm.onIntent(FreeNoteEditorIntent.SetContent(formatHighlightQuote(citation)))
+        vm.onIntent(FreeNoteEditorIntent.RestoreCitations(listOf(citation)))
+        vm.onIntent(FreeNoteEditorIntent.SaveNowAndExit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(citation), notes.state.value.single().citations)
     }
 
     @Test

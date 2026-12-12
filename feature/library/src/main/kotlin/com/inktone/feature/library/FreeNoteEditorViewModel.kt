@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.FreeNote
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.usecase.DeleteFreeNoteUseCase
@@ -73,6 +74,7 @@ class FreeNoteEditorViewModel @Inject constructor(
                     content = existing.content,
                     publicationId = existing.publicationId,
                     publicationTitle = pubTitle,
+                    citations = existing.citations,
                     color = existing.color,
                     isPinned = existing.isPinned,
                     createdAt = existing.createdAt,
@@ -103,6 +105,7 @@ class FreeNoteEditorViewModel @Inject constructor(
             }
             is FreeNoteEditorIntent.SetContent -> {
                 if (intent.content == _state.value.content) return
+                dropVanishedCitations(intent.content)
                 _state.value = _state.value.copy(content = intent.content)
                 scheduleAutoSave()
             }
@@ -142,10 +145,24 @@ class FreeNoteEditorViewModel @Inject constructor(
             is FreeNoteEditorIntent.ToggleColorPicker -> {
                 _state.value = _state.value.copy(isColorPickerOpen = !_state.value.isColorPickerOpen)
             }
+            is FreeNoteEditorIntent.RestoreCitations -> {
+                val known = _state.value.citations.associateBy { it.id }
+                _state.value = _state.value.copy(citations = _state.value.citations + intent.citations.filter { it.id !in known })
+                scheduleAutoSave()
+            }
             is FreeNoteEditorIntent.HighlightInserted -> {
+                val citation = FreeNoteCitation(
+                    id = UUID.randomUUID().toString(),
+                    annotationId = intent.quote.id,
+                    publicationId = intent.quote.publicationId,
+                    publicationTitle = intent.quote.publicationTitle,
+                    excerpt = intent.quote.excerpt,
+                    locator = intent.quote.locator,
+                )
                 _state.value = _state.value.copy(
                     isQuotePickerOpen = false,
                     quoteQuery = "",
+                    citations = _state.value.citations + citation,
                     // Si la note n'était liée à aucun livre, l'associer automatiquement au livre cité.
                     publicationId = _state.value.publicationId ?: intent.quote.publicationId,
                     publicationTitle = _state.value.publicationTitle ?: intent.quote.publicationTitle,
@@ -167,6 +184,31 @@ class FreeNoteEditorViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Effacer une citation, c'est effacer son texte (audit UX P2) : la ligne d'attribution disparue
+     * détache le lien, et l'effet émis porte de quoi la remettre à sa place.
+     */
+    private fun dropVanishedCitations(newContent: String) {
+        val current = _state.value
+        if (current.citations.isEmpty()) return
+        val previous = current.content
+        val vanished = current.citations.filter { citation ->
+            findCitationTextRanges(newContent, listOf(citation)).isEmpty()
+        }
+        if (vanished.isEmpty()) return
+        val ranges = findCitationTextRanges(previous, vanished).associateBy { it.citation.id }
+        val removals = vanished.map { citation ->
+            val range = ranges[citation.id]
+            CitationRemoval(
+                citation = citation,
+                beforeContext = range?.let { previous.substring((it.blockStart - ContextLength).coerceAtLeast(0), it.blockStart).trim() }.orEmpty(),
+                afterContext = range?.let { previous.substring(it.blockEnd, (it.blockEnd + ContextLength).coerceAtMost(previous.length)).trim() }.orEmpty(),
+            )
+        }
+        _state.value = current.copy(citations = current.citations - vanished.toSet())
+        _effects.trySend(FreeNoteEditorEffect.CitationsRemoved(removals))
+    }
+
     /** Tous les passages surlignés ou annotés, ceux du livre de la note d'abord, puis les plus récents. */
     private fun openQuotePicker() {
         viewModelScope.launch {
@@ -178,7 +220,15 @@ class FreeNoteEditorViewModel @Inject constructor(
                     compareByDescending<Annotation> { it.publicationId == current.publicationId }
                         .thenByDescending { it.createdAt },
                 )
-                .map { QuoteCandidate(it.id, it.excerpt!!.trim(), it.publicationId, titles[it.publicationId]) }
+                .map {
+                    QuoteCandidate(
+                        id = it.id,
+                        excerpt = it.excerpt!!.trim(),
+                        publicationId = it.publicationId,
+                        publicationTitle = titles[it.publicationId],
+                        locator = it.startLocator,
+                    )
+                }
             _state.value = _state.value.copy(isQuotePickerOpen = true, availableQuotes = quotes, quoteQuery = "")
         }
     }
@@ -248,6 +298,7 @@ class FreeNoteEditorViewModel @Inject constructor(
                 title = snapshot.title.trim().takeIf { it.isNotEmpty() },
                 content = snapshot.content,
                 publicationId = snapshot.publicationId,
+                citations = snapshot.citations,
                 color = snapshot.color,
                 isPinned = snapshot.isPinned,
                 createdAt = snapshot.createdAt.takeIf { it > 0L } ?: now,
@@ -283,6 +334,9 @@ class FreeNoteEditorViewModel @Inject constructor(
     companion object {
         private const val NOTE_ID_KEY = "noteId"
         private const val AUTO_SAVE_DEBOUNCE_MS = 400L
+
+        /** Longueur du voisinage gardé pour retrouver la place d'une citation annulée. */
+        private const val ContextLength = 32
     }
 }
 

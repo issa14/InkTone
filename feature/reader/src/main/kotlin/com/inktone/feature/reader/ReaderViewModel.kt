@@ -77,6 +77,7 @@ import com.inktone.domain.usecase.GetReadingStateUseCase
 import com.inktone.domain.usecase.UpdateReadingStateUseCase
 import com.inktone.domain.usecase.GetAnnotationPassageUseCase
 import com.inktone.domain.valueobject.Locator
+import com.inktone.domain.valueobject.LocatorText
 import com.inktone.feature.reader.di.ApplicationScope
 import com.inktone.feature.reader.navigation.ExplicitNavigationKind
 import com.inktone.feature.reader.navigation.NavigationEvent
@@ -400,7 +401,14 @@ class ReaderViewModel @Inject constructor(
                     Locator(
                         resourceHref = resourceHref,
                         chapterIndex = intent.targetChapterIndex,
+                        paragraphIndex = intent.targetParagraphIndex,
                         charOffset = intent.targetCharOffset,
+                        pageOffsetY = intent.targetPageOffsetY,
+                        text = if (intent.targetTextBefore != null && intent.targetTextAfter != null) {
+                            LocatorText(intent.targetTextBefore, intent.targetTextAfter)
+                        } else {
+                            null
+                        },
                     )
                 } else {
                     null

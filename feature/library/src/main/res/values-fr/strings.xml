@@ -230,6 +230,14 @@
     <string name="free_note_link_book_title">Associer à un livre</string>
     <string name="free_note_unlink_book">Retirer le livre associé</string>
     <string name="free_note_open_linked_book">Ouvrir</string>
+    <string name="free_note_open_citation">Ouvrir le passage cité dans %1$s</string>
+    <string name="free_note_citation_actions">Actions de la citation</string>
+    <string name="free_note_citation_open">Ouvrir dans le livre</string>
+    <string name="free_note_citation_copy">Copier la citation</string>
+    <string name="free_note_citation_remove">Retirer la citation</string>
+    <string name="free_note_citation_removed">Citation retirée</string>
+    <string name="free_note_citation_copied">Citation copiée</string>
+    <string name="free_note_undo">Annuler</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>
     <string name="free_note_no_matching_books">Aucun livre ne correspond à cette recherche.</string>
     <string name="free_note_search_books">Rechercher un livre</string>

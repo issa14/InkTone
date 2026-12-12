@@ -24,18 +24,16 @@ des incertitudes, pas des défauts confirmés.
    par le surlignage mot à mot.
 4. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-5. **P2 — Retour à la citation** : conserver le Locator pour rouvrir le passage
-   cité depuis une note.
-6. **P2 — Sélection multiple** : la rendre disponible dans les détails de
+5. **P2 — Sélection multiple** : la rendre disponible dans les détails de
    séries, genres et auteurs.
-7. **P2 — Métadonnées de livre** : permettre de corriger titre et auteur,
+6. **P2 — Métadonnées de livre** : permettre de corriger titre et auteur,
    particulièrement pour les TXT.
-8. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
+7. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
    réintroduire une démo réelle.
-9. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
-10. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
-    par application externe.
-11. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
+8. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
+9. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
+   par application externe.
+10. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
     remplacer la vue web existante.
 
 ## Défauts
@@ -55,10 +53,6 @@ des incertitudes, pas des défauts confirmés.
 - **Sélection multiple hors de Livres** : dans le détail d'une série, d'un
   genre ou d'un auteur, l'appui long ouvre encore le menu du livre
   (`PublicationListRow` sans `onLongClick`).
-- **Citation sans retour au passage** : un passage cité dans une note libre
-  n'est que du texte (`formatHighlightQuote`, `FreeNoteMarkdown.kt`) ; il ne
-  garde pas le `Locator` de l'annotation, et rien ne ramène de la note au
-  passage dans le livre.
 - **Étiquettes** : aucun concept d'étiquette dans le modèle ni dans la base.
   Lot à part, à brancher sur la sélection multiple (table, migration et son
   test, filtre, gestion des étiquettes).

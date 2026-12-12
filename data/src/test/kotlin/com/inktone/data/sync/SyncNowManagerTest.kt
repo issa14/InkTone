@@ -230,10 +230,11 @@ class SyncNowManagerTest {
         annotations: List<com.inktone.data.backup.AnnotationBackup> = emptyList(),
         deletions: List<com.inktone.data.backup.TombstoneBackup> = emptyList(),
         freeNotes: List<com.inktone.data.backup.FreeNoteBackup> = emptyList(),
+        publications: List<com.inktone.data.backup.PublicationKeyBackup> = emptyList(),
     ) = com.inktone.data.backup.BackupPayload(
         appVersion = "sync", createdAt = 0L, bookmarks = bookmarks, pronunciationRules = emptyList(),
         readingStates = emptyList(), readingSessions = emptyList(), annotations = annotations, deletions = deletions,
-        freeNotes = freeNotes,
+        freeNotes = freeNotes, publications = publications,
     )
 
     private fun freeNoteBackup(id: String, content: String, publicationId: String? = null, updatedAt: Long = 100L) =
@@ -467,6 +468,50 @@ class SyncNowManagerTest {
         assertEquals("distante", notes.getValue("fn-1").content)
         assertEquals("pub-1", notes.getValue("fn-2").publicationId)
         assertEquals("une note d'un livre absent est gardée, détachée", null, notes.getValue("fn-3").publicationId)
+    }
+
+    @Test
+    fun une_citation_de_note_est_remappee_vers_le_livre_local() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply { insert(publication("book-local")) }
+        val citation = com.inktone.data.backup.FreeNoteCitationBackup(
+            id = "citation-1",
+            annotationId = "annotation-1",
+            publicationId = "book-distant",
+            publicationTitle = "Livre",
+            excerpt = "Passage cité",
+            locator = com.inktone.data.backup.LocatorBackup(
+                resourceHref = "chapter.xhtml",
+                chapterIndex = 3,
+                charOffset = 72,
+                textBefore = "contexte avant",
+                textAfter = "contexte après",
+            ),
+        )
+        upload(
+            provider,
+            payloadOf(
+                freeNotes = listOf(
+                    com.inktone.data.backup.FreeNoteBackup(
+                        id = "fn-4",
+                        content = "> « Passage cité »",
+                        createdAt = 100L,
+                        updatedAt = 300L,
+                        citations = listOf(citation),
+                    ),
+                ),
+                publications = listOf(com.inktone.data.backup.PublicationKeyBackup("book-distant", "hash")),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val savedCitation = fixture.freeNoteRepository.getById("fn-4")!!.citations.single()
+        assertEquals("book-local", savedCitation.publicationId)
+        assertEquals(72, savedCitation.locator.charOffset)
+        assertEquals("contexte avant", savedCitation.locator.text?.before)
+        assertEquals("contexte après", savedCitation.locator.text?.after)
     }
 
     @Test

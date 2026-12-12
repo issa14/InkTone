@@ -13,7 +13,9 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.inktone.core.designsystem.emphasized
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.cleanedForDisplay
 
 /** Marques de début de ligne que propose la barre de l'éditeur de notes libres. */
@@ -78,6 +80,109 @@ internal fun TextFieldValue.withParagraph(block: String): TextFieldValue {
     return replaceSelection(leading + block.trimEnd('\n') + trailing)
 }
 
+/**
+ * Position du lien d'une citation dans le texte libre. [lineStart]/[lineEnd] bornent la ligne
+ * d'attribution (« — Titre »), seule zone interactive ; [blockStart]/[blockEnd] bornent la citation
+ * entière, que le menu secondaire retire ou copie.
+ */
+internal data class CitationTextRange(
+    val citation: FreeNoteCitation,
+    val lineStart: Int,
+    val lineEnd: Int,
+    val blockStart: Int,
+    val blockEnd: Int,
+)
+
+/** Retrait d'une citation, avec le voisinage qui permet de la remettre à sa place à l'annulation. */
+data class CitationRemoval(
+    val citation: FreeNoteCitation,
+    val beforeContext: String = "",
+    val afterContext: String = "",
+)
+
+private data class LineSpan(val start: Int, val end: Int)
+
+private fun String.lineSpans(): List<LineSpan> = buildList {
+    var start = 0
+    while (start <= length) {
+        val breakAt = indexOf('\n', start)
+        val end = if (breakAt < 0) length else breakAt
+        add(LineSpan(start, end))
+        if (breakAt < 0) break
+        start = breakAt + 1
+    }
+}
+
+private const val QuotePrefix = "> "
+private const val AttributionPrefix = "> — "
+
+/**
+ * Ligne qui identifie une citation dans le texte : son attribution quand le livre est connu, sinon
+ * sa première ligne. Volontairement indépendante du corps du passage, pour qu'une correction de
+ * frappe dans la citation ne casse pas son lien (audit UX P2 — retour au passage cité).
+ */
+internal fun FreeNoteCitation.anchorLine(): String {
+    val source = publicationTitle?.cleanedForDisplay()?.trim()?.takeIf { it.isNotEmpty() }
+    return if (source != null) "$AttributionPrefix$source" else "> « ${excerpt.trim()} »"
+}
+
+/**
+ * Apparie chaque citation à sa ligne d'attribution dans [text] — une citation par occurrence, dans
+ * l'ordre, pour que deux passages du même livre ne se confondent pas.
+ */
+internal fun findCitationTextRanges(
+    text: String,
+    citations: List<FreeNoteCitation>,
+): List<CitationTextRange> {
+    if (citations.isEmpty() || text.isEmpty()) return emptyList()
+    val lines = text.lineSpans()
+    val used = BooleanArray(lines.size)
+    return citations.mapNotNull { citation ->
+        val anchor = citation.anchorLine()
+        val index = lines.indices.firstOrNull { !used[it] && text.substring(lines[it].start, lines[it].end).trimEnd() == anchor }
+            ?: return@mapNotNull null
+        used[index] = true
+        // La citation peut couvrir plusieurs lignes de texte cité : on remonte tant qu'elles citent.
+        var first = index
+        while (first > 0 && text.startsWith(QuotePrefix, lines[first - 1].start)) first--
+        CitationTextRange(
+            citation = citation,
+            lineStart = lines[index].start,
+            lineEnd = lines[index].end,
+            blockStart = lines[first].start,
+            blockEnd = lines[index].end,
+        )
+    }.sortedBy { it.lineStart }
+}
+
+/** Retire la citation entière, sans laisser la ligne vide qu'elle laisserait derrière elle. */
+internal fun TextFieldValue.withoutCitation(range: CitationTextRange): TextFieldValue {
+    if (range.blockStart !in 0..text.length || range.blockEnd !in range.blockStart..text.length) return this
+    val before = text.substring(0, range.blockStart).trimEnd('\n')
+    val after = text.substring(range.blockEnd).trimStart('\n')
+    val separator = if (before.isNotEmpty() && after.isNotEmpty()) "\n\n" else ""
+    return TextFieldValue(before + separator + after, TextRange(before.length + separator.length))
+}
+
+/**
+ * Remet les citations annulées à leur place : après le texte qui les précédait, sinon avant celui qui
+ * les suivait, sinon en fin de note. Le texte libre autour peut avoir bougé, jamais le repère.
+ */
+internal fun TextFieldValue.restoreCitations(removals: List<CitationRemoval>): TextFieldValue {
+    var restored = this
+    removals.forEach { removal ->
+        if (findCitationTextRanges(restored.text, listOf(removal.citation)).isNotEmpty()) return@forEach
+        val anchor = removal.beforeContext.takeIf { it.isNotEmpty() }?.let(restored.text::lastIndexOf)
+            ?.takeIf { it >= 0 }
+            ?.let { it + removal.beforeContext.length }
+            ?: removal.afterContext.takeIf { it.isNotEmpty() }?.let(restored.text::indexOf)?.takeIf { it >= 0 }
+            ?: restored.text.length
+        restored = TextFieldValue(restored.text, TextRange(anchor))
+            .withParagraph(formatHighlightQuote(removal.citation))
+    }
+    return restored
+}
+
 private fun TextFieldValue.replaceSelection(insert: String): TextFieldValue {
     val start = selection.min
     return TextFieldValue(
@@ -88,9 +193,16 @@ private fun TextFieldValue.replaceSelection(insert: String): TextFieldValue {
 
 /** Citation Markdown d'un passage surligné, suivie de son livre. */
 internal fun formatHighlightQuote(quote: QuoteCandidate): String {
-    val excerpt = quote.excerpt.trim()
-    val source = quote.publicationTitle?.cleanedForDisplay()?.trim()?.takeIf { it.isNotEmpty() }
-    return if (source != null) "> « $excerpt »\n> — $source" else "> « $excerpt »"
+    return formatHighlightQuote(quote.excerpt, quote.publicationTitle)
+}
+
+internal fun formatHighlightQuote(citation: FreeNoteCitation): String =
+    formatHighlightQuote(citation.excerpt, citation.publicationTitle)
+
+private fun formatHighlightQuote(excerpt: String, publicationTitle: String?): String {
+    val source = publicationTitle?.cleanedForDisplay()?.trim()?.takeIf { it.isNotEmpty() }
+    val block = "> « ${excerpt.trim()} »"
+    return if (source != null) "$block\n> — $source" else block
 }
 
 /**
@@ -100,12 +212,17 @@ internal fun formatHighlightQuote(quote: QuoteCandidate): String {
 internal class MarkdownVisualTransformation(
     private val markerColor: Color,
     private val mutedColor: Color,
+    /** Couleur du lien vers le passage : la ligne d'attribution d'une citation. */
+    private val accentColor: Color = markerColor,
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText =
-        TransformedText(styleMarkdown(text.text, markerColor, mutedColor), OffsetMapping.Identity)
+        TransformedText(styleMarkdown(text.text, markerColor, mutedColor, accentColor), OffsetMapping.Identity)
 
     override fun equals(other: Any?): Boolean =
-        other is MarkdownVisualTransformation && other.markerColor == markerColor && other.mutedColor == mutedColor
+        other is MarkdownVisualTransformation &&
+            other.markerColor == markerColor &&
+            other.mutedColor == mutedColor &&
+            other.accentColor == accentColor
 
     override fun hashCode(): Int = 31 * markerColor.hashCode() + mutedColor.hashCode()
 }
@@ -115,7 +232,21 @@ private val HeadingMarker = Regex("^#{1,6} ")
 /** Intertitre : mise en relief de l'échelle typographique, un peu plus grand que le corps. */
 private val HeadingStyle = TextStyle().emphasized().toSpanStyle().copy(fontSize = 1.2.em)
 
-internal fun styleMarkdown(text: String, markerColor: Color, mutedColor: Color): AnnotatedString = buildAnnotatedString {
+/** Lien d'une citation : mise en relief de l'échelle, la couleur vient du passage. */
+private val AttributionStyle = TextStyle().emphasized().toSpanStyle()
+
+/**
+ * Marqueur Markdown effacé à l'affichage : transparent et de largeur nulle. Le texte tapé garde ses
+ * marques (elles restent éditées et exportées), mais la citation ne montre que le passage et sa puce.
+ */
+private val HiddenMarker = SpanStyle(color = Color.Transparent, fontSize = 0.sp)
+
+internal fun styleMarkdown(
+    text: String,
+    markerColor: Color,
+    mutedColor: Color,
+    accentColor: Color = markerColor,
+): AnnotatedString = buildAnnotatedString {
     append(text)
     var lineStart = 0
     for (line in text.split('\n')) {
@@ -126,9 +257,15 @@ internal fun styleMarkdown(text: String, markerColor: Color, mutedColor: Color):
                 addStyle(HeadingStyle, lineStart, lineEnd)
                 addStyle(SpanStyle(color = markerColor), lineStart, lineStart + heading.value.length)
             }
-            line.startsWith("> ") -> {
-                addStyle(SpanStyle(fontStyle = FontStyle.Italic, color = mutedColor), lineStart, lineEnd)
-                addStyle(SpanStyle(color = markerColor), lineStart, lineStart + 2)
+            // Ligne d'attribution : c'est le lien vers le passage, seule zone interactive de la citation.
+            line.startsWith(AttributionPrefix) -> {
+                val prefixEnd = lineStart + AttributionPrefix.length
+                addStyle(AttributionStyle.copy(color = accentColor), prefixEnd, lineEnd)
+                addStyle(HiddenMarker, lineStart, prefixEnd)
+            }
+            line.startsWith(QuotePrefix) -> {
+                addStyle(SpanStyle(fontStyle = FontStyle.Italic, color = mutedColor), lineStart + QuotePrefix.length, lineEnd)
+                addStyle(HiddenMarker, lineStart, lineStart + QuotePrefix.length)
             }
             line.startsWith(CHECKED_TASK) -> {
                 addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = mutedColor), lineStart + CHECKED_TASK.length, lineEnd)

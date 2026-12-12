@@ -222,6 +222,14 @@
     <string name="free_note_link_book_title">Link to a book</string>
     <string name="free_note_unlink_book">Remove book link</string>
     <string name="free_note_open_linked_book">Open</string>
+    <string name="free_note_open_citation">Open the cited passage in %1$s</string>
+    <string name="free_note_citation_actions">Citation actions</string>
+    <string name="free_note_citation_open">Open in book</string>
+    <string name="free_note_citation_copy">Copy citation</string>
+    <string name="free_note_citation_remove">Remove citation</string>
+    <string name="free_note_citation_removed">Citation removed</string>
+    <string name="free_note_citation_copied">Citation copied</string>
+    <string name="free_note_undo">Undo</string>
     <string name="free_note_no_books">No books in your library yet.</string>
     <string name="free_note_no_matching_books">No books match this search.</string>
     <string name="free_note_search_books">Search books</string>

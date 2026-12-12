@@ -1016,3 +1016,10 @@ val MIGRATION_59_60 = object : Migration(59, 60) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `syncLastFailureReason` TEXT")
     }
 }
+
+/** Garde le Locator des passages cités dans les notes libres. */
+val MIGRATION_60_61 = object : Migration(60, 61) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `free_notes` ADD COLUMN `citationsJson` TEXT NOT NULL DEFAULT '[]'")
+    }
+}

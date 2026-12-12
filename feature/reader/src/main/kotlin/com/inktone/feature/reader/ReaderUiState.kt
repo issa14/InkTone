@@ -367,19 +367,21 @@ data class PendingHighlightTarget(val chapterIndex: Int, val sentenceIndex: Int)
 
 sealed interface ReaderIntent {
     /**
-     * `targetResourceHref`/`targetChapterIndex`/`targetCharOffset` :
-     * arrivée depuis un résultat de recherche (Tâche 7.5), position à
-     * rejoindre après ouverture. Décomposés en primitifs plutôt qu'un
-     * `Locator` — `MainActivity` (module `app`) construit cet intent et
-     * n'a pas le droit de dépendre de `domain` directement (Blueprint
-     * §12.4) ; `Locator` est reconstruit ici, dans `feature/reader`, qui
-     * en a le droit.
+     * Champs `target*` : position à rejoindre après ouverture, décomposée
+     * en primitifs plutôt qu'un `Locator` — `MainActivity` (module `app`)
+     * construit cet intent et ne dépend pas directement de `domain`
+     * (Blueprint §12.4) ; `Locator` est reconstruit ici, dans
+     * `feature/reader`.
      */
     data class OpenPublication(
         val publicationId: String,
         val targetResourceHref: String? = null,
         val targetChapterIndex: Int? = null,
         val targetCharOffset: Int? = null,
+        val targetParagraphIndex: Int? = null,
+        val targetPageOffsetY: Float? = null,
+        val targetTextBefore: String? = null,
+        val targetTextAfter: String? = null,
         /** Lot 4, tâche 4.7 — arrivée depuis « Marque-pages et notes » : flash différé du passage visé. */
         val flashOnArrival: Boolean = false,
         /** Bouton Play de la carte Reprendre : démarre le TTS automatiquement à l'arrivée. */

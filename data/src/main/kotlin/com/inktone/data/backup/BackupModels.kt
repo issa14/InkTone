@@ -5,6 +5,7 @@ import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.FreeNote
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.SyncTombstone
 import com.inktone.domain.model.TombstoneKind
 import com.inktone.domain.model.FontFamily
@@ -79,6 +80,7 @@ data class LocatorBackup(
     // reste ré-ancrable. Absent des sauvegardes antérieures.
     val textBefore: String? = null,
     val textAfter: String? = null,
+    val pageOffsetY: Float? = null,
 )
 
 @Serializable
@@ -151,6 +153,17 @@ data class FreeNoteBackup(
     val isPinned: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    val citations: List<FreeNoteCitationBackup> = emptyList(),
+)
+
+@Serializable
+data class FreeNoteCitationBackup(
+    val id: String,
+    val annotationId: String,
+    val publicationId: String,
+    val publicationTitle: String? = null,
+    val excerpt: String,
+    val locator: LocatorBackup,
 )
 
 @Serializable
@@ -173,9 +186,18 @@ data class ReadingSessionBackup(
 )
 
 fun Locator.toBackup(): LocatorBackup =
-    LocatorBackup(resourceHref, chapterIndex, paragraphIndex, charOffset, text?.before, text?.after)
+    LocatorBackup(
+        resourceHref = resourceHref,
+        chapterIndex = chapterIndex,
+        paragraphIndex = paragraphIndex,
+        charOffset = charOffset,
+        textBefore = text?.before,
+        textAfter = text?.after,
+        pageOffsetY = pageOffsetY,
+    )
 fun LocatorBackup.toDomain(): Locator = Locator(
     resourceHref, chapterIndex, paragraphIndex, charOffset,
+    pageOffsetY = pageOffsetY,
     text = if (textBefore != null && textAfter != null) LocatorText(textBefore, textAfter) else null,
 )
 
@@ -250,10 +272,37 @@ fun ReadingSessionBackup.toDomain(): ReadingSession = ReadingSession(
 )
 
 fun FreeNote.toBackup(): FreeNoteBackup = FreeNoteBackup(
-    id, title, content, publicationId, color?.toHex(), isPinned, createdAt, updatedAt,
+    id = id,
+    title = title,
+    content = content,
+    publicationId = publicationId,
+    color = color?.toHex(),
+    isPinned = isPinned,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    citations = citations.map { it.toBackup() },
 )
 fun FreeNoteBackup.toDomain(): FreeNote = FreeNote(
     id = id, title = title, content = content, publicationId = publicationId,
+    citations = citations.map { it.toDomain() },
     color = color?.let { AnnotationColor.parse(it) }, isPinned = isPinned,
     createdAt = createdAt, updatedAt = updatedAt,
+)
+
+fun FreeNoteCitation.toBackup(): FreeNoteCitationBackup = FreeNoteCitationBackup(
+    id = id,
+    annotationId = annotationId,
+    publicationId = publicationId,
+    publicationTitle = publicationTitle,
+    excerpt = excerpt,
+    locator = locator.toBackup(),
+)
+
+fun FreeNoteCitationBackup.toDomain(): FreeNoteCitation = FreeNoteCitation(
+    id = id,
+    annotationId = annotationId,
+    publicationId = publicationId,
+    publicationTitle = publicationTitle,
+    excerpt = excerpt,
+    locator = locator.toDomain(),
 )

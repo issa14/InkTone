@@ -347,6 +347,10 @@ fun InkToneNavHost(
                         targetResourceHref = route.targetResourceHref,
                         targetChapterIndex = route.targetChapterIndex,
                         targetCharOffset = route.targetCharOffset,
+                        targetParagraphIndex = route.targetParagraphIndex,
+                        targetPageOffsetY = route.targetPageOffsetY,
+                        targetTextBefore = route.targetTextBefore,
+                        targetTextAfter = route.targetTextAfter,
                         flashOnArrival = route.flashOnArrival,
                         autoStartTts = route.autoStartTts,
                         asDetour = route.asDetour,
@@ -616,6 +620,22 @@ fun InkToneNavHost(
                 onBack = navController::popBackStack,
                 onOpenLinkedBook = { publicationId ->
                     navController.navigate(ReaderRoute(publicationId = publicationId))
+                },
+                onOpenCitation = { target ->
+                    navController.navigate(
+                        ReaderRoute(
+                            publicationId = target.publicationId,
+                            targetResourceHref = target.resourceHref,
+                            targetChapterIndex = target.chapterIndex,
+                            targetCharOffset = target.charOffset,
+                            targetParagraphIndex = target.paragraphIndex,
+                            targetPageOffsetY = target.pageOffsetY,
+                            targetTextBefore = target.textBefore,
+                            targetTextAfter = target.textAfter,
+                            flashOnArrival = true,
+                            asDetour = true,
+                        ),
+                    )
                 },
             )
         }

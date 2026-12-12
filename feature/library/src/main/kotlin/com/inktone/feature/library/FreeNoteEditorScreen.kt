@@ -8,7 +8,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -33,8 +36,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,15 +54,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,14 +82,19 @@ import com.inktone.core.designsystem.annotationMarkerColor
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.ui.relativeTimeText
 import com.inktone.core.ui.resolve
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.cleanedForDisplay
 import kotlinx.coroutines.launch
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FreeNoteEditorScreen(
     onBack: () -> Unit,
     onOpenLinkedBook: (publicationId: String) -> Unit = {},
+    onOpenCitation: (FreeNoteCitationTarget) -> Unit,
     viewModel: FreeNoteEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,6 +102,9 @@ fun FreeNoteEditorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val readAloudFailedMessage = stringResource(R.string.free_note_read_aloud_failed)
     val dictationUnavailableMessage = stringResource(R.string.free_note_dictation_unavailable)
+    val citationRemovedMessage = stringResource(R.string.free_note_citation_removed)
+    val citationCopiedMessage = stringResource(R.string.free_note_citation_copied)
+    val undoLabel = stringResource(R.string.free_note_undo)
     val scope = rememberCoroutineScope()
     var isMenuExpanded by remember { mutableStateOf(false) }
     val contentFocusRequester = remember { FocusRequester() }
@@ -90,6 +112,21 @@ fun FreeNoteEditorScreen(
     // Le curseur vit ici, au plus près du champ (recommandation Compose) ; le ViewModel garde le texte.
     var contentField by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var contentLoaded by rememberSaveable { mutableStateOf(false) }
+    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var citationMenuId by remember { mutableStateOf<String?>(null) }
+    val clipboardManager = LocalClipboardManager.current
+    val density = LocalDensity.current
+    // Une seule représentation de la citation (audit UX P2) : son blockquote. La ligne d'attribution
+    // en est le lien vers le passage ; la section « Passages cités » n'existe plus.
+    val citationRanges = remember(state.content, state.citations) {
+        findCitationTextRanges(state.content, state.citations)
+    }
+    val citationBoxes = remember(textLayout, citationRanges) {
+        val layout = textLayout ?: return@remember emptyList()
+        citationRanges.mapNotNull { range -> citationLineBox(layout, range) }
+    }
+    val accentColor = MaterialTheme.colorScheme.primary
+    val bandColor = accentColor.copy(alpha = 0.14f)
     fun updateContent(value: TextFieldValue) {
         contentField = value
         viewModel.onIntent(FreeNoteEditorIntent.SetContent(value.text))
@@ -126,6 +163,19 @@ fun FreeNoteEditorScreen(
             when (effect) {
                 FreeNoteEditorEffect.NavigateBack -> onBack()
                 FreeNoteEditorEffect.ReadAloudFailed -> snackbarHostState.showSnackbar(readAloudFailedMessage)
+                // Le snackbar attend sa décision : hors du collecteur, pour ne pas retenir les
+                // autres effets (retour à la bibliothèque) tant qu'il est affiché.
+                is FreeNoteEditorEffect.CitationsRemoved -> scope.launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = citationRemovedMessage,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        updateContent(contentField.restoreCitations(effect.removals))
+                        viewModel.onIntent(FreeNoteEditorIntent.RestoreCitations(effect.removals.map { it.citation }))
+                    }
+                }
             }
         }
     }
@@ -370,14 +420,61 @@ fun FreeNoteEditorScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        visualTransformation = remember(markerColor, mutedColor) {
-                            MarkdownVisualTransformation(markerColor, mutedColor)
+                        visualTransformation = remember(markerColor, mutedColor, accentColor) {
+                            MarkdownVisualTransformation(markerColor, mutedColor, accentColor)
+                        },
+                        // La puce de la citation est peinte derrière son texte : le champ reste
+                        // éditable, et effacer le blockquote détache le lien.
+                        onTextLayout = { result ->
+                            val previous = textLayout
+                            if (
+                                previous == null ||
+                                previous.layoutInput.text != result.layoutInput.text ||
+                                previous.size != result.size
+                            ) {
+                                textLayout = result
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = MinEditorHeight)
-                            .focusRequester(contentFocusRequester),
+                            .focusRequester(contentFocusRequester)
+                            .drawBehind {
+                                val inset = CitationBandInset.toPx()
+                                val radius = CitationBandRadius.toPx()
+                                citationBoxes.forEach { box ->
+                                    drawRoundRect(
+                                        color = bandColor,
+                                        topLeft = Offset(box.left - inset, box.top + inset),
+                                        size = Size(
+                                            width = box.right - box.left + inset * 2,
+                                            height = box.bottom - box.top - inset * 2,
+                                        ),
+                                        cornerRadius = CornerRadius(radius),
+                                    )
+                                }
+                            },
                     )
+                    citationBoxes.forEach { box ->
+                        val citation = box.citation
+                        CitationLink(
+                            box = box,
+                            isAvailable = state.availableBooks.any { it.id == citation.publicationId },
+                            isMenuOpen = citationMenuId == citation.id,
+                            onOpen = { onOpenCitation(citation.toTarget()) },
+                            onLongPress = { citationMenuId = citation.id },
+                            onDismissMenu = { citationMenuId = null },
+                            onCopy = {
+                                citationMenuId = null
+                                clipboardManager.setText(AnnotatedString(citation.copyText()))
+                                scope.launch { snackbarHostState.showSnackbar(citationCopiedMessage) }
+                            },
+                            onRemove = {
+                                citationMenuId = null
+                                updateContent(contentField.withoutCitation(box.range))
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -415,6 +512,111 @@ fun FreeNoteEditorScreen(
     }
 }
 
+/** Puce de la ligne d'attribution : sa zone tactile couvre exactement le texte de la ligne. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CitationLink(
+    box: CitationBox,
+    isAvailable: Boolean,
+    isMenuOpen: Boolean,
+    onOpen: () -> Unit,
+    onLongPress: () -> Unit,
+    onDismissMenu: () -> Unit,
+    onCopy: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val title = box.citation.publicationTitle?.cleanedForDisplay()
+    val openLabel = stringResource(R.string.free_note_citation_open)
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (box.left - with(density) { CitationChipPadding.toPx() }).roundToInt(),
+                    (box.top - with(density) { CitationChipPadding.toPx() }).roundToInt(),
+                )
+            }
+            .size(
+                width = with(density) { (box.right - box.left).toDp() } + CitationChipPadding * 2,
+                height = with(density) { (box.bottom - box.top).toDp() } + CitationChipPadding * 2,
+            )
+            // La puce reste active quand le livre a disparu : le menu garde de quoi retirer la citation.
+            .combinedClickable(
+                onClickLabel = if (title != null) stringResource(R.string.free_note_open_citation, title) else openLabel,
+                onLongClickLabel = stringResource(R.string.free_note_citation_actions),
+                onClick = { if (isAvailable) onOpen() },
+                onLongClick = onLongPress,
+            ),
+    ) {
+        DropdownMenu(expanded = isMenuOpen, onDismissRequest = onDismissMenu) {
+            DropdownMenuItem(
+                text = { Text(openLabel) },
+                leadingIcon = { AppIcon(AppSymbol.Reading, contentDescription = null) },
+                enabled = isAvailable,
+                onClick = onOpen,
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.free_note_citation_copy)) },
+                leadingIcon = { AppIcon(AppSymbol.Copy, contentDescription = null) },
+                onClick = onCopy,
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.free_note_citation_remove)) },
+                leadingIcon = { AppIcon(AppSymbol.Delete, contentDescription = null) },
+                onClick = onRemove,
+            )
+        }
+    }
+}
+
+/**
+ * Boîte de la ligne d'attribution dans le repère du champ : la ligne peut être repliée sur
+ * plusieurs lignes si le titre du livre est long.
+ */
+private fun citationLineBox(layout: TextLayoutResult, range: CitationTextRange): CitationBox? {
+    val text = layout.layoutInput.text
+    if (text.isEmpty() || range.lineStart !in 0..text.length) return null
+    val firstLine = layout.getLineForOffset(range.lineStart.coerceIn(0, text.length))
+    val lastOffset = (range.lineEnd - 1).coerceIn(0, text.length - 1)
+    val lastLine = layout.getLineForOffset(lastOffset)
+    if (firstLine > lastLine || lastLine >= layout.lineCount) return null
+    var left = Float.MAX_VALUE
+    var right = 0f
+    for (line in firstLine..lastLine) {
+        left = min(left, layout.getLineLeft(line))
+        right = max(right, layout.getLineRight(line))
+    }
+    if (left > right) return null
+    return CitationBox(range, left, layout.getLineTop(firstLine), right, layout.getLineBottom(lastLine))
+}
+
+private data class CitationBox(
+    val range: CitationTextRange,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val citation get() = range.citation
+}
+
+private fun FreeNoteCitation.toTarget() = FreeNoteCitationTarget(
+    publicationId = publicationId,
+    resourceHref = locator.resourceHref,
+    chapterIndex = locator.chapterIndex,
+    paragraphIndex = locator.paragraphIndex,
+    charOffset = locator.charOffset,
+    pageOffsetY = locator.pageOffsetY,
+    textBefore = locator.text?.before,
+    textAfter = locator.text?.after,
+)
+
+private fun FreeNoteCitation.copyText(): String {
+    val quote = "« ${excerpt.trim()} »"
+    val title = publicationTitle?.cleanedForDisplay()?.trim()?.takeIf { it.isNotEmpty() }
+    return if (title != null) "$quote — $title" else quote
+}
+
 private fun buildMarkdownExport(state: FreeNoteEditorUiState): String = buildString {
     if (state.title.isNotBlank()) {
         append("# ").append(state.title.trim()).append("\n\n")
@@ -426,3 +628,13 @@ private fun buildMarkdownExport(state: FreeNoteEditorUiState): String = buildStr
 }
 
 private val MinEditorHeight = 320.dp
+
+/** Retrait de la puce peinte derrière la ligne d'attribution, et arrondi de ses coins. */
+private val CitationBandInset = 2.dp
+private val CitationBandRadius = 8.dp
+
+/**
+ * Marge tactile autour de la puce : la zone reste bornée à la ligne et à son interligne, plutôt
+ * que d'atteindre 48 dp et de voler les taps des lignes voisines du texte éditable.
+ */
+private val CitationChipPadding = 6.dp

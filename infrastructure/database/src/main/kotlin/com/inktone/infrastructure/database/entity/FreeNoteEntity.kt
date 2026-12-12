@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.database.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -20,6 +21,8 @@ data class FreeNoteEntity(
     val title: String?,
     val content: String,
     val publicationId: String?,
+    @ColumnInfo(defaultValue = "'[]'")
+    val citationsJson: String = "[]",
     val color: String?,
     val isPinned: Boolean = false,
     val createdAt: Long,

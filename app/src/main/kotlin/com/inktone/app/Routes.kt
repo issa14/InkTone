@@ -21,6 +21,10 @@ data class ReaderRoute(
     val targetResourceHref: String? = null,
     val targetChapterIndex: Int? = null,
     val targetCharOffset: Int? = null,
+    val targetParagraphIndex: Int? = null,
+    val targetPageOffsetY: Float? = null,
+    val targetTextBefore: String? = null,
+    val targetTextAfter: String? = null,
     /** Lot 4, tâche 4.7 — arrivée depuis « Marque-pages et notes » : flash différé du passage visé. */
     val flashOnArrival: Boolean = false,
     /** Bouton Play de la carte Reprendre : démarre le TTS automatiquement à l'arrivée. */

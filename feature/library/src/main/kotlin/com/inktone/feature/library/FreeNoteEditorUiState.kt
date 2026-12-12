@@ -1,7 +1,9 @@
 package com.inktone.feature.library
 
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.Publication
+import com.inktone.domain.valueobject.Locator
 import java.text.Normalizer
 import java.util.Locale
 
@@ -12,6 +14,7 @@ data class FreeNoteEditorUiState(
     val content: String = "",
     val publicationId: String? = null,
     val publicationTitle: String? = null,
+    val citations: List<FreeNoteCitation> = emptyList(),
     val color: AnnotationColor? = null,
     val isPinned: Boolean = false,
     val createdAt: Long = 0L,
@@ -59,6 +62,19 @@ data class QuoteCandidate(
     val excerpt: String,
     val publicationId: String,
     val publicationTitle: String?,
+    val locator: Locator,
+)
+
+/** Cible de navigation sans type du domaine exposé au module `app`. */
+data class FreeNoteCitationTarget(
+    val publicationId: String,
+    val resourceHref: String,
+    val chapterIndex: Int,
+    val paragraphIndex: Int?,
+    val charOffset: Int,
+    val pageOffsetY: Float?,
+    val textBefore: String?,
+    val textAfter: String?,
 )
 
 private val CombiningMarks = Regex("\\p{Mn}+")
@@ -79,6 +95,8 @@ sealed interface FreeNoteEditorIntent {
     data object ToggleColorPicker : FreeNoteEditorIntent
     /** Citation déjà insérée dans le texte par l'écran, qui tient le curseur : ferme le choix et rattache le livre. */
     data class HighlightInserted(val quote: QuoteCandidate) : FreeNoteEditorIntent
+    /** Remet en place les citations d'une suppression annulée ; le texte est restauré par l'écran. */
+    data class RestoreCitations(val citations: List<FreeNoteCitation>) : FreeNoteEditorIntent
     data class SetQuoteQuery(val query: String) : FreeNoteEditorIntent
     data class SetBookQuery(val query: String) : FreeNoteEditorIntent
     data object RequestDelete : FreeNoteEditorIntent
@@ -93,4 +111,7 @@ sealed interface FreeNoteEditorIntent {
 sealed interface FreeNoteEditorEffect {
     data object NavigateBack : FreeNoteEditorEffect
     data object ReadAloudFailed : FreeNoteEditorEffect
+
+    /** Citations détachées parce que leur texte a été effacé : de quoi proposer de les remettre. */
+    data class CitationsRemoved(val removals: List<CitationRemoval>) : FreeNoteEditorEffect
 }

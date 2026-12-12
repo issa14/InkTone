@@ -72,6 +72,14 @@ class ReaderViewModelNotesTabDetourTest {
     }
 
     @Test
+    fun une_cible_de_citation_conserve_le_defilement_de_page_du_locator() = runTest(dispatcher) {
+        val target = noteRoute(asDetour = true).copy(targetPageOffsetY = 0.4f)
+        val (viewModel, _, _) = open(target)
+
+        assertEquals(0.4f, viewModel.state.value.pageOffsetY, 0.0001f)
+    }
+
+    @Test
     fun apres_une_mort_du_processus_la_note_n_est_pas_reappliquee() = runTest(dispatcher) {
         val handle = SavedStateHandle(mapOf(ReaderViewModel.KEY_ROUTE_TARGET_APPLIED to true))
         val (viewModel, repository, writesBefore) = open(noteRoute(asDetour = true), savedStateHandle = handle)

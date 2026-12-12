@@ -145,7 +145,18 @@ internal class LibraryItemMerger(
             if (local != null && remote.updatedAt <= local.updatedAt) return@forEach
             val publicationId = remote.publicationId?.let { matcher.localIdOf(it) }
             // Livre absent ici : une note déjà connue garde son rattachement local.
-            val merged = remote.copy(publicationId = publicationId ?: local?.publicationId?.takeIf { remote.publicationId != null })
+            val citations = remote.citations.map { remoteCitation ->
+                val localCitation = local?.citations?.firstOrNull { it.id == remoteCitation.id }
+                remoteCitation.copy(
+                    publicationId = matcher.localIdOf(remoteCitation.publicationId)
+                        ?: localCitation?.publicationId
+                        ?: remoteCitation.publicationId,
+                )
+            }
+            val merged = remote.copy(
+                publicationId = publicationId ?: local?.publicationId?.takeIf { remote.publicationId != null },
+                citations = citations,
+            )
             if (local == null) forgetTombstone(state, backup.id)
             freeNoteRepository.upsert(merged)
             state.freeNotes[backup.id] = merged
