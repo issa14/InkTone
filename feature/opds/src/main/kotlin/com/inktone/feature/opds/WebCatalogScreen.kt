@@ -74,11 +74,8 @@ fun WebCatalogScreen(
             when (effect) {
                 WebCatalogEffect.Close -> onBack()
                 is WebCatalogEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
-                is WebCatalogEffect.DownloadComplete -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = resources.getString(R.string.opds_added_to_library, effect.bookTitle),
-                        actionLabel = resources.getString(R.string.opds_read_now),
-                    )
+                is WebCatalogEffect.DownloadComplete -> scope.launch {
+                    val result = snackbarHostState.showDownloadComplete(resources, effect.bookTitle)
                     if (result == SnackbarResult.ActionPerformed) onOpenPublication(effect.publicationId)
                 }
             }

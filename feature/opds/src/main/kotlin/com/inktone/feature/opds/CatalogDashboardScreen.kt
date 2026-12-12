@@ -110,6 +110,7 @@ fun CatalogDashboardScreen(
     var searchQuery by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
+    val downloadScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
@@ -117,14 +118,9 @@ fun CatalogDashboardScreen(
                 OpdsEffect.CloseScreen -> onBack()
                 is OpdsEffect.OpenWebCatalog -> onOpenWebCatalog(effect.catalogId)
                 is OpdsEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
-                is OpdsEffect.DownloadComplete -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = resources.getString(R.string.opds_added_to_library, effect.bookTitle),
-                        actionLabel = resources.getString(R.string.opds_read_now),
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        onOpenPublication(effect.publicationId)
-                    }
+                is OpdsEffect.DownloadComplete -> downloadScope.launch {
+                    val result = snackbarHostState.showDownloadComplete(resources, effect.bookTitle)
+                    if (result == SnackbarResult.ActionPerformed) onOpenPublication(effect.publicationId)
                 }
             }
         }
