@@ -75,6 +75,7 @@ import com.inktone.feature.importer.ImportViewModel
 import com.inktone.feature.library.GenresScreen
 import com.inktone.feature.library.LibraryDetailCategory
 import com.inktone.feature.library.LibraryDetailScreen
+import com.inktone.feature.library.SeriesScreen
 import com.inktone.feature.library.FreeNoteEditorScreen
 import com.inktone.feature.library.LibraryItemsScreen
 import com.inktone.feature.library.LibraryScreen
@@ -302,7 +303,7 @@ fun InkToneNavHost(
                 onNavigateToReader = { publicationId, autoStartTts ->
                     navController.navigate(ReaderRoute(publicationId, autoStartTts = autoStartTts))
                 },
-                onNavigateToSeriesDetail = { series -> navController.navigate(LibraryDetailRoute("series", series)) },
+                onNavigateToSeries = { navController.navigate(SeriesRoute) { launchSingleTop = true } },
                 onNavigateToGenres = { navController.navigate(GenresRoute) { launchSingleTop = true } },
                 onImportClick = { importLauncher.launch(IMPORT_MIME_TYPES) },
                 onFindFreeBooks = { openInMoreTab(OpdsRoute(openFreeBooks = true)) },
@@ -669,6 +670,12 @@ fun InkToneNavHost(
         composable<GenresRoute> {
             GenresScreen(
                 onNavigateToGenre = { genre -> navController.navigate(LibraryDetailRoute("genre", genre)) },
+                onBack = navController::popBackStack,
+            )
+        }
+        composable<SeriesRoute> {
+            SeriesScreen(
+                onNavigateToSeries = { key -> navController.navigate(LibraryDetailRoute("series", key)) },
                 onBack = navController::popBackStack,
             )
         }

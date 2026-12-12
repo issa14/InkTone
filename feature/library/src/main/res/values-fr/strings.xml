@@ -34,8 +34,29 @@
     <string name="library_filter_unread">Non lus</string>
     <string name="library_filter_finished">Terminés</string>
     <string name="library_series">Séries</string>
-    <string name="library_series_entry">%1$s (%2$d)</string>
-    <string name="library_series_volumes_hint">%1$d tomes distincts</string>
+    <string name="library_series_search_placeholder">Nom de série ou auteur</string>
+    <string name="library_series_chip_in_progress">En cours</string>
+    <string name="library_series_chip_az">A–Z</string>
+    <string name="library_series_chip_most_volumes">Plus de tomes</string>
+    <string name="library_series_status_in_progress">En cours · T%1$s</string>
+    <string name="library_series_status_in_progress_plain">En cours</string>
+    <string name="library_series_status_finished">Terminée</string>
+    <string name="library_series_status_to_start">À démarrer</string>
+    <plurals name="library_series_volumes_read_of">
+        <item quantity="one">%1$d / %2$d tome</item>
+        <item quantity="other">%1$d / %2$d tomes</item>
+    </plurals>
+    <plurals name="library_series_volumes_count">
+        <item quantity="one">%1$d tome</item>
+        <item quantity="other">%1$d tomes</item>
+    </plurals>
+    <string name="library_series_card_description">%1$s · %2$s · %3$s</string>
+    <string name="library_series_single_volume_title">Sagas à 1 tome</string>
+    <string name="library_series_single_volume_hint">Une seule œuvre, pas encore de suite</string>
+    <string name="library_series_to_verify_title">À vérifier</string>
+    <string name="library_series_to_verify_hint">Des noms qui ressemblent à une série sans certitude</string>
+    <string name="library_series_empty_title">Aucune série</string>
+    <string name="library_series_empty_message">Les séries apparaissent ici quand des livres partagent un même nom de série.</string>
     <string name="library_sort_by">Trier par</string>
     <string name="library_filter_by">Filtrer par</string>
     <string name="library_file_type">Type de document</string>

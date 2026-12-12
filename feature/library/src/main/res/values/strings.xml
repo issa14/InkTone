@@ -33,8 +33,29 @@
     <string name="library_filter_unread">Unread</string>
     <string name="library_filter_finished">Finished</string>
     <string name="library_series">Series</string>
-    <string name="library_series_entry">%1$s (%2$d)</string>
-    <string name="library_series_volumes_hint">%1$d distinct volumes</string>
+    <string name="library_series_search_placeholder">Series name or author</string>
+    <string name="library_series_chip_in_progress">In progress</string>
+    <string name="library_series_chip_az">A–Z</string>
+    <string name="library_series_chip_most_volumes">Most volumes</string>
+    <string name="library_series_status_in_progress">In progress · T%1$s</string>
+    <string name="library_series_status_in_progress_plain">In progress</string>
+    <string name="library_series_status_finished">Finished</string>
+    <string name="library_series_status_to_start">To start</string>
+    <plurals name="library_series_volumes_read_of">
+        <item quantity="one">%1$d / %2$d volume</item>
+        <item quantity="other">%1$d / %2$d volumes</item>
+    </plurals>
+    <plurals name="library_series_volumes_count">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
+    <string name="library_series_card_description">%1$s · %2$s · %3$s</string>
+    <string name="library_series_single_volume_title">Single-volume series</string>
+    <string name="library_series_single_volume_hint">One work, no sequel in the library yet</string>
+    <string name="library_series_to_verify_title">To review</string>
+    <string name="library_series_to_verify_hint">Names that look like a series but are uncertain</string>
+    <string name="library_series_empty_title">No series yet</string>
+    <string name="library_series_empty_message">Series appear here once books share a series name.</string>
     <string name="library_sort_by">Sort by</string>
     <string name="library_filter_by">Filter by</string>
     <string name="library_file_type">Document type</string>

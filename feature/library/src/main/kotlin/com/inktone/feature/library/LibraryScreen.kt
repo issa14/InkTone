@@ -131,7 +131,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
     onImportClick: () -> Unit = {},
     onFindFreeBooks: () -> Unit = {},
-    onNavigateToSeriesDetail: (String) -> Unit = {},
+    onNavigateToSeries: () -> Unit = {},
     onNavigateToGenres: () -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
     // l'écran de configuration de la sync (UX §Bottom sheet 3-points).
@@ -280,8 +280,7 @@ fun LibraryScreen(
                     onSelectFilter = { viewModel.onIntent(LibraryIntent.ChangeFilter(it)) },
                     // Les comptes portent sur toute la bibliothèque : pendant une recherche, ils seraient faux.
                     counts = state.filterCounts.takeIf { state.searchQuery.isBlank() },
-                    series = state.seriesGroups,
-                    onNavigateToSeriesDetail = onNavigateToSeriesDetail,
+                    onNavigateToSeries = onNavigateToSeries,
                     onNavigateToGenres = onNavigateToGenres,
                     selectedFormats = state.selectedFormats,
                     onRemoveFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },

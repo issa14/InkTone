@@ -5,24 +5,12 @@ import com.inktone.core.designsystem.emphasized
 import androidx.compose.ui.semantics.contentDescription
 import com.inktone.domain.model.PublicationFormat
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
@@ -54,23 +42,18 @@ private val DirectFilters = listOf(
 
 /**
  * Rangée de filtres de la Bibliothèque. Séries et Genres ne filtrent pas
- * directement : Séries ouvre la liste de ses valeurs, Genres son écran,
- * chaque valeur menant à son écran de détail.
+ * directement : chacun ouvre son écran (grille des séries, grille des genres).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryFilterChips(
     activeFilter: FilterMode,
     onSelectFilter: (FilterMode) -> Unit,
     counts: LibraryCounts?,
-    series: List<com.inktone.domain.model.SeriesGroup>,
-    onNavigateToSeriesDetail: (String) -> Unit,
+    onNavigateToSeries: () -> Unit,
     onNavigateToGenres: () -> Unit,
     selectedFormats: Set<PublicationFormat> = emptySet(),
     onRemoveFormat: (PublicationFormat) -> Unit = {},
 ) {
-    var isSeriesSheetOpen by remember { mutableStateOf(false) }
-
     SlidingFilterRow(
         options = DirectFilters.map { it to stringResource(it.labelRes()) },
         selected = activeFilter,
@@ -80,54 +63,16 @@ internal fun LibraryFilterChips(
         // Le format se choisit dans la feuille de tri ; actif, il se voit et se retire ici (audit UX 5).
         leading = { selectedFormats.forEach { format -> ActiveFormatPill(format) { onRemoveFormat(format) } } },
     ) {
-        // Les statuts filtrent sur place ; ce qui suit ouvre une liste.
+        // Les statuts filtrent sur place ; ce qui suit ouvre un écran.
         Box(
             Modifier
                 .padding(horizontal = InkToneSpacing.sm)
                 .size(width = 1.dp, height = 20.dp)
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
-        if (series.any { it.status != com.inktone.domain.model.SeriesStatus.IGNORED }) {
-            GroupPill(stringResource(R.string.library_series), AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
-        }
+        GroupPill(stringResource(R.string.library_series), AppSymbol.ChevronRight, onNavigateToSeries)
         // Toujours là : l'écran Genres porte sur toute la bibliothèque, quel que soit le filtre.
         GroupPill(stringResource(R.string.genres_title), AppSymbol.ChevronRight, onNavigateToGenres)
-    }
-
-    if (isSeriesSheetOpen) {
-        ModalBottomSheet(onDismissRequest = { isSeriesSheetOpen = false }) {
-            Text(
-                stringResource(R.string.library_series),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
-            )
-            // Décision prise hors de l'écran : les catégories génériques ne sont jamais listées.
-            // Les entrées ambiguës restent visibles, sans mention : un « à vérifier » sans moyen
-            // de corriger la série n'aide pas (la saisie manuelle n'a pas d'écran).
-            val listed = series.filter { it.status != com.inktone.domain.model.SeriesStatus.IGNORED }
-            LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
-                items(listed, key = { it.key }) { group ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { isSeriesSheetOpen = false; onNavigateToSeriesDetail(group.key) }
-                            .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
-                    ) {
-                        Text(
-                            stringResource(R.string.library_series_entry, group.displayName, group.bookCount),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        if (group.volumeCount > group.bookCount) {
-                            Text(
-                                stringResource(R.string.library_series_volumes_hint, group.volumeCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

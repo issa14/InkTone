@@ -124,3 +124,7 @@ data class PublicationInfoRoute(val publicationId: String)
 @Serializable
 object GenresRoute
 
+/** Séries de la bibliothèque, ouvertes depuis les filtres de Livres. */
+@Serializable
+object SeriesRoute
+
