@@ -57,8 +57,8 @@ class SeriesViewModel @Inject constructor(
                 _state.update { it.copy(searchQuery = intent.query).withDerivedFields() }
             is SeriesIntent.SetSortMode ->
                 _state.update { it.copy(sortMode = intent.mode).withDerivedFields() }
-            is SeriesIntent.ToggleOnlyInProgress ->
-                _state.update { it.copy(onlyInProgress = intent.active).withDerivedFields() }
+            is SeriesIntent.SetStatusFilter ->
+                _state.update { it.copy(statusFilter = intent.filter).withDerivedFields() }
             is SeriesIntent.OpenSeries -> viewModelScope.launch {
                 _effects.send(SeriesEffect.NavigateToSeries(intent.key))
             }

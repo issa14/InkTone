@@ -2,6 +2,7 @@ package com.inktone.feature.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,9 +21,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -31,11 +35,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -132,7 +140,7 @@ fun SeriesScreen(
                 else -> SeriesContent(
                     state = state,
                     onOpenSeries = { viewModel.onIntent(SeriesIntent.OpenSeries(it)) },
-                    onToggleOnlyInProgress = { viewModel.onIntent(SeriesIntent.ToggleOnlyInProgress(it)) },
+                    onStatusFilter = { viewModel.onIntent(SeriesIntent.SetStatusFilter(it)) },
                     onSortMode = { viewModel.onIntent(SeriesIntent.SetSortMode(it)) },
                 )
             }
@@ -144,7 +152,7 @@ fun SeriesScreen(
 private fun SeriesContent(
     state: SeriesUiState,
     onOpenSeries: (String) -> Unit,
-    onToggleOnlyInProgress: (Boolean) -> Unit,
+    onStatusFilter: (SeriesStatusFilter) -> Unit,
     onSortMode: (SeriesSortMode) -> Unit,
 ) = BoxWithConstraints {
     val columns = genreColumnsFor(maxWidth, LocalDensity.current.fontScale)
@@ -161,11 +169,21 @@ private fun SeriesContent(
     ) {
         item(key = "controls", span = { GridItemSpan(maxLineSpan) }) {
             SeriesControlRow(
-                onlyInProgress = state.onlyInProgress,
+                statusFilter = state.statusFilter,
                 sortMode = state.sortMode,
-                onToggleOnlyInProgress = onToggleOnlyInProgress,
+                onStatusFilter = onStatusFilter,
                 onSortMode = onSortMode,
             )
+        }
+        if (state.isFilteredEmpty) {
+            item(key = "filtered-empty", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.library_series_filtered_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = InkToneSpacing.lg),
+                )
+            }
         }
         items(state.grid, key = { it.key }) { summary ->
             SeriesCard(summary, coverWidth, onClick = { onOpenSeries(summary.key) })
@@ -193,30 +211,71 @@ private fun SeriesContent(
     }
 }
 
+/**
+ * Statut en chips à choix unique (un filtre se voit d'un coup d'œil) ; le tri,
+ * qui n'est pas un filtre, passe par un menu discret sous les chips.
+ */
 @Composable
 private fun SeriesControlRow(
-    onlyInProgress: Boolean,
+    statusFilter: SeriesStatusFilter,
     sortMode: SeriesSortMode,
-    onToggleOnlyInProgress: (Boolean) -> Unit,
+    onStatusFilter: (SeriesStatusFilter) -> Unit,
     onSortMode: (SeriesSortMode) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
-        FilterChip(
-            selected = onlyInProgress,
-            onClick = { onToggleOnlyInProgress(!onlyInProgress) },
-            label = { Text(stringResource(R.string.library_series_chip_in_progress)) },
-        )
-        FilterChip(
-            selected = sortMode == SeriesSortMode.ALPHABETICAL,
-            onClick = { onSortMode(SeriesSortMode.ALPHABETICAL) },
-            label = { Text(stringResource(R.string.library_series_chip_az)) },
-        )
-        FilterChip(
-            selected = sortMode == SeriesSortMode.MOST_VOLUMES,
-            onClick = { onSortMode(SeriesSortMode.MOST_VOLUMES) },
-            label = { Text(stringResource(R.string.library_series_chip_most_volumes)) },
-        )
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    Column {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
+            SeriesStatusFilter.entries.forEach { filter ->
+                FilterChip(
+                    selected = statusFilter == filter,
+                    onClick = { onStatusFilter(filter) },
+                    label = { Text(stringResource(filter.labelRes())) },
+                )
+            }
+        }
+        Box(Modifier.align(Alignment.End)) {
+            TextButton(onClick = { sortMenuOpen = true }) {
+                AppIcon(
+                    AppSymbol.Sort,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = InkToneSpacing.xs).size(18.dp),
+                )
+                Text(stringResource(R.string.library_series_sort_label, stringResource(sortMode.labelRes())))
+            }
+            DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                SeriesSortMode.entries.forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(mode.labelRes())) },
+                        onClick = {
+                            sortMenuOpen = false
+                            onSortMode(mode)
+                        },
+                        trailingIcon = if (mode == sortMode) {
+                            { AppIcon(AppSymbol.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+        }
     }
+}
+
+private fun SeriesStatusFilter.labelRes(): Int = when (this) {
+    SeriesStatusFilter.ALL -> R.string.library_series_chip_all
+    SeriesStatusFilter.IN_PROGRESS -> R.string.library_series_chip_in_progress
+    SeriesStatusFilter.NOT_STARTED -> R.string.library_series_chip_not_started
+    SeriesStatusFilter.FINISHED -> R.string.library_series_chip_finished
+}
+
+private fun SeriesSortMode.labelRes(): Int = when (this) {
+    SeriesSortMode.ALPHABETICAL -> R.string.library_series_chip_az
+    SeriesSortMode.MOST_VOLUMES -> R.string.library_series_chip_most_volumes
+    SeriesSortMode.RECENTLY_READ -> R.string.library_series_sort_recently_read
 }
 
 @Composable

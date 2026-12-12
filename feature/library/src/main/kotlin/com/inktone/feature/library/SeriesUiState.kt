@@ -18,6 +18,8 @@ data class SeriesSummary(
     val volumeCount: Int,
     val status: SeriesStatus,
     val progress: SeriesProgress,
+    /** Dernière lecture d'un de ses livres (état de reprise), null si jamais lue. */
+    val lastReadAt: Long?,
     /** Tome ciblé en premier, puis les tomes suivants — 3 au plus. */
     val covers: List<Publication>,
 ) {
@@ -25,22 +27,36 @@ data class SeriesSummary(
     val isSingleVolume: Boolean get() = volumeCount == 1
 }
 
-/** Tri de la grille : A–Z (défaut) ou les sagas les plus fournies d'abord. */
-enum class SeriesSortMode { ALPHABETICAL, MOST_VOLUMES }
+/**
+ * Tri de la grille : A–Z (défaut), les sagas les plus fournies d'abord, ou
+ * les plus récemment lues d'abord (les jamais lues ensuite, en A–Z).
+ */
+enum class SeriesSortMode { ALPHABETICAL, MOST_VOLUMES, RECENTLY_READ }
+
+/** Filtre de statut de la grille, à choix unique : un statut de saga ou toutes. */
+enum class SeriesStatusFilter(val status: SeriesSagaStatus?) {
+    ALL(null),
+    IN_PROGRESS(SeriesSagaStatus.EN_COURS),
+    NOT_STARTED(SeriesSagaStatus.A_DEMARRER),
+    FINISHED(SeriesSagaStatus.TERMINEE),
+}
 
 data class SeriesUiState(
     val isLoading: Boolean = true,
     val searchQuery: String = "",
     val sortMode: SeriesSortMode = SeriesSortMode.ALPHABETICAL,
-    /** Bascule « En cours » : la grille ne montre que les sagas entamées. */
-    val onlyInProgress: Boolean = false,
+    val statusFilter: SeriesStatusFilter = SeriesStatusFilter.ALL,
     /** Séries de toute la bibliothèque, avant recherche/tri — IGNORED exclu. */
     val summaries: List<SeriesSummary> = emptyList(),
     val grid: List<SeriesSummary> = emptyList(),
     val singleVolume: List<SeriesSummary> = emptyList(),
     val toVerify: List<SeriesSummary> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = grid.isEmpty() && singleVolume.isEmpty() && toVerify.isEmpty()
+    /** Aucune série dans la bibliothèque : état vide de l'écran, sans contrôles. */
+    val isEmpty: Boolean get() = summaries.isEmpty()
+
+    /** Des séries existent mais la recherche ou le filtre n'en garde aucune : les contrôles restent. */
+    val isFilteredEmpty: Boolean get() = !isEmpty && grid.isEmpty() && singleVolume.isEmpty() && toVerify.isEmpty()
 
     fun withDerivedFields(): SeriesUiState {
         val collator = frenchCollator()
@@ -51,12 +67,14 @@ data class SeriesUiState(
             tokens.isEmpty() || tokens.all { token -> words.any { it.startsWith(token) } }
         }
         val filtered = summaries.filter { summary ->
-            matches(summary) && (!onlyInProgress || summary.progress.status == SeriesSagaStatus.EN_COURS)
+            matches(summary) && (statusFilter.status == null || summary.progress.status == statusFilter.status)
         }
         val byName: Comparator<SeriesSummary> = compareBy(collator) { summary -> summary.displayName }
         val bySortMode: Comparator<SeriesSummary> = when (sortMode) {
             SeriesSortMode.ALPHABETICAL -> byName
             SeriesSortMode.MOST_VOLUMES -> compareByDescending<SeriesSummary> { it.volumeCount }.then(byName)
+            SeriesSortMode.RECENTLY_READ ->
+                compareBy<SeriesSummary, Long?>(nullsLast(reverseOrder())) { it.lastReadAt }.then(byName)
         }
         return copy(
             grid = filtered.filter { !it.isSuspicious && !it.isSingleVolume }.sortedWith(bySortMode),
@@ -69,7 +87,7 @@ data class SeriesUiState(
 sealed interface SeriesIntent {
     data class SetSearchQuery(val query: String) : SeriesIntent
     data class SetSortMode(val mode: SeriesSortMode) : SeriesIntent
-    data class ToggleOnlyInProgress(val active: Boolean) : SeriesIntent
+    data class SetStatusFilter(val filter: SeriesStatusFilter) : SeriesIntent
     data class OpenSeries(val key: String) : SeriesIntent
 }
 
@@ -95,6 +113,7 @@ internal fun SeriesSummary.coverStack(books: List<Publication>): List<Publicatio
  */
 internal fun seriesSummaries(publications: List<Publication>, readingStates: List<ReadingState>): List<SeriesSummary> {
     val startedIds = startedPublicationIds(readingStates)
+    val lastReadById = readingStates.associate { it.publicationId to it.lastReadAt }
     val byKey = publications
         .mapNotNull { publication -> SeriesGrouping.keyOf(publication)?.let { it to publication } }
         .groupBy({ it.first }, { it.second })
@@ -110,6 +129,7 @@ internal fun seriesSummaries(publications: List<Publication>, readingStates: Lis
                 volumeCount = group.volumeCount,
                 status = group.status,
                 progress = seriesProgress(books, startedIds),
+                lastReadAt = books.mapNotNull { lastReadById[it.id] }.maxOrNull(),
                 covers = emptyList(),
             ).let { it.copy(covers = it.coverStack(books)) }
         }

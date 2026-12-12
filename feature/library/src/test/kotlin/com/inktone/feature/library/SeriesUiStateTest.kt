@@ -7,6 +7,7 @@ import com.inktone.domain.model.SeriesSource
 import com.inktone.domain.model.SeriesStatus
 import com.inktone.domain.valueobject.Locator
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -137,19 +138,64 @@ class SeriesUiStateTest {
     }
 
     @Test
-    fun `la bascule En cours ne garde que les sagas entamees`() {
+    fun `le filtre de statut ne garde que les sagas du statut choisi`() {
         val summaries = seriesSummaries(
             listOf(
                 book("1", series = "Entamée", index = 1f, finished = true),
                 book("2", series = "Entamée", index = 2f),
                 book("3", series = "Vierge", index = 1f),
+                book("4", series = "Vierge", index = 2f),
+                book("5", series = "Finie", index = 1f, finished = true),
+                book("6", series = "Finie", index = 2f, finished = true),
             ),
             listOf(readingState("2")),
         )
-        val display = SeriesUiState(isLoading = false, summaries = summaries)
-            .copy(onlyInProgress = true).withDerivedFields()
+        fun gridFor(filter: SeriesStatusFilter) = SeriesUiState(isLoading = false, summaries = summaries)
+            .copy(statusFilter = filter).withDerivedFields().grid.map { it.displayName }
 
-        assertEquals(listOf("Entamée"), display.grid.map { it.displayName })
-        assertTrue(display.singleVolume.isEmpty())
+        assertEquals(listOf("Entamée", "Finie", "Vierge"), gridFor(SeriesStatusFilter.ALL))
+        assertEquals(listOf("Entamée"), gridFor(SeriesStatusFilter.IN_PROGRESS))
+        assertEquals(listOf("Vierge"), gridFor(SeriesStatusFilter.NOT_STARTED))
+        assertEquals(listOf("Finie"), gridFor(SeriesStatusFilter.FINISHED))
+    }
+
+    @Test
+    fun `le tri Lues recemment met la derniere lue en tete et les jamais lues en A-Z`() {
+        val summaries = seriesSummaries(
+            listOf(
+                book("1", series = "Ancienne", index = 1f),
+                book("2", series = "Ancienne", index = 2f),
+                book("3", series = "Récente", index = 1f),
+                book("4", series = "Récente", index = 2f),
+                book("5", series = "Zèbre", index = 1f),
+                book("6", series = "Zèbre", index = 2f),
+                book("7", series = "Abeille", index = 1f),
+                book("8", series = "Abeille", index = 2f),
+            ),
+            listOf(
+                readingState("1").copy(lastReadAt = 100L),
+                readingState("4").copy(lastReadAt = 300L),
+                // La plus récente des lectures d'une série fait foi.
+                readingState("3").copy(lastReadAt = 50L),
+            ),
+        )
+        val display = SeriesUiState(isLoading = false, summaries = summaries)
+            .copy(sortMode = SeriesSortMode.RECENTLY_READ).withDerivedFields()
+
+        assertEquals(listOf("Récente", "Ancienne", "Abeille", "Zèbre"), display.grid.map { it.displayName })
+    }
+
+    @Test
+    fun `un filtre qui ne garde rien n'est pas une bibliotheque sans serie`() {
+        val summaries = seriesSummaries(
+            listOf(book("1", series = "Vierge", index = 1f), book("2", series = "Vierge", index = 2f)),
+            emptyList(),
+        )
+        val display = SeriesUiState(isLoading = false, summaries = summaries)
+            .copy(statusFilter = SeriesStatusFilter.FINISHED).withDerivedFields()
+
+        assertTrue(display.grid.isEmpty())
+        assertFalse(display.isEmpty)
+        assertTrue(display.isFilteredEmpty)
     }
 }
