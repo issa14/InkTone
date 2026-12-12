@@ -48,7 +48,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 64, // Provenance et tome calculé des séries (MIGRATION_63_64)
+    version = 65, // Format de la couverture (MIGRATION_64_65)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

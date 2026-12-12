@@ -46,6 +46,11 @@ data class Publication(
     val language: String? = null,
     val description: String? = null,
     val coverUri: String? = null,
+    /**
+     * Format de l'image de couverture (largeur / hauteur), mesuré quand elle est enregistrée :
+     * les écrans l'affichent entière sans attendre son chargement. `null` = inconnu.
+     */
+    val coverAspectRatio: Float? = null,
     val format: PublicationFormat,
     val fileUri: String,
     val fileHash: String,
@@ -126,6 +131,7 @@ data class Publication(
             "chapterLengths doit compter exactement chapterCount chapitres"
         }
         require(fileSize >= 0) { "fileSize doit être positif ou nul" }
+        require(coverAspectRatio == null || coverAspectRatio > 0f) { "coverAspectRatio doit être strictement positif si renseigné" }
         require(fileHash.isNotBlank()) { "fileHash ne peut pas être vide (détection de doublons K-issue)" }
         require(finishedAt == null || finishedAt >= 0) { "finishedAt doit être positif si renseigné" }
     }

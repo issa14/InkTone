@@ -56,6 +56,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
     // d'un PDF, aucun de ces champs n'y est lu.
     override suspend fun setLastOpened(id: String, lastOpened: Long) = Unit
     override suspend fun setCoverUri(id: String, coverUri: String?) = Unit
+    override suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?) = Unit
     override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = Unit
     override suspend fun clearFinishedAt(id: String) = Unit
     override suspend fun resetAllCoversToDefault() = Unit

@@ -68,7 +68,8 @@ interface PublicationParser {
  * doit pas être écrasée par un dégradé procédural par erreur.
  */
 sealed interface CoverExtractionResult {
-    data class Success(val coverUri: String?) : CoverExtractionResult
+    /** [coverAspectRatio] : format de l'image enregistrée (largeur / hauteur), `null` sans image. */
+    data class Success(val coverUri: String?, val coverAspectRatio: Float? = null) : CoverExtractionResult
     data object Failure : CoverExtractionResult
 }
 
@@ -104,4 +105,6 @@ data class PublicationMetadata(
     val seriesIndex: Float? = null,
     val subjects: List<String> = emptyList(),
     val coverUri: String? = null,
+    /** Format de l'image [coverUri] (largeur / hauteur), mesuré par le parseur qui l'enregistre. */
+    val coverAspectRatio: Float? = null,
 )

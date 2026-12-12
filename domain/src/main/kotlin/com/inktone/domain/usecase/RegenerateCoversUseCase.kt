@@ -21,8 +21,8 @@ data class CoverRegenerationResult(
  * chaque publication, ré-extrait la couverture depuis le fichier source
  * ([PublicationParser.extractCover]) et la réécrit en base.
  *
- * - [CoverExtractionResult.Success] → `coverUri` réécrit (chemin extrait,
- *   ou `null` = couverture par défaut pour un format sans couverture).
+ * - [CoverExtractionResult.Success] → `coverUri` et son format réécrits
+ *   (chemin extrait, ou `null` = couverture par défaut pour un format sans couverture).
  * - [CoverExtractionResult.Failure] → la couverture existante est
  *   **préservée** (aucune écriture), l'échec est compté — jamais un
  *   fichier illisible ne dégrade une couverture déjà extraite.
@@ -44,7 +44,10 @@ class RegenerateCoversUseCase(
             val extraction = runCatching { publicationParser.extractCover(publication.fileUri) }
             if (extraction.isSuccess) {
                 when (val result = extraction.getOrThrow()) {
-                    is CoverExtractionResult.Success -> publicationRepository.setCoverUri(publication.id, result.coverUri)
+                    is CoverExtractionResult.Success -> {
+                        publicationRepository.setCoverUri(publication.id, result.coverUri)
+                        publicationRepository.setCoverAspectRatio(publication.id, result.coverAspectRatio)
+                    }
                     is CoverExtractionResult.Failure -> failed++
                 }
             } else {

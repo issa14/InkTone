@@ -289,6 +289,7 @@ class ImportPublicationUseCase(
             isDrmProtected = result.isDrmProtected,
             importDate = now,
             coverUri = metadata.coverUri,
+            coverAspectRatio = metadata.coverAspectRatio,
         )
     }
 

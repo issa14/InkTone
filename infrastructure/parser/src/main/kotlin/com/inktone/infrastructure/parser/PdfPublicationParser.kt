@@ -95,7 +95,7 @@ class PdfPublicationParser @Inject constructor(
             }
 
             val meta = runCatching { document.getDocumentMeta() }.getOrNull()
-            val coverUri = if (extractCover) extractAndSaveCover(document, fileUri) else null
+            val cover = if (extractCover) extractAndSaveCover(document, fileUri) else null
 
             ParseResult.Success(
                 documentModel = DocumentModel(chapters = chapters, tableOfContents = document.outline(pageCount), resources = emptyList()),
@@ -103,7 +103,8 @@ class PdfPublicationParser @Inject constructor(
                 metadata = PublicationMetadata(
                     title = meta?.title?.takeIf { it.isNotBlank() },
                     authors = meta?.author?.takeIf { it.isNotBlank() }?.let { listOf(it) } ?: emptyList(),
-                    coverUri = coverUri,
+                    coverUri = cover?.path,
+                    coverAspectRatio = cover?.aspectRatio,
                 ),
             )
         } finally {
@@ -142,7 +143,8 @@ class PdfPublicationParser @Inject constructor(
             ?: return@withContext CoverExtractionResult.Failure
         val document = pdf.document
         try {
-            CoverExtractionResult.Success(extractAndSaveCover(document, fileUri))
+            val saved = extractAndSaveCover(document, fileUri)
+            CoverExtractionResult.Success(saved?.path, saved?.aspectRatio)
         } finally {
             pdf.close()
         }
@@ -158,7 +160,7 @@ class PdfPublicationParser @Inject constructor(
      * dans la recherche : un seul format de couverture dans l'app plutot
      * que deux conventions divergentes sans raison forte.
      */
-    private fun extractAndSaveCover(document: io.legere.pdfiumandroid.PdfDocument, fileUri: String): String? =
+    private fun extractAndSaveCover(document: io.legere.pdfiumandroid.PdfDocument, fileUri: String): SavedCover? =
         try {
             document.openPage(0).use { page ->
                 val bitmap = page.renderToBitmap(COVER_TARGET_WIDTH_PX) ?: return@use null
@@ -166,7 +168,7 @@ class PdfPublicationParser @Inject constructor(
                 val coverFile = coverStorage.coverFileFor(fileUri)
                 try {
                     FileOutputStream(coverFile).use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out) }
-                    coverFile.absolutePath
+                    SavedCover(coverFile.absolutePath, bitmap.aspectRatio())
                 } finally {
                     bitmap.recycle()
                 }

@@ -15,7 +15,7 @@ import kotlinx.serialization.json.Json
 fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     id = id, title = title, subtitle = subtitle, authors = authors,
     publisher = publisher, language = language, description = description,
-    coverUri = coverUri, format = format.name, fileUri = fileUri,
+    coverUri = coverUri, coverAspectRatio = coverAspectRatio, format = format.name, fileUri = fileUri,
     fileHash = fileHash, fileSize = fileSize, chapterCount = chapterCount,
     pageCount = pageCount, chapterLengths = chapterLengths?.toColumn(),
     seriesName = seriesName, seriesIndex = seriesIndex, isFavorite = isFavorite,
@@ -34,7 +34,8 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
 fun PublicationEntity.toDomain(): Publication = Publication(
     id = id, title = title, subtitle = subtitle, authors = authors,
     publisher = publisher, language = language, description = description,
-    coverUri = coverUri, format = PublicationFormat.valueOf(format), fileUri = fileUri,
+    coverUri = coverUri, coverAspectRatio = coverAspectRatio?.takeIf { it > 0f },
+    format = PublicationFormat.valueOf(format), fileUri = fileUri,
     fileHash = fileHash, fileSize = fileSize, chapterCount = chapterCount,
     pageCount = pageCount, chapterLengths = chapterLengthsFromColumn(chapterLengths, chapterCount),
     seriesName = seriesName, seriesIndex = seriesIndex, isFavorite = isFavorite,

@@ -164,7 +164,8 @@ class ReadiumPublicationParser @Inject constructor(
         val asset = assetRetriever.retrieve(url).getOrElse { return@withContext CoverExtractionResult.Failure }
         val publication = publicationOpener.open(asset, allowUserInteraction = false)
             .getOrElse { return@withContext CoverExtractionResult.Failure }
-        CoverExtractionResult.Success(extractAndSaveCover(publication, fileUri))
+        val saved = extractAndSaveCover(publication, fileUri)
+        CoverExtractionResult.Success(saved?.path, saved?.aspectRatio)
     }
 
     /**
@@ -193,7 +194,7 @@ class ReadiumPublicationParser @Inject constructor(
                     ?: readium
             }
         }
-        val coverUri = if (extractCover) extractAndSaveCover(publication, fileUri) else null
+        val cover = if (extractCover) extractAndSaveCover(publication, fileUri) else null
 
         // Coquilles de chapitres : index, href, title, contenu vide
         val readingOrderChapters = publication.readingOrder.mapIndexed { index, link ->
@@ -246,7 +247,7 @@ class ReadiumPublicationParser @Inject constructor(
                 resources = emptyList(),
             ),
             isDrmProtected = publication.isProtected,
-            metadata = metadata.copy(coverUri = coverUri),
+            metadata = metadata.copy(coverUri = cover?.path, coverAspectRatio = cover?.aspectRatio),
         )
     }
 
@@ -283,7 +284,7 @@ class ReadiumPublicationParser @Inject constructor(
     private suspend fun extractAndSaveCover(
         publication: org.readium.r2.shared.publication.Publication,
         fileUri: String,
-    ): String? = withContext(Dispatchers.IO) {
+    ): SavedCover? = withContext(Dispatchers.IO) {
         // `Publication.cover()` ne sait rien tirer d'un EPUB2 dont la
         // couverture n'est declaree que dans `<guide>` (ni `<meta
         // name="cover">`, ni `properties="cover-image"`) — cas reel des
@@ -307,7 +308,7 @@ class ReadiumPublicationParser @Inject constructor(
             FileOutputStream(coverFile).use { out ->
                 stored.compress(Bitmap.CompressFormat.JPEG, 85, out)
             }
-            coverFile.absolutePath
+            SavedCover(coverFile.absolutePath, stored.aspectRatio())
         } catch (e: Exception) {
             android.util.Log.w("ReadiumParser", "Échec sauvegarde couverture pour $fileUri", e)
             null

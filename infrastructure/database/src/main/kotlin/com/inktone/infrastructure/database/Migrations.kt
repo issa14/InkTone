@@ -1066,3 +1066,13 @@ val MIGRATION_63_64 = object : Migration(63, 64) {
         db.execSQL("UPDATE `publications` SET `seriesSource` = 'MANUAL' WHERE `seriesManualOverride` = 1")
     }
 }
+
+/**
+ * Format de la couverture (largeur / hauteur), pour l'afficher entière sans attendre l'image.
+ * NULL pour les livres existants : la passe de fond le mesure une fois sur le fichier enregistré.
+ */
+val MIGRATION_64_65 = object : Migration(64, 65) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `coverAspectRatio` REAL")
+    }
+}

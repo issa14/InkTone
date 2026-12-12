@@ -20,6 +20,8 @@ data class PublicationEntity(
     val language: String?,
     val description: String?,
     val coverUri: String?,
+    // Largeur / hauteur de l'image de couverture (MIGRATION_64_65). NULL = inconnu.
+    val coverAspectRatio: Float? = null,
     val format: String,
     val fileUri: String,
     val fileHash: String,

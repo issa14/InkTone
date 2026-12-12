@@ -1,5 +1,6 @@
 package com.inktone.data.di
 
+import com.inktone.domain.service.CoverImageInspector
 import com.inktone.domain.service.VoiceModelDownloadScheduler
 import com.inktone.domain.service.VoiceModelDownloadService
 import com.inktone.domain.usecase.NaturalVoiceOfferUseCase
@@ -73,6 +74,7 @@ import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
 import com.inktone.domain.usecase.RecomputeSeriesUseCase
 import com.inktone.domain.usecase.OverridePublicationSeriesUseCase
+import com.inktone.domain.usecase.BackfillCoverAspectRatiosUseCase
 import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
@@ -404,6 +406,12 @@ object UseCaseModule {
         publicationRepository: PublicationRepository,
         clock: Clock,
     ): GetPeriodStatisticsUseCase = GetPeriodStatisticsUseCase(readingSessionRepository, publicationRepository, clock)
+
+    @Provides
+    fun provideBackfillCoverAspectRatiosUseCase(
+        publicationRepository: PublicationRepository,
+        coverImageInspector: CoverImageInspector,
+    ): BackfillCoverAspectRatiosUseCase = BackfillCoverAspectRatiosUseCase(publicationRepository, coverImageInspector)
 
     @Provides
     fun provideBackfillFinishedDatesUseCase(

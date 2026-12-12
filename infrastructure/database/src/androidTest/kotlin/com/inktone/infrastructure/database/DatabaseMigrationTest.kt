@@ -2457,6 +2457,28 @@ class DatabaseMigrationTest {
         v64.close()
     }
 
+    /** Le format de couverture arrive inconnu : la passe de fond le mesurera. */
+    @Test
+    fun migration_64_vers_65_ajoute_le_format_de_couverture_inconnu() {
+        val v64 = helper.createDatabase(TEST_DB_NAME, 64)
+        v64.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, coverUri, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion)
+            VALUES ('book-1', 'Titre', 'Auteur', 'EPUB', 'content://fake/1', 'hash-1', 100, 1, '/covers/1.jpg', 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0, 0, 0)
+            """.trimIndent(),
+        )
+        v64.close()
+
+        val v65 = helper.runMigrationsAndValidate(TEST_DB_NAME, 65, true, MIGRATION_64_65)
+
+        v65.query("SELECT coverUri, coverAspectRatio FROM publications").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("/covers/1.jpg", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+        v65.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

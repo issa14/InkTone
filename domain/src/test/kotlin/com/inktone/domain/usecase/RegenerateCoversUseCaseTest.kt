@@ -38,6 +38,18 @@ class RegenerateCoversUseCaseTest {
     }
 
     @Test
+    fun `le format de la couverture reconstruite est enregistre avec elle`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("pub-1").copy(coverAspectRatio = 0.7f))
+        val parser = FakePublicationParser()
+        parser.setExtractCoverHandler { CoverExtractionResult.Success("couverture.jpg", 0.62f) }
+
+        RegenerateCoversUseCase(repository, parser)()
+
+        assertEquals(0.62f, repository.getById("pub-1")?.coverAspectRatio)
+    }
+
+    @Test
     fun `une couverture absente remet la couverture par defaut sans compter un echec`() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("pub-1"))

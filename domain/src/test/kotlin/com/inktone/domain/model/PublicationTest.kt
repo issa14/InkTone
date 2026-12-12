@@ -33,6 +33,13 @@ class PublicationTest {
     }
 
     @Test
+    fun `un format de couverture nul est rejete`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            validPublication().copy(coverAspectRatio = 0f)
+        }
+    }
+
+    @Test
     fun `pageCount nul est rejete`() {
         assertThrows(IllegalArgumentException::class.java) {
             validPublication().copy(pageCount = 0)

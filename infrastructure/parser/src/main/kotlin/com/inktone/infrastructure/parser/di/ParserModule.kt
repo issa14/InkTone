@@ -1,6 +1,8 @@
 package com.inktone.infrastructure.parser.di
 
 import com.inktone.domain.service.ChapterParser
+import com.inktone.domain.service.CoverImageInspector
+import com.inktone.infrastructure.parser.BitmapCoverImageInspector
 import com.inktone.domain.service.PreAnalysisBuilder
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.FixedPageRenderer
@@ -46,6 +48,10 @@ abstract class ParserModule {
     @Binds
     @Singleton
     abstract fun bindPreAnalysisBuilder(impl: CompositePreAnalysisBuilder): PreAnalysisBuilder
+
+    @Binds
+    @Singleton
+    abstract fun bindCoverImageInspector(impl: BitmapCoverImageInspector): CoverImageInspector
 
     @Binds
     @Singleton

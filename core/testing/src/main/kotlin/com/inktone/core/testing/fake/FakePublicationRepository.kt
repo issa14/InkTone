@@ -135,6 +135,10 @@ class FakePublicationRepository : PublicationRepository {
         }
     }
 
+    override suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?) {
+        state.value = state.value.map { if (it.id == id) it.copy(coverAspectRatio = aspectRatio) else it }
+    }
+
     override suspend fun setCoverUri(id: String, coverUri: String?) {
         state.value = state.value.map { if (it.id == id) it.copy(coverUri = coverUri) else it }
     }
@@ -190,7 +194,7 @@ class FakePublicationRepository : PublicationRepository {
     }
 
     override suspend fun resetAllCoversToDefault() {
-        state.value = state.value.map { it.copy(coverUri = null) }
+        state.value = state.value.map { it.copy(coverUri = null, coverAspectRatio = null) }
     }
 
     // ───── Audit fix : COUNT pour le dashboard ─────
