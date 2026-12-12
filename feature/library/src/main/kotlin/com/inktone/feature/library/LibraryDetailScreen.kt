@@ -1,5 +1,6 @@
 package com.inktone.feature.library
 
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -22,7 +23,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -349,7 +349,7 @@ private fun SeriesDetailHeader(state: LibraryDetailUiState, onOpen: (String) -> 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = InkToneSpacing.xs),
                     )
-                    LinearProgressIndicator(
+                    InkToneProgressBar(
                         progress = { progress.numberedReadCount.toFloat() / progress.numberedCount },
                         modifier = Modifier
                             .fillMaxWidth()

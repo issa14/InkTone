@@ -2,6 +2,7 @@ package com.inktone.feature.library
 
 import androidx.compose.ui.platform.LocalDensity
 import com.inktone.domain.valueobject.ContentLanguage
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -900,7 +901,7 @@ internal fun PublicationListRow(
                 modifier = Modifier.fillMaxWidth().padding(top = InkToneSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LinearProgressIndicator(
+                InkToneProgressBar(
                     progress = { progressPercent / 100f },
                     modifier = Modifier.weight(1f),
                 )
@@ -979,7 +980,7 @@ private fun ImportProgressBanner(progress: ImportProgress) {
             }
             Text(label, style = MaterialTheme.typography.bodyMedium)
             if (counted) {
-                LinearProgressIndicator(
+                InkToneProgressBar(
                     progress = { progress.current.toFloat() / progress.total },
                     modifier = Modifier.fillMaxWidth(),
                 )

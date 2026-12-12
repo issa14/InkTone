@@ -1,6 +1,7 @@
 package com.inktone.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
@@ -129,7 +130,7 @@ fun SearchScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    InkToneProgressBar(progress = { progress }, modifier = Modifier.fillMaxWidth())
                 }
             }
 

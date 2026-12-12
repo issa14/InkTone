@@ -1,6 +1,7 @@
 package com.inktone.feature.settings
 
 import androidx.annotation.StringRes
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.InkToneSpacing
@@ -264,7 +265,7 @@ private fun StudioLivePreview(state: ThemeStudioUiState) {
             color = state.textColorHex.toColor(),
         )
         Spacer(Modifier.height(InkToneSpacing.lg))
-        androidx.compose.material3.LinearProgressIndicator(
+        InkToneProgressBar(
             progress = { 0.35f },
             modifier = Modifier.fillMaxWidth(),
             color = state.accentColorHex.toColor(),

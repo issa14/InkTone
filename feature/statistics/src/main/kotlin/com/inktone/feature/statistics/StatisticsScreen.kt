@@ -1,5 +1,6 @@
 package com.inktone.feature.statistics
 
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.LocalBottomBarInset
 
 
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
@@ -467,12 +467,9 @@ private fun Section3CurrentBook(book: CurrentBookState, remainingTime: UiText?, 
                     // calculées) : ni barre ni pourcentage, jamais un chiffre faux.
                     val progress = book.progressPercent
                     if (progress != null) {
-                        LinearProgressIndicator(
+                        InkToneProgressBar(
                             progress = { progress },
                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                            // Barre continue : ni évidement autour de l'avancée, ni point final.
-                            gapSize = 0.dp,
-                            drawStopIndicator = {},
                         )
                         Spacer(Modifier.height(6.dp))
                     }

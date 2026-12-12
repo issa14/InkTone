@@ -28,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.EntryRowGlyph
@@ -315,7 +315,7 @@ private fun SeriesCard(summary: SeriesSummary, coverWidth: Dp, onClick: () -> Un
             }
             SeriesStatusBadge(summary.progress)
             if (summary.progress.hasNumberedVolumes) {
-                LinearProgressIndicator(
+                InkToneProgressBar(
                     progress = {
                         summary.progress.numberedReadCount.toFloat() / summary.progress.numberedCount
                     },
