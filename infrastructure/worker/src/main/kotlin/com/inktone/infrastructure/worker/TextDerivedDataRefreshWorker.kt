@@ -86,6 +86,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
                 KEY_COPY_FAILED to copies.failed,
                 KEY_SERIES_FILLED to series.filled,
                 KEY_SERIES_OVERRIDDEN to series.overridden,
+                KEY_SERIES_INFERRED to series.inferred,
             ),
         )
     }
@@ -107,5 +108,6 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         const val KEY_COPY_FAILED = "copy_failed"
         const val KEY_SERIES_FILLED = "series_filled"
         const val KEY_SERIES_OVERRIDDEN = "series_overridden"
+        const val KEY_SERIES_INFERRED = "series_inferred"
     }
 }

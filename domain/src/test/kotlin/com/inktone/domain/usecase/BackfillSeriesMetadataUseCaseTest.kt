@@ -13,10 +13,16 @@ import org.junit.Test
 
 class BackfillSeriesMetadataUseCaseTest {
 
-    private fun book(id: String, series: String?, index: Float? = null) = Publication(
-        id = id, title = "Livre $id", format = PublicationFormat.EPUB, fileUri = "content://$id",
+    private fun book(
+        id: String,
+        series: String?,
+        index: Float? = null,
+        title: String = "Livre $id",
+        subjects: List<String> = emptyList(),
+    ) = Publication(
+        id = id, title = title, format = PublicationFormat.EPUB, fileUri = "content://$id",
         fileHash = "hash-$id", fileSize = 1, chapterCount = 1, importDate = 0,
-        seriesName = series, seriesIndex = index,
+        seriesName = series, seriesIndex = index, subjects = subjects,
     )
 
     @Test
@@ -75,6 +81,40 @@ class BackfillSeriesMetadataUseCaseTest {
         assertNull(filled.seriesNormalizedKey)
         assertNull(filled.seriesDisplayName)
         assertEquals(SeriesNormalizer.DERIVATION_VERSION, filled.seriesDerivedVersion)
+    }
+
+    @Test
+    fun `un livre sans metadonnee de serie en recoit une, proposee a verifier`() = runTest {
+        val repository = FakePublicationRepository().apply {
+            insert(book("1", series = null, title = "L'école des sorciers", subjects = listOf("Harry Potter")))
+            insert(book("2", series = null, title = "La chambre des secrets", subjects = listOf("Harry Potter")))
+        }
+
+        val outcome = BackfillSeriesMetadataUseCase(repository)()
+
+        assertEquals(2, outcome.inferred)
+        val first = repository.getById("1")!!
+        assertEquals("harry potter", first.seriesNormalizedKey)
+        assertEquals("Harry Potter", first.seriesDisplayName)
+        assertEquals(SeriesStatus.SUSPICIOUS, first.seriesStatus)
+        // La déduction ne touche pas la donnée brute.
+        assertNull(first.seriesName)
+    }
+
+    @Test
+    fun `une vraie metadonnee n'est jamais remplacee par une deduction`() = runTest {
+        val repository = FakePublicationRepository().apply {
+            insert(book("1", series = "Les Chroniques du Vide", index = 1f, subjects = listOf("Harry Potter")))
+            insert(book("2", series = null, title = "La chambre des secrets", subjects = listOf("Harry Potter")))
+            insert(book("3", series = null, title = "Le prisonnier d'Azkaban", subjects = listOf("Harry Potter")))
+        }
+
+        BackfillSeriesMetadataUseCase(repository)()
+
+        val declared = repository.getById("1")!!
+        assertEquals("Les Chroniques du Vide", declared.seriesDisplayName)
+        assertEquals(SeriesStatus.VALID, declared.seriesStatus)
+        assertEquals("harry potter", repository.getById("2")!!.seriesNormalizedKey)
     }
 
     @Test
