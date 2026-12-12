@@ -53,6 +53,9 @@
     <string name="opds_error_not_downloadable">This book can\'t be downloaded directly.</string>
     <string name="opds_error_web_page">The catalog returned a web page instead of the file.</string>
     <string name="opds_error_network">The catalog can\'t be reached. Check your connection.</string>
+    <string name="opds_error_blocked">The catalog refuses this app\'s requests. Try again later.</string>
+    <string name="opds_error_server">The catalog server returned an error. Try again later.</string>
+    <string name="opds_error_invalid_address">This address isn\'t valid.</string>
     <string name="opds_error_unknown">The catalog couldn\'t be loaded.</string>
     <string name="opds_empty_folder">This folder is empty</string>
     <string name="opds_next_page_failed">The rest of the list couldn\'t be loaded.</string>

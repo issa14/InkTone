@@ -53,6 +53,9 @@
     <string name="opds_error_not_downloadable">Ce livre ne peut pas être téléchargé directement.</string>
     <string name="opds_error_web_page">Le catalogue a renvoyé une page web au lieu du fichier.</string>
     <string name="opds_error_network">Le catalogue est injoignable. Vérifiez la connexion.</string>
+    <string name="opds_error_blocked">Le catalogue refuse les requêtes de l\'application. Réessayez plus tard.</string>
+    <string name="opds_error_server">Le serveur du catalogue a répondu par une erreur. Réessayez plus tard.</string>
+    <string name="opds_error_invalid_address">Cette adresse n\'est pas valide.</string>
     <string name="opds_error_unknown">Le catalogue n\'a pas pu être chargé.</string>
     <string name="opds_empty_folder">Ce dossier est vide</string>
     <string name="opds_next_page_failed">La suite de la liste n\'a pas pu être chargée.</string>

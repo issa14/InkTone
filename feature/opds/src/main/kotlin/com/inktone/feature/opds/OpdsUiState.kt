@@ -66,6 +66,9 @@ internal fun opdsFailureMessage(reason: OpdsFailureReason): UiText = UiText(
         OpdsFailureReason.UNSUPPORTED_FORMAT -> R.string.opds_error_unsupported
         OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION -> R.string.opds_error_not_downloadable
         OpdsFailureReason.RECEIVED_WEB_PAGE -> R.string.opds_error_web_page
+        OpdsFailureReason.BLOCKED -> R.string.opds_error_blocked
+        OpdsFailureReason.SERVER_ERROR -> R.string.opds_error_server
+        OpdsFailureReason.INVALID_ADDRESS -> R.string.opds_error_invalid_address
         OpdsFailureReason.NETWORK -> R.string.opds_error_network
         OpdsFailureReason.UNKNOWN -> R.string.opds_error_unknown
     },

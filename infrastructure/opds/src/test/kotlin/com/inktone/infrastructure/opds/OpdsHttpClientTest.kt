@@ -84,6 +84,24 @@ class OpdsHttpClientTest {
     }
 
     @Test
+    fun fetch_refuse_par_le_serveur_est_un_refus_et_non_une_panne_reseau() = runTest {
+        server.enqueue(MockResponse().setResponseCode(403))
+
+        val result = DefaultOpdsHttpClient(client, FakeOpdsCredentialsStore(), noCookies).fetch(server.url("/opds").toString(), null)
+
+        assertEquals(OpdsFailureReason.BLOCKED, (result as OpdsFetchResult.Failure).reason)
+    }
+
+    @Test
+    fun fetch_sur_erreur_serveur_est_une_erreur_serveur() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500))
+
+        val result = DefaultOpdsHttpClient(client, FakeOpdsCredentialsStore(), noCookies).fetch(server.url("/opds").toString(), null)
+
+        assertEquals(OpdsFailureReason.SERVER_ERROR, (result as OpdsFetchResult.Failure).reason)
+    }
+
+    @Test
     fun fetch_sur_un_flux_opds_2_rend_son_corps_json() = runTest {
         val http = DefaultOpdsHttpClient(client, FakeOpdsCredentialsStore(), noCookies)
         server.enqueue(

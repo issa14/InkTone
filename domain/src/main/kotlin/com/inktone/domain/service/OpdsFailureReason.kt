@@ -16,6 +16,17 @@ enum class OpdsFailureReason {
 
     /** Une page web est arrivée à la place du fichier (connexion requise, lien expiré). */
     RECEIVED_WEB_PAGE,
+
+    /** Le serveur refuse cette application (403, 429, protection anti-robot) : le réseau marche. */
+    BLOCKED,
+
+    /** Le serveur a répondu par une erreur (5xx, autre code) : le réseau marche. */
+    SERVER_ERROR,
+
+    /** L'adresse saisie n'est pas une URL valide. */
+    INVALID_ADDRESS,
+
+    /** Serveur injoignable : nom introuvable, connexion refusée ou sécurisée impossible, délai dépassé. */
     NETWORK,
     UNKNOWN,
 }

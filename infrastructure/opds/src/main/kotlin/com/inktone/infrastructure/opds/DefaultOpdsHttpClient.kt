@@ -56,20 +56,17 @@ class DefaultOpdsHttpClient @Inject constructor(
     override suspend fun fetch(url: String, catalogId: String?): OpdsFetchResult = withContext(Dispatchers.IO) {
         try {
             val request = buildRequest(url, catalogId)
-            client.newCall(request).execute().use { response ->
+            client.withRequestCookies().newCall(request).execute().use { response ->
                 when {
-                    response.code == 401 -> OpdsFetchResult.Failure(
-                        OpdsFailureReason.UNAUTHORIZED, "Authentification refusée pour ce catalogue",
-                    )
-                    response.code == 403 -> OpdsFetchResult.Failure(
-                        OpdsFailureReason.NETWORK, "Accès refusé (403) — le catalogue bloque ce client",
-                    )
-                    response.code == 404 -> OpdsFetchResult.Failure(
-                        OpdsFailureReason.NOT_FOUND, "Flux introuvable",
-                    )
-                    !response.isSuccessful -> OpdsFetchResult.Failure(
-                        OpdsFailureReason.NETWORK, "Erreur HTTP ${response.code}",
-                    )
+                    // Page anti-robot : même motif qu'un refus, quel que soit son code.
+                    isBotChallenge(response) -> {
+                        logFailure("Flux", url, "vérification anti-robot (HTTP ${response.code})")
+                        OpdsFetchResult.Failure(OpdsFailureReason.BLOCKED, "Vérification anti-robot")
+                    }
+                    !response.isSuccessful -> {
+                        logFailure("Flux", url, "HTTP ${response.code}")
+                        OpdsFetchResult.Failure(failureReasonOf(response.code), "Erreur HTTP ${response.code}")
+                    }
                     else -> {
                         val body = response.body?.string()
                             ?: return@use OpdsFetchResult.Failure(OpdsFailureReason.NETWORK, "Réponse vide")
@@ -82,7 +79,8 @@ class DefaultOpdsHttpClient @Inject constructor(
         } catch (e: Exception) {
             // Une URL invalide (ex. hôte avec un espace) lève
             // IllegalArgumentException — jamais un crash, un échec typé.
-            OpdsFetchResult.Failure(OpdsFailureReason.NETWORK, e.message ?: "Erreur réseau")
+            logFailure("Flux", url, e.javaClass.simpleName, e)
+            OpdsFetchResult.Failure(failureReasonOf(e), e.message ?: "Erreur réseau")
         }
     }
 
@@ -109,17 +107,12 @@ class DefaultOpdsHttpClient @Inject constructor(
                 webContext?.pageUrl?.let { header("Referer", it) }
                 webContext?.userAgent?.let { header("User-Agent", it) }
             }.build()
-            (if (webContext != null) webClient else client).newCall(request).execute().use { response ->
+            (if (webContext != null) webClient else client.withRequestCookies()).newCall(request).execute().use { response ->
                 when {
-                    response.code == 401 -> OpdsDownloadResult.Failure(
-                        OpdsFailureReason.UNAUTHORIZED, "Authentification refusée pour ce catalogue",
-                    )
-                    response.code == 404 -> OpdsDownloadResult.Failure(
-                        OpdsFailureReason.NOT_FOUND, "Fichier introuvable",
-                    )
-                    !response.isSuccessful -> OpdsDownloadResult.Failure(
-                        OpdsFailureReason.NETWORK, "Erreur HTTP ${response.code}",
-                    )
+                    !response.isSuccessful -> {
+                        logFailure("Téléchargement", url, "HTTP ${response.code}")
+                        OpdsDownloadResult.Failure(failureReasonOf(response.code), "Erreur HTTP ${response.code}")
+                    }
                     else -> {
                         val bytes = response.body?.bytes()
                             ?: return@use OpdsDownloadResult.Failure(OpdsFailureReason.NETWORK, "Réponse vide")
@@ -137,7 +130,8 @@ class DefaultOpdsHttpClient @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            OpdsDownloadResult.Failure(OpdsFailureReason.NETWORK, e.message ?: "Erreur réseau")
+            logFailure("Téléchargement", url, e.javaClass.simpleName, e)
+            OpdsDownloadResult.Failure(failureReasonOf(e), e.message ?: "Erreur réseau")
         }
     }
 

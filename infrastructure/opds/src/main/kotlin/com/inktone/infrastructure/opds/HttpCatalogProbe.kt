@@ -3,7 +3,6 @@ package com.inktone.infrastructure.opds
 import com.inktone.domain.service.CatalogDiscovery
 import com.inktone.domain.service.CatalogProbe
 import com.inktone.domain.service.OpdsCredentials
-import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.infrastructure.opds.di.OpdsClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -31,15 +30,19 @@ class HttpCatalogProbe @Inject constructor(
                 .header("Accept", ACCEPT)
                 .apply { credentials?.let { header("Authorization", Credentials.basic(it.username, it.password)) } }
                 .build()
-            client.newCall(request).execute().use { response ->
+            client.withRequestCookies().newCall(request).execute().use { response ->
                 val finalUrl = response.request.url.toString()
                 when {
-                    response.code == 401 -> CatalogDiscovery.Failure(OpdsFailureReason.UNAUTHORIZED, "Authentification requise")
-                    // Refus du client HTTP (protection anti-robot) : seule la vue web,
+                    // Refus du client HTTP ou page de vérification anti-robot : seule la vue web,
                     // où l'utilisateur agit lui-même, peut ouvrir ce site.
-                    response.code == 403 -> CatalogDiscovery.WebSite(finalUrl)
-                    response.code == 404 -> CatalogDiscovery.Failure(OpdsFailureReason.NOT_FOUND, "Adresse introuvable")
-                    !response.isSuccessful -> CatalogDiscovery.Failure(OpdsFailureReason.NETWORK, "Erreur HTTP ${response.code}")
+                    response.code == 403 || isBotChallenge(response) -> {
+                        logFailure("Sonde", finalUrl, "HTTP ${response.code}, ouvert comme site web")
+                        CatalogDiscovery.WebSite(finalUrl)
+                    }
+                    !response.isSuccessful -> {
+                        logFailure("Sonde", finalUrl, "HTTP ${response.code}")
+                        CatalogDiscovery.Failure(failureReasonOf(response.code), "Erreur HTTP ${response.code}")
+                    }
                     else -> classify(
                         contentType = response.header("Content-Type").orEmpty().lowercase(),
                         head = response.peekBody(MAX_INSPECTED_BYTES).string(),
@@ -51,7 +54,8 @@ class HttpCatalogProbe @Inject constructor(
             throw e
         } catch (e: Exception) {
             // Adresse invalide (IllegalArgumentException) ou réseau : un échec typé, jamais un crash.
-            CatalogDiscovery.Failure(OpdsFailureReason.NETWORK, e.message ?: "Erreur réseau")
+            logFailure("Sonde", url, e.javaClass.simpleName, e)
+            CatalogDiscovery.Failure(failureReasonOf(e), e.message ?: "Erreur réseau")
         }
     }
 

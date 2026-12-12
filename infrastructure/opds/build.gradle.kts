@@ -4,6 +4,10 @@ plugins {
 
 android {
     namespace = "com.inktone.infrastructure.opds"
+    // android.util.Log (journal des échecs HTTP) sans Robolectric dans les tests JVM.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
