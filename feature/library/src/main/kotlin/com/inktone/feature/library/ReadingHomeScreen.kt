@@ -307,7 +307,14 @@ private fun HeroBookCard(
                     Box(
                         Modifier
                             .matchParentSize()
-                            .shadow(HeroCoverElevation, HeroCoverShape, clip = false)
+                            // Ombre portée vers le bas (celle de la lumière, au-dessus de l'écran),
+                            // presque rien autour : un livre posé, pas une carte qui flotte.
+                            .shadow(
+                                HeroCoverElevation,
+                                HeroCoverShape,
+                                clip = false,
+                                ambientColor = Color.Black.copy(alpha = HeroCoverAmbientShadowAlpha),
+                            )
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainerHighest,
                                 HeroCoverShape,
@@ -634,6 +641,9 @@ private const val HeroCoverMaxRatio = 0.8f
 /** Format réel des couvertures déjà affichées en grand, par livre, le temps du processus. */
 private val HeroCoverRatios = ConcurrentHashMap<String, Float>()
 private val HeroCoverElevation = 10.dp
+
+/** Part gardée de l'ombre diffuse tout autour (Android 9 et plus ; ignoré avant). */
+private const val HeroCoverAmbientShadowAlpha = 0.25f
 private val HeroButtonPadding = PaddingValues(horizontal = InkToneSpacing.md, vertical = 10.dp)
 private val CardVerticalPadding = 16.dp
 private val HeroActionsGap = 14.dp
