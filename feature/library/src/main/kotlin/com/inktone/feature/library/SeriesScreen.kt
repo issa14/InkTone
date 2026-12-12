@@ -434,6 +434,7 @@ private fun SeriesStack(publications: List<Publication>, coverWidth: Dp, modifie
                         decodeWidth = coverWidth,
                         crossfade = false,
                         shelf = true,
+                        bookFinish = true,
                     )
                 } else {
                     val scale = if (depth == 1) BackCoverScale1 else BackCoverScale2
@@ -458,6 +459,7 @@ private fun SeriesStack(publications: List<Publication>, coverWidth: Dp, modifie
                         crossfade = false,
                         shelf = true,
                         dimAlpha = veil,
+                        bookFinish = true,
                     )
                 }
             }

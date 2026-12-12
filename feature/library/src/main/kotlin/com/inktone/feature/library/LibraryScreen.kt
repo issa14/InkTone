@@ -520,6 +520,7 @@ private fun LibraryContent(
                             isSelected = selectionOf(publication.id),
                             onEditMetadata = { onEditMetadata(publication.id) },
                             shelf = true,
+                            bookFinish = true,
                         )
                         CoverProgressLine(progressPercent, shelfProgressModifier(publication))
                     }
@@ -710,6 +711,7 @@ private fun BookGridCell(
             isSelected = isSelected,
             onEditMetadata = onEditMetadata,
             shelf = true,
+            bookFinish = true,
         )
         CoverProgressLine(progressPercent, shelfProgressModifier(publication))
         Column(

@@ -321,6 +321,7 @@ private fun SeriesDetailHeader(state: LibraryDetailUiState, onOpen: (String) -> 
                     showOverlays = false,
                     decodeWidth = HeaderCoverWidth,
                     shelf = true,
+                    bookFinish = true,
                 )
             }
             // Le nom de la série est déjà dans la barre du haut : l'en-tête ne le répète pas.

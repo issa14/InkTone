@@ -8,7 +8,7 @@ import com.inktone.core.designsystem.reducedMotionDuration
 
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -131,6 +131,8 @@ fun BookCover(
     shelf: Boolean = false,
     // Voile sombre sur la couverture seule (tomes arrière de la pile Séries).
     dimAlpha: Float = 0f,
+    // Pli du dos, réduit : la couverture se lit comme un livre, pas une image.
+    bookFinish: Boolean = false,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -255,7 +257,9 @@ fun BookCover(
             }
 
             if (physicalBookFinish) {
-                HeroBookSurfaceFinish(Modifier.fillMaxSize())
+                BookSurfaceFinish(HeroHingeWidth, HeroSheenAlpha, Modifier.fillMaxSize())
+            } else if (bookFinish) {
+                BookSurfaceFinish(ThumbnailHingeWidth, ThumbnailSheenAlpha, Modifier.fillMaxSize())
             }
 
             if (dimAlpha > 0f) {
@@ -558,44 +562,55 @@ private val CoverDefaultElevation = 2.dp
 private val CoverHairlineWidth = 0.5.dp
 private const val CoverHairlineAlpha = 0.08f
 
+/**
+ * Lumière en diagonale et pli du dos : la matière d'un livre relié. [hingeWidth] suit la
+ * taille de la couverture ; [sheenAlpha] nul retire la lumière.
+ */
 @Composable
-private fun HeroBookSurfaceFinish(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        drawRect(
-            brush = Brush.linearGradient(
+private fun BookSurfaceFinish(hingeWidth: Dp, sheenAlpha: Float, modifier: Modifier = Modifier) {
+    Spacer(
+        modifier.drawWithCache {
+            val sheen = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.07f),
+                    Color.White.copy(alpha = sheenAlpha),
                     Color.Transparent,
-                    Color.Black.copy(alpha = 0.025f),
+                    Color.Black.copy(alpha = sheenAlpha * SheenShadowRatio),
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height),
-            ),
-        )
-        // Pli du dos : une ombre douce au creux, un léger reflet juste après, puis plus rien,
-        // sur toute la hauteur — une matière, pas un trait posé sur l'image.
-        val hingeWidth = HingeWidth.toPx()
-        val leftToRight = layoutDirection == LayoutDirection.Ltr
-        val hinge = Brush.horizontalGradient(
-            0f to Color.Black.copy(alpha = 0.10f),
-            0.25f to Color.Black.copy(alpha = 0.03f),
-            0.45f to Color.White.copy(alpha = 0.08f),
-            1f to Color.Transparent,
-            startX = if (leftToRight) 0f else size.width,
-            endX = if (leftToRight) hingeWidth else size.width - hingeWidth,
-        )
-        drawRect(
-            brush = hinge,
-            topLeft = Offset(if (leftToRight) 0f else size.width - hingeWidth, 0f),
-            size = Size(hingeWidth, size.height),
-        )
-    }
+            )
+            // Pli du dos : une ombre douce au creux, un léger reflet juste après, puis plus rien,
+            // sur toute la hauteur — une matière, pas un trait posé sur l'image.
+            val hingePx = hingeWidth.toPx()
+            val leftToRight = layoutDirection == LayoutDirection.Ltr
+            val hinge = Brush.horizontalGradient(
+                0f to Color.Black.copy(alpha = 0.10f),
+                0.25f to Color.Black.copy(alpha = 0.03f),
+                0.45f to Color.White.copy(alpha = 0.08f),
+                1f to Color.Transparent,
+                startX = if (leftToRight) 0f else size.width,
+                endX = if (leftToRight) hingePx else size.width - hingePx,
+            )
+            val hingeLeft = if (leftToRight) 0f else size.width - hingePx
+            onDrawBehind {
+                if (sheenAlpha > 0f) drawRect(brush = sheen)
+                drawRect(brush = hinge, topLeft = Offset(hingeLeft, 0f), size = Size(hingePx, size.height))
+            }
+        },
+    )
 }
 
 private val SpineHighlightWidth = 2.dp
 
-/** Largeur du pli du dos de la couverture mise en avant. */
-private val HingeWidth = 8.dp
+/**
+ * Pli du dos et lumière sur la couverture mise en avant ; pli seul, plus étroit, en vignette :
+ * la lumière repeint toute la couverture et coûtait 3 ms de GPU par image au défilement.
+ */
+private val HeroHingeWidth = 8.dp
+private const val HeroSheenAlpha = 0.07f
+private val ThumbnailHingeWidth = 4.dp
+private const val ThumbnailSheenAlpha = 0f
+private const val SheenShadowRatio = 0.36f
 private const val SpineHighlightAlpha = 0.14f
 private const val PlaceholderAuthorAlpha = 0.80f
 private val OverlaySize = 20.dp

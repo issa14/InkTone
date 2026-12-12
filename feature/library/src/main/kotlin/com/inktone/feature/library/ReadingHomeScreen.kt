@@ -603,6 +603,7 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, isSta
             showTitle = false,
             showOverlays = false,
             shelf = true,
+            bookFinish = true,
         )
         // L'auteur est déjà dans l'annonce de la couverture. Le titre ouvre aussi le livre, sans
         // second arrêt pour le lecteur d'écran : la couverture l'annonce déjà.
