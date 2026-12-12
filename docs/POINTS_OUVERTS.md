@@ -43,6 +43,17 @@ des incertitudes, pas des défauts confirmés.
   chapitre (refrain, chapitre 59 du livre où « Un ange tombé du ciel. »
   revient deux fois) donne deux lignes identiques, sans position ni contexte
   pour les distinguer (`SearchResultItem`, `SearchScreen.kt`).
+- **Test instrumenté de l'import PDF qui ne compile plus** : le faux dépôt
+  `InMemoryPublicationRepository` de `ImportPublicationUseCasePdfTest`
+  (`infrastructure/parser/src/androidTest`) n'implémente pas `setMetadata`,
+  ajouté au contrat par 4d1f9f5a. `./gradlew build` échoue sur
+  `:infrastructure:parser:compileDebugAndroidTestKotlin`.
+- **Journal saturé par le diagnostic des séries** : à chaque passe de fond,
+  `TextDerivedDataRefreshWorker` écrit le rapport `SeriesDiagnostics`, environ
+  380 lignes. Sur le V2206, le plafond de journal par processus
+  (`persist.log.ratelimit`) est alors épuisé : plus aucune ligne de l'app
+  n'apparaît dans `adb logcat`, `OpdsHttp` compris, jusqu'au redémarrage du
+  processus. Constaté le 2026-12-13.
 
 ## Manques
 
