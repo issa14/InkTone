@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -543,41 +544,22 @@ private fun HeroBookSurfaceFinish(modifier: Modifier = Modifier) {
             canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paperGrainPaint)
         }
 
-        val oneDp = 1.dp.toPx()
-        val twoDp = 2.dp.toPx()
-        val threeDp = 3.dp.toPx()
-        val fourDp = 4.dp.toPx()
+        // Pli du dos : une ombre douce au creux, un léger reflet juste après, puis plus rien,
+        // sur toute la hauteur — une matière, pas un trait posé sur l'image.
+        val hingeWidth = HingeWidth.toPx()
         val leftToRight = layoutDirection == LayoutDirection.Ltr
-        val startEdge = if (leftToRight) 0f else size.width
-        val grooveX = if (leftToRight) twoDp else size.width - twoDp
-        val reflectionX = if (leftToRight) threeDp else size.width - threeDp
-        val lineTop = fourDp
-        val lineBottom = size.height - fourDp
-        val highlight = Color.White.copy(alpha = 0.28f)
-
-        drawLine(
-            color = highlight,
-            start = Offset(fourDp, oneDp),
-            end = Offset(size.width - fourDp, oneDp),
-            strokeWidth = oneDp,
+        val hinge = Brush.horizontalGradient(
+            0f to Color.Black.copy(alpha = 0.10f),
+            0.25f to Color.Black.copy(alpha = 0.03f),
+            0.45f to Color.White.copy(alpha = 0.08f),
+            1f to Color.Transparent,
+            startX = if (leftToRight) 0f else size.width,
+            endX = if (leftToRight) hingeWidth else size.width - hingeWidth,
         )
-        drawLine(
-            color = highlight,
-            start = Offset(startEdge + if (leftToRight) oneDp else -oneDp, lineTop),
-            end = Offset(startEdge + if (leftToRight) oneDp else -oneDp, lineBottom),
-            strokeWidth = oneDp,
-        )
-        drawLine(
-            color = Color.Black.copy(alpha = 0.2f),
-            start = Offset(grooveX, lineTop),
-            end = Offset(grooveX, lineBottom),
-            strokeWidth = oneDp,
-        )
-        drawLine(
-            color = highlight,
-            start = Offset(reflectionX, lineTop),
-            end = Offset(reflectionX, lineBottom),
-            strokeWidth = oneDp,
+        drawRect(
+            brush = hinge,
+            topLeft = Offset(if (leftToRight) 0f else size.width - hingeWidth, 0f),
+            size = Size(hingeWidth, size.height),
         )
     }
 }
@@ -601,6 +583,9 @@ private const val PAPER_GRAIN_TILE_SIZE = 96
 private const val PAPER_GRAIN_ALPHA = 13
 private const val PAPER_GRAIN_SEED = 0x1A2B3C
 private val SpineHighlightWidth = 2.dp
+
+/** Largeur du pli du dos de la couverture mise en avant. */
+private val HingeWidth = 8.dp
 private const val SpineHighlightAlpha = 0.14f
 private const val PlaceholderAuthorAlpha = 0.80f
 private val OverlaySize = 20.dp
