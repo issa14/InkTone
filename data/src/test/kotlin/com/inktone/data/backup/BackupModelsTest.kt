@@ -72,4 +72,26 @@ class BackupModelsTest {
 
         assertEquals(emptyList<FreeNoteCitation>(), backupJson.decodeFromString<FreeNoteBackup>(legacy).toDomain().citations)
     }
+
+    @Test
+    fun `la cle de publication porte les metadonnees editables`() {
+        val key = PublicationKeyBackup("book-1", "hash", title = "Titre", authors = listOf("Auteur"), metadataUpdatedAt = 42L)
+
+        val restored = backupJson.decodeFromString<PublicationKeyBackup>(backupJson.encodeToString(key))
+
+        assertEquals("Titre", restored.title)
+        assertEquals(listOf("Auteur"), restored.authors)
+        assertEquals(42L, restored.metadataUpdatedAt)
+    }
+
+    @Test
+    fun `une ancienne cle de publication sans metadonnees reste lisible`() {
+        val legacy = """{"id":"book-1","fileHash":"hash"}"""
+
+        val restored = backupJson.decodeFromString<PublicationKeyBackup>(legacy)
+
+        assertNull(restored.title)
+        assertEquals(emptyList<String>(), restored.authors)
+        assertNull(restored.metadataUpdatedAt)
+    }
 }

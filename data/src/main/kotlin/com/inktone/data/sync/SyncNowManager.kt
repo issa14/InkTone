@@ -177,6 +177,10 @@ class SyncNowManager @Inject constructor(
             // sont retrouvés par l'empreinte de leur fichier (audit UX D57).
             val matcher = PublicationMatcher(payload, publicationRepository)
 
+            // Métadonnées éditables (titre, auteurs) : dernier écrit gagne sur la date d'édition,
+            // sans feuille de conflit — la position de lecture, elle, reste arbitrée.
+            applyRemoteMetadata(payload, matcher)
+
             // Signets, annotations et notes libres : jamais de question posée. Un élément supprimé ne revient pas ;
             // un élément déjà connu prend la version la plus récente (audit UX D61).
             merger.merge(mergeState, payload, matcher)
@@ -262,6 +266,24 @@ class SyncNowManager @Inject constructor(
                     count = skippedOrphanSessions,
                 ),
             )
+        }
+    }
+
+    /**
+     * Applique le titre et les auteurs venus de l'autre appareil quand leur édition y est plus
+     * récente qu'ici. La date distante est conservée telle quelle : c'est elle qui départagera
+     * l'appareil d'en face au prochain échange, sans rebond.
+     */
+    private suspend fun applyRemoteMetadata(payload: BackupPayload, matcher: PublicationMatcher) {
+        payload.publications.forEach { remote ->
+            val remoteUpdatedAt = remote.metadataUpdatedAt ?: return@forEach
+            val remoteTitle = remote.title?.trim()?.takeIf { it.isNotEmpty() } ?: return@forEach
+            val localId = matcher.localIdOf(remote.id) ?: return@forEach
+            val local = publicationRepository.getById(localId) ?: return@forEach
+            val localUpdatedAt = local.metadataUpdatedAt
+            if (localUpdatedAt == null || remoteUpdatedAt > localUpdatedAt) {
+                publicationRepository.setMetadata(localId, remoteTitle, remote.authors, remoteUpdatedAt)
+            }
         }
     }
 }

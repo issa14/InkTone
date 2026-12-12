@@ -98,7 +98,9 @@ class BackupManager @Inject constructor(
         readingSessions = readingSessionRepository.getAll().map { it.toBackup() },
         customThemes = themeRepository.observeAll().first().filterNot { it.isBuiltIn }.map { it.toBackup() },
         annotations = annotationRepository.getAll().map { it.toBackup() },
-        publications = publicationRepository.observeAll().first().map { PublicationKeyBackup(it.id, it.fileHash) },
+        publications = publicationRepository.observeAll().first().map {
+            PublicationKeyBackup(it.id, it.fileHash, title = it.title, authors = it.authors, metadataUpdatedAt = it.metadataUpdatedAt)
+        },
         deletions = syncTombstoneRepository.getAll().map { it.toBackup() },
         freeNotes = freeNoteRepository.getAll().map { it.toBackup() },
     )

@@ -63,11 +63,19 @@ data class TombstoneBackup(
     val deletedAt: Long,
 )
 
-/** Identifiant d'un livre sur l'appareil qui a produit la sauvegarde, et l'empreinte de son fichier. */
+/**
+ * Identifiant d'un livre sur l'appareil qui a produit la sauvegarde, l'empreinte de son fichier,
+ * et ses métadonnées éditables (titre, auteurs, date de dernière édition) — la date arbitre leur
+ * propagation entre appareils. Absents des sauvegardes antérieures : la métadonnée est alors
+ * `null` et n'est jamais appliquée.
+ */
 @Serializable
 data class PublicationKeyBackup(
     val id: String,
     val fileHash: String,
+    val title: String? = null,
+    val authors: List<String> = emptyList(),
+    val metadataUpdatedAt: Long? = null,
 )
 
 @Serializable

@@ -515,6 +515,74 @@ class SyncNowManagerTest {
     }
 
     @Test
+    fun des_metadonnees_distantes_plus_recentes_ecrasent_le_titre_local() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply { insert(publication("book-local", title = "Ancien titre")) }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup(
+                        id = "book-distant",
+                        fileHash = "hash",
+                        title = "Nouveau titre",
+                        authors = listOf("Auteur corrigé"),
+                        metadataUpdatedAt = 500L,
+                    ),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals("Nouveau titre", saved.title)
+        assertEquals(listOf("Auteur corrigé"), saved.authors)
+        assertEquals(500L, saved.metadataUpdatedAt)
+    }
+
+    @Test
+    fun des_metadonnees_locales_plus_recentes_sont_conservees() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply {
+            insert(publication("book-local", title = "Titre local").copy(metadataUpdatedAt = 1000L))
+        }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup("book-distant", "hash", title = "Titre distant", authors = emptyList(), metadataUpdatedAt = 500L),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals("Titre local", saved.title)
+        assertEquals(1000L, saved.metadataUpdatedAt)
+    }
+
+    @Test
+    fun une_cle_distante_sans_metadonnees_ne_change_rien() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply { insert(publication("book-local", title = "Titre local")) }
+        upload(
+            provider,
+            payloadOf(publications = listOf(com.inktone.data.backup.PublicationKeyBackup("book-distant", "hash"))),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals("Titre local", saved.title)
+        assertEquals(null, saved.metadataUpdatedAt)
+    }
+
+    @Test
     fun une_note_libre_supprimee_ailleurs_disparait_ici() = runTest {
         val provider = FakeSyncProvider()
         upload(provider, payloadOf(deletions = listOf(com.inktone.data.backup.TombstoneBackup("fn-1", "FREE_NOTE", deletedAt = System.currentTimeMillis() - 1000L))))
@@ -817,6 +885,17 @@ class SyncNowManagerTest {
 
         val uploaded = fixture.syncProvider.download("snapshot-device-a.json")!!.decodeToString()
         val payload = backupJson.decodeFromString(com.inktone.data.backup.BackupPayload.serializer(), uploaded)
-        assertEquals(listOf(com.inktone.data.backup.PublicationKeyBackup("id-local", "empreinte")), payload.publications)
+        assertEquals(
+            listOf(
+                com.inktone.data.backup.PublicationKeyBackup(
+                    id = "id-local",
+                    fileHash = "empreinte",
+                    title = "Le Livre",
+                    authors = emptyList(),
+                    metadataUpdatedAt = null,
+                ),
+            ),
+            payload.publications,
+        )
     }
 }
