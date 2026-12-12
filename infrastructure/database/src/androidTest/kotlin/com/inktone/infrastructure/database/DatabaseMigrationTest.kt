@@ -2366,6 +2366,51 @@ class DatabaseMigrationTest {
         v62.close()
     }
 
+    @Test
+    fun migration_62_vers_63_ajoute_la_forme_derivee_des_series_sans_toucher_au_brut() {
+        val v62 = helper.createDatabase(TEST_DB_NAME, 62)
+        v62.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, seriesName, seriesIndex, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads)
+            VALUES ('book-1', 'Titre', 'Auteur', 'EPUB', 'content://fake', 'hash-1', 100, 1, 'Les Immortels 02', 2.0, 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0)
+            """.trimIndent(),
+        )
+        v62.close()
+
+        val v63 = helper.runMigrationsAndValidate(TEST_DB_NAME, 63, true, MIGRATION_62_63)
+
+        v63.query(
+            "SELECT seriesName, seriesIndex, seriesNormalizedKey, seriesDisplayName, seriesStatus, seriesDerivedVersion, seriesManualOverride FROM publications WHERE id = 'book-1'",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            // La donnée d'origine survit intacte à la migration.
+            assertEquals("Les Immortels 02", cursor.getString(0))
+            assertEquals(2.0f, cursor.getFloat(1))
+            // Les colonnes dérivées naissent vides : le backfill les remplit, une fois.
+            assertTrue(cursor.isNull(2))
+            assertTrue(cursor.isNull(3))
+            assertTrue(cursor.isNull(4))
+            assertEquals(0, cursor.getInt(5))
+            assertEquals(0, cursor.getInt(6))
+        }
+        v63.close()
+    }
+
+    /** L'index du filtre `SERIES` existe : sans lui, la requête balaierait 480+ livres. */
+    @Test
+    fun migration_62_vers_63_cree_l_index_de_la_cle_de_serie() {
+        val v62 = helper.createDatabase(TEST_DB_NAME, 62)
+        v62.close()
+
+        val v63 = helper.runMigrationsAndValidate(TEST_DB_NAME, 63, true, MIGRATION_62_63)
+
+        v63.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'publications'").use { cursor ->
+            val names = buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+            assertTrue("index_publications_seriesNormalizedKey attendu, vu $names", names.any { it.contains("seriesNormalizedKey") })
+        }
+        v63.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

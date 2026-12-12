@@ -108,8 +108,8 @@ class LibraryViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(listOf("favori"), state.publications.map { it.id })
-        assertEquals(listOf("Fondation"), state.availableSeries)
-        assertEquals(mapOf("Fondation" to 2), state.seriesCounts)
+        assertEquals(listOf("Fondation"), state.seriesGroups.map { it.displayName })
+        assertEquals(listOf(2), state.seriesGroups.map { it.bookCount })
     }
 
     @Test

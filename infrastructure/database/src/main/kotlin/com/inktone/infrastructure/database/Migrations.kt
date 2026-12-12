@@ -1030,3 +1030,22 @@ val MIGRATION_61_62 = object : Migration(61, 62) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `metadataUpdatedAt` INTEGER")
     }
 }
+
+/**
+ * Forme dérivée des séries (regroupement, nom affiché, statut) et surcharge manuelle.
+ *
+ * Les colonnes naissent vides et `seriesDerivedVersion` à 0 : `BackfillSeriesMetadataUseCase`
+ * les remplit en tâche de fond, une seule fois par livre (reprenable, jamais destructif).
+ * `seriesName`/`seriesIndex` ne sont pas modifiées : la donnée d'origine reste intacte.
+ * L'index sur `seriesNormalizedKey` porte le filtre `SERIES` (une seule requête, K8).
+ */
+val MIGRATION_62_63 = object : Migration(62, 63) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesNormalizedKey` TEXT")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesDisplayName` TEXT")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesStatus` TEXT")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesDerivedVersion` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesManualOverride` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_publications_seriesNormalizedKey` ON `publications` (`seriesNormalizedKey`)")
+    }
+}

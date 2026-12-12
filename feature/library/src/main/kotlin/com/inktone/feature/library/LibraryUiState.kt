@@ -59,9 +59,12 @@ data class LibraryUiState(
     // sans debounce). Elles sont désormais des champs calculés UNE FOIS par
     // émission dans LibraryViewModel (voir `withDerivedFields`), à l'image de
     // `computeProgressMap` déjà déplacé sur `defaultDispatcher`.
-    /** Séries de TOUTE la bibliothèque, quel que soit le filtre : la liste ouvre chaque série entière. */
-    val availableSeries: List<String> = emptyList(),
-    val seriesCounts: Map<String, Int> = emptyMap(),
+    /**
+     * Séries de TOUTE la bibliothèque, quel que soit le filtre, regroupées par clé canonique
+     * ([com.inktone.domain.model.SeriesGrouping]) : variantes d'orthographe réunies, compteurs
+     * de livres et de tomes, statut ([com.inktone.domain.model.SeriesStatus]).
+     */
+    val seriesGroups: List<com.inktone.domain.model.SeriesGroup> = emptyList(),
     /** Comptes des filtres sur toute la bibliothèque ; `null` avant le premier chargement. */
     val filterCounts: LibraryCounts? = null,
     val displayedPublications: List<Publication> = emptyList(),
@@ -145,11 +148,17 @@ internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUi
     return copy(displayedPublications = displayed, selectedIds = selected)
 }
 
-/** [seriesNames] : le nom de série de chaque livre qui en porte une, dans toute la bibliothèque. */
-internal fun LibraryUiState.withSeries(seriesNames: List<String>): LibraryUiState = copy(
-    availableSeries = seriesNames.distinct().sortedWith(frenchCollator()),
-    seriesCounts = seriesNames.groupingBy { it }.eachCount(),
-)
+/**
+ * Regroupe les séries de toute la bibliothèque. Ce sont les publications complètes qui entrent :
+ * la clé canonique et le nom affiché ne dépendent pas du filtre en cours.
+ */
+internal fun LibraryUiState.withSeries(allPublications: List<Publication>): LibraryUiState {
+    val collator = frenchCollator()
+    return copy(
+        seriesGroups = com.inktone.domain.model.SeriesGrouping.group(allPublications)
+            .sortedWith(compareBy(collator) { it.displayName }),
+    )
+}
 
 /**
  * Collation française : lettres accentuées à leur place alphabétique, casse

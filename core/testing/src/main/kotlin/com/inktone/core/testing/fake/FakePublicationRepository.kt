@@ -83,6 +83,50 @@ class FakePublicationRepository : PublicationRepository {
         }
     }
 
+    override suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: com.inktone.domain.model.SeriesStatus?,
+        version: Int,
+        extractedIndex: Float?,
+    ) {
+        state.value = state.value.map {
+            if (it.id != id) {
+                it
+            } else if (it.seriesManualOverride) {
+                it.copy(seriesDerivedVersion = version)
+            } else {
+                it.copy(
+                    seriesNormalizedKey = normalizedKey,
+                    seriesDisplayName = displayName,
+                    seriesStatus = status,
+                    seriesDerivedVersion = version,
+                    seriesIndex = it.seriesIndex ?: extractedIndex,
+                )
+            }
+        }
+    }
+
+    override suspend fun overrideSeries(id: String, seriesName: String?, seriesIndex: Float?) {
+        val canonical = com.inktone.domain.service.SeriesNormalizer
+            .canonicalize(seriesName, seriesIndex, authors = emptyList())
+        state.value = state.value.map {
+            when {
+                it.id != id -> it
+                else -> it.copy(
+                    seriesName = seriesName?.trim()?.takeIf { name -> name.isNotEmpty() },
+                    seriesIndex = seriesIndex,
+                    seriesNormalizedKey = canonical?.normalizedKey,
+                    seriesDisplayName = canonical?.displayName,
+                    seriesStatus = canonical?.status,
+                    seriesDerivedVersion = com.inktone.domain.service.SeriesNormalizer.DERIVATION_VERSION,
+                    seriesManualOverride = true,
+                )
+            }
+        }
+    }
+
     override suspend fun setCoverUri(id: String, coverUri: String?) {
         state.value = state.value.map { if (it.id == id) it.copy(coverUri = coverUri) else it }
     }

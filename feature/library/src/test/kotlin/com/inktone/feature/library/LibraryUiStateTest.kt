@@ -142,11 +142,18 @@ class LibraryUiStateTest {
     }
 
     @Test
-    fun series_du_menu_suivent_l_ordre_alphabetique_francais() {
-        val state = LibraryUiState().withSeries(listOf("Zodiaque", "Étoiles", "Zodiaque"))
+    fun les_series_du_menu_regroupent_les_variantes_et_suivent_l_ordre_alphabetique() {
+        val books = listOf(
+            publication("1", "A", "X", importDate = 0L).copy(seriesName = "Zodiaque 01", seriesIndex = 1f),
+            publication("2", "B", "X", importDate = 0L).copy(seriesName = "zodiaque 02", seriesIndex = 2f),
+            publication("3", "C", "X", importDate = 0L).copy(seriesName = "Étoiles"),
+        )
 
-        assertEquals(listOf("Étoiles", "Zodiaque"), state.availableSeries)
-        assertEquals(mapOf("Zodiaque" to 2, "Étoiles" to 1), state.seriesCounts)
+        val state = LibraryUiState().withSeries(books)
+
+        assertEquals(listOf("Étoiles", "Zodiaque"), state.seriesGroups.map { it.displayName })
+        assertEquals(listOf(1, 2), state.seriesGroups.map { it.bookCount })
+        assertEquals("zodiaque", state.seriesGroups.last().key)
     }
 
     /** Décision de l'auteur (audit UX) : au-delà du titre et de l'auteur, sans le texte des livres. */

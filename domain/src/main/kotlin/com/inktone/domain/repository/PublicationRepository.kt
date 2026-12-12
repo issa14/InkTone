@@ -3,6 +3,7 @@ package com.inktone.domain.repository
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.SeriesStatus
 import kotlinx.coroutines.flow.Flow
 
 interface PublicationRepository {
@@ -10,7 +11,7 @@ interface PublicationRepository {
 
     /**
      * Filtre la bibliothèque (Tâche 6.5). [value] est ignoré sauf pour
-     * [FilterMode.SERIES] (nom de série exact), [FilterMode.GENRE] (nom de
+     * [FilterMode.SERIES] (clé canonique de série, jamais le libellé affiché), [FilterMode.GENRE] (nom de
      * `Genre`, sinon les livres sans genre) et [FilterMode.BY_AUTHOR] (nom d'auteur exact).
      */
     fun observeFiltered(mode: FilterMode, value: String? = null): Flow<List<Publication>>
@@ -48,6 +49,28 @@ interface PublicationRepository {
      * vierge ; [authors] peut être vide.
      */
     suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long)
+
+    /**
+     * Écrit la forme dérivée d'une série (clé, nom affiché, statut, version) sans toucher au nom
+     * brut. Utilisée par l'import et par le backfill ; ignorée par l'implémentation sur un livre
+     * dont [Publication.seriesManualOverride] est vrai (seule la version est alors avancée).
+     */
+    suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: SeriesStatus?,
+        version: Int,
+        /** Tome extrait du nom ; ignoré si le livre en porte déjà un (métadonnée d'origine). */
+        extractedIndex: Float? = null,
+    )
+
+    /**
+     * Surcharge manuelle du nom de série d'un livre (et de son tome) : pose
+     * [Publication.seriesManualOverride] à vrai, plus jamais écrasée par un calcul.
+     * `seriesName = null` retire le livre de toute série.
+     */
+    suspend fun overrideSeries(id: String, seriesName: String?, seriesIndex: Float?)
 
     /** Enregistre la version du parseur pour laquelle les positions du livre sont ancrées (ADR-027). */
     suspend fun setLocatorAnchorVersion(id: String, version: Int)

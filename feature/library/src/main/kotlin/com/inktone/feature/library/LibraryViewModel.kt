@@ -80,13 +80,13 @@ class LibraryViewModel @Inject constructor(
         // filtre affiché : tirées des livres filtrés, les séries disparaissaient sous « Favoris ».
         viewModelScope.launch {
             combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
-                publications.mapNotNull { it.seriesName } to LibraryCounts.of(publications, states)
+                publications to LibraryCounts.of(publications, states)
             }
                 .distinctUntilChanged()
                 // L'échec de lecture est signalé par `observePublications`.
                 .catch { }
                 .flowOn(defaultDispatcher)
-                .collect { (names, counts) -> _state.update { it.withSeries(names).copy(filterCounts = counts) } }
+                .collect { (publications, counts) -> _state.update { it.withSeries(publications).copy(filterCounts = counts) } }
         }
         // Job independant de observeJob (Tache 6.8) - un changement de
         // filtre ne doit jamais interrompre l'observation de la

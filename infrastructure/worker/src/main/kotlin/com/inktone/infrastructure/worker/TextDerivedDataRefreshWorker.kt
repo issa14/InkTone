@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
+import com.inktone.domain.usecase.BackfillSeriesMetadataUseCase
 import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
@@ -39,6 +40,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
     private val backfillChapterHeadings: BackfillChapterHeadingsUseCase,
     private val backfillFinishedDates: BackfillFinishedDatesUseCase,
+    private val backfillSeriesMetadata: BackfillSeriesMetadataUseCase,
     private val preAnalysisStore: PreAnalysisStore,
     private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
@@ -65,6 +67,9 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         val headings = backfillChapterHeadings()
         // Date de fin des livres terminés avant qu'elle ne soit enregistrée (MIGRATION_45_46).
         val finishedDated = backfillFinishedDates()
+        // Forme dérivée des séries (MIGRATION_62_63) : clé de regroupement, nom affiché, statut.
+        // Ne touche jamais une surcharge manuelle.
+        val series = backfillSeriesMetadata()
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
@@ -79,6 +84,8 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
                 KEY_NOT_REANCHORED to outcome.notReanchored,
                 KEY_COPIED to copies.copied,
                 KEY_COPY_FAILED to copies.failed,
+                KEY_SERIES_FILLED to series.filled,
+                KEY_SERIES_OVERRIDDEN to series.overridden,
             ),
         )
     }
@@ -98,5 +105,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         const val KEY_NOT_REANCHORED = "not_reanchored"
         const val KEY_COPIED = "copied"
         const val KEY_COPY_FAILED = "copy_failed"
+        const val KEY_SERIES_FILLED = "series_filled"
+        const val KEY_SERIES_OVERRIDDEN = "series_overridden"
     }
 }

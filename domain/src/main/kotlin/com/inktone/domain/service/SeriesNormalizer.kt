@@ -1,14 +1,8 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.model.SeriesStatus
 import java.text.Normalizer
 import java.util.Locale
-
-/**
- * Statut d'une série, décidé au regroupement. `IGNORED` est retiré de l'écran
- * principal Séries ; `SUSPICIOUS` y est montré à part (« À vérifier ») sans être
- * supprimé de la base. Jamais destructif : la donnée brute reste dans `Publication`.
- */
-enum class SeriesStatus { VALID, SUSPICIOUS, IGNORED }
 
 /** Résultat de l'extraction du tome : le nom sans son suffixe, le tome, et si le suffixe était explicite. */
 data class SeriesParsed(
@@ -40,6 +34,12 @@ data class SeriesCanonical(
  */
 object SeriesNormalizer {
 
+    /**
+     * Version des règles de dérivation. L'incrémenter fait recalculer, au backfill suivant, toutes
+     * les formes dérivées — jamais une surcharge manuelle.
+     */
+    const val DERIVATION_VERSION = 1
+
     /** Clé canonique d'un nom : minuscules, sans accents ni ligatures, ponctuation repliée en espaces. */
     fun normalize(value: String): String {
         // NFKD éclate é → e + accent combinant ; on retire ces marques. œ/æ ne se
@@ -66,6 +66,7 @@ object SeriesNormalizer {
      *   en chiffres ou en romains ;
      * - chiffres nus en fin de chaîne (1 à 3 chiffres) : retirés SEULEMENT si le nom restant
      *   comporte au moins deux mots — protège « Secteur 7 », « Réservoir 13 », « 1984 » ;
+     *   une année plausible (1000 à 2100) n'est jamais un tome ;
      * - romains nus : jamais retirés (« Star Wars V » n'est pas un tome).
      */
     fun extractIndex(value: String): SeriesParsed {
@@ -88,8 +89,15 @@ object SeriesNormalizer {
         }
         BareDigits.find(trimmed)?.let { match ->
             val base = match.groupValues[1].trim()
-            if (base.split(WHITESPACE).count { it.isNotEmpty() } >= 2) {
-                return SeriesParsed(baseName = base, index = parseNumber(match.groupValues[2]), isExplicitVolume = false)
+            val digits = match.groupValues[2]
+            val number = parseNumber(digits)
+            // Un zéro de tête (« 01 », « 02 ») est le signal d'un numéro de tome, même après un
+            // nom d'un seul mot (« Zodiaque 01 »). Sans lui, il faut au moins deux mots, pour
+            // ne pas découper « Secteur 7 » ni « Réservoir 13 ».
+            val strongSignal = digits.length >= 2 && digits.startsWith("0")
+            val enoughWords = base.split(WHITESPACE).count { it.isNotEmpty() } >= 2
+            if (number != null && !isYear(number) && (strongSignal || enoughWords)) {
+                return SeriesParsed(baseName = base, index = number, isExplicitVolume = false)
             }
         }
         return SeriesParsed(trimmed, null, isExplicitVolume = false)
@@ -136,6 +144,9 @@ object SeriesNormalizer {
     private val BareDigits = Regex("""^(.*?)\s+(\d{1,3})\s*$""")
 
     private fun parseNumber(token: String): Float? = token.replace(',', '.').toFloatOrNull()
+
+    /** Une année plausible n'est jamais un numéro de tome. */
+    private fun isYear(number: Float): Boolean = number == number.toInt().toFloat() && number in 1000f..2100f
 
     private fun romanToInt(token: String): Float? {
         val values = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)

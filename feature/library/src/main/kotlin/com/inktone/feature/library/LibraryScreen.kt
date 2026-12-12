@@ -280,8 +280,7 @@ fun LibraryScreen(
                     onSelectFilter = { viewModel.onIntent(LibraryIntent.ChangeFilter(it)) },
                     // Les comptes portent sur toute la bibliothèque : pendant une recherche, ils seraient faux.
                     counts = state.filterCounts.takeIf { state.searchQuery.isBlank() },
-                    series = state.availableSeries,
-                    seriesCounts = state.seriesCounts,
+                    series = state.seriesGroups,
                     onNavigateToSeriesDetail = onNavigateToSeriesDetail,
                     onNavigateToGenres = onNavigateToGenres,
                     selectedFormats = state.selectedFormats,

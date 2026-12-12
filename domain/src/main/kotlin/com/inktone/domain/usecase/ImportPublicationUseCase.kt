@@ -16,6 +16,7 @@ import com.inktone.domain.service.PublicationParser
 import com.inktone.domain.service.PDF_TEXT_VERSION
 import com.inktone.domain.service.SEARCH_INDEX_VERSION
 import com.inktone.domain.service.SearchService
+import com.inktone.domain.service.SeriesNormalizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -240,6 +241,9 @@ class ImportPublicationUseCase(
         hash: String,
     ): Publication {
         val metadata: PublicationMetadata = result.metadata
+        // Forme canonique de la série : calculée une fois à l'import, la donnée brute restant
+        // dans `seriesName`. `null` quand le livre n'appartient à aucune série.
+        val series = SeriesNormalizer.canonicalize(metadata.seriesName, metadata.seriesIndex, metadata.authors)
         val size = fileStorageService.getFileSize(sourceUri) ?: 0L
         val format = formatOf(fileName)
         val now = System.currentTimeMillis()
@@ -265,8 +269,14 @@ class ImportPublicationUseCase(
             // coincide par construction avec chapterCount pour un PDF
             // (page = chapitre, PdfPublicationParser).
             pageCount = result.documentModel.chapters.size.takeIf { format == PublicationFormat.PDF },
-            seriesName = metadata.seriesName,
+            // La donnée brute reste intacte ; la forme dérivée (clé, nom affiché, statut) est
+            // calculée une seule fois ici, pour que le filtre Séries n'ait qu'une clé à comparer.
+            seriesName = metadata.seriesName?.trim()?.takeIf { it.isNotEmpty() },
             seriesIndex = metadata.seriesIndex,
+            seriesNormalizedKey = series?.normalizedKey,
+            seriesDisplayName = series?.displayName,
+            seriesStatus = series?.status,
+            seriesDerivedVersion = if (series != null) SeriesNormalizer.DERIVATION_VERSION else 0,
             subjects = metadata.subjects,
             isDrmProtected = result.isDrmProtected,
             importDate = now,

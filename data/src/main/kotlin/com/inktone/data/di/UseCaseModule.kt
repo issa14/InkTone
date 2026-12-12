@@ -71,6 +71,8 @@ import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ObserveSyncUiStateUseCase
 import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
+import com.inktone.domain.usecase.BackfillSeriesMetadataUseCase
+import com.inktone.domain.usecase.OverridePublicationSeriesUseCase
 import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
@@ -259,6 +261,16 @@ object UseCaseModule {
     fun provideTogglePinUseCase(
         publicationRepository: PublicationRepository,
     ): TogglePinUseCase = TogglePinUseCase(publicationRepository)
+
+    @Provides
+    fun provideBackfillSeriesMetadataUseCase(
+        publicationRepository: PublicationRepository,
+    ): BackfillSeriesMetadataUseCase = BackfillSeriesMetadataUseCase(publicationRepository)
+
+    @Provides
+    fun provideOverridePublicationSeriesUseCase(
+        publicationRepository: PublicationRepository,
+    ): OverridePublicationSeriesUseCase = OverridePublicationSeriesUseCase(publicationRepository)
 
     @Provides
     fun provideUpdatePublicationMetadataUseCase(

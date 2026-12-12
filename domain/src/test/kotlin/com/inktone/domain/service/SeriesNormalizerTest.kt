@@ -1,5 +1,6 @@
 package com.inktone.domain.service
 
+import com.inktone.domain.model.SeriesStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

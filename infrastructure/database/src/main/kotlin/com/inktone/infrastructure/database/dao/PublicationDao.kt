@@ -26,7 +26,7 @@ interface PublicationDao {
         LEFT JOIN reading_states rs ON p.id = rs.publicationId
         WHERE
             (:mode != 'FAVORITES' OR p.isFavorite = 1)
-            AND (:mode != 'SERIES' OR p.seriesName = :value)
+            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value OR p.seriesName = :value)
             AND (:mode != 'UNREAD' OR (rs.publicationId IS NULL AND p.finishedAt IS NULL))
         ORDER BY p.lastOpened DESC
         """,
@@ -112,6 +112,52 @@ interface PublicationDao {
     @Query("UPDATE publications SET refreshFailedFor = :versions WHERE id = :id")
     suspend fun setRefreshFailedFor(id: String, versions: String?)
 
+    /**
+     * Forme dérivée d'une série (clé de regroupement, nom affiché, statut, version). Jamais le nom
+     * brut : `seriesName`/`seriesIndex` restent la donnée d'origine.
+     */
+    @Query(
+        """
+        UPDATE publications
+        SET seriesNormalizedKey = :normalizedKey, seriesDisplayName = :displayName,
+            seriesStatus = :status, seriesDerivedVersion = :version,
+            seriesIndex = COALESCE(seriesIndex, :extractedIndex)
+        WHERE id = :id AND seriesManualOverride = 0
+        """,
+    )
+    suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: String?,
+        version: Int,
+        extractedIndex: Float?,
+    )
+
+    /** Avance la version de dérivation sans toucher aux valeurs (surcharge manuelle). */
+    @Query("UPDATE publications SET seriesDerivedVersion = :version WHERE id = :id")
+    suspend fun setSeriesDerivedVersion(id: String, version: Int)
+
+    /** Surcharge manuelle : le nom saisi devient la donnée brute, la dérivation suit, et prime. */
+    @Query(
+        """
+        UPDATE publications
+        SET seriesName = :seriesName, seriesIndex = :seriesIndex, seriesNormalizedKey = :normalizedKey,
+            seriesDisplayName = :displayName, seriesStatus = :status, seriesDerivedVersion = :version,
+            seriesManualOverride = 1
+        WHERE id = :id
+        """,
+    )
+    suspend fun overrideSeries(
+        id: String,
+        seriesName: String?,
+        seriesIndex: Float?,
+        normalizedKey: String?,
+        displayName: String?,
+        status: String?,
+        version: Int,
+    )
+
     /** Sommaire rangé par position, en JSON (voir `PublicationEntity.chapterHeadings`). */
     @Query("UPDATE publications SET chapterHeadings = :chapterHeadings WHERE id = :id")
     suspend fun setChapterHeadings(id: String, chapterHeadings: String)
@@ -134,7 +180,7 @@ interface PublicationDao {
         LEFT JOIN reading_states rs ON p.id = rs.publicationId
         WHERE
             (:mode != 'FAVORITES' OR p.isFavorite = 1)
-            AND (:mode != 'SERIES' OR p.seriesName = :value)
+            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value OR p.seriesName = :value)
             AND (:mode != 'UNREAD' OR (rs.publicationId IS NULL AND p.finishedAt IS NULL))
         """
     )

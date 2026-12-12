@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "publications",
     indices = [
-        Index("title"), Index("lastOpened"), Index("seriesName"),
+        Index("title"), Index("lastOpened"), Index("seriesName"), Index("seriesNormalizedKey"),
         Index("fileHash", unique = true),
     ],
 )
@@ -57,4 +57,13 @@ data class PublicationEntity(
     val showsPdfSpreads: Boolean = false,
     // Dernière édition du titre/auteurs par l'utilisateur (MIGRATION_61_62) ; null = jamais.
     val metadataUpdatedAt: Long? = null,
+    // Forme dérivée de la série (MIGRATION_62_63) : clé de regroupement, nom affiché, statut.
+    // `seriesName` et `seriesIndex` restent la donnée brute/stockée, jamais réécrite par un calcul.
+    val seriesNormalizedKey: String? = null,
+    val seriesDisplayName: String? = null,
+    val seriesStatus: String? = null,
+    // Version de l'algorithme de dérivation qui a produit les trois champs ci-dessus.
+    val seriesDerivedVersion: Int = 0,
+    // Intervention manuelle : prime sur la dérivation, jamais écrasée par un backfill.
+    val seriesManualOverride: Boolean = false,
 )

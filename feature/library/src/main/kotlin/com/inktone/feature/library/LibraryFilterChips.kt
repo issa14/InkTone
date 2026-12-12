@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,8 +63,7 @@ internal fun LibraryFilterChips(
     activeFilter: FilterMode,
     onSelectFilter: (FilterMode) -> Unit,
     counts: LibraryCounts?,
-    series: List<String>,
-    seriesCounts: Map<String, Int>,
+    series: List<com.inktone.domain.model.SeriesGroup>,
     onNavigateToSeriesDetail: (String) -> Unit,
     onNavigateToGenres: () -> Unit,
     selectedFormats: Set<PublicationFormat> = emptySet(),
@@ -87,7 +87,9 @@ internal fun LibraryFilterChips(
                 .size(width = 1.dp, height = 20.dp)
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
-        if (series.isNotEmpty()) GroupPill(stringResource(R.string.library_series), AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
+        if (series.any { it.status != com.inktone.domain.model.SeriesStatus.IGNORED }) {
+            GroupPill(stringResource(R.string.library_series), AppSymbol.ArrowDropDown) { isSeriesSheetOpen = true }
+        }
         // Toujours là : l'écran Genres porte sur toute la bibliothèque, quel que soit le filtre.
         GroupPill(stringResource(R.string.genres_title), AppSymbol.ChevronRight, onNavigateToGenres)
     }
@@ -99,16 +101,33 @@ internal fun LibraryFilterChips(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
             )
+            // Décision prise hors de l'écran : les catégories génériques ne sont jamais listées.
+            // Les entrées ambiguës restent visibles, signalées — jamais supprimées.
+            val listed = series.filter { it.status != com.inktone.domain.model.SeriesStatus.IGNORED }
             LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
-                items(series, key = { it }) { name ->
-                    Text(
-                        stringResource(R.string.library_series_entry, name, seriesCounts[name] ?: 0),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
+                items(listed, key = { it.key }) { group ->
+                    Column(
+                        Modifier
                             .fillMaxWidth()
-                            .clickable(role = Role.Button) { isSeriesSheetOpen = false; onNavigateToSeriesDetail(name) }
+                            .clickable(role = Role.Button) { isSeriesSheetOpen = false; onNavigateToSeriesDetail(group.key) }
                             .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
-                    )
+                    ) {
+                        Text(
+                            if (group.status == com.inktone.domain.model.SeriesStatus.SUSPICIOUS) {
+                                stringResource(R.string.library_series_entry_unverified, group.displayName, group.bookCount)
+                            } else {
+                                stringResource(R.string.library_series_entry, group.displayName, group.bookCount)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        if (group.volumeCount > group.bookCount) {
+                            Text(
+                                stringResource(R.string.library_series_volumes_hint, group.volumeCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }

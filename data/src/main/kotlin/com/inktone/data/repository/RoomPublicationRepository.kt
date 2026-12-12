@@ -6,6 +6,9 @@ import com.inktone.data.mapper.toEntity
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.SeriesGrouping
+import com.inktone.domain.service.SeriesNormalizer
+import com.inktone.domain.model.SeriesStatus
 import com.inktone.domain.model.isFinishedAt
 import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
@@ -36,6 +39,15 @@ class RoomPublicationRepository @Inject constructor(
         // separateur non imprimable) - pas fiables a matcher en SQL brut. Une
         // seule requete (observeAll) filtree cote Kotlin, pas de N+1 (K8).
         FilterMode.GENRE -> observeAll().map { list -> list.filter { it.isInGenre(value) } }
+        // SERIES : la route transporte la clé canonique, pas un libellé. Le filtrage se fait sur la
+        // clé stockée, avec repli sur le calcul quand le backfill n'a pas encore rempli la colonne —
+        // l'écran Séries ne montre jamais une liste vide pendant la première passe.
+        FilterMode.SERIES -> dao.observeAll()
+            .map { list ->
+                list.map { it.toDomain() }
+                    .filter { SeriesGrouping.keyOf(it) == SeriesNormalizer.normalize(value.orEmpty()) }
+            }
+            .flowOn(Dispatchers.Default)
         FilterMode.BY_AUTHOR -> dao.observeAll()
             .map { list -> list.filter { value in it.authors }.map { it.toDomain() } }
             .flowOn(Dispatchers.Default)
@@ -66,6 +78,37 @@ class RoomPublicationRepository @Inject constructor(
         // y sont garantis (contrairement à un `List<String>` lié dans un `@Query`, jamais fait ici).
         val current = dao.getById(id) ?: return
         dao.update(current.copy(title = title, authors = authors, metadataUpdatedAt = updatedAt))
+    }
+
+    override suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: SeriesStatus?,
+        version: Int,
+        extractedIndex: Float?,
+    ) {
+        // Une surcharge manuelle n'est jamais réécrite : on n'avance que la version, pour que
+        // le backfill considère le livre comme traité et ne le reprenne pas à chaque passe.
+        val current = dao.getById(id) ?: return
+        if (current.seriesManualOverride) {
+            dao.setSeriesDerivedVersion(id, version)
+        } else {
+            dao.setDerivedSeries(id, normalizedKey, displayName, status?.name, version, extractedIndex)
+        }
+    }
+
+    override suspend fun overrideSeries(id: String, seriesName: String?, seriesIndex: Float?) {
+        val canonical = SeriesNormalizer.canonicalize(seriesName, seriesIndex, authors = emptyList())
+        dao.overrideSeries(
+            id = id,
+            seriesName = seriesName?.trim()?.takeIf { it.isNotEmpty() },
+            seriesIndex = seriesIndex,
+            normalizedKey = canonical?.normalizedKey,
+            displayName = canonical?.displayName,
+            status = canonical?.status?.name,
+            version = SeriesNormalizer.DERIVATION_VERSION,
+        )
     }
 
     override suspend fun setFileUri(id: String, fileUri: String) = dao.setFileUri(id, fileUri)

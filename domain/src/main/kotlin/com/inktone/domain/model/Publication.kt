@@ -55,8 +55,30 @@ data class Publication(
     val chapterLengths: ChapterLengths? = null,
     /** Sommaire rangé par position, pour nommer une position sans rouvrir le livre ; `null` tant qu'il n'est pas calculé. */
     val chapterHeadings: ChapterHeadings? = null,
+    /**
+     * Nom de série tel qu'il vient des métadonnées du livre (ou saisi par l'utilisateur quand
+     * [seriesManualOverride] est vrai). **Jamais réécrit** par la normalisation ni par un backfill :
+     * c'est la donnée d'origine, celle qui survit à une réindexation ou à un export.
+     */
     val seriesName: String? = null,
+    /**
+     * Numéro de tome explicite, stocké (jamais recalculé à l'affichage) : celui des métadonnées
+     * s'il existe, sinon celui extrait du suffixe du nom. Décimal possible (1,5).
+     */
     val seriesIndex: Float? = null,
+    /** Clé canonique de regroupement ([SeriesNormalizer.normalize]) : le filtre Room s'appuie sur elle. */
+    val seriesNormalizedKey: String? = null,
+    /** Nom affiché de la série, sans son tome ; recalculable sauf surcharge manuelle. */
+    val seriesDisplayName: String? = null,
+    /** Classement de l'entrée ([SeriesStatus]) ; recalculable sauf surcharge manuelle. */
+    val seriesStatus: SeriesStatus? = null,
+    /**
+     * Version de l'algorithme de dérivation qui a produit les champs ci-dessus ; 0 = jamais dérivé.
+     * C'est elle qui rend le backfill idempotent (et rejouable après un changement de règles).
+     */
+    val seriesDerivedVersion: Int = 0,
+    /** Vrai dès qu'une intervention manuelle a fixé nom/statut : elle prime sur tout calcul. */
+    val seriesManualOverride: Boolean = false,
     val isFavorite: Boolean = false,
     val isPinned: Boolean = false,
     val subjects: List<String> = emptyList(),

@@ -34,6 +34,11 @@ data class LibraryDetailUiState(
     /** Champ dérivé, recalculé à chaque émission (comme [LibraryUiState.displayedPublications]). */
     val displayedPublications: List<Publication> = emptyList(),
     /**
+     * Nom affiché de la série, choisi par la même règle déterministe que l'écran Séries
+     * ([com.inktone.domain.model.SeriesGrouping]) : la route transporte la clé, jamais ce libellé.
+     */
+    val seriesDisplayName: String? = null,
+    /**
      * Livres sélectionnés ; non vide = mode sélection. Toujours parmi [displayedPublications] :
      * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
      */
@@ -48,7 +53,12 @@ data class LibraryDetailUiState(
     fun withDerivedFields(genreNames: GenreNames): LibraryDetailUiState {
         val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
         val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
-        return copy(displayedPublications = displayed, selectedIds = selected)
+        val title = if (category == LibraryDetailCategory.SERIES) {
+            com.inktone.domain.model.SeriesGrouping.group(publications).firstOrNull()?.displayName
+        } else {
+            null
+        }
+        return copy(displayedPublications = displayed, selectedIds = selected, seriesDisplayName = title)
     }
 }
 

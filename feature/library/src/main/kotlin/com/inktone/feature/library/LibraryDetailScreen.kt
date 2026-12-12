@@ -149,7 +149,12 @@ fun LibraryDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                if (category == LibraryDetailCategory.GENRE) stringResource(genreLabelRes(value)) else value,
+                                when (category) {
+                                    // La route transporte la clé canonique : l'écran affiche le
+                                    // libellé retenu par le regroupement, jamais la clé brute.
+                                    LibraryDetailCategory.GENRE -> stringResource(genreLabelRes(value))
+                                    LibraryDetailCategory.SERIES -> state.seriesDisplayName ?: value
+                                },
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

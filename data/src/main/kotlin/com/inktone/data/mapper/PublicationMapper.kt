@@ -6,6 +6,7 @@ import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.SeriesStatus
 import com.inktone.infrastructure.database.entity.PublicationEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -21,6 +22,9 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
+    seriesNormalizedKey = seriesNormalizedKey, seriesDisplayName = seriesDisplayName,
+    seriesStatus = seriesStatus?.name, seriesDerivedVersion = seriesDerivedVersion,
+    seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
     metadataUpdatedAt = metadataUpdatedAt,
@@ -36,6 +40,11 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     isPinned = isPinned, subjects = subjects, isDrmProtected = isDrmProtected,
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
+    seriesNormalizedKey = seriesNormalizedKey, seriesDisplayName = seriesDisplayName,
+    // Une valeur inconnue (version future rétrogradée) est traitée comme absente : la dérivation
+    // la recalculera, plutôt que de faire planter la bibliothèque sur un statut illisible.
+    seriesStatus = seriesStatus?.let { stored -> SeriesStatus.entries.firstOrNull { it.name == stored } },
+    seriesDerivedVersion = seriesDerivedVersion, seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadingsFromColumn(chapterHeadings), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins,
     // Une valeur inconnue (version future rétrogradée) retombe sur la page à page.
