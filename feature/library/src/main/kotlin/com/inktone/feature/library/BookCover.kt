@@ -129,6 +129,10 @@ fun BookCover(
     isSelected: Boolean? = null,
     physicalBookFinish: Boolean = false,
     onEditMetadata: (() -> Unit)? = null,
+    // Format affiché ; [CoverAspectRatio] partout sauf la couverture mise en avant, à son vrai format.
+    aspectRatio: Float = CoverAspectRatio,
+    // Format de l'image chargée (largeur / hauteur), pour qui veut l'afficher sans recadrage.
+    onImageAspectRatio: ((Float) -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -177,7 +181,7 @@ fun BookCover(
     // (`InkToneNavHost`).
     Box(
         modifier = modifier
-            .aspectRatio(CoverAspectRatio)
+            .aspectRatio(aspectRatio)
             .then(if (elevation > 0.dp) Modifier.shadow(elevation, coverShape, clip = false) else Modifier)
             // Même cadre partout : léger rayon et filet, pour qu'une couverture
             // claire ne se fonde pas dans le fond et qu'aucun écran ne la
@@ -241,7 +245,16 @@ fun BookCover(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                onState = { st -> if (st is AsyncImagePainter.State.Error) coverFailed = true },
+                onState = { st ->
+                    when (st) {
+                        is AsyncImagePainter.State.Error -> coverFailed = true
+                        is AsyncImagePainter.State.Success -> onImageAspectRatio?.let { report ->
+                            val size = st.painter.intrinsicSize
+                            if (size.width > 0f && size.height > 0f) report(size.width / size.height)
+                        }
+                        else -> Unit
+                    }
+                },
             )
         }
 

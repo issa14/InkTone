@@ -42,6 +42,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -92,6 +94,7 @@ import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -283,9 +286,15 @@ private fun HeroBookCard(
     isStarted: Boolean = true,
     details: @Composable ColumnScope.() -> Unit,
 ) {
+    // Format réel de la couverture : en grand, un recadrage au format commun coupait le nom
+    // d'auteur ou la marque d'éditeur. Gardé par livre, pour ne pas sauter au retour sur l'onglet.
+    var coverRatio by remember(publication.id) {
+        mutableStateOf(HeroCoverRatios[publication.id] ?: CoverAspectRatio)
+    }
     InkToneCard(modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg)) {
         CoverFillingLayout(
             targetHeight = availableHeight - CardVerticalPadding * 2,
+            coverAspectRatio = coverRatio,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
@@ -321,6 +330,12 @@ private fun HeroBookCard(
                         physicalBookFinish = true,
                         decodeWidth = HeroCoverMaxWidth,
                         elevation = 0.dp,
+                        aspectRatio = coverRatio,
+                        onImageAspectRatio = { ratio ->
+                            val clamped = ratio.coerceIn(HeroCoverMinRatio, HeroCoverMaxRatio)
+                            HeroCoverRatios[publication.id] = clamped
+                            coverRatio = clamped
+                        },
                     )
                     if (isFinished) FinishedBadge()
                 }
@@ -611,6 +626,13 @@ private val RecentCoverWidth = 92.dp
 private val HeroCoverMinWidth = 120.dp
 private val HeroCoverMaxWidth = 200.dp
 private val HeroCoverDepth = 3.dp
+
+/** Bornes du format réel : une image aberrante (bandeau, carré) retombe dans un format de livre. */
+private const val HeroCoverMinRatio = 0.55f
+private const val HeroCoverMaxRatio = 0.8f
+
+/** Format réel des couvertures déjà affichées en grand, par livre, le temps du processus. */
+private val HeroCoverRatios = ConcurrentHashMap<String, Float>()
 private val HeroCoverElevation = 10.dp
 private val HeroButtonPadding = PaddingValues(horizontal = InkToneSpacing.md, vertical = 10.dp)
 private val CardVerticalPadding = 16.dp
@@ -669,6 +691,7 @@ private enum class FillSlot { Leading, Flexible, Trailing }
 @Composable
 private fun CoverFillingLayout(
     targetHeight: Dp,
+    coverAspectRatio: Float,
     modifier: Modifier,
     cover: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -686,7 +709,8 @@ private fun CoverFillingLayout(
         val minCoverHeight = (HeroCoverMinWidth.toPx() / CoverAspectRatio).roundToInt()
         val maxCoverHeight = (HeroCoverMaxWidth.toPx() / CoverAspectRatio).roundToInt()
         val coverHeight = (target - body.height).coerceIn(minCoverHeight, maxCoverHeight)
-        val coverWidth = (coverHeight * CoverAspectRatio).roundToInt().coerceAtMost(width)
+        // Hauteur bornée au format commun, largeur au format réel : le texte dessous ne bouge pas.
+        val coverWidth = (coverHeight * coverAspectRatio).roundToInt().coerceAtMost(width)
         val coverPlaceable = coverMeasurables.single().measure(Constraints.fixed(coverWidth, coverHeight))
         val total = coverHeight + body.height
         val height = constraints.constrainHeight(maxOf(total, target))
