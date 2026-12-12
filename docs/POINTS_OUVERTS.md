@@ -7,11 +7,48 @@ décision : il se rediscute sur ses mérites au moment de le prendre.
 Chaque point dit où le constater. Avant de s'y fier, vérifier qu'il est
 toujours ouvert dans le code.
 
+## Ordre de priorité
+
+Ordre de traitement proposé : **P0**, prérequis de publication ; **P1**,
+fiabilité du parcours de lecture ; **P2**, capacités utiles du lecteur et de la
+bibliothèque ; **P3**, extensions non bloquantes. Les vérifications restent
+des incertitudes, pas des défauts confirmés.
+
+1. **P0 — OAuth Google** : sortir du mode Test, qui expire les autorisations
+   après 7 jours, et vérifier la synchronisation.
+2. **P0 — Accessibilité et adaptation** : vérifier TalkBack et les cibles de
+   la fenêtre de sélection avant publication. Rotation paysage et échelle de
+   texte 2,0 vérifiées sur V2206; les actions restent accessibles après
+   défilement.
+3. **P1 — Synchronisation de la narration** : vérifier le suivi du temps audio
+   par le surlignage mot à mot.
+4. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
+   traiter comme un livre recomposable.
+5. **P2 — Retour à la citation** : conserver le Locator pour rouvrir le passage
+   cité depuis une note.
+6. **P2 — Sélection multiple** : la rendre disponible dans les détails de
+   séries, genres et auteurs.
+7. **P2 — Métadonnées de livre** : permettre de corriger titre et auteur,
+   particulièrement pour les TXT.
+8. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
+   réintroduire une démo réelle.
+9. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
+10. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
+    par application externe.
+11. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
+    remplacer la vue web existante.
+
 ## Défauts
 
-- **Pré-analyse retentée à chaque démarrage** : `RefreshStalePreAnalysesUseCase`
-  échouait sur « L'Art d'avoir toujours raison » (page de titre hors
-  `readingOrder`) et recommençait indéfiniment. Non revérifié depuis.
+- **Aucune mise en valeur sur un EPUB à une page par fichier** : un résultat
+  de recherche y est bien atteint, mais `ChapterLayoutCompleted` n'arrive
+  jamais et la cible en attente expire (`armPendingHighlight`). Constaté le
+  2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
+  « Page 27 / 682 »).
+- **Résultats de recherche indiscernables** : une phrase répétée dans un
+  chapitre (refrain, chapitre 59 du livre où « Un ange tombé du ciel. »
+  revient deux fois) donne deux lignes identiques, sans position ni contexte
+  pour les distinguer (`SearchResultItem`, `SearchScreen.kt`).
 
 ## Manques
 
@@ -37,22 +74,39 @@ toujours ouvert dans le code.
   androidTest) importé en 77 s une fois l'index plein texte regroupé, contre
   88 s avant (index : 26 s → 13 s). Le parsing des chapitres en prend
   désormais 60 s : prochain levier, un import en deux temps.
+- **Fluidité pendant un import de masse** : import réel de 599 fichiers
+  (679 Mo, build benchmark, V2206, 2026-12-11) en 19 min, sans plantage ni
+  doublon manqué. Mais 45 % des images en retard (médiane 25 ms, 99e centile
+  117 ms) pour 7 ms de GPU : le thread principal est saturé. Hypothèse non
+  vérifiée : chaque livre inséré relance les requêtes de la bibliothèque et
+  recompose la grille. Contexte : gros cœurs bridés à 1,34 GHz par la chaleur
+  pendant 90 % de l'import, mémoire de l'app jusqu'à 558 Mo (340 Mo en
+  moyenne). Mesure : `dumpsys gfxinfo com.inktone.app` remis à zéro avant
+  l'import. À l'usage, Issa juge le défilement propre pendant l'import
+  (2026-12-11) : piste d'optimisation, pas un défaut ressenti.
+
+## Vérifications UX
+
+Les observations restant à vérifier sur l'appareil ne sont pas nécessairement
+des défauts confirmés.
+
+- **Synchronisation de la narration** : confirmer que le surlignage suit
+  l'horloge audio et pas seulement des délais cumulés (`TtsHighlightRenderer`).
+- **Accessibilité et adaptation** : TalkBack et les cibles de la fenêtre de
+  sélection de texte restent à vérifier. Rotation paysage et échelle de texte
+  2,0 vérifiées sur V2206; après défilement, les actions restent accessibles.
 
 ## Publication Play Store
 
-- **Voix française** : la voix upmc publiée par sherpa est l'ancienne chaîne
-  lessac, à usage non commercial (remplacée par siwis, ADR-031). Une version
-  contenant siwis doit sortir avant toute publication : la 1.1.0 télécharge
-  encore upmc.
-- **espeak-ng (GPL-3.0)**, compilé dans sherpa-onnx avec `espeak-ng-data` :
-  sources correspondantes et texte de la licence dans À propos (ADR-032
-  proposé).
-- **Edge** : API Microsoft non officielle (ADR-024), risque à trancher.
-- **Fiches légales** : `docs/legal/DATA_SAFETY.md` et
-  `docs/legal/POLITIQUE_CONFIDENTIALITE.md` à revérifier.
+- **OAuth Google en mode Test** : les autorisations expirent au bout de 7 jours.
+  Définir le statut de l'écran de consentement et vérifier le parcours de
+  synchronisation avant publication.
 
 ## Idées
 
+- **Démo audio de l'onboarding** : la démo réelle a été révoquée (`fb1bb2a0`).
+  Redéfinir le scénario avant de la réimplémenter, en tenant compte du poids
+  embarqué et de la licence Siwis.
 - **Dictionnaire hors ligne** (Wiktionnaire) : étape possible après « Définir »
   par application externe. Non décidé.
 - **Connecteur natif de la BEQ** (`beq.ebooksgratuits.com`, plan Catalogues
