@@ -31,10 +31,25 @@ data class LibraryDetailUiState(
     val sortOrder: LibrarySortOrder = LibrarySortOrder.RECENTLY_ADDED,
     val selectedFormats: Set<PublicationFormat> = emptySet(),
     val progressMap: Map<String, Int> = emptyMap(),
+    /** Champ dérivé, recalculé à chaque émission (comme [LibraryUiState.displayedPublications]). */
+    val displayedPublications: List<Publication> = emptyList(),
+    /**
+     * Livres sélectionnés ; non vide = mode sélection. Toujours parmi [displayedPublications] :
+     * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
+     */
+    val selectedIds: Set<String> = emptySet(),
 ) {
-    /** [genreNames] : la recherche porte aussi sur le nom des genres, dans la langue de l'interface. */
-    fun displayedPublications(genreNames: GenreNames): List<Publication> =
-        publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
+    val isSelecting: Boolean get() = selectedIds.isNotEmpty()
+
+    /** Livres sélectionnés, dans l'ordre de l'affichage. */
+    val selectedPublications: List<Publication> get() = displayedPublications.filter { it.id in selectedIds }
+
+    /** Recalcule l'affichage et émonde la sélection de tout livre qui n'y figure plus. */
+    fun withDerivedFields(genreNames: GenreNames): LibraryDetailUiState {
+        val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
+        val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
+        return copy(displayedPublications = displayed, selectedIds = selected)
+    }
 }
 
 sealed interface LibraryDetailIntent {
@@ -52,6 +67,12 @@ sealed interface LibraryDetailIntent {
     data class SetSortOrder(val order: LibrarySortOrder) : LibraryDetailIntent
     data class ToggleFileFormat(val format: PublicationFormat) : LibraryDetailIntent
     data object ClearFileFormats : LibraryDetailIntent
+    data class ToggleSelection(val publicationId: String) : LibraryDetailIntent
+    data object ToggleSelectAll : LibraryDetailIntent
+    data object ClearSelection : LibraryDetailIntent
+    data object ToggleSelectionFavorite : LibraryDetailIntent
+    data object ToggleSelectionPin : LibraryDetailIntent
+    data object DeleteSelection : LibraryDetailIntent
 }
 
 sealed interface LibraryDetailEffect {

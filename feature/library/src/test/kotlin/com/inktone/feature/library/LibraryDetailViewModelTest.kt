@@ -23,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.inktone.core.testing.fake.FakeFileStorageService
@@ -45,18 +47,32 @@ class LibraryDetailViewModelTest {
         chapterCount = 1, importDate = 0L, seriesName = seriesName, subjects = subjects,
     )
 
+    private fun buildViewModel(
+        repository: FakePublicationRepository,
+        readingStates: FakeReadingStateRepository = FakeReadingStateRepository(),
+    ) = LibraryDetailViewModel(
+        publicationRepository = repository,
+        readingStateRepository = readingStates,
+        toggleFavorite = ToggleFavoriteUseCase(repository),
+        togglePin = TogglePinUseCase(repository),
+        changeLanguage = ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()),
+        deletePublication = DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()),
+        defaultDispatcher = dispatcher,
+        genreNames = TestGenreNames,
+    )
+
     @Test
     fun charge_uniquement_les_publications_de_la_serie_demandee() = runTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("1", seriesName = "Trilogie du Vide"))
         repository.insert(publication("2", seriesName = "Trilogie du Vide"))
         repository.insert(publication("3", seriesName = "Autre série"))
-        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = buildViewModel(repository)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "Trilogie du Vide"))
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("1", "2"), viewModel.state.value.displayedPublications(TestGenreNames).map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.state.value.displayedPublications.map { it.id })
     }
 
     @Test
@@ -64,12 +80,12 @@ class LibraryDetailViewModelTest {
         val repository = FakePublicationRepository()
         repository.insert(publication("1", subjects = listOf("Fantasy")))
         repository.insert(publication("2", subjects = listOf("SF")))
-        val viewModel = LibraryDetailViewModel(repository, FakeReadingStateRepository(), ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = buildViewModel(repository)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(listOf("1"), viewModel.state.value.displayedPublications(TestGenreNames).map { it.id })
+        assertEquals(listOf("1"), viewModel.state.value.displayedPublications.map { it.id })
     }
 
     @Test
@@ -84,7 +100,7 @@ class LibraryDetailViewModelTest {
         )
         val readingStates = FakeReadingStateRepository()
         readingStates.save(ReadingState("1", Locator("page-4", chapterIndex = 4, charOffset = 0), lastReadAt = 0L))
-        val viewModel = LibraryDetailViewModel(repository, readingStates, ToggleFavoriteUseCase(repository), TogglePinUseCase(repository), ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()), DeletePublicationUseCase(repository, FakePreAnalysisStore(), FakeTtsSegmentCache(), FakePlaybackSession(), FakeSearchService(), FakeFileStorageService()), dispatcher)
+        val viewModel = buildViewModel(repository, readingStates)
 
         viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
         dispatcher.scheduler.advanceUntilIdle()
@@ -95,5 +111,97 @@ class LibraryDetailViewModelTest {
 
         // Dernière page d'un PDF de 10 : le livre est lu (audit UX A19).
         assertEquals(100, viewModel.state.value.progressMap["1"])
+    }
+
+    @Test
+    fun l_appui_long_entre_en_selection_puis_la_deselectionne() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "S"))
+        repository.insert(publication("2", seriesName = "S"))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "S"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelection("1"))
+        assertTrue(viewModel.state.value.isSelecting)
+        assertEquals(setOf("1"), viewModel.state.value.selectedIds)
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelection("1"))
+        assertFalse(viewModel.state.value.isSelecting)
+        assertEquals(emptySet<String>(), viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun tout_selectionner_prend_l_affichage_et_le_second_geste_vide() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "S"))
+        repository.insert(publication("2", seriesName = "S"))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "S"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        assertEquals(setOf("1", "2"), viewModel.state.value.selectedIds)
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        assertEquals(emptySet<String>(), viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun un_livre_qui_quitte_l_affichage_quitte_la_selection() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", subjects = listOf("Fantasy")))
+        repository.insert(publication("2", subjects = listOf("Fantasy")))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.GENRE, "FANTASY"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        assertEquals(setOf("1", "2"), viewModel.state.value.selectedIds)
+
+        // La recherche réduit l'affichage au seul « Titre 1 ».
+        viewModel.onIntent(LibraryDetailIntent.SetSearchQuery("Titre 1"))
+        assertEquals(setOf("1"), viewModel.state.value.selectedIds)
+    }
+
+    @Test
+    fun les_actions_de_selection_s_appliquent_aux_livres_selectionnes() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "S"))
+        repository.insert(publication("2", seriesName = "S"))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "S"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectionFavorite)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(emptySet<String>(), viewModel.state.value.selectedIds)
+        assertTrue(repository.getById("1")!!.isFavorite)
+        assertTrue(repository.getById("2")!!.isFavorite)
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll)
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelectionPin)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repository.getById("1")!!.isPinned)
+        assertTrue(repository.getById("2")!!.isPinned)
+    }
+
+    @Test
+    fun supprimer_la_selection_supprime_les_livres() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", seriesName = "S"))
+        repository.insert(publication("2", seriesName = "S"))
+        val viewModel = buildViewModel(repository)
+        viewModel.onIntent(LibraryDetailIntent.Load(LibraryDetailCategory.SERIES, "S"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryDetailIntent.ToggleSelection("1"))
+        viewModel.onIntent(LibraryDetailIntent.DeleteSelection)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(emptySet<String>(), viewModel.state.value.selectedIds)
+        assertEquals(null, repository.getById("1"))
+        assertEquals("2", repository.getById("2")!!.id)
     }
 }

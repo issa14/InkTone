@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -43,6 +44,7 @@ class LibraryDetailViewModel @Inject constructor(
     @IoDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val setPublicationReadingStatus: SetPublicationReadingStatusUseCase =
         SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository),
+    private val genreNames: GenreNames,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryDetailUiState())
@@ -74,19 +76,46 @@ class LibraryDetailViewModel @Inject constructor(
             is LibraryDetailIntent.SetReadingStatus -> viewModelScope.launch {
                 setPublicationReadingStatus(intent.publicationId, intent.isRead)
             }
-            is LibraryDetailIntent.SetSearchQuery -> _state.value = _state.value.copy(searchQuery = intent.query)
+            is LibraryDetailIntent.SetSearchQuery -> _state.value = _state.value.copy(searchQuery = intent.query).withDerivedFields(genreNames)
             is LibraryDetailIntent.SetSearchActive -> _state.value = _state.value.copy(
                 isSearchActive = intent.active,
                 searchQuery = if (intent.active) _state.value.searchQuery else "",
-            )
-            is LibraryDetailIntent.SetSortOrder -> _state.value = _state.value.copy(sortOrder = intent.order)
+            ).withDerivedFields(genreNames)
+            is LibraryDetailIntent.SetSortOrder -> _state.value = _state.value.copy(sortOrder = intent.order).withDerivedFields(genreNames)
             is LibraryDetailIntent.ToggleFileFormat -> _state.value = _state.value.copy(
                 selectedFormats = _state.value.selectedFormats.let {
                     if (intent.format in it) it - intent.format else it + intent.format
                 },
-            )
-            is LibraryDetailIntent.ClearFileFormats -> _state.value = _state.value.copy(selectedFormats = emptySet())
+            ).withDerivedFields(genreNames)
+            is LibraryDetailIntent.ClearFileFormats -> _state.value = _state.value.copy(selectedFormats = emptySet()).withDerivedFields(genreNames)
+            is LibraryDetailIntent.ToggleSelection -> _state.update { state ->
+                val ids = state.selectedIds
+                state.copy(selectedIds = if (intent.publicationId in ids) ids - intent.publicationId else ids + intent.publicationId)
+            }
+            LibraryDetailIntent.ToggleSelectAll -> _state.update { state ->
+                val all = state.displayedPublications.mapTo(HashSet()) { it.id }
+                state.copy(selectedIds = if (state.selectedIds == all) emptySet() else all)
+            }
+            LibraryDetailIntent.ClearSelection -> _state.update { it.copy(selectedIds = emptySet()) }
+            LibraryDetailIntent.ToggleSelectionFavorite -> actOnSelection { books ->
+                val favorite = !books.all { it.isFavorite }
+                books.forEach { toggleFavorite(it.id, favorite) }
+            }
+            LibraryDetailIntent.ToggleSelectionPin -> actOnSelection { books ->
+                val pinned = !books.all { it.isPinned }
+                books.forEach { togglePin(it.id, pinned) }
+            }
+            LibraryDetailIntent.DeleteSelection -> actOnSelection { books ->
+                books.forEach { deletePublication(it.id) }
+            }
         }
+    }
+
+    /** Quitte la sélection tout de suite, puis applique [action] aux livres qu'elle contenait. */
+    private fun actOnSelection(action: suspend (List<com.inktone.domain.model.Publication>) -> Unit) {
+        val books = _state.value.selectedPublications
+        _state.update { it.copy(selectedIds = emptySet()) }
+        if (books.isNotEmpty()) viewModelScope.launch { action(books) }
     }
 
     private fun load(category: LibraryDetailCategory, value: String) {
@@ -117,7 +146,7 @@ class LibraryDetailViewModel @Inject constructor(
                     publications = publications,
                     progressMap = progressMap,
                     isLoading = false,
-                )
+                ).withDerivedFields(genreNames)
             }
         }
     }

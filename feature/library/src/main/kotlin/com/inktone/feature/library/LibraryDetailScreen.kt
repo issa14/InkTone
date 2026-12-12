@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,8 +60,6 @@ fun LibraryDetailScreen(
     viewModel: LibraryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val genreNames = rememberGenreNames()
-    val displayedPublications = state.displayedPublications(genreNames)
 
     LaunchedEffect(category, value) {
         viewModel.onIntent(LibraryDetailIntent.Load(category, value))
@@ -75,15 +74,46 @@ fun LibraryDetailScreen(
     }
 
     var showFilterDialog by remember { mutableStateOf(false) }
+    var showDeleteSelection by remember { mutableStateOf(false) }
 
     // Le retour système ferme la recherche avant de quitter l'écran.
     BackHandler(enabled = state.isSearchActive) {
         viewModel.onIntent(LibraryDetailIntent.SetSearchActive(false))
     }
+    // Après celui de la recherche : en sélection, le retour en sort d'abord.
+    BackHandler(enabled = state.isSelecting) { viewModel.onIntent(LibraryDetailIntent.ClearSelection) }
+    if (showDeleteSelection) {
+        val selection = state.selectedPublications
+        if (selection.isEmpty()) {
+            showDeleteSelection = false
+        } else {
+            DeleteSelectionDialog(
+                books = selection,
+                onConfirm = { showDeleteSelection = false; viewModel.onIntent(LibraryDetailIntent.DeleteSelection) },
+                onDismiss = { showDeleteSelection = false },
+            )
+        }
+    }
+
+    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     Scaffold(
         topBar = {
-            if (state.isSearchActive) {
+            if (state.isSelecting) {
+                val selection = state.selectedPublications
+                SelectionTopBar(
+                    count = state.selectedIds.size,
+                    allSelected = state.selectedIds.size == state.displayedPublications.size,
+                    allFavorite = selection.all { it.isFavorite },
+                    allPinned = selection.all { it.isPinned },
+                    onClose = { viewModel.onIntent(LibraryDetailIntent.ClearSelection) },
+                    onToggleAll = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectAll) },
+                    onToggleFavorite = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectionFavorite) },
+                    onTogglePin = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectionPin) },
+                    onDelete = { showDeleteSelection = true },
+                    scrollBehavior = topBarScrollBehavior,
+                )
+            } else if (state.isSearchActive) {
                 val searchFocusRequester = remember { FocusRequester() }
                 LaunchedEffect(Unit) {
                     if (state.searchQuery.isEmpty()) searchFocusRequester.requestFocus()
@@ -149,15 +179,20 @@ fun LibraryDetailScreen(
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                displayedPublications.isEmpty() -> InkToneEmptyState(
+                state.displayedPublications.isEmpty() -> InkToneEmptyState(
                     icon = AppSymbol.Books,
                     title = stringResource(R.string.library_detail_empty),
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
-                    items(displayedPublications, key = { it.id }) { publication ->
+                    items(state.displayedPublications, key = { it.id }) { publication ->
+                        val tap: (String) -> Unit = if (state.isSelecting) {
+                            { id -> viewModel.onIntent(LibraryDetailIntent.ToggleSelection(id)) }
+                        } else {
+                            { id -> viewModel.onIntent(LibraryDetailIntent.OpenPublication(id)) }
+                        }
                         PublicationListRow(
                             publication = publication,
-                            onClick = { viewModel.onIntent(LibraryDetailIntent.OpenPublication(publication.id)) },
+                            onClick = { tap(publication.id) },
                             onToggleFavorite = {
                                 viewModel.onIntent(LibraryDetailIntent.ToggleFavorite(publication.id, !publication.isFavorite))
                             },
@@ -170,6 +205,8 @@ fun LibraryDetailScreen(
                                 viewModel.onIntent(LibraryDetailIntent.SetReadingStatus(publication.id, isRead))
                             },
                             onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
+                            onLongClick = { viewModel.onIntent(LibraryDetailIntent.ToggleSelection(publication.id)) },
+                            isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
                         )
                     }
                 }
