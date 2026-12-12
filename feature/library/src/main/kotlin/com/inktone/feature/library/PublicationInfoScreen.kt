@@ -60,10 +60,7 @@ fun PublicationInfoScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { viewModel.onIntent(PublicationInfoIntent.Save) },
-                        enabled = state.canSave && state.isSeriesIndexValid,
-                    ) {
+                    IconButton(onClick = { viewModel.onIntent(PublicationInfoIntent.Save) }, enabled = state.canSave) {
                         AppIcon(AppSymbol.Check, contentDescription = stringResource(R.string.publication_info_save))
                     }
                 },
@@ -93,27 +90,6 @@ fun PublicationInfoScreen(
                 label = { Text(stringResource(R.string.publication_info_field_authors)) },
                 placeholder = { Text(stringResource(R.string.publication_info_authors_hint)) },
                 minLines = 3,
-                shape = InkToneTextField.shape,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            // Série et tome : corrigent une métadonnée absente ou fautive, et valent décision
-            // manuelle — plus jamais écrasés par la dérivation.
-            OutlinedTextField(
-                value = state.seriesName,
-                onValueChange = { viewModel.onIntent(PublicationInfoIntent.SetSeries(it)) },
-                label = { Text(stringResource(R.string.publication_info_field_series)) },
-                placeholder = { Text(stringResource(R.string.publication_info_series_hint)) },
-                singleLine = true,
-                shape = InkToneTextField.shape,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = state.seriesIndexText,
-                onValueChange = { viewModel.onIntent(PublicationInfoIntent.SetSeriesIndex(it)) },
-                label = { Text(stringResource(R.string.publication_info_field_volume)) },
-                placeholder = { Text(stringResource(R.string.publication_info_volume_hint)) },
-                isError = !state.isSeriesIndexValid,
-                singleLine = true,
                 shape = InkToneTextField.shape,
                 modifier = Modifier.fillMaxWidth(),
             )
