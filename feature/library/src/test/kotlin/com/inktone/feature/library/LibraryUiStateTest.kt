@@ -142,30 +142,6 @@ class LibraryUiStateTest {
     }
 
     @Test
-    fun les_series_du_menu_regroupent_les_variantes_et_suivent_l_ordre_alphabetique() {
-        val books = listOf(
-            publication("1", "A", "X", importDate = 0L).copy(
-                seriesName = "Zodiaque 01", seriesIndex = 1f, seriesNormalizedKey = "zodiaque",
-                seriesDisplayName = "Zodiaque", seriesStatus = com.inktone.domain.model.SeriesStatus.VALID,
-            ),
-            publication("2", "B", "X", importDate = 0L).copy(
-                seriesName = "zodiaque 02", seriesIndex = 2f, seriesNormalizedKey = "zodiaque",
-                seriesDisplayName = "zodiaque", seriesStatus = com.inktone.domain.model.SeriesStatus.VALID,
-            ),
-            publication("3", "C", "X", importDate = 0L).copy(
-                seriesName = "Étoiles", seriesNormalizedKey = "etoiles", seriesDisplayName = "Étoiles",
-                seriesStatus = com.inktone.domain.model.SeriesStatus.VALID,
-            ),
-        )
-
-        val state = LibraryUiState().withSeries(books)
-
-        assertEquals(listOf("Étoiles", "Zodiaque"), state.seriesGroups.map { it.displayName })
-        assertEquals(listOf(1, 2), state.seriesGroups.map { it.bookCount })
-        assertEquals("zodiaque", state.seriesGroups.last().key)
-    }
-
-    @Test
     fun tri_par_tome_range_dans_l_ordre_et_relegue_les_sans_numero() {
         val state = LibraryUiState(
             publications = listOf(

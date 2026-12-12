@@ -60,12 +60,8 @@ data class LibraryUiState(
     // émission dans LibraryViewModel (voir `withDerivedFields`), à l'image de
     // `computeProgressMap` déjà déplacé sur `defaultDispatcher`.
     /**
-     * Séries de TOUTE la bibliothèque, quel que soit le filtre, regroupées par clé canonique
-     * ([com.inktone.domain.model.SeriesGrouping]) : variantes d'orthographe réunies, compteurs
-     * de livres et de tomes, statut ([com.inktone.domain.model.SeriesStatus]).
+     * Comptes des filtres sur toute la bibliothèque ; `null` avant le premier chargement.
      */
-    val seriesGroups: List<com.inktone.domain.model.SeriesGroup> = emptyList(),
-    /** Comptes des filtres sur toute la bibliothèque ; `null` avant le premier chargement. */
     val filterCounts: LibraryCounts? = null,
     val displayedPublications: List<Publication> = emptyList(),
     /**
@@ -159,18 +155,6 @@ internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUi
     val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
     val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
     return copy(displayedPublications = displayed, selectedIds = selected)
-}
-
-/**
- * Regroupe les séries de toute la bibliothèque. Ce sont les publications complètes qui entrent :
- * la clé canonique et le nom affiché ne dépendent pas du filtre en cours.
- */
-internal fun LibraryUiState.withSeries(allPublications: List<Publication>): LibraryUiState {
-    val collator = frenchCollator()
-    return copy(
-        seriesGroups = com.inktone.domain.model.SeriesGrouping.group(allPublications)
-            .sortedWith(compareBy(collator) { it.displayName }),
-    )
 }
 
 /**
