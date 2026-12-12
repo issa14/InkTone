@@ -244,6 +244,10 @@
     <string name="publication_info_field_title">Titre</string>
     <string name="publication_info_field_authors">Auteur(s)</string>
     <string name="publication_info_authors_hint">Un auteur par ligne</string>
+    <string name="publication_info_field_series">Série</string>
+    <string name="publication_info_series_hint">Vide = hors série</string>
+    <string name="publication_info_field_volume">Tome</string>
+    <string name="publication_info_volume_hint">Facultatif, ex. 2 ou 1,5</string>
     <string name="publication_info_save">Enregistrer</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>
     <string name="free_note_no_matching_books">Aucun livre ne correspond à cette recherche.</string>

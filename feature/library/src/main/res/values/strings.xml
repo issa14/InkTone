@@ -236,6 +236,10 @@
     <string name="publication_info_field_title">Title</string>
     <string name="publication_info_field_authors">Author(s)</string>
     <string name="publication_info_authors_hint">One author per line</string>
+    <string name="publication_info_field_series">Series</string>
+    <string name="publication_info_series_hint">Empty = not in a series</string>
+    <string name="publication_info_field_volume">Volume</string>
+    <string name="publication_info_volume_hint">Optional, e.g. 2 or 1.5</string>
     <string name="publication_info_save">Save</string>
     <string name="free_note_no_books">No books in your library yet.</string>
     <string name="free_note_no_matching_books">No books match this search.</string>

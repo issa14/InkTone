@@ -63,6 +63,19 @@ private class InMemoryPublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(chapterLengths = chapterLengths) else it }
     }
     override suspend fun countFiltered(mode: FilterMode): Int = state.value.size
+
+    // Ajoutés avec la série canonique et l'édition des métadonnées : sans effet ici, ce test ne
+    // porte que sur l'import d'un PDF.
+    override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) = Unit
+    override suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: com.inktone.domain.model.SeriesStatus?,
+        version: Int,
+        extractedIndex: Float?,
+    ) = Unit
+    override suspend fun overrideSeries(id: String, seriesName: String?, seriesIndex: Float?) = Unit
 }
 
 private class NoOpSearchService : SearchService {

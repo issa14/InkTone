@@ -3,6 +3,7 @@ package com.inktone.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.repository.PublicationRepository
+import com.inktone.domain.usecase.OverridePublicationSeriesUseCase
 import com.inktone.domain.usecase.UpdatePublicationMetadataUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +22,7 @@ import javax.inject.Inject
 class PublicationInfoViewModel @Inject constructor(
     private val publicationRepository: PublicationRepository,
     private val updateMetadata: UpdatePublicationMetadataUseCase,
+    private val overrideSeries: OverridePublicationSeriesUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PublicationInfoUiState())
@@ -34,6 +36,8 @@ class PublicationInfoViewModel @Inject constructor(
             is PublicationInfoIntent.Load -> load(intent.publicationId)
             is PublicationInfoIntent.SetTitle -> _state.value = _state.value.copy(title = intent.title)
             is PublicationInfoIntent.SetAuthors -> _state.value = _state.value.copy(authorsText = intent.authors)
+            is PublicationInfoIntent.SetSeries -> _state.value = _state.value.copy(seriesName = intent.seriesName)
+            is PublicationInfoIntent.SetSeriesIndex -> _state.value = _state.value.copy(seriesIndexText = intent.index)
             PublicationInfoIntent.Save -> save()
         }
     }
@@ -52,6 +56,11 @@ class PublicationInfoViewModel @Inject constructor(
                 isLoading = false,
                 title = publication.title,
                 authorsText = publication.authors.joinToString("\n"),
+                seriesName = publication.seriesDisplayName ?: publication.seriesName.orEmpty(),
+                seriesIndexText = publication.seriesIndex?.let { index ->
+                    // 3.0 s'affiche « 3 », 1.5 garde sa décimale.
+                    if (index == index.toInt().toFloat()) index.toInt().toString() else index.toString()
+                }.orEmpty(),
             )
         }
     }
@@ -59,9 +68,14 @@ class PublicationInfoViewModel @Inject constructor(
     private fun save() {
         val state = _state.value
         val publicationId = state.publicationId ?: return
-        if (!state.canSave) return
+        if (!state.canSave || !state.isSeriesIndexValid) return
         viewModelScope.launch {
             updateMetadata(publicationId, state.title, state.authorsText.lineSequence().toList())
+            overrideSeries(
+                publicationId = publicationId,
+                seriesName = state.seriesName.trim().takeIf { it.isNotEmpty() },
+                seriesIndex = state.parsedSeriesIndex,
+            )
             _effects.send(PublicationInfoEffect.Saved)
         }
     }

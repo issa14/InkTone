@@ -51,6 +51,24 @@ class ReadiumPublicationParserTest {
         assertEquals("le fixture n'a qu'un chapitre", 1, success.documentModel.chapters.size)
     }
 
+    /**
+     * Le nom de série ne vient que de deux endroits de l'OPF, vérifiés dans le bytecode de
+     * Readium 3.0 (`CollectionAdapter`) : `belongs-to-collection` de type série, ou les
+     * métadonnées historiques `calibre:series`/`calibre:series_index`. Un EPUB qui ne porte
+     * ni l'un ni l'autre n'a aucune série à afficher, quelle que soit la normalisation.
+     */
+    @Test
+    fun lit_le_nom_de_serie_et_son_tome_depuis_les_metadonnees_calibre() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val fixtureFile = copyAssetToCache(context, "fixture-serie-calibre.epub")
+
+        val result = ReadiumPublicationParser(context, CoverStorage(context)).parse(fixtureFile.absolutePath)
+
+        check(result is ParseResult.Success)
+        assertEquals("Harry Potter", result.metadata.seriesName)
+        assertEquals(3f, result.metadata.seriesIndex)
+    }
+
     @Test
     fun ne_renvoie_que_des_coquilles_de_chapitre_le_contenu_venant_du_chapitre() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
