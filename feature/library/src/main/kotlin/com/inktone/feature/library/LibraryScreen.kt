@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -518,8 +519,9 @@ private fun LibraryContent(
                             onLongClick = { onToggleSelection(publication.id) },
                             isSelected = selectionOf(publication.id),
                             onEditMetadata = { onEditMetadata(publication.id) },
+                            shelf = true,
                         )
-                        CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
+                        CoverProgressLine(progressPercent, shelfProgressModifier(publication))
                     }
                 }
             }
@@ -647,6 +649,12 @@ private fun SkeletonLine(fill: Color, widthFraction: Float) {
 
 private const val SkeletonItemCount = 12
 
+/** Jauge sous une couverture d'étagère : de la largeur de la couverture, pas de sa case. */
+private fun ColumnScope.shelfProgressModifier(publication: Publication): Modifier = Modifier
+    .padding(top = CoverProgressGap)
+    .fillMaxWidth(publication.shelfCoverWidthFraction())
+    .align(Alignment.CenterHorizontally)
+
 /**
  * Cellule du mode « Grille détaillée » — couverture, puis titre et auteur
  * SOUS elle.
@@ -701,8 +709,9 @@ private fun BookGridCell(
             onLongClick = onLongClick,
             isSelected = isSelected,
             onEditMetadata = onEditMetadata,
+            shelf = true,
         )
-        CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
+        CoverProgressLine(progressPercent, shelfProgressModifier(publication))
         Column(
             modifier = Modifier
                 // Titre et auteur sont déjà dans l'annonce de la couverture, qui

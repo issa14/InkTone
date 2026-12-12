@@ -42,8 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -94,7 +92,6 @@ import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -287,10 +284,8 @@ private fun HeroBookCard(
     details: @Composable ColumnScope.() -> Unit,
 ) {
     // Format réel de la couverture : en grand, un recadrage au format commun coupait le nom
-    // d'auteur ou la marque d'éditeur. Gardé par livre, pour ne pas sauter au retour sur l'onglet.
-    var coverRatio by remember(publication.id) {
-        mutableStateOf(HeroCoverRatios[publication.id] ?: CoverAspectRatio)
-    }
+    // d'auteur ou la marque d'éditeur.
+    val coverRatio = publication.displayCoverAspectRatio() ?: CoverAspectRatio
     InkToneCard(modifier = Modifier.fillMaxWidth().padding(horizontal = InkToneSpacing.lg)) {
         CoverFillingLayout(
             targetHeight = availableHeight - CardVerticalPadding * 2,
@@ -339,11 +334,6 @@ private fun HeroBookCard(
                         decodeWidth = HeroCoverMaxWidth,
                         elevation = 0.dp,
                         aspectRatio = coverRatio,
-                        onImageAspectRatio = { ratio ->
-                            val clamped = ratio.coerceIn(HeroCoverMinRatio, HeroCoverMaxRatio)
-                            HeroCoverRatios[publication.id] = clamped
-                            coverRatio = clamped
-                        },
                     )
                     if (isFinished) FinishedBadge()
                 }
@@ -612,6 +602,7 @@ private fun RecentBookTile(publication: Publication, progressPercent: Int, isSta
             isStarted = isStarted,
             showTitle = false,
             showOverlays = false,
+            shelf = true,
         )
         // L'auteur est déjà dans l'annonce de la couverture. Le titre ouvre aussi le livre, sans
         // second arrêt pour le lecteur d'écran : la couverture l'annonce déjà.
@@ -646,12 +637,6 @@ private fun heroPageEdgeColor(): Color =
 private val HeroPageEdgeLight = Color(0xFFEDE5D3)
 private val HeroPageEdgeDark = Color(0xFF4A443A)
 
-/** Bornes du format réel : une image aberrante (bandeau, carré) retombe dans un format de livre. */
-private const val HeroCoverMinRatio = 0.55f
-private const val HeroCoverMaxRatio = 0.8f
-
-/** Format réel des couvertures déjà affichées en grand, par livre, le temps du processus. */
-private val HeroCoverRatios = ConcurrentHashMap<String, Float>()
 private val HeroCoverElevation = 10.dp
 
 /** Part gardée de l'ombre diffuse tout autour (Android 9 et plus ; ignoré avant). */

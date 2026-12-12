@@ -124,10 +124,11 @@ fun BookCover(
     isSelected: Boolean? = null,
     physicalBookFinish: Boolean = false,
     onEditMetadata: (() -> Unit)? = null,
-    // Format affiché ; [CoverAspectRatio] partout sauf la couverture mise en avant, à son vrai format.
+    // Format de la case ; [CoverAspectRatio] partout sauf la couverture mise en avant, à son vrai format.
     aspectRatio: Float = CoverAspectRatio,
-    // Format de l'image chargée (largeur / hauteur), pour qui veut l'afficher sans recadrage.
-    onImageAspectRatio: ((Float) -> Unit)? = null,
+    // Couverture entière à son format réel, posée au pied de sa case comme sur une étagère :
+    // les rangées restent alignées et rien n'est recadré.
+    shelf: Boolean = false,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -137,9 +138,11 @@ fun BookCover(
     val context = LocalContext.current
     val crossfadeMs = if (crossfade) reducedMotionDuration(Motion.DURATION_FAST_MS) else 0
     val density = LocalDensity.current
-    val coverDecodeSize = remember(density, decodeWidth) {
+    val shelfRatio = if (shelf) publication.displayCoverAspectRatio() else null
+    val imageRatio = shelfRatio ?: aspectRatio
+    val coverDecodeSize = remember(density, decodeWidth, imageRatio) {
         val width = with(density) { decodeWidth.roundToPx() }
-        width to (width / 0.7f).toInt()
+        width to (width / imageRatio).toInt()
     }
     // E.3 — Support content:// URI (SAF) en plus de file://
     //
@@ -174,168 +177,165 @@ fun BookCover(
     // morphing étirait la vignette en plein écran — le « bloc coloré » vu à
     // la fermeture d'un livre. La navigation porte une transition unique
     // (`InkToneNavHost`).
-    Box(
-        modifier = modifier
-            .aspectRatio(aspectRatio)
-            .then(if (elevation > 0.dp) Modifier.shadow(elevation, coverShape, clip = false) else Modifier)
-            // Même cadre partout : léger rayon et filet, pour qu'une couverture
-            // claire ne se fonde pas dans le fond et qu'aucun écran ne la
-            // traite autrement (ombre, rayon propre).
-            .clip(coverShape)
-            .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), coverShape)
-            .semantics {
-                contentDescription = a11yLabel
-                if (isSelected != null) selected = isSelected
-            }
-            .then(
-                if (onClick != null) {
-                    // Appui long : même menu d'actions que le ⋮, geste courant
-                    // des bibliothèques (retour Issa, vérification P2-6).
-                    Modifier.combinedClickable(
-                        onClick = onClick,
-                        onLongClick = when {
-                            onLongClick != null -> { { haptics.longPress(); onLongClick() } }
-                            showOverlays -> { { haptics.longPress(); showActionsSheet = true } }
-                            else -> null
-                        },
-                        onLongClickLabel = if (showOverlays || onLongClick != null) longClickLabel else null,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        // Dégradé titré seulement pour un livre sans couverture lisible : pendant
-        // un chargement il passait pour une autre couverture, qui « disparaissait »
-        // au défilement. Un fond uni attend l'image, qui s'y pose en fondu.
-        var coverFailed by remember(coverModel) { mutableStateOf(false) }
-        if (coverModel == null || coverFailed) {
-            CoverPlaceholder(
-                title = publication.title,
-                authors = publication.authors.takeIf { it.isNotEmpty() }?.cleanedAuthorsForDisplay(),
-                showTitle = !showTitle,
-            )
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(coverModel)
-                    // Taille connue d'avance : sans elle, Coil attend la mise en
-                    // page pour consulter son cache, et une couverture déjà en
-                    // mémoire laissait voir le fond une image (≈ 15 ms) à chaque
-                    // retour à l'écran. Celle d'une cellule, pas plus.
-                    .size(coverDecodeSize.first, coverDecodeSize.second)
-                    // Une clé par taille : Coil 2 n'y met la taille qu'avec une transformation,
-                    // et la petite version d'un livre (grille, teinte) remplaçait la grande en cache.
-                    .memoryCacheKey(coverMemoryCacheKey(coverModel, coverDecodeSize.first, coverDecodeSize.second))
-                    // Sans transparence, une couverture tient en RGB 565 : deux
-                    // fois plus de couvertures dans le cache mémoire, donc moins
-                    // de relectures de fichier au retour d'un défilement.
-                    .bitmapConfig(Bitmap.Config.RGB_565)
-                    .allowHardware(false)
-                    // Fondu coupé quand les animations système sont désactivées.
-                    .crossfade(crossfadeMs)
-                    .build(),
-                // Le titre est déjà porté par la sémantique de la couverture.
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                onState = { st ->
-                    when (st) {
-                        is AsyncImagePainter.State.Error -> coverFailed = true
-                        is AsyncImagePainter.State.Success -> onImageAspectRatio?.let { report ->
-                            val size = st.painter.intrinsicSize
-                            if (size.width > 0f && size.height > 0f) report(size.width / size.height)
-                        }
-                        else -> Unit
-                    }
-                },
-            )
-        }
-
-        if (physicalBookFinish) {
-            HeroBookSurfaceFinish(Modifier.fillMaxSize())
-        }
-
-        // Menu ⋮ — coin inférieur gauche. Glyphe blanc nu sur un halo sombre fondu, sans
-        // pastille ni contour : lisible sur toute couverture sans y poser de forme.
-        // La progression vit sous la couverture ([CoverProgressLine]).
-        if (showOverlays && isSelected == null) {
-            // Zone tactile de 48 dp (audit UX C3), glyphe calé dans le coin.
-            Box(
-                contentAlignment = Alignment.BottomStart,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .size(48.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = 20.dp),
-                        role = Role.Button,
-                        onClick = { showActionsSheet = true },
-                    ),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(MenuHaloSize)
-                        .background(MenuHalo),
-                ) {
-                    AppIcon(
-                        AppSymbol.MoreActions,
-                        contentDescription = stringResource(R.string.library_book_actions_for, publication.title),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
+    ShelfSlot(slotRatio = aspectRatio, coverRatio = shelfRatio, modifier = modifier) { coverModifier ->
+        Box(
+            modifier = coverModifier
+                .then(if (elevation > 0.dp) Modifier.shadow(elevation, coverShape, clip = false) else Modifier)
+                // Même cadre partout : léger rayon et filet, pour qu'une couverture
+                // claire ne se fonde pas dans le fond et qu'aucun écran ne la
+                // traite autrement (ombre, rayon propre).
+                .clip(coverShape)
+                .border(CoverHairlineWidth, MaterialTheme.colorScheme.onSurface.copy(alpha = CoverHairlineAlpha), coverShape)
+                .semantics {
+                    contentDescription = a11yLabel
+                    if (isSelected != null) selected = isSelected
                 }
-            }
-        }
-
-        // Témoin d'épinglage — coin supérieur gauche. Un livre épinglé
-        // remonte en tête quel que soit le tri ; sans témoin, rien
-        // n'expliquait pourquoi il échappait à l'ordre choisi.
-        if (showOverlays && isSelected == null && publication.isPinned) {
-            CoverStateBadge(
-                symbol = AppSymbol.Pin,
-                contentDescription = null, // porté par le libellé global de la couverture
-                modifier = Modifier.align(Alignment.TopStart),
-            )
-        }
-
-        // Badge favori — coin inférieur droit, visible UNIQUEMENT quand le
-        // livre est favori. Indicateur non interactif : la bascule vit dans le
-        // menu 3-points.
-        if (showOverlays && publication.isFavorite) {
-            CoverStateBadge(
-                symbol = AppSymbol.Favorite,
-                contentDescription = stringResource(R.string.library_book_favorite),
-                modifier = Modifier.align(Alignment.BottomEnd),
-            )
-        }
-
-        if (isSelected != null) {
-            if (isSelected) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = SelectedScrimAlpha))
-                        .border(SelectedBorderWidth, MaterialTheme.colorScheme.primary, CoverShape),
+                .then(
+                    if (onClick != null) {
+                        // Appui long : même menu d'actions que le ⋮, geste courant
+                        // des bibliothèques (retour Issa, vérification P2-6).
+                        Modifier.combinedClickable(
+                            onClick = onClick,
+                            onLongClick = when {
+                                onLongClick != null -> { { haptics.longPress(); onLongClick() } }
+                                showOverlays -> { { haptics.longPress(); showActionsSheet = true } }
+                                else -> null
+                            },
+                            onLongClickLabel = if (showOverlays || onLongClick != null) longClickLabel else null,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            // Dégradé titré seulement pour un livre sans couverture lisible : pendant
+            // un chargement il passait pour une autre couverture, qui « disparaissait »
+            // au défilement. Un fond uni attend l'image, qui s'y pose en fondu.
+            var coverFailed by remember(coverModel) { mutableStateOf(false) }
+            if (coverModel == null || coverFailed) {
+                CoverPlaceholder(
+                    title = publication.title,
+                    authors = publication.authors.takeIf { it.isNotEmpty() }?.cleanedAuthorsForDisplay(),
+                    showTitle = !showTitle,
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(coverModel)
+                        // Taille connue d'avance : sans elle, Coil attend la mise en
+                        // page pour consulter son cache, et une couverture déjà en
+                        // mémoire laissait voir le fond une image (≈ 15 ms) à chaque
+                        // retour à l'écran. Celle d'une cellule, pas plus.
+                        .size(coverDecodeSize.first, coverDecodeSize.second)
+                        // Une clé par taille : Coil 2 n'y met la taille qu'avec une transformation,
+                        // et la petite version d'un livre (grille, teinte) remplaçait la grande en cache.
+                        .memoryCacheKey(coverMemoryCacheKey(coverModel, coverDecodeSize.first, coverDecodeSize.second))
+                        // Sans transparence, une couverture tient en RGB 565 : deux
+                        // fois plus de couvertures dans le cache mémoire, donc moins
+                        // de relectures de fichier au retour d'un défilement.
+                        .bitmapConfig(Bitmap.Config.RGB_565)
+                        .allowHardware(false)
+                        // Fondu coupé quand les animations système sont désactivées.
+                        .crossfade(crossfadeMs)
+                        .build(),
+                    // Le titre est déjà porté par la sémantique de la couverture.
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    onState = { st ->
+                        when (st) {
+                            is AsyncImagePainter.State.Error -> coverFailed = true
+                            else -> Unit
+                        }
+                    },
                 )
             }
-            SelectionMark(isSelected, onCover = true, modifier = Modifier.align(Alignment.TopStart).padding(InkToneSpacing.xs))
-        }
 
-        // Titre (optionnel — masqué en GRID_COVERS_ONLY)
-        if (showTitle) {
-            Text(
-                text = publication.title,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(InkToneSpacing.sm),
-                color = Color.White,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (physicalBookFinish) {
+                HeroBookSurfaceFinish(Modifier.fillMaxSize())
+            }
+
+            // Menu ⋮ — coin inférieur gauche. Glyphe blanc nu sur un halo sombre fondu, sans
+            // pastille ni contour : lisible sur toute couverture sans y poser de forme.
+            // La progression vit sous la couverture ([CoverProgressLine]).
+            if (showOverlays && isSelected == null) {
+                // Zone tactile de 48 dp (audit UX C3), glyphe calé dans le coin.
+                Box(
+                    contentAlignment = Alignment.BottomStart,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .size(48.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = false, radius = 20.dp),
+                            role = Role.Button,
+                            onClick = { showActionsSheet = true },
+                        ),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(MenuHaloSize)
+                            .background(MenuHalo),
+                    ) {
+                        AppIcon(
+                            AppSymbol.MoreActions,
+                            contentDescription = stringResource(R.string.library_book_actions_for, publication.title),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            // Témoin d'épinglage — coin supérieur gauche. Un livre épinglé
+            // remonte en tête quel que soit le tri ; sans témoin, rien
+            // n'expliquait pourquoi il échappait à l'ordre choisi.
+            if (showOverlays && isSelected == null && publication.isPinned) {
+                CoverStateBadge(
+                    symbol = AppSymbol.Pin,
+                    contentDescription = null, // porté par le libellé global de la couverture
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
+
+            // Badge favori — coin inférieur droit, visible UNIQUEMENT quand le
+            // livre est favori. Indicateur non interactif : la bascule vit dans le
+            // menu 3-points.
+            if (showOverlays && publication.isFavorite) {
+                CoverStateBadge(
+                    symbol = AppSymbol.Favorite,
+                    contentDescription = stringResource(R.string.library_book_favorite),
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                )
+            }
+
+            if (isSelected != null) {
+                if (isSelected) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = SelectedScrimAlpha))
+                            .border(SelectedBorderWidth, MaterialTheme.colorScheme.primary, CoverShape),
+                    )
+                }
+                SelectionMark(isSelected, onCover = true, modifier = Modifier.align(Alignment.TopStart).padding(InkToneSpacing.xs))
+            }
+
+            // Titre (optionnel — masqué en GRID_COVERS_ONLY)
+            if (showTitle) {
+                Text(
+                    text = publication.title,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(InkToneSpacing.sm),
+                    color = Color.White,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 
@@ -508,6 +508,38 @@ internal fun Publication.coverModel(): Any? = coverUri?.let { if (it.startsWith(
 
 /** Ratio de toutes les couvertures, quelle que soit l'image source (recadrée). */
 internal const val CoverAspectRatio = 0.7f
+
+/** Bornes du format réel : une image aberrante (bandeau, carré) retombe dans un format de livre. */
+private const val CoverMinAspectRatio = 0.55f
+private const val CoverMaxAspectRatio = 0.8f
+
+/** Format réel de la couverture, borné ; `null` tant qu'il n'est pas mesuré. */
+internal fun Publication.displayCoverAspectRatio(): Float? =
+    coverAspectRatio?.takeIf { coverModel() != null }?.coerceIn(CoverMinAspectRatio, CoverMaxAspectRatio)
+
+/** Part de la largeur de sa case qu'occupe la couverture posée en étagère. */
+internal fun Publication.shelfCoverWidthFraction(): Float =
+    displayCoverAspectRatio()?.let { (it / CoverAspectRatio).coerceAtMost(1f) } ?: 1f
+
+/**
+ * Case au format commun dont la couverture occupe le pied, à son format réel ; sans format
+ * connu, la couverture remplit la case. [content] reçoit le modificateur de la couverture.
+ */
+@Composable
+private fun ShelfSlot(
+    slotRatio: Float,
+    coverRatio: Float?,
+    modifier: Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    if (coverRatio == null) {
+        content(modifier.aspectRatio(slotRatio))
+    } else {
+        Box(modifier.aspectRatio(slotRatio), contentAlignment = Alignment.BottomCenter) {
+            content(Modifier.aspectRatio(coverRatio))
+        }
+    }
+}
 
 private val CoverShape = InkToneShapes.extraSmall
 internal val HeroCoverShape = RoundedCornerShape(
