@@ -21,7 +21,7 @@ class CompositeFeedParserTest {
 
     @Test
     fun un_flux_json_precede_d_un_bom_va_au_parseur_opds_2() {
-        assertEquals("Flux JSON", title("﻿{ \"metadata\": { \"title\": \"Flux JSON\" } }"))
+        assertEquals("Flux JSON", title("\uFEFF{ \"metadata\": { \"title\": \"Flux JSON\" } }"))
     }
 
     @Test

@@ -16,5 +16,5 @@ class CompositeFeedParser @Inject constructor(
 ) : OpdsFeedParser {
 
     override fun parse(body: String, baseUrl: String): OpdsParseResult =
-        if (body.removePrefix("﻿").trimStart().startsWith("{")) json.parse(body, baseUrl) else atom.parse(body, baseUrl)
+        if (body.removePrefix("\uFEFF").trimStart().startsWith("{")) json.parse(body, baseUrl) else atom.parse(body, baseUrl)
 }
