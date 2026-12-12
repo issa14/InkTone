@@ -4,8 +4,6 @@ import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.FreeNoteCitation
 import com.inktone.domain.model.Publication
 import com.inktone.domain.valueobject.Locator
-import java.text.Normalizer
-import java.util.Locale
 
 data class FreeNoteEditorUiState(
     val noteId: String = "",
@@ -76,11 +74,6 @@ data class FreeNoteCitationTarget(
     val textBefore: String?,
     val textAfter: String?,
 )
-
-private val CombiningMarks = Regex("\\p{Mn}+")
-
-private fun String.foldedForSearch(): String =
-    CombiningMarks.replace(Normalizer.normalize(trim(), Normalizer.Form.NFD), "").lowercase(Locale.ROOT)
 
 sealed interface FreeNoteEditorIntent {
     data class SetTitle(val title: String) : FreeNoteEditorIntent

@@ -451,6 +451,17 @@ private fun rememberCoverGradient(title: String): Brush = remember(title) {
 }
 
 /**
+ * Couleur de repli d'un livre : teinte la plaque arrière de la pile d'une
+ * série (l'image réelle y serait assombrie de toute façon, et trois
+ * couvertures complètes par carte font perdre la fluidité sur la cible
+ * Snapdragon 680 — mesuré au spike).
+ */
+internal fun coverPlaceholderColor(title: String): Color {
+    val pair = CoverGradientPalette[title.hashCode().mod(CoverGradientPalette.size)]
+    return pair.first
+}
+
+/**
  * Témoin d'état posé sur une couverture : pastille opaque de la surface du
  * thème sous un glyphe `primary`. Une couverture est une image arbitraire ;
  * sans fond, le glyphe disparaît sur une couverture de même valeur (revue

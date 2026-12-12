@@ -179,7 +179,7 @@ internal fun LibraryUiState.withSeries(allPublications: List<Publication>): Libr
  * par ailleurs). Une instance par appel : `Collator` n'est pas garanti
  * thread-safe, et ces dérivations tournent sur le dispatcher de calcul.
  */
-private fun frenchCollator(): Collator =
+internal fun frenchCollator(): Collator =
     Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY }
 
 private val HTML_TAG = Regex("<[^>]*>")
@@ -208,15 +208,15 @@ private fun List<String>.allStartWords(words: List<String>): Boolean = all { tok
 private fun wordsOf(texts: Sequence<String?>): List<String> = texts.filterNotNull().flatMap { searchWords(it) }.toList()
 
 /** Mots de [text] sous leur forme de comparaison ; l'apostrophe et le trait d'union les séparent. */
-private fun searchWords(text: String): List<String> = text.foldedForSearch().split(WORD_SEPARATORS).filter { it.isNotEmpty() }
+internal fun searchWords(text: String): List<String> = text.foldedForSearch().split(WORD_SEPARATORS).filter { it.isNotEmpty() }
 
 private val WORD_SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
 
 /** Forme de comparaison pour la recherche : minuscules, sans accents. */
 private val combiningMarks = Regex("\\p{Mn}+")
 
-private fun String.foldedForSearch(): String =
-    combiningMarks.replace(Normalizer.normalize(this, Normalizer.Form.NFD), "").lowercase(Locale.FRENCH)
+internal fun String.foldedForSearch(): String =
+    combiningMarks.replace(Normalizer.normalize(trim(), Normalizer.Form.NFD), "").lowercase(Locale.FRENCH)
 
 /** Lot 2a.1 — « Récents » et « Récemment lus » fusionnés en RECENTLY_OPENED (decision actee, un seul `lastOpened` dans le domaine). */
 enum class LibrarySortOrder { RECENTLY_ADDED, TITLE, AUTHOR, RECENTLY_OPENED, VOLUME }
