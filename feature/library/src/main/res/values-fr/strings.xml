@@ -56,6 +56,8 @@
         <item quantity="one">%1$d tome</item>
         <item quantity="other">%1$d tomes</item>
     </plurals>
+    <string name="library_series_status_with_count">%1$s · %2$s</string>
+    <string name="library_series_read_fraction">%1$d / %2$d</string>
     <string name="library_series_card_description">%1$s · %2$s · %3$s</string>
     <string name="library_series_single_volume_title">Sagas à 1 tome</string>
     <string name="library_series_single_volume_hint">Une seule œuvre, pas encore de suite</string>

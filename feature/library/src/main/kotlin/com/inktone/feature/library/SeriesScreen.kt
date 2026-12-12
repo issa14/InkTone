@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -295,47 +294,107 @@ private fun SeriesCard(summary: SeriesSummary, coverWidth: Dp, onClick: () -> Un
                 onClick { onClick(); true }
             },
     ) {
+        // Hauteurs réservées (titre sur deux lignes, auteur, pied fixe) : toutes
+        // les cartes ont la même hauteur et les rangées de la grille s'alignent.
+        // La réserve se place sous l'auteur, pas entre titre et auteur.
+        val typography = MaterialTheme.typography
+        val textBlockHeight = with(LocalDensity.current) {
+            typography.titleSmall.lineHeight.toDp() * 2 + typography.bodySmall.lineHeight.toDp()
+        }
         Column(Modifier.padding(InkToneSpacing.md)) {
             SeriesStack(summary.covers, coverWidth)
-            Text(
-                summary.displayName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = InkToneSpacing.sm),
-            )
-            summary.mainAuthor?.let { author ->
+            Column(
+                Modifier
+                    .padding(top = InkToneSpacing.sm)
+                    .height(textBlockHeight),
+            ) {
                 Text(
-                    author,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    summary.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                summary.mainAuthor?.let { author ->
+                    Text(
+                        author,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            SeriesCardFooter(summary)
+        }
+    }
+}
+
+/**
+ * Pied de carte, une information selon le statut. « À démarrer » est le cas
+ * courant : il ne porte ni pastille ni jauge, seulement le nombre de tomes.
+ * La rangée de la jauge est réservée même vide, pour la hauteur commune.
+ */
+@Composable
+private fun SeriesCardFooter(summary: SeriesSummary) {
+    val progress = summary.progress
+    val volumeCount = if (progress.hasNumberedVolumes) progress.numberedCount else summary.bookCount
+    val volumes = pluralStringResource(R.plurals.library_series_volumes_count, volumeCount, volumeCount)
+    Column(Modifier.padding(top = InkToneSpacing.sm)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            when (progress.status) {
+                SeriesSagaStatus.EN_COURS -> Text(
+                    seriesStatusText(progress),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                SeriesSagaStatus.TERMINEE -> {
+                    AppIcon(
+                        AppSymbol.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(end = InkToneSpacing.xs).size(14.dp),
+                    )
+                    Text(
+                        stringResource(R.string.library_series_status_with_count, seriesStatusText(progress), volumes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                SeriesSagaStatus.A_DEMARRER -> Text(
+                    volumes,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
-            SeriesStatusBadge(summary.progress)
-            if (summary.progress.hasNumberedVolumes) {
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().height(FooterGaugeRowHeight),
+        ) {
+            if (progress.status == SeriesSagaStatus.EN_COURS && progress.hasNumberedVolumes) {
                 InkToneProgressBar(
-                    progress = {
-                        summary.progress.numberedReadCount.toFloat() / summary.progress.numberedCount
-                    },
+                    progress = { progress.numberedReadCount.toFloat() / progress.numberedCount },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = InkToneSpacing.sm)
+                        .weight(1f)
                         .height(3.dp),
                 )
                 Text(
-                    counterText,
+                    stringResource(R.string.library_series_read_fraction, progress.numberedReadCount, progress.numberedCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    modifier = Modifier.padding(start = InkToneSpacing.sm),
                 )
             }
         }
     }
 }
 
-/** Libellé du statut, partagé entre la carte (a11y) et la pastille. */
+/** Libellé du statut, partagé entre la description a11y de la carte et son pied. */
 @Composable
 private fun seriesStatusText(progress: SeriesProgress): String = when (progress.status) {
     SeriesSagaStatus.EN_COURS -> progress.targetedIndex
@@ -343,33 +402,6 @@ private fun seriesStatusText(progress: SeriesProgress): String = when (progress.
         ?: stringResource(R.string.library_series_status_in_progress_plain)
     SeriesSagaStatus.TERMINEE -> stringResource(R.string.library_series_status_finished)
     SeriesSagaStatus.A_DEMARRER -> stringResource(R.string.library_series_status_to_start)
-}
-
-/** Pastille de statut : un point teinté, pas de couleur qui crie. */
-@Composable
-private fun SeriesStatusBadge(progress: SeriesProgress) {
-    val dotColor = when (progress.status) {
-        SeriesSagaStatus.EN_COURS -> MaterialTheme.colorScheme.primary
-        SeriesSagaStatus.TERMINEE -> MaterialTheme.colorScheme.tertiary
-        SeriesSagaStatus.A_DEMARRER -> MaterialTheme.colorScheme.outline
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(top = InkToneSpacing.sm),
-    ) {
-        Box(
-            Modifier
-                .size(InkToneSpacing.sm)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
-        Text(
-            seriesStatusText(progress),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = InkToneSpacing.xs),
-        )
-    }
 }
 
 /**
@@ -480,3 +512,6 @@ private fun SeriesRow(summary: SeriesSummary, onClick: () -> Unit) {
 }
 
 private val StackSpread = InkToneSpacing.sm
+
+/** Rangée de la jauge du pied de carte, réservée même vide. */
+private val FooterGaugeRowHeight = 16.dp
