@@ -77,6 +77,12 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(lastOpened = lastOpened) else it }
     }
 
+    override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) {
+        state.value = state.value.map {
+            if (it.id == id) it.copy(title = title, authors = authors, metadataUpdatedAt = updatedAt) else it
+        }
+    }
+
     override suspend fun setCoverUri(id: String, coverUri: String?) {
         state.value = state.value.map { if (it.id == id) it.copy(coverUri = coverUri) else it }
     }

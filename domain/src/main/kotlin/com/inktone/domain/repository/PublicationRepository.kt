@@ -42,6 +42,13 @@ interface PublicationRepository {
     /** Retire la date de fin de lecture : le livre n'a pas été achevé. */
     suspend fun clearFinishedAt(id: String)
 
+    /**
+     * Remplace le titre et les auteurs d'un livre et marque l'édition de la date [updatedAt],
+     * qui arbitre la propagation entre appareils (dernier écrit gagne). [title] doit être non
+     * vierge ; [authors] peut être vide.
+     */
+    suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long)
+
     /** Enregistre la version du parseur pour laquelle les positions du livre sont ancrées (ADR-027). */
     suspend fun setLocatorAnchorVersion(id: String, version: Int)
 

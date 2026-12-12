@@ -55,4 +55,6 @@ data class PublicationEntity(
     val pdfLayout: String = "PAGED",
     // Double page d'un PDF en paysage (MIGRATION_49_50).
     val showsPdfSpreads: Boolean = false,
+    // Dernière édition du titre/auteurs par l'utilisateur (MIGRATION_61_62) ; null = jamais.
+    val metadataUpdatedAt: Long? = null,
 )

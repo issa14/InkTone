@@ -83,6 +83,11 @@ data class Publication(
     val pdfLayout: PdfLayout = PdfLayout.PAGED,
     /** PDF en mode Page : deux pages côte à côte en paysage, choix propre à ce livre. */
     val showsPdfSpreads: Boolean = false,
+    /**
+     * Date (ms) de la dernière édition du titre ou des auteurs par l'utilisateur ; `null` = jamais
+     * édité. Arbitre la propagation de ces métadonnées entre appareils (dernier écrit gagne).
+     */
+    val metadataUpdatedAt: Long? = null,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

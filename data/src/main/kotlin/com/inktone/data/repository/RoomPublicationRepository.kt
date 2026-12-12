@@ -61,6 +61,13 @@ class RoomPublicationRepository @Inject constructor(
     override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = dao.setFinishedAtIfAbsent(id, finishedAt)
     override suspend fun clearFinishedAt(id: String) = dao.clearFinishedAt(id)
 
+    override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) {
+        // Lecture-modification-écriture : `@Update` écrit l'entité entière, les convertisseurs
+        // y sont garantis (contrairement à un `List<String>` lié dans un `@Query`, jamais fait ici).
+        val current = dao.getById(id) ?: return
+        dao.update(current.copy(title = title, authors = authors, metadataUpdatedAt = updatedAt))
+    }
+
     override suspend fun setFileUri(id: String, fileUri: String) = dao.setFileUri(id, fileUri)
 
     override suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean) = dao.setCropsPdfMargins(id, cropsMargins)

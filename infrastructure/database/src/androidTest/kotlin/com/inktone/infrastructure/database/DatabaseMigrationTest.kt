@@ -2344,6 +2344,28 @@ class DatabaseMigrationTest {
         v61.close()
     }
 
+    @Test
+    fun migration_61_vers_62_ajoute_la_date_d_edition_des_metadonnees() {
+        val v61 = helper.createDatabase(TEST_DB_NAME, 61)
+        v61.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads)
+            VALUES ('book-1', 'Titre', 'Auteur', 'EPUB', 'content://fake', 'hash-1', 100, 1, 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0)
+            """.trimIndent(),
+        )
+        v61.close()
+
+        val v62 = helper.runMigrationsAndValidate(TEST_DB_NAME, 62, true, MIGRATION_61_62)
+
+        v62.query("SELECT title, authors, metadataUpdatedAt FROM publications WHERE id = 'book-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Titre", cursor.getString(0))
+            assertEquals("Auteur", cursor.getString(1))
+            assertTrue(cursor.isNull(2))
+        }
+        v62.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

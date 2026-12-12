@@ -1023,3 +1023,10 @@ val MIGRATION_60_61 = object : Migration(60, 61) {
         db.execSQL("ALTER TABLE `free_notes` ADD COLUMN `citationsJson` TEXT NOT NULL DEFAULT '[]'")
     }
 }
+
+/** Date de la dernière édition du titre ou des auteurs, arbitre de leur propagation entre appareils. */
+val MIGRATION_61_62 = object : Migration(61, 62) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `metadataUpdatedAt` INTEGER")
+    }
+}
