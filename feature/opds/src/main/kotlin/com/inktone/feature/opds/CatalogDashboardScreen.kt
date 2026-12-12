@@ -41,6 +41,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -441,9 +445,52 @@ private fun AddCatalogBottomSheet(
     var passwordVisible by remember { mutableStateOf(false) }
 
     val isEdit = initial != null
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Retour, appui hors de la feuille ou glissement vers le bas : une saisie n'est jamais
+    // perdue sans confirmation.
+    val hasInput = name != initial?.name.orEmpty() || rootUrl != initial?.rootUrl.orEmpty() ||
+        username.isNotEmpty() || password.isNotEmpty() || kind != (initial?.kind ?: CatalogKind.OPDS)
+    val currentHasInput by rememberUpdatedState(hasInput)
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { value ->
+            if (value == SheetValue.Hidden && currentHasInput) {
+                confirmDiscard = true
+                false
+            } else {
+                true
+            }
+        },
+    )
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(if (isEdit) R.string.opds_discard_edit_title else R.string.opds_discard_add_title)) },
+            text = { Text(stringResource(R.string.opds_discard_message)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDiscard = false; onDismiss() }) { Text(stringResource(R.string.opds_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.opds_keep_editing)) }
+            },
+        )
+    }
+
+    val scope = rememberCoroutineScope()
+    // Le retour cache la feuille sans consulter confirmValueChange : elle est rouverte, et la
+    // confirmation décide.
+    ModalBottomSheet(
+        onDismissRequest = {
+            if (currentHasInput) {
+                confirmDiscard = true
+                scope.launch { sheetState.show() }
+            } else {
+                onDismiss()
+            }
+        },
+        sheetState = sheetState,
+    ) {
         // Clavier ouvert : la feuille défile au-dessus de lui, « Ajouter » reste atteignable.
         Column(
             Modifier.fillMaxWidth()

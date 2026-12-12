@@ -33,6 +33,11 @@
     <string name="opds_added_as_web">« %1$s » ajouté comme site web</string>
     <string name="opds_credentials_without_feed">Aucun flux OPDS à cette adresse. Un site web s\'ajoute sans identifiants.</string>
     <string name="opds_save">Enregistrer</string>
+    <string name="opds_discard_add_title">Abandonner ce catalogue ?</string>
+    <string name="opds_discard_edit_title">Abandonner les modifications ?</string>
+    <string name="opds_discard_message">Ce que vous avez saisi sera perdu.</string>
+    <string name="opds_discard">Abandonner</string>
+    <string name="opds_keep_editing">Continuer la saisie</string>
     <string name="opds_add">Ajouter</string>
     <string name="opds_added_to_library">« %1$s » ajouté à la bibliothèque</string>
     <string name="opds_read_now">Lire maintenant</string>

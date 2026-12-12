@@ -33,6 +33,11 @@
     <string name="opds_added_as_web">“%1$s” added as a website</string>
     <string name="opds_credentials_without_feed">No OPDS feed at this address. A website is added without a username or password.</string>
     <string name="opds_save">Save</string>
+    <string name="opds_discard_add_title">Discard this catalog?</string>
+    <string name="opds_discard_edit_title">Discard your changes?</string>
+    <string name="opds_discard_message">What you entered will be lost.</string>
+    <string name="opds_discard">Discard</string>
+    <string name="opds_keep_editing">Keep editing</string>
     <string name="opds_add">Add</string>
     <string name="opds_added_to_library">“%1$s” added to the library</string>
     <string name="opds_read_now">Read now</string>
