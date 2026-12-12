@@ -7,6 +7,7 @@ import com.inktone.domain.service.TtsSegmentCache
 import com.inktone.domain.service.PlaybackSession
 import com.inktone.domain.service.PlaybackSessionState
 import com.inktone.domain.service.SearchService
+import com.inktone.domain.service.SeriesRecomputeScheduler
 import kotlinx.coroutines.flow.first
 
 /**
@@ -27,6 +28,8 @@ class DeletePublicationUseCase(
     private val playbackSession: PlaybackSession,
     private val searchService: SearchService,
     private val fileStorageService: FileStorageService,
+    /** Passe globale des séries après suppression ; absente dans les tests sans WorkManager. */
+    private val seriesRecomputeScheduler: SeriesRecomputeScheduler? = null,
 ) {
     suspend operator fun invoke(publicationId: String) {
         // Audit UX A12 : supprimer le livre en cours de narration laissait la
@@ -55,5 +58,8 @@ class DeletePublicationUseCase(
         // Audit UX D10 : les phrases d'un livre retiré restaient dans l'index
         // de recherche (seule la requête les écartait).
         searchService.deletePublication(publicationId)
+        // Un groupe d'un seul livre ne doit pas survivre à la suppression de ce livre ; la
+        // demande est regroupée par WorkManager et ne bloque pas le retour à la bibliothèque.
+        seriesRecomputeScheduler?.schedule()
     }
 }

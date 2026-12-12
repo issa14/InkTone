@@ -28,7 +28,11 @@ class FakePublicationRepository : PublicationRepository {
             when (mode) {
                 FilterMode.ALL -> publications
                 FilterMode.FAVORITES -> publications.filter { it.isFavorite }
-                FilterMode.SERIES -> publications.filter { it.seriesName == value }
+                FilterMode.SERIES -> publications.filter {
+                    com.inktone.domain.model.SeriesGrouping.keyOf(it) ==
+                        com.inktone.domain.service.SeriesNormalizer.normalize(value.orEmpty()) ||
+                        it.seriesName == value
+                }
                 FilterMode.GENRE -> publications.filter { it.isInGenre(value) }
                 FilterMode.BY_AUTHOR -> publications.filter { value in it.authors }
                 FilterMode.UNREAD -> publications.filter { it.id !in progress && it.finishedAt == null }
@@ -89,7 +93,8 @@ class FakePublicationRepository : PublicationRepository {
         displayName: String?,
         status: com.inktone.domain.model.SeriesStatus?,
         version: Int,
-        extractedIndex: Float?,
+        source: com.inktone.domain.model.SeriesSource?,
+        derivedIndex: Float?,
     ) {
         state.value = state.value.map {
             if (it.id != id) {
@@ -101,8 +106,9 @@ class FakePublicationRepository : PublicationRepository {
                     seriesNormalizedKey = normalizedKey,
                     seriesDisplayName = displayName,
                     seriesStatus = status,
+                    seriesSource = source,
+                    seriesDerivedIndex = derivedIndex,
                     seriesDerivedVersion = version,
-                    seriesIndex = it.seriesIndex ?: extractedIndex,
                 )
             }
         }
@@ -120,6 +126,8 @@ class FakePublicationRepository : PublicationRepository {
                     seriesNormalizedKey = canonical?.normalizedKey,
                     seriesDisplayName = canonical?.displayName,
                     seriesStatus = canonical?.status,
+                    seriesSource = com.inktone.domain.model.SeriesSource.MANUAL,
+                    seriesDerivedIndex = null,
                     seriesDerivedVersion = com.inktone.domain.service.SeriesNormalizer.DERIVATION_VERSION,
                     seriesManualOverride = true,
                 )

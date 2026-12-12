@@ -14,6 +14,7 @@ import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsHttpClient
 import com.inktone.domain.service.WebDownloadContext
+import com.inktone.domain.service.SeriesRecomputeScheduler
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ImportResult
 import dagger.assisted.Assisted
@@ -44,6 +45,7 @@ class OpdsDownloadWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val httpClient: OpdsHttpClient,
     private val importPublication: ImportPublicationUseCase,
+    private val seriesRecomputeScheduler: SeriesRecomputeScheduler,
     private val downloadObserver: OpdsDownloadObserver,
 ) : CoroutineWorker(appContext, params) {
 
@@ -96,6 +98,7 @@ class OpdsDownloadWorker @AssistedInject constructor(
             is ImportResult.Success -> {
                 // Le fichier téléchargé est désormais le stockage du livre :
                 // il reste en place, le Reader le lit via son URI.
+                seriesRecomputeScheduler.schedule()
                 downloadObserver.publish(OpdsDownloadEvent(bookTitle, result.publication.id, true))
                 Result.success()
             }

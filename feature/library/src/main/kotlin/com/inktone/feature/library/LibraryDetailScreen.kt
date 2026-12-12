@@ -74,6 +74,14 @@ fun LibraryDetailScreen(
         }
     }
 
+    // La clé d'une série peut disparaître pendant qu'on la consulte (dernier livre supprimé,
+    // recalcul après import) : revenir à la liste des séries plutôt qu'afficher une liste vide.
+    LaunchedEffect(state.isLoading, state.publications.isEmpty()) {
+        // publications, pas displayedPublications : une recherche sans résultat ne doit pas
+        // fermer l'écran, une série dont tous les livres ont disparu, si.
+        if (!state.isLoading && state.publications.isEmpty()) onBack()
+    }
+
     var showFilterDialog by remember { mutableStateOf(false) }
     var showDeleteSelection by remember { mutableStateOf(false) }
 

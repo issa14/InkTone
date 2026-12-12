@@ -57,13 +57,13 @@ data class Publication(
     val chapterHeadings: ChapterHeadings? = null,
     /**
      * Nom de série tel qu'il vient des métadonnées du livre (ou saisi par l'utilisateur quand
-     * [seriesManualOverride] est vrai). **Jamais réécrit** par la normalisation ni par un backfill :
-     * c'est la donnée d'origine, celle qui survit à une réindexation ou à un export.
+     * [seriesManualOverride] est vrai). **Jamais réécrit** par la normalisation ni par la passe
+     * globale : c'est la donnée d'origine, celle qui survit à une réindexation ou à un export.
      */
     val seriesName: String? = null,
     /**
-     * Numéro de tome explicite, stocké (jamais recalculé à l'affichage) : celui des métadonnées
-     * s'il existe, sinon celui extrait du suffixe du nom. Décimal possible (1,5).
+     * Numéro de tome du fichier (ou de la saisie manuelle), **jamais réécrit par un calcul**.
+     * Le tome effectif, corrigé et complété, est [seriesEffectiveIndex]. Décimal possible (1,5).
      */
     val seriesIndex: Float? = null,
     /** Clé canonique de regroupement ([SeriesNormalizer.normalize]) : le filtre Room s'appuie sur elle. */
@@ -72,9 +72,16 @@ data class Publication(
     val seriesDisplayName: String? = null,
     /** Classement de l'entrée ([SeriesStatus]) ; recalculable sauf surcharge manuelle. */
     val seriesStatus: SeriesStatus? = null,
+    /** Provenance de la série effective ([SeriesSource]) ; `null` tant qu'aucune passe n'a tourné. */
+    val seriesSource: SeriesSource? = null,
+    /**
+     * Tome calculé par la résolution globale, distinct de [seriesIndex] qui reste strictement la
+     * donnée du fichier. Pour une série déclarée, il porte l'index corrigé (Calibre 1.0).
+     */
+    val seriesDerivedIndex: Float? = null,
     /**
      * Version de l'algorithme de dérivation qui a produit les champs ci-dessus ; 0 = jamais dérivé.
-     * C'est elle qui rend le backfill idempotent (et rejouable après un changement de règles).
+     * Elle rend la passe globale idempotente et signale un changement de règles.
      */
     val seriesDerivedVersion: Int = 0,
     /** Vrai dès qu'une intervention manuelle a fixé nom/statut : elle prime sur tout calcul. */
@@ -125,4 +132,18 @@ data class Publication(
 
     /** Langue dans laquelle découper, lire et césurer ce livre ([ContentLanguage.ofBook]). */
     val contentLanguage: ContentLanguage get() = ContentLanguage.ofBook(language)
+
+    /**
+     * Tome affiché et utilisé pour l'ordre : la saisie manuelle, sinon le tome calculé, sinon
+     * celui du fichier. `seriesIndex` n'est jamais réécrit par un calcul ; la surcharge manuelle
+     * en est la seule exception, puisqu'elle est une décision de l'utilisateur.
+     */
+    val seriesEffectiveIndex: Float?
+        get() = when {
+            seriesManualOverride -> seriesIndex
+            // Une série calculée n'emprunte jamais l'index brut : il peut être un numéro de
+            // catalogue Calibre (« Littérature » 7468) quand la métadonnée est poubelle.
+            seriesSource != null -> seriesDerivedIndex
+            else -> seriesDerivedIndex ?: seriesIndex
+        }
 }

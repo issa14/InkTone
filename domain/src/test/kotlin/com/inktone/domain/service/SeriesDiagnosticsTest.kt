@@ -18,9 +18,10 @@ class SeriesDiagnosticsTest {
         display: String? = null,
         status: SeriesStatus? = null,
         version: Int = 0,
+        authors: List<String> = emptyList(),
     ) = Publication(
         id = id, title = title, format = PublicationFormat.EPUB, fileUri = "content://$id",
-        fileHash = "hash-$id", fileSize = 1, chapterCount = 1, importDate = 0,
+        fileHash = "hash-$id", fileSize = 1, chapterCount = 1, importDate = 0, authors = authors,
         seriesName = series, seriesIndex = index, subjects = subjects,
         seriesNormalizedKey = key, seriesDisplayName = display, seriesStatus = status,
         seriesDerivedVersion = version,
@@ -46,17 +47,17 @@ class SeriesDiagnosticsTest {
     @Test
     fun `le rapport dit pourquoi un livre sans serie n'en a pas`() {
         val books = listOf(
-            book("1", "Harry Potter à l'école des sorciers", subjects = listOf("Harry Potter")),
-            book("2", "Harry Potter et la chambre des secrets", subjects = listOf("Harry Potter")),
+            book("1", "Harry Potter à l'école des sorciers", subjects = listOf("Harry Potter"), authors = listOf("J.K. Rowling")),
+            book("2", "Harry Potter et la chambre des secrets", subjects = listOf("Harry Potter"), authors = listOf("J.K. Rowling")),
             book("3", "Un livre isolé"),
         )
 
         val report = SeriesDiagnostics.report(books)
 
-        assertTrue(report, report.contains("deduction=SUBJECT « Harry Potter »"))
+        assertTrue(report, report.contains("deduction=TITLE_PREFIX « Harry Potter »"))
         assertTrue(report, report.contains("serieBrute=-"))
         assertTrue(report, report.contains("Un livre isolé"))
-        assertTrue(report, report.contains("deduction=aucune"))
+        assertTrue(report, report.contains("motif=aucun"))
     }
 
     @Test

@@ -40,7 +40,7 @@ class OverridePublicationSeriesUseCaseTest {
         val repository = FakePublicationRepository().apply { insert(book()) }
         OverridePublicationSeriesUseCase(repository)("book-1", "Ma Saga")
 
-        BackfillSeriesMetadataUseCase(repository)()
+        RecomputeSeriesUseCase(repository)()
 
         assertEquals("Ma Saga", repository.getById("book-1")!!.seriesDisplayName)
     }

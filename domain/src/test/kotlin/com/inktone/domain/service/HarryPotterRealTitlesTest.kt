@@ -3,6 +3,7 @@ package com.inktone.domain.service
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.SeriesGrouping
+import com.inktone.domain.model.SeriesSource
 import com.inktone.domain.model.SeriesStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -11,7 +12,7 @@ import org.junit.Test
  * Titres réels des sept EPUB du téléphone (`/sdcard/My library/Harry_Potter_Tome_N_...`).
  *
  * Leur OPF ne porte **ni** `calibre:series`, **ni** `belongs-to-collection`, **ni** `dc:subject` :
- * le nom de série n'existe nulle part. Ces cas figent le comportement attendu de la déduction.
+ * le nom de série n'existe que dans le titre. Ces cas figent la lecture du motif.
  */
 class HarryPotterRealTitlesTest {
 
@@ -27,7 +28,7 @@ class HarryPotterRealTitlesTest {
 
     private fun books() = realTitles.mapIndexed { index, title ->
         Publication(
-            id = "hp-$index", title = title, format = PublicationFormat.EPUB,
+            id = "hp-$index", title = title, authors = listOf("J.K. Rowling"), format = PublicationFormat.EPUB,
             fileUri = "content://hp/$index", fileHash = "hash-$index", fileSize = 1,
             chapterCount = 1, importDate = 0, seriesName = null, subjects = emptyList(),
         )
@@ -35,40 +36,32 @@ class HarryPotterRealTitlesTest {
 
     @Test
     fun `les titres reels sont deduits comme une seule serie Harry Potter`() {
-        val all = books()
+        val resolved = SeriesResolver.resolve(books())
 
-        val inferred = SeriesInference.infer(all, all)
-
-        assertEquals(7, inferred.size)
-        assertEquals(setOf("Harry Potter"), inferred.values.map { it.displayName }.toSet())
-        assertEquals(setOf("harry potter"), inferred.values.map { it.key }.toSet())
-        assertEquals(InferredSeries.Source.TITLE_PREFIX, inferred.values.first().source)
+        assertEquals(7, resolved.size)
+        assertEquals(setOf("Harry Potter"), resolved.values.map { it.displayName }.toSet())
+        assertEquals(setOf("harry potter"), resolved.values.map { it.key }.toSet())
+        assertEquals(setOf(SeriesSource.TITLE_MARKER), resolved.values.map { it.source }.toSet())
     }
 
     @Test
     fun `le tome est lu dans le titre`() {
-        val all = books()
-
-        val indexes = all.map { publication ->
-            SeriesInference.infer(listOf(publication), all).values.first().index
-        }
-
-        assertEquals((1..7).map { it.toFloat() }, indexes)
+        val resolved = SeriesResolver.resolve(books())
+        assertEquals((1..7).map { it.toFloat() }, realTitles.indices.map { resolved.getValue("hp-$it").index })
     }
 
     @Test
     fun `le regroupement donne une serie valide de sept tomes`() {
-        val all = books()
-        val inferred = SeriesInference.infer(all, all)
-        val derived = all.map { publication ->
-            val guess = inferred[publication.id] ?: return@map publication
+        val books = books()
+        val resolved = SeriesResolver.resolve(books)
+        val derived = books.map { publication ->
+            val assignment = resolved.getValue(publication.id)
             publication.copy(
-                seriesNormalizedKey = guess.key,
-                seriesDisplayName = guess.displayName,
-                seriesStatus = SeriesStatus.SUSPICIOUS,
-                seriesIndex = guess.index,
-                seriesDerivedVersion = SeriesNormalizer.DERIVATION_VERSION,
-                title = publication.title,
+                seriesNormalizedKey = assignment.key,
+                seriesDisplayName = assignment.displayName,
+                seriesStatus = assignment.status,
+                seriesSource = assignment.source,
+                seriesDerivedIndex = assignment.index,
             )
         }
 

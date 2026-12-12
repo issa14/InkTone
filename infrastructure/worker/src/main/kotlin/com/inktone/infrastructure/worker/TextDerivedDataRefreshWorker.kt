@@ -8,7 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
-import com.inktone.domain.usecase.BackfillSeriesMetadataUseCase
+import com.inktone.domain.usecase.RecomputeSeriesUseCase
 import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
@@ -41,7 +41,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
     private val backfillChapterLengths: BackfillChapterLengthsUseCase,
     private val backfillChapterHeadings: BackfillChapterHeadingsUseCase,
     private val backfillFinishedDates: BackfillFinishedDatesUseCase,
-    private val backfillSeriesMetadata: BackfillSeriesMetadataUseCase,
+    private val recomputeSeries: RecomputeSeriesUseCase,
     private val preAnalysisStore: PreAnalysisStore,
     private val publicationRepository: com.inktone.domain.repository.PublicationRepository,
     private val workManager: WorkManager,
@@ -69,16 +69,17 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         val headings = backfillChapterHeadings()
         // Date de fin des livres terminés avant qu'elle ne soit enregistrée (MIGRATION_45_46).
         val finishedDated = backfillFinishedDates()
-        // Forme dérivée des séries (MIGRATION_62_63) : clé de regroupement, nom affiché, statut.
-        // Ne touche jamais une surcharge manuelle.
-        val series = backfillSeriesMetadata()
-        // Rapport ciblé de la chaîne des séries : « adb logcat -s SeriesDiagnostics:D » puis
+        // Passe globale des séries : une lecture, un calcul déterministe sur toute la bibliothèque,
+        // seules les lignes qui changent sont écrites. Ne touche jamais une surcharge manuelle.
+        val series = recomputeSeries()
+        // Rapport ciblé de la chaîne des séries : « adb logcat -s SeriesDiagnostics:I » puis
         // chercher le titre qui manque à l'écran Séries. Journalisé après le backfill, donc avec
         // les formes dérivées à jour.
         runCatching {
             val report = SeriesDiagnostics.report(publicationRepository.observeAll().first())
-            report.lineSequence().forEach { Log.d("SeriesDiagnostics", it) }
-        }
+            report.lineSequence().forEach { Log.i(SERIES_DIAGNOSTICS_TAG, it) }
+            Log.i(TAG, "Rapport des séries journalisé (${report.lineSequence().count()} lignes)")
+        }.onFailure { Log.w(TAG, "Rapport des séries indisponible", it) }
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
@@ -93,15 +94,15 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
                 KEY_NOT_REANCHORED to outcome.notReanchored,
                 KEY_COPIED to copies.copied,
                 KEY_COPY_FAILED to copies.failed,
-                KEY_SERIES_FILLED to series.filled,
-                KEY_SERIES_OVERRIDDEN to series.overridden,
-                KEY_SERIES_INFERRED to series.inferred,
+                KEY_SERIES_CHANGED to series.changed,
+                KEY_SERIES_COUNT to series.series,
             ),
         )
     }
 
     companion object {
         private const val TAG = "TextDerivedDataRefresh"
+        private const val SERIES_DIAGNOSTICS_TAG = "SeriesDiagnostics"
         // Diagnostic uniquement (sortie `Data`, non consommée par l'UI).
         const val KEY_REFRESHED = "refreshed"
         const val KEY_ALREADY_FRESH = "already_fresh"
@@ -115,8 +116,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         const val KEY_NOT_REANCHORED = "not_reanchored"
         const val KEY_COPIED = "copied"
         const val KEY_COPY_FAILED = "copy_failed"
-        const val KEY_SERIES_FILLED = "series_filled"
-        const val KEY_SERIES_OVERRIDDEN = "series_overridden"
-        const val KEY_SERIES_INFERRED = "series_inferred"
+        const val KEY_SERIES_CHANGED = "series_changed"
+        const val KEY_SERIES_COUNT = "series_count"
     }
 }

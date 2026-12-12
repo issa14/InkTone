@@ -6,11 +6,13 @@ import com.inktone.domain.service.ImportProgressObserver
 import com.inktone.domain.service.ImportScheduler
 import com.inktone.domain.service.OpdsDownloadScheduler
 import com.inktone.domain.service.PreAnalysisScheduler
+import com.inktone.domain.service.SeriesRecomputeScheduler
 import com.inktone.domain.service.SyncScheduler
 import com.inktone.infrastructure.worker.WorkManagerImportProgressObserver
 import com.inktone.infrastructure.worker.WorkManagerImportScheduler
 import com.inktone.infrastructure.worker.WorkManagerOpdsDownloadScheduler
 import com.inktone.infrastructure.worker.WorkManagerPreAnalysisScheduler
+import com.inktone.infrastructure.worker.WorkManagerSeriesRecomputeScheduler
 import com.inktone.infrastructure.worker.WorkManagerVoiceModelDownloadScheduler
 import com.inktone.domain.service.VoiceModelDownloadScheduler
 import com.inktone.infrastructure.worker.WorkManagerSyncScheduler
@@ -56,4 +58,8 @@ abstract class ImportSchedulerModule {
     @Binds
     @Singleton
     abstract fun bindVoiceModelDownloadScheduler(impl: WorkManagerVoiceModelDownloadScheduler): VoiceModelDownloadScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindSeriesRecomputeScheduler(impl: WorkManagerSeriesRecomputeScheduler): SeriesRecomputeScheduler
 }

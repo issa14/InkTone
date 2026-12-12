@@ -1034,8 +1034,8 @@ val MIGRATION_61_62 = object : Migration(61, 62) {
 /**
  * Forme dérivée des séries (regroupement, nom affiché, statut) et surcharge manuelle.
  *
- * Les colonnes naissent vides et `seriesDerivedVersion` à 0 : `BackfillSeriesMetadataUseCase`
- * les remplit en tâche de fond, une seule fois par livre (reprenable, jamais destructif).
+ * Les colonnes naissent vides et `seriesDerivedVersion` à 0 : la passe globale des séries
+ * (`RecomputeSeriesUseCase`) les remplit en tâche de fond, sans jamais toucher au brut.
  * `seriesName`/`seriesIndex` ne sont pas modifiées : la donnée d'origine reste intacte.
  * L'index sur `seriesNormalizedKey` porte le filtre `SERIES` (une seule requête, K8).
  */
@@ -1047,5 +1047,22 @@ val MIGRATION_62_63 = object : Migration(62, 63) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesDerivedVersion` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesManualOverride` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_publications_seriesNormalizedKey` ON `publications` (`seriesNormalizedKey`)")
+    }
+}
+
+/**
+ * Provenance de la série et tome calculé, séparés de la donnée du fichier.
+ *
+ * `seriesIndex` redevient strictement l'index du fichier : les valeurs que l'ancien backfill y
+ * avait écrites par extraction sont reconnaissables à `seriesName IS NULL` et sont effacées.
+ * Le tome calculé vit désormais dans `seriesDerivedIndex`. Une surcharge manuelle est étiquetée
+ * `MANUAL` d'emblée, pour qu'aucune passe ne la confonde avec une déduction.
+ */
+val MIGRATION_63_64 = object : Migration(63, 64) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesSource` TEXT")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `seriesDerivedIndex` REAL")
+        db.execSQL("UPDATE `publications` SET `seriesIndex` = NULL WHERE `seriesName` IS NULL")
+        db.execSQL("UPDATE `publications` SET `seriesSource` = 'MANUAL' WHERE `seriesManualOverride` = 1")
     }
 }

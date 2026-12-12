@@ -35,3 +35,6 @@ app/libs/
 app/src/main/assets/models/
 app/src/main/java/
 app/google-services.json
+
+# Corpus réel des séries : liste de livres personnels, gardée hors dépôt.
+domain/src/test/resources/series/corpus.tsv

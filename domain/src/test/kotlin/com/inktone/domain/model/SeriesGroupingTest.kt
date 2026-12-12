@@ -17,8 +17,13 @@ class SeriesGroupingTest {
     ) = Publication(
         id = id, title = title, format = PublicationFormat.EPUB, fileUri = "content://$id",
         fileHash = "hash-$id", fileSize = 1, chapterCount = 1, importDate = 0,
-        seriesName = series, seriesIndex = index, seriesDisplayName = displayName,
-        seriesNormalizedKey = key, seriesStatus = status, seriesManualOverride = manual,
+        seriesName = series, seriesIndex = index,
+        seriesDisplayName = displayName ?: series?.let { com.inktone.domain.service.SeriesNormalizer.canonicalize(it, index)?.displayName },
+        seriesNormalizedKey = key ?: series?.let { com.inktone.domain.service.SeriesNormalizer.canonicalize(it, index)?.normalizedKey },
+        seriesStatus = status ?: series?.let { com.inktone.domain.service.SeriesNormalizer.canonicalize(it, index)?.status },
+        seriesSource = series?.let { com.inktone.domain.model.SeriesSource.METADATA },
+        seriesDerivedIndex = index,
+        seriesManualOverride = manual,
     )
 
     @Test
@@ -126,11 +131,10 @@ class SeriesGroupingTest {
     }
 
     @Test
-    fun `la cle et le nom affiche sont recalcules quand la colonne est vide`() {
-        val groups = SeriesGrouping.group(listOf(book("1", series = "Les Immortels 02")))
-
-        assertEquals("les immortels", groups.single().key)
-        assertEquals("Les Immortels", groups.single().displayName)
+    fun `un livre sans forme derivee ne forme aucun groupe`() {
+        // Plus de repli sur le nom brut : une métadonnée écartée par le calcul ne doit pas
+        // réapparaître par une autre porte.
+        assertEquals(emptyList<SeriesGroup>(), SeriesGrouping.group(listOf(book("1", series = "Les Immortels 02").copy(seriesNormalizedKey = null, seriesDisplayName = null))))
     }
 
     @Test

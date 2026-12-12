@@ -26,7 +26,7 @@ interface PublicationDao {
         LEFT JOIN reading_states rs ON p.id = rs.publicationId
         WHERE
             (:mode != 'FAVORITES' OR p.isFavorite = 1)
-            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value OR p.seriesName = :value)
+            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value)
             AND (:mode != 'UNREAD' OR (rs.publicationId IS NULL AND p.finishedAt IS NULL))
         ORDER BY p.lastOpened DESC
         """,
@@ -113,15 +113,15 @@ interface PublicationDao {
     suspend fun setRefreshFailedFor(id: String, versions: String?)
 
     /**
-     * Forme dérivée d'une série (clé de regroupement, nom affiché, statut, version). Jamais le nom
-     * brut : `seriesName`/`seriesIndex` restent la donnée d'origine.
+     * Forme dérivée d'une série (clé de regroupement, nom affiché, statut, provenance, tome
+     * calculé, version). Jamais le nom brut ni `seriesIndex` : ils restent la donnée d'origine.
      */
     @Query(
         """
         UPDATE publications
         SET seriesNormalizedKey = :normalizedKey, seriesDisplayName = :displayName,
-            seriesStatus = :status, seriesDerivedVersion = :version,
-            seriesIndex = COALESCE(seriesIndex, :extractedIndex)
+            seriesStatus = :status, seriesSource = :source, seriesDerivedIndex = :derivedIndex,
+            seriesDerivedVersion = :version
         WHERE id = :id AND seriesManualOverride = 0
         """,
     )
@@ -130,8 +130,9 @@ interface PublicationDao {
         normalizedKey: String?,
         displayName: String?,
         status: String?,
+        source: String?,
+        derivedIndex: Float?,
         version: Int,
-        extractedIndex: Float?,
     )
 
     /** Avance la version de dérivation sans toucher aux valeurs (surcharge manuelle). */
@@ -143,8 +144,8 @@ interface PublicationDao {
         """
         UPDATE publications
         SET seriesName = :seriesName, seriesIndex = :seriesIndex, seriesNormalizedKey = :normalizedKey,
-            seriesDisplayName = :displayName, seriesStatus = :status, seriesDerivedVersion = :version,
-            seriesManualOverride = 1
+            seriesDisplayName = :displayName, seriesStatus = :status, seriesSource = 'MANUAL',
+            seriesDerivedIndex = NULL, seriesDerivedVersion = :version, seriesManualOverride = 1
         WHERE id = :id
         """,
     )
@@ -180,7 +181,7 @@ interface PublicationDao {
         LEFT JOIN reading_states rs ON p.id = rs.publicationId
         WHERE
             (:mode != 'FAVORITES' OR p.isFavorite = 1)
-            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value OR p.seriesName = :value)
+            AND (:mode != 'SERIES' OR p.seriesNormalizedKey = :value)
             AND (:mode != 'UNREAD' OR (rs.publicationId IS NULL AND p.finishedAt IS NULL))
         """
     )

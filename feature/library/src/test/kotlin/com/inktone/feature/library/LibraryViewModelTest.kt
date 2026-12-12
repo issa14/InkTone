@@ -97,8 +97,18 @@ class LibraryViewModelTest {
     @Test
     fun `les series portent sur toute la bibliotheque quel que soit le filtre`() = runTest {
         val repository = FakePublicationRepository()
-        repository.insert(publication("tome-1").copy(seriesName = "Fondation"))
-        repository.insert(publication("tome-2").copy(seriesName = "Fondation"))
+        repository.insert(
+            publication("tome-1").copy(
+                seriesName = "Fondation", seriesNormalizedKey = "fondation",
+                seriesDisplayName = "Fondation", seriesStatus = com.inktone.domain.model.SeriesStatus.VALID,
+            ),
+        )
+        repository.insert(
+            publication("tome-2").copy(
+                seriesName = "Fondation", seriesNormalizedKey = "fondation",
+                seriesDisplayName = "Fondation", seriesStatus = com.inktone.domain.model.SeriesStatus.VALID,
+            ),
+        )
         repository.insert(publication("favori").copy(isFavorite = true))
         val viewModel = viewModel(publicationRepository = repository)
         dispatcher.scheduler.advanceUntilIdle()

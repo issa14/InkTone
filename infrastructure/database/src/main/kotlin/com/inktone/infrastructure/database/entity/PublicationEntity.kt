@@ -57,11 +57,15 @@ data class PublicationEntity(
     val showsPdfSpreads: Boolean = false,
     // Dernière édition du titre/auteurs par l'utilisateur (MIGRATION_61_62) ; null = jamais.
     val metadataUpdatedAt: Long? = null,
-    // Forme dérivée de la série (MIGRATION_62_63) : clé de regroupement, nom affiché, statut.
+    // Forme dérivée de la série (MIGRATION_62_63, provenance et tome calculé en MIGRATION_63_64).
     // `seriesName` et `seriesIndex` restent la donnée brute/stockée, jamais réécrite par un calcul.
     val seriesNormalizedKey: String? = null,
     val seriesDisplayName: String? = null,
     val seriesStatus: String? = null,
+    // Provenance (`MANUAL`, `METADATA`, `TITLE_MARKER`, `KNOWN_SERIES`, `TITLE_PREFIX`).
+    val seriesSource: String? = null,
+    // Tome calculé (index Calibre corrigé ou tome déduit), distinct de `seriesIndex`.
+    val seriesDerivedIndex: Float? = null,
     // Version de l'algorithme de dérivation qui a produit les trois champs ci-dessus.
     val seriesDerivedVersion: Int = 0,
     // Intervention manuelle : prime sur la dérivation, jamais écrasée par un backfill.

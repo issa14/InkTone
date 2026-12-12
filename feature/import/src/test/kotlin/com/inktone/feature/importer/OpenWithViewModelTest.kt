@@ -5,6 +5,7 @@ import com.inktone.core.testing.fake.FakeFileStorageService
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeSearchService
+import com.inktone.core.testing.fake.FakeSeriesRecomputeScheduler
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class OpenWithViewModelTest {
         return OpenWithViewModel(
             ImportPublicationUseCase(parser, publications, storage, FakeSearchService(), FakeChapterParser(), currentParserVersion = 1),
             storage,
+            FakeSeriesRecomputeScheduler(),
         )
     }
 

@@ -6,8 +6,9 @@ import com.inktone.domain.model.SeriesStatus
 
 /**
  * Rapport lisible de ce que la chaîne des séries a retenu pour chaque livre : métadonnée brute,
- * forme dérivée, statut, groupe obtenu et déduction proposée. Sert à comprendre, sur une vraie
- * bibliothèque, pourquoi un livre n'apparaît pas dans l'écran Séries.
+ * forme dérivée, provenance, tome calculé, statut, groupe obtenu et motif reconnu dans le
+ * titre. Sert à comprendre, sur une vraie bibliothèque, pourquoi un livre n'apparaît pas dans
+ * l'écran Séries.
  *
  * Pur : aucun accès à Android, aucune écriture. Le rendu est destiné au journal (`logcat`), pas à
  * l'écran.
@@ -20,10 +21,7 @@ object SeriesDiagnostics {
     fun report(publications: List<Publication>, maxBooks: Int = 300): String {
         if (publications.isEmpty()) return "bibliothèque vide"
         val groups = SeriesGrouping.group(publications)
-        val inferred = SeriesInference.infer(
-            publications.filter { it.seriesName.isNullOrBlank() && !it.seriesManualOverride },
-            publications,
-        )
+        val resolved = SeriesResolver.resolve(publications)
         val booksByKey = publications
             .mapNotNull { book -> SeriesGrouping.keyOf(book)?.let { it to book } }
             .groupBy({ it.first }, { it.second })
@@ -40,22 +38,21 @@ object SeriesDiagnostics {
                 val key = SeriesGrouping.keyOf(book)
                 val display = SeriesGrouping.displayNameOf(book)
                 val groupSize = key?.let { booksByKey[it]?.size } ?: 0
-                val guess = inferred[book.id]
+                val guess = resolved[book.id]
                 append("LIVRE « ${book.title.short()} » ")
                 append("serieBrute=${book.seriesName.orDash()} ")
-                append("tome=${book.seriesIndex?.toString() ?: "-"} ")
+                append("tomeFichier=${book.seriesIndex?.toString() ?: "-"} ")
+                append("tomeCalcule=${book.seriesDerivedIndex?.toString() ?: "-"} ")
+                append("source=${book.seriesSource?.name ?: "-"} ")
                 append("cle=${key.orDash()} affiche=${display.orDash()} ")
                 append("statut=${book.seriesStatus?.name ?: "-"} version=${book.seriesDerivedVersion} ")
                 append("manuel=${if (book.seriesManualOverride) "oui" else "non"} ")
-                append("groupe=${groupSize} ")
+                append("groupe=$groupSize ")
                 append("sujets=${book.subjects.joinToString("|").short()} ")
-                append(
-                    when {
-                        key == null && guess == null -> "deduction=aucune"
-                        key == null -> "deduction=${guess!!.source} « ${guess.displayName} »"
-                        else -> "deduction=-"
-                    },
-                )
+                append("motif=${TitleSeriesParser.motif(book.title) ?: "aucun"} ")
+                if (key == null && guess != null) {
+                    append("deduction=${guess.source} « ${guess.displayName} »")
+                }
                 appendLine()
             }
             val hidden = publications.count { it.seriesStatus == SeriesStatus.IGNORED }

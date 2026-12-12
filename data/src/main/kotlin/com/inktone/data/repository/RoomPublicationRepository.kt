@@ -40,8 +40,8 @@ class RoomPublicationRepository @Inject constructor(
         // seule requete (observeAll) filtree cote Kotlin, pas de N+1 (K8).
         FilterMode.GENRE -> observeAll().map { list -> list.filter { it.isInGenre(value) } }
         // SERIES : la route transporte la clé canonique, pas un libellé. Le filtrage se fait sur la
-        // clé stockée, avec repli sur le calcul quand le backfill n'a pas encore rempli la colonne —
-        // l'écran Séries ne montre jamais une liste vide pendant la première passe.
+        // clé calculée par la passe globale ; le nom brut n'est jamais un repli, sans quoi une
+        // métadonnée poubelle écartée par le calcul réapparaîtrait ici.
         FilterMode.SERIES -> dao.observeAll()
             .map { list ->
                 list.map { it.toDomain() }
@@ -86,15 +86,16 @@ class RoomPublicationRepository @Inject constructor(
         displayName: String?,
         status: SeriesStatus?,
         version: Int,
-        extractedIndex: Float?,
+        source: com.inktone.domain.model.SeriesSource?,
+        derivedIndex: Float?,
     ) {
         // Une surcharge manuelle n'est jamais réécrite : on n'avance que la version, pour que
-        // le backfill considère le livre comme traité et ne le reprenne pas à chaque passe.
+        // la passe globale ne la reprenne pas à chaque passage.
         val current = dao.getById(id) ?: return
         if (current.seriesManualOverride) {
             dao.setSeriesDerivedVersion(id, version)
         } else {
-            dao.setDerivedSeries(id, normalizedKey, displayName, status?.name, version, extractedIndex)
+            dao.setDerivedSeries(id, normalizedKey, displayName, status?.name, source?.name, derivedIndex, version)
         }
     }
 

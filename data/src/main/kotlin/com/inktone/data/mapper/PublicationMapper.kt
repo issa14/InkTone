@@ -23,7 +23,8 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     importDate = importDate, lastOpened = lastOpened, locatorAnchorVersion = locatorAnchorVersion,
     searchIndexVersion = searchIndexVersion, refreshFailedFor = refreshFailedFor,
     seriesNormalizedKey = seriesNormalizedKey, seriesDisplayName = seriesDisplayName,
-    seriesStatus = seriesStatus?.name, seriesDerivedVersion = seriesDerivedVersion,
+    seriesStatus = seriesStatus?.name, seriesSource = seriesSource?.name,
+    seriesDerivedIndex = seriesDerivedIndex, seriesDerivedVersion = seriesDerivedVersion,
     seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
@@ -44,6 +45,8 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     // Une valeur inconnue (version future rétrogradée) est traitée comme absente : la dérivation
     // la recalculera, plutôt que de faire planter la bibliothèque sur un statut illisible.
     seriesStatus = seriesStatus?.let { stored -> SeriesStatus.entries.firstOrNull { it.name == stored } },
+    seriesSource = seriesSource?.let { stored -> com.inktone.domain.model.SeriesSource.entries.firstOrNull { it.name == stored } },
+    seriesDerivedIndex = seriesDerivedIndex,
     seriesDerivedVersion = seriesDerivedVersion, seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadingsFromColumn(chapterHeadings), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins,

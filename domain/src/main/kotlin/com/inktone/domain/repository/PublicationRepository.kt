@@ -51,9 +51,10 @@ interface PublicationRepository {
     suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long)
 
     /**
-     * Écrit la forme dérivée d'une série (clé, nom affiché, statut, version) sans toucher au nom
-     * brut. Utilisée par l'import et par le backfill ; ignorée par l'implémentation sur un livre
-     * dont [Publication.seriesManualOverride] est vrai (seule la version est alors avancée).
+     * Écrit la forme dérivée d'une série (clé, nom affiché, statut, provenance, tome calculé,
+     * version) sans toucher au nom ni au tome d'origine. Utilisée par l'import et par la passe
+     * globale ; ignorée par l'implémentation sur un livre dont [Publication.seriesManualOverride]
+     * est vrai (seule la version est alors avancée).
      */
     suspend fun setDerivedSeries(
         id: String,
@@ -61,8 +62,9 @@ interface PublicationRepository {
         displayName: String?,
         status: SeriesStatus?,
         version: Int,
-        /** Tome extrait du nom ; ignoré si le livre en porte déjà un (métadonnée d'origine). */
-        extractedIndex: Float? = null,
+        source: com.inktone.domain.model.SeriesSource? = null,
+        /** Tome calculé, jamais écrit dans `seriesIndex` (donnée du fichier). */
+        derivedIndex: Float? = null,
     )
 
     /**

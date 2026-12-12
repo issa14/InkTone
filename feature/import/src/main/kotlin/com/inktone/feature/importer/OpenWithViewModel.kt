@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.core.ui.UiText
 import com.inktone.domain.service.FileStorageService
+import com.inktone.domain.service.SeriesRecomputeScheduler
 import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ImportResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,6 +28,7 @@ import javax.inject.Inject
 class OpenWithViewModel @Inject constructor(
     private val importPublication: ImportPublicationUseCase,
     private val fileStorageService: FileStorageService,
+    private val seriesRecomputeScheduler: SeriesRecomputeScheduler,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<OpenWithState>(OpenWithState.Idle)
@@ -62,7 +64,12 @@ class OpenWithViewModel @Inject constructor(
                 ImportResult.Corrupted(e.message ?: "")
             }
             _state.value = when (result) {
-                is ImportResult.Success -> OpenWithState.Idle.also { _bookToOpen.send(result.publication.id) }
+                is ImportResult.Success -> OpenWithState.Idle.also {
+                    // Un seul livre importé hors worker : une passe globale suffit, regroupée
+                    // par WorkManager avec les demandes voisines.
+                    seriesRecomputeScheduler.schedule()
+                    _bookToOpen.send(result.publication.id)
+                }
                 is ImportResult.Duplicate -> OpenWithState.Idle.also { _bookToOpen.send(result.existingPublicationId) }
                 is ImportResult.DrmProtected -> OpenWithState.Failed(UiText(R.string.open_with_failure_drm))
                 is ImportResult.Corrupted -> OpenWithState.Failed(UiText(R.string.open_with_failure_corrupted))

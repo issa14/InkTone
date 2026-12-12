@@ -242,8 +242,14 @@ class ImportPublicationUseCase(
     ): Publication {
         val metadata: PublicationMetadata = result.metadata
         // Forme canonique de la série : calculée une fois à l'import, la donnée brute restant
-        // dans `seriesName`. `null` quand le livre n'appartient à aucune série.
-        val series = SeriesNormalizer.canonicalize(metadata.seriesName, metadata.seriesIndex, metadata.authors)
+        // dans `seriesName`. `null` quand le livre n'appartient à aucune série, ou quand la
+        // métadonnée est une catégorie : la passe globale cherchera alors dans le titre.
+        val declared = SeriesNormalizer.declaredSeries(
+            rawSeriesName = metadata.seriesName,
+            metadataIndex = metadata.seriesIndex,
+            title = metadata.title ?: fileName,
+            authors = metadata.authors,
+        )?.takeUnless { it.garbage }
         val size = fileStorageService.getFileSize(sourceUri) ?: 0L
         val format = formatOf(fileName)
         val now = System.currentTimeMillis()
@@ -273,10 +279,12 @@ class ImportPublicationUseCase(
             // calculée une seule fois ici, pour que le filtre Séries n'ait qu'une clé à comparer.
             seriesName = metadata.seriesName?.trim()?.takeIf { it.isNotEmpty() },
             seriesIndex = metadata.seriesIndex,
-            seriesNormalizedKey = series?.normalizedKey,
-            seriesDisplayName = series?.displayName,
-            seriesStatus = series?.status,
-            seriesDerivedVersion = if (series != null) SeriesNormalizer.DERIVATION_VERSION else 0,
+            seriesNormalizedKey = declared?.key,
+            seriesDisplayName = declared?.displayName,
+            seriesStatus = declared?.status,
+            seriesSource = declared?.let { com.inktone.domain.model.SeriesSource.METADATA },
+            seriesDerivedIndex = declared?.index,
+            seriesDerivedVersion = if (declared != null) SeriesNormalizer.DERIVATION_VERSION else 0,
             subjects = metadata.subjects,
             isDrmProtected = result.isDrmProtected,
             importDate = now,

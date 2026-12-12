@@ -101,7 +101,7 @@ class SeriesNormalizerTest {
         assertEquals(2f, parsed.index)
     }
 
-    // ─── classify : catégories génériques et noms de personne mis de côté ─────────────────────
+    // ─── classify : catégories génériques ignorées, nom d'auteur à confirmer ──────────────────
 
     @Test
     fun `les categories generiques sont ignorees`() {
@@ -111,9 +111,9 @@ class SeriesNormalizerTest {
     }
 
     @Test
-    fun `les noms de personne isoles sont suspects`() {
-        listOf("May Moore", "Mila Vasquez", "Nina Guerrera", "Laura Frost").forEach {
-            assertEquals(SeriesStatus.SUSPICIOUS, SeriesNormalizer.classify(it, emptyList()))
+    fun `un nom en forme de prenom-nom est une serie valide`() {
+        listOf("May Moore", "Mila Vasquez", "Nina Guerrera", "Black Wings", "Harry Bosch").forEach {
+            assertEquals(SeriesStatus.VALID, SeriesNormalizer.classify(it, emptyList()))
         }
     }
 
@@ -165,6 +165,57 @@ class SeriesNormalizerTest {
     fun `la donnee brute est conservee telle quelle`() {
         val canonical = SeriesNormalizer.canonicalize("  Les Gardiens des Âmes 02 ")!!
         assertEquals("Les Gardiens des Âmes 02", canonical.raw)
+    }
+
+    @Test
+    fun `les lettres nordiques et slaves se replient sans decomposition NFKD`() {
+        assertEquals(SeriesNormalizer.normalize("Jo Nesbo"), SeriesNormalizer.normalize("Jo Nesbø"))
+        assertEquals("strasse", SeriesNormalizer.normalize("Straße"))
+        assertEquals("lodz", SeriesNormalizer.normalize("Łódź"))
+        assertEquals("dorde", SeriesNormalizer.normalize("Đorđe"))
+    }
+
+    @Test
+    fun `les nombres ecrits et les romains derriere un marqueur sont lus`() {
+        assertEquals(2f, SeriesNormalizer.extractIndex("Les Dieux du campus Tome Deux").index)
+        assertEquals(4f, SeriesNormalizer.extractIndex("Un Trône pour des Sœurs : Tome Numéro Quatre").index)
+        assertEquals(3f, SeriesNormalizer.extractIndex("La Guerre et la Paix - Tome III").index)
+        assertEquals(8f, SeriesNormalizer.extractIndex("Le Chemin des dagues, T8").index)
+    }
+
+    @Test
+    fun `l'index Calibre a 1 est corrige par le numero ecrit, jamais dans l'autre sens`() {
+        val corrected = SeriesNormalizer.declaredSeries("Les Immortels 02", 1f, "Les Immortels 02", emptyList())!!
+        assertEquals(2f, corrected.index)
+
+        val kept = SeriesNormalizer.declaredSeries("Les Immortels", 3f, "Un titre", emptyList())!!
+        assertEquals(3f, kept.index)
+
+        val fromTitle = SeriesNormalizer.declaredSeries(
+            "May Moore", 1f, "May Moore T2 : Ne Jamais Avouer", listOf("Blake Pierce"),
+        )!!
+        assertEquals(2f, fromTitle.index)
+    }
+
+    @Test
+    fun `zero n'est jamais un tome`() {
+        val declared = SeriesNormalizer.declaredSeries("Shogun", 0f, "Shogun - Intégrale", emptyList())!!
+        assertNull(declared.index)
+    }
+
+    @Test
+    fun `les metadonnees poubelle sont identifiees sans etre supprimees`() {
+        listOf(
+            "Littérature" to 18f,
+            "Epub commercial" to 8085f,
+            "A lire***" to 12f,
+            "Intégrale" to 12f,
+            "Thriller" to 31f,
+            "..." to null,
+        ).forEach { (name, index) ->
+            val declared = SeriesNormalizer.declaredSeries(name, index, "Un titre", emptyList())
+            assertEquals("« $name » doit être poubelle", true, declared?.garbage)
+        }
     }
 
     private fun assertNormalizeDifferent(a: String, b: String) {

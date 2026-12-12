@@ -25,6 +25,20 @@ data class SeriesCanonical(
 )
 
 /**
+ * Série déclarée par le fichier, nettoyée et filtrée. [garbage] vrai = la métadonnée ne
+ * désigne pas une œuvre (catégorie, index de catalogue, étiquette) : le résolveur peut alors
+ * chercher mieux dans le titre, et ne la retient que si rien d'autre n'existe.
+ */
+data class DeclaredSeries(
+    val raw: String,
+    val displayName: String,
+    val key: String,
+    val index: Float?,
+    val status: SeriesStatus,
+    val garbage: Boolean,
+)
+
+/**
  * Normalisation et extraction du tome d'une série, pures et déterministes.
  *
  * Le but est de **regrouper des variantes**, pas de les fusionner à l'aveugle : la clé
@@ -35,14 +49,15 @@ data class SeriesCanonical(
 object SeriesNormalizer {
 
     /**
-     * Version des règles de dérivation. L'incrémenter fait recalculer, au backfill suivant, toutes
-     * les formes dérivées — jamais une surcharge manuelle.
+     * Version des règles de dérivation. L'incrémenter fait recalculer, à la passe globale suivante,
+     * toutes les formes dérivées — jamais une surcharge manuelle.
      *
-     * 2 : ajoute la déduction d'une série absente des métadonnées (`SeriesInference`). Sans ce
-     * changement de version, les livres déjà dérivés à la version 1 n'auraient jamais reçu de
-     * proposition : le backfill les considérait comme traités.
+     * 2 : ajoute la déduction d'une série absente des métadonnées.
+     * 3 : résolution globale déterministe (`SeriesResolver`), sources explicites, fin de la
+     * déduction par sujet. Sans changement de version, les livres déjà marqués traités à la
+     * version 2 n'auraient jamais été recalculés.
      */
-    const val DERIVATION_VERSION = 2
+    const val DERIVATION_VERSION = 3
 
     /** Clé canonique d'un nom : minuscules, sans accents ni ligatures, ponctuation repliée en espaces. */
     fun normalize(value: String): String {
@@ -52,6 +67,11 @@ object SeriesNormalizer {
         val folded = nfkd
             .replace(COMBINING_MARKS, "")
             .lowercase(Locale.ROOT)
+            // NFKD ne décompose ni ø/ß/ł/đ : « Jo Nesbø » ne rejoindrait jamais « Jo Nesbo ».
+            .replace("ø", "o")
+            .replace("ß", "ss")
+            .replace("ł", "l")
+            .replace("đ", "d")
             // Après la minuscule, Œ/Æ sont déjà repliés ; œ/æ le sont ici.
             .replace("œ", "oe")
             .replace("æ", "ae")
@@ -80,22 +100,22 @@ object SeriesNormalizer {
         NumeroToken.find(trimmed)?.let { match ->
             return SeriesParsed(
                 baseName = match.groupValues[1].trim(),
-                index = parseNumber(match.groupValues[2]),
+                index = parseVolumeToken(match.groupValues[2]),
                 isExplicitVolume = true,
             )
         }
         ExplicitVolume.find(trimmed)?.let { match ->
             return SeriesParsed(
                 baseName = match.groupValues[1].trim(),
-                index = parseNumber(match.groupValues[2]) ?: romanToInt(match.groupValues[2]),
+                index = parseVolumeToken(match.groupValues[2]),
                 isExplicitVolume = true,
             )
         }
         // Marqueur de tome AU MILIEU du nom (« Harry Potter - Tome 1 : L'école des sorciers ») :
         // fréquent dans les EPUB français. Le nom de série est ce qui précède le marqueur.
         VolumeMarkerAnywhere.find(trimmed)?.let { match ->
-            val base = match.groupValues[1].trim().trimEnd('-', '–', '—', ':', ',', ';').trim()
-            val number = parseNumber(match.groupValues[2]) ?: romanToInt(match.groupValues[2])
+            val base = match.groupValues[1].trim().trimEnd('-', '–', '—', ':', ',', ';', '~').trim()
+            val number = parseVolumeToken(match.groupValues[2])
             if (base.isNotEmpty() && number != null && base.split(WHITESPACE).any { it.isNotEmpty() }) {
                 return SeriesParsed(baseName = base, index = number, isExplicitVolume = true)
             }
@@ -103,7 +123,7 @@ object SeriesNormalizer {
         BareDigits.find(trimmed)?.let { match ->
             val base = match.groupValues[1].trim()
             val digits = match.groupValues[2]
-            val number = parseNumber(digits)
+            val number = digits.replace(',', '.').toFloatOrNull()
             // Un zéro de tête (« 01 », « 02 ») est le signal d'un numéro de tome, même après un
             // nom d'un seul mot (« Zodiaque 01 »). Sans lui, il faut au moins deux mots, pour
             // ne pas découper « Secteur 7 » ni « Réservoir 13 ».
@@ -119,18 +139,21 @@ object SeriesNormalizer {
     /**
      * Classe le nom (sans son tome) en pur regard de sa forme et des auteurs du livre :
      * - [SeriesStatus.IGNORED] : catégorie générique connue, jamais une vraie série ;
-     * - [SeriesStatus.SUSPICIOUS] : forme de nom de personne (2 mots, initiales capitales, sans
-     *   article ni tome) ou nom identique à un auteur — à confirmer, jamais supprimé.
-     * Le cas « 2 mots en initiales capitales » est un simple indice : le regroupement peut le
-     * requalifier en VALID quand la série compte plusieurs tomes (cf. couche de regroupement).
+     * - [SeriesStatus.SUSPICIOUS] : nom qui reprend celui d'un auteur du livre (Calibre range
+     *   souvent l'auteur en série) — à confirmer, jamais supprimé.
+     * Une forme de prénom-nom n'est pas un indice : Harry Bosch, Mila Vasquez, Black Wings sont
+     * de vraies séries.
      */
     fun classify(displayName: String, authors: List<String>): SeriesStatus {
-        if (normalize(displayName) in GENERIC_KEYS) return SeriesStatus.IGNORED
-        if (looksLikePersonName(displayName) || matchesAuthor(displayName, authors)) return SeriesStatus.SUSPICIOUS
+        if (SeriesVocabulary.isGenericKey(normalize(displayName))) return SeriesStatus.IGNORED
+        if (matchesAuthor(displayName, authors)) return SeriesStatus.SUSPICIOUS
         return SeriesStatus.VALID
     }
 
-    /** Forme canonique complète, ou `null` si le nom brut est vide. [metadataIndex] prime sur le suffixe. */
+    /**
+     * Forme canonique complète, ou `null` si le nom brut est vide. L'index explicite écrit dans
+     * le nom corrige l'index Calibre laissé à sa valeur par défaut (1.0) — voir [correctedIndex].
+     */
     fun canonicalize(
         raw: String?,
         metadataIndex: Float? = null,
@@ -143,30 +166,97 @@ object SeriesNormalizer {
             raw = trimmed,
             displayName = parsed.baseName,
             normalizedKey = normalize(parsed.baseName),
-            index = metadataIndex ?: parsed.index,
+            index = correctedIndex(metadataIndex, parsed.index),
             status = classify(parsed.baseName, authors),
         )
+    }
+
+    /**
+     * Lit la série déclarée par le fichier. Le numéro écrit dans le nom de série, ou à défaut
+     * dans le titre quand il nomme la même série, l'emporte sur un index Calibre à 1.0
+     * (« Les Immortels 02 » déclaré tome 1).
+     */
+    fun declaredSeries(
+        rawSeriesName: String?,
+        metadataIndex: Float?,
+        title: String,
+        authors: List<String>,
+    ): DeclaredSeries? {
+        val trimmed = rawSeriesName?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        val parsed = extractIndex(trimmed)
+        val display = parsed.baseName
+            .trim()
+            .trim('-', '–', '—', ':', ',', ';', '.', '(', ')', ' ')
+            .trim()
+            .ifEmpty { trimmed }
+        val key = normalize(display)
+        if (SeriesVocabulary.isGarbage(trimmed, metadataIndex) || key.isEmpty()) {
+            return DeclaredSeries(trimmed, display, key, null, SeriesStatus.IGNORED, garbage = true)
+        }
+        val explicitFromTitle = if (parsed.index == null) {
+            TitleSeriesParser.parse(title)
+                .firstOrNull { normalize(it.seriesName) == key }
+                ?.index
+        } else {
+            null
+        }
+        return DeclaredSeries(
+            raw = trimmed,
+            displayName = display,
+            key = key,
+            index = correctedIndex(metadataIndex, parsed.index ?: explicitFromTitle),
+            status = classify(display, authors),
+            garbage = false,
+        )
+    }
+
+    /**
+     * Index effectif d'une série déclarée. Calibre écrit `1.0` quand aucun tome n'est saisi :
+     * un numéro explicite différent dans le nom ou le titre le corrige. `0.0` vaut « pas de
+     * tome » (intégrale), jamais un tome zéro.
+     */
+    internal fun correctedIndex(metadataIndex: Float?, explicitIndex: Float?): Float? {
+        val metadata = metadataIndex?.takeIf { it > 0f }
+        val explicit = explicitIndex?.takeIf { it > 0f }
+        return when {
+            metadata == null -> explicit
+            metadata == 1f && explicit != null && explicit != 1f -> explicit
+            else -> metadata
+        }
     }
 
     // ─── Extraction ────────────────────────────────────────────────────────────────────────────
 
     private val ExplicitVolume = Regex(
-        """(?i)^(.*?)\s+(?:tome|vol\.?|volume|livre|book|#)\s*([ivxlcdm]+|\d+(?:[.,]\d+)?)\s*$""",
+        """(?i)^(.*?)\s+(?:tome|vol\.?|volume|livre|book|#)\s*(?:num[ée]ro\s*)?(${SeriesPatterns.TOKEN})\s*$""",
     )
-    private val NumeroToken = Regex("""(?i)^(.*?)\s+n[°º]\s*(\d+(?:[.,]\d+)?)\s*$""")
+    private val NumeroToken = Regex(
+        """(?i)^(.*?)\s+n[°º]\s*(?:num[ée]ro\s*)?(${SeriesPatterns.TOKEN})\s*$""",
+    )
     private val VolumeMarkerAnywhere = Regex(
-        """(?i)^(.*?)\s*[-–—:,]?\s*\b(?:tome|vol\.?|volume|livre|book|#)\s*([ivxlcdm]+|\d+(?:[.,]\d+)?)\b""",
+        """(?i)^(.*?)\s*[-–—:;,~=]?\s*\b${SeriesPatterns.MARKER}\s*\.?\s*(?:num[ée]ro\s*)?(${SeriesPatterns.TOKEN})\b""",
     )
     private val BareDigits = Regex("""^(.*?)\s+(\d{1,3})\s*$""")
 
-    private fun parseNumber(token: String): Float? = token.replace(',', '.').toFloatOrNull()
+    /** Lit un jeton de tome : chiffres, romains derrière un marqueur, ou nombres écrits. */
+    internal fun parseVolumeToken(token: String): Float? {
+        val trimmed = token.trim()
+        if (trimmed.isEmpty()) return null
+        trimmed.replace(',', '.').toFloatOrNull()?.let { return it }
+        val word = normalize(trimmed).replace('-', ' ').trim()
+        NUMBER_WORDS[word]?.let { return it }
+        val roman = romanToInt(trimmed)
+        return roman?.takeIf { it in 1f..39f }
+    }
 
     /** Une année plausible n'est jamais un numéro de tome. */
     private fun isYear(number: Float): Boolean = number == number.toInt().toFloat() && number in 1000f..2100f
 
     private fun romanToInt(token: String): Float? {
-        val values = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
         val upper = token.uppercase(Locale.ROOT)
+        if (!ROMAN.matches(upper)) return null
+        val values = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
         var total = 0
         var previous = 0
         for (char in upper) {
@@ -178,17 +268,6 @@ object SeriesNormalizer {
     }
 
     // ─── Classification ─────────────────────────────────────────────────────────────────────────
-
-    private fun looksLikePersonName(name: String): Boolean {
-        val tokens = name.split(WHITESPACE).filter { it.isNotEmpty() }
-        if (tokens.size != 2) return false
-        return tokens.all { token ->
-            token.length >= 3 &&
-                token.first().isUpperCase() &&
-                token.drop(1).all { it.isLowerCase() } &&
-                token.lowercase(Locale.ROOT) !in ARTICLES
-        }
-    }
 
     private fun matchesAuthor(name: String, authors: List<String>): Boolean {
         if (authors.isEmpty()) return false
@@ -203,28 +282,16 @@ object SeriesNormalizer {
 
     private val COMBINING_MARKS = Regex("\\p{M}+")
     private val WHITESPACE = Regex("\\s+")
+    private val ROMAN = Regex("[IVXLCDM]+")
 
-    private val ARTICLES = setOf("le", "la", "les", "un", "une", "des", "du", "de", "et", "the", "a", "an")
 
-    private val GENERIC_KEYS = setOf(
-        "litterature",
-        "litterature classique",
-        "litterature francaise",
-        "litterature etrangere",
-        "litterature jeunesse",
-        "roman",
-        "romans",
-        "saga",
-        "serie",
-        "fiction",
-        "collection",
-        "classiques",
-        "classique",
-        "general",
-        "divers",
-        "diverses",
-        "inconnu",
-        "aucune",
-        "hors collection",
+    /** Nombres écrits en français, jusqu'à vingt (la forme est déjà normalisée). */
+    private val NUMBER_WORDS: Map<String, Float> = mapOf(
+        "un" to 1f, "une" to 1f, "premier" to 1f, "premiere" to 1f,
+        "deux" to 2f, "deuxieme" to 2f, "second" to 2f, "seconde" to 2f,
+        "trois" to 3f, "quatre" to 4f, "cinq" to 5f, "six" to 6f, "sept" to 7f, "huit" to 8f,
+        "neuf" to 9f, "dix" to 10f, "onze" to 11f, "douze" to 12f, "treize" to 13f,
+        "quatorze" to 14f, "quinze" to 15f, "seize" to 16f, "dix sept" to 17f,
+        "dix huit" to 18f, "dix neuf" to 19f, "vingt" to 20f,
     )
 }

@@ -2411,6 +2411,52 @@ class DatabaseMigrationTest {
         v63.close()
     }
 
+    /**
+     * Le tome calculé quitte `seriesIndex` : la migration efface l'index écrit par l'ancien
+     * backfill sur un livre sans nom de série, et étiquette les surcharges manuelles.
+     */
+    @Test
+    fun migration_63_vers_64_separe_le_tome_derive_et_marque_la_surcharge() {
+        val v63 = helper.createDatabase(TEST_DB_NAME, 63)
+        v63.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, seriesName, seriesIndex, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion)
+            VALUES ('book-1', 'Titre déduit', 'Auteur', 'EPUB', 'content://fake/1', 'hash-1', 100, 1, NULL, 4.0, 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0, 0, 0)
+            """.trimIndent(),
+        )
+        v63.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, seriesName, seriesIndex, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion)
+            VALUES ('book-2', 'Les Immortels 02', 'Auteur', 'EPUB', 'content://fake/2', 'hash-2', 100, 1, 'Les Immortels 02', 2.0, 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0, 0, 0)
+            """.trimIndent(),
+        )
+        v63.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, seriesName, seriesIndex, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion)
+            VALUES ('book-3', 'Titre', 'Auteur', 'EPUB', 'content://fake/3', 'hash-3', 100, 1, 'Ma Saga', 3.0, 0, 0, '[]', 0, 0, 0, 0, 0, 'PAGED', 0, 1, 0)
+            """.trimIndent(),
+        )
+        v63.close()
+
+        val v64 = helper.runMigrationsAndValidate(TEST_DB_NAME, 64, true, MIGRATION_63_64)
+
+        v64.query("SELECT id, seriesIndex, seriesSource, seriesDerivedIndex FROM publications ORDER BY id").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("book-1", cursor.getString(0))
+            assertTrue("l'index extrait de book-1 doit être effacé", cursor.isNull(1))
+            assertTrue(cursor.isNull(2))
+            assertTrue(cursor.isNull(3))
+            assertTrue(cursor.moveToNext())
+            assertEquals(2.0f, cursor.getFloat(1))
+            assertTrue(cursor.isNull(2))
+            assertTrue(cursor.moveToNext())
+            assertEquals(3.0f, cursor.getFloat(1))
+            assertEquals("MANUAL", cursor.getString(2))
+            assertTrue(cursor.isNull(3))
+        }
+        v64.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

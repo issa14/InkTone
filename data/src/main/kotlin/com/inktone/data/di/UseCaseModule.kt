@@ -71,7 +71,7 @@ import com.inktone.domain.usecase.ImportPublicationUseCase
 import com.inktone.domain.usecase.ObserveSyncUiStateUseCase
 import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import com.inktone.domain.usecase.BackfillChapterHeadingsUseCase
-import com.inktone.domain.usecase.BackfillSeriesMetadataUseCase
+import com.inktone.domain.usecase.RecomputeSeriesUseCase
 import com.inktone.domain.usecase.OverridePublicationSeriesUseCase
 import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
@@ -263,9 +263,9 @@ object UseCaseModule {
     ): TogglePinUseCase = TogglePinUseCase(publicationRepository)
 
     @Provides
-    fun provideBackfillSeriesMetadataUseCase(
+    fun provideRecomputeSeriesUseCase(
         publicationRepository: PublicationRepository,
-    ): BackfillSeriesMetadataUseCase = BackfillSeriesMetadataUseCase(publicationRepository)
+    ): RecomputeSeriesUseCase = RecomputeSeriesUseCase(publicationRepository)
 
     @Provides
     fun provideOverridePublicationSeriesUseCase(
@@ -300,7 +300,11 @@ object UseCaseModule {
         playbackSession: PlaybackSession,
         searchService: SearchService,
         fileStorageService: FileStorageService,
-    ): DeletePublicationUseCase = DeletePublicationUseCase(publicationRepository, preAnalysisStore, ttsSegmentCache, playbackSession, searchService, fileStorageService)
+        seriesRecomputeScheduler: com.inktone.domain.service.SeriesRecomputeScheduler,
+    ): DeletePublicationUseCase = DeletePublicationUseCase(
+        publicationRepository, preAnalysisStore, ttsSegmentCache, playbackSession, searchService,
+        fileStorageService, seriesRecomputeScheduler,
+    )
 
     @Provides
     fun provideRegenerateCoversUseCase(

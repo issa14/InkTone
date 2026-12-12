@@ -26,17 +26,16 @@ data class SeriesGroup(
 object SeriesGrouping {
 
     /**
-     * Clé de regroupement d'un livre : la valeur stockée, sinon recalculée du nom **sans son tome**
-     * — deux tomes d'une même série doivent se retrouver avant même le backfill.
-     */
+ * Clé de regroupement d'un livre : la valeur calculée par la résolution globale
+ * ([com.inktone.domain.service.SeriesResolver]). Aucun repli sur le nom brut : une métadonnée
+ * poubelle écartée par le calcul ne doit jamais réapparaître à l'écran sous une autre forme.
+ */
     fun keyOf(publication: Publication): String? =
-        publication.seriesNormalizedKey
-            ?: displayNameOf(publication)?.let(SeriesNormalizer::normalize)?.takeIf { it.isNotEmpty() }
+        publication.seriesNormalizedKey?.takeIf { it.isNotEmpty() }
 
-    /** Nom affiché d'un livre : la valeur stockée (ou surchargée), sinon le nom sans son tome. */
+    /** Nom affiché d'un livre : la valeur calculée (ou surchargée), sans repli sur le nom brut. */
     fun displayNameOf(publication: Publication): String? =
-        publication.seriesDisplayName
-            ?: publication.seriesName?.let { SeriesNormalizer.extractIndex(it).baseName }?.takeIf { it.isNotEmpty() }
+        publication.seriesDisplayName?.trim()?.takeIf { it.isNotEmpty() }
 
     fun group(publications: List<Publication>): List<SeriesGroup> =
         publications
@@ -52,7 +51,7 @@ object SeriesGrouping {
     private fun groupOf(key: String, books: List<Publication>): SeriesGroup? {
         val names = books.mapNotNull { displayNameOf(it)?.trim()?.takeIf { name -> name.isNotEmpty() } }
         if (names.isEmpty()) return null
-        val indexes = books.mapNotNull { it.seriesIndex }
+        val indexes = books.mapNotNull { it.seriesEffectiveIndex }
         val volumeCount = if (indexes.isNotEmpty()) {
             indexes.distinct().size
         } else {

@@ -51,6 +51,9 @@ class WorkManagerImportScheduler @Inject constructor(
         for (index in 1 until requests.size) {
             continuation = continuation.then(requests[index])
         }
+        // Une seule passe des séries à la fin du lot : recalculer après chaque livre ferait
+        // 100 lectures complètes pour un import de 100 fichiers.
+        continuation = continuation.then(OneTimeWorkRequestBuilder<SeriesRecomputeWorker>().build())
         continuation.enqueue()
 
         return sessionId
