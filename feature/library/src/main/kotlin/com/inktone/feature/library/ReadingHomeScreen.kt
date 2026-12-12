@@ -295,6 +295,7 @@ private fun HeroBookCard(
         CoverFillingLayout(
             targetHeight = availableHeight - CardVerticalPadding * 2,
             coverAspectRatio = coverRatio,
+            coverExtraWidth = HeroCoverDepth,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
@@ -304,9 +305,12 @@ private fun HeroBookCard(
                 .padding(horizontal = InkToneSpacing.lg, vertical = CardVerticalPadding),
             cover = {
                 Box(propagateMinConstraints = true) {
+                    // Bloc de pages : il dépasse à droite seulement, en retrait de la couverture
+                    // en haut et en bas, comme la tranche d'un livre broché vu de face.
                     Box(
                         Modifier
                             .matchParentSize()
+                            .padding(vertical = HeroPageInset)
                             // Ombre portée vers le bas (celle de la lumière, au-dessus de l'écran),
                             // presque rien autour : un livre posé, pas une carte qui flotte.
                             .shadow(
@@ -315,10 +319,7 @@ private fun HeroBookCard(
                                 clip = false,
                                 ambientColor = Color.Black.copy(alpha = HeroCoverAmbientShadowAlpha),
                             )
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerHighest,
-                                HeroCoverShape,
-                            )
+                            .background(heroPageEdgeColor(), HeroCoverShape)
                             .border(
                                 0.5.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
@@ -329,7 +330,7 @@ private fun HeroBookCard(
                         publication = publication,
                         onClick = onOpen,
                         onToggleFavorite = {},
-                        modifier = Modifier.padding(end = HeroCoverDepth, bottom = HeroCoverDepth),
+                        modifier = Modifier.padding(end = HeroCoverDepth),
                         progressPercent = progressPercent ?: 0,
                         isStarted = isStarted,
                         showTitle = false,
@@ -634,6 +635,17 @@ private val HeroCoverMinWidth = 120.dp
 private val HeroCoverMaxWidth = 200.dp
 private val HeroCoverDepth = 3.dp
 
+/** Retrait du bloc de pages sous la couverture, en haut et en bas. */
+private val HeroPageInset = 2.dp
+
+/** Tranche de pages : un papier chaud, sombre en thème sombre pour ne pas y faire une lumière. */
+@Composable
+private fun heroPageEdgeColor(): Color =
+    if (MaterialTheme.colorScheme.cardContainer.luminance() >= 0.5f) HeroPageEdgeLight else HeroPageEdgeDark
+
+private val HeroPageEdgeLight = Color(0xFFEDE5D3)
+private val HeroPageEdgeDark = Color(0xFF4A443A)
+
 /** Bornes du format réel : une image aberrante (bandeau, carré) retombe dans un format de livre. */
 private const val HeroCoverMinRatio = 0.55f
 private const val HeroCoverMaxRatio = 0.8f
@@ -702,6 +714,8 @@ private enum class FillSlot { Leading, Flexible, Trailing }
 private fun CoverFillingLayout(
     targetHeight: Dp,
     coverAspectRatio: Float,
+    // Largeur ajoutée à la couverture (tranche de pages), pour que l'image garde son format.
+    coverExtraWidth: Dp,
     modifier: Modifier,
     cover: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -720,7 +734,7 @@ private fun CoverFillingLayout(
         val maxCoverHeight = (HeroCoverMaxWidth.toPx() / CoverAspectRatio).roundToInt()
         val coverHeight = (target - body.height).coerceIn(minCoverHeight, maxCoverHeight)
         // Hauteur bornée au format commun, largeur au format réel : le texte dessous ne bouge pas.
-        val coverWidth = (coverHeight * coverAspectRatio).roundToInt().coerceAtMost(width)
+        val coverWidth = ((coverHeight * coverAspectRatio).roundToInt() + coverExtraWidth.roundToPx()).coerceAtMost(width)
         val coverPlaceable = coverMeasurables.single().measure(Constraints.fixed(coverWidth, coverHeight))
         val total = coverHeight + body.height
         val height = constraints.constrainHeight(maxOf(total, target))
