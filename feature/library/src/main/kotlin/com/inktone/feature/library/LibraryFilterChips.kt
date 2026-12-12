@@ -102,7 +102,8 @@ internal fun LibraryFilterChips(
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
             )
             // Décision prise hors de l'écran : les catégories génériques ne sont jamais listées.
-            // Les entrées ambiguës restent visibles, signalées — jamais supprimées.
+            // Les entrées ambiguës restent visibles, sans mention : un « à vérifier » sans moyen
+            // de corriger la série n'aide pas (la saisie manuelle n'a pas d'écran).
             val listed = series.filter { it.status != com.inktone.domain.model.SeriesStatus.IGNORED }
             LazyColumn(contentPadding = PaddingValues(bottom = InkToneSpacing.xxl)) {
                 items(listed, key = { it.key }) { group ->
@@ -113,11 +114,7 @@ internal fun LibraryFilterChips(
                             .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
                     ) {
                         Text(
-                            if (group.status == com.inktone.domain.model.SeriesStatus.SUSPICIOUS) {
-                                stringResource(R.string.library_series_entry_unverified, group.displayName, group.bookCount)
-                            } else {
-                                stringResource(R.string.library_series_entry, group.displayName, group.bookCount)
-                            },
+                            stringResource(R.string.library_series_entry, group.displayName, group.bookCount),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         if (group.volumeCount > group.bookCount) {
