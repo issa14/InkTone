@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,8 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -158,7 +157,8 @@ private fun SeriesContent(
 ) = BoxWithConstraints {
     val columns = genreColumnsFor(maxWidth, LocalDensity.current.fontScale)
     val cardWidth = (maxWidth - InkToneSpacing.screenHorizontal * 2 - InkToneSpacing.md * (columns - 1)) / columns
-    val coverWidth = ((cardWidth - InkToneSpacing.md * 2 - StackSpread * 2) * 0.5f).coerceAtLeast(44.dp)
+    val stackRoom = cardWidth - InkToneSpacing.md * 2 - StackSpread * 2
+    val coverWidth = (stackRoom * StackCoverFraction).coerceIn(44.dp, stackRoom)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         contentPadding = PaddingValues(
@@ -405,46 +405,64 @@ private fun seriesStatusText(progress: SeriesProgress): String = when (progress.
 }
 
 /**
- * Pile éditoriale : la couverture du tome ciblé, nette, devant deux plaques
- * teintées par la couleur de repli des couvertures suivantes. Les plaques
- * suffisent au repère de profondeur, et trois couvertures complètes par carte
- * font perdre la fluidité sur la cible Snapdragon 680 (mesuré au spike).
+ * Pile éditoriale, centrée : la couverture du tome ciblé, nette, devant les
+ * vraies couvertures des deux tomes suivants, plus petites, qui dépassent en
+ * haut à droite sous un voile sombre. Les tomes arrière sont décodés à leur
+ * taille réduite, sans ombre ni fondu, pour tenir le défilement sur la cible.
  */
 @Composable
 private fun SeriesStack(publications: List<Publication>, coverWidth: Dp, modifier: Modifier = Modifier) {
     val stack = publications.take(3)
-    val coverHeight = coverWidth / 0.7f
-    Box(
-        modifier = modifier
-            .width(coverWidth + StackSpread * 2)
-            .height(coverHeight + StackSpread * 2),
-    ) {
-        for (depth in stack.indices.reversed()) {
-            val publication = stack[depth]
-            if (depth == 0) {
-                BookCover(
-                    publication = publication,
-                    onClick = null,
-                    onToggleFavorite = {},
-                    modifier = Modifier.width(coverWidth),
-                    showTitle = false,
-                    showOverlays = false,
-                    decodeWidth = coverWidth,
-                    crossfade = false,
-                )
-            } else {
-                Box(
-                    Modifier
-                        .width(coverWidth)
-                        .height(coverHeight)
-                        .offset(x = StackSpread * depth, y = StackSpread * depth)
-                        .graphicsLayer {
-                            alpha = if (depth == 1) 0.65f else 0.38f
-                            rotationZ = if (depth == 1) 1.5f else 2.5f
-                        }
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(coverPlaceholderColor(publication.title)),
-                )
+    val coverHeight = coverWidth / CoverAspectRatio
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Taille fixe quel que soit le nombre de tomes : toutes les cartes s'alignent.
+        Box(
+            Modifier
+                .width(coverWidth + StackSpread * 2)
+                .height(coverHeight + StackSpread * 2),
+        ) {
+            for (depth in stack.indices.reversed()) {
+                val publication = stack[depth]
+                if (depth == 0) {
+                    BookCover(
+                        publication = publication,
+                        onClick = null,
+                        onToggleFavorite = {},
+                        modifier = Modifier
+                            .width(coverWidth)
+                            .offset(y = StackSpread * 2),
+                        showTitle = false,
+                        showOverlays = false,
+                        decodeWidth = coverWidth,
+                        crossfade = false,
+                    )
+                } else {
+                    val scale = if (depth == 1) BackCoverScale1 else BackCoverScale2
+                    val width = coverWidth * scale
+                    val veil = if (depth == 1) BackCoverVeil1 else BackCoverVeil2
+                    // Bord droit décalé de depth × spread vers la droite, haut de depth × spread
+                    // vers le haut, par rapport à la couverture de devant.
+                    BookCover(
+                        publication = publication,
+                        onClick = null,
+                        onToggleFavorite = {},
+                        modifier = Modifier
+                            .offset(
+                                x = coverWidth + StackSpread * depth - width,
+                                y = StackSpread * (2 - depth),
+                            )
+                            .width(width)
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(Color.Black.copy(alpha = veil))
+                            },
+                        showTitle = false,
+                        showOverlays = false,
+                        decodeWidth = width,
+                        elevation = 0.dp,
+                        crossfade = false,
+                    )
+                }
             }
         }
     }
@@ -512,6 +530,15 @@ private fun SeriesRow(summary: SeriesSummary, onClick: () -> Unit) {
 }
 
 private val StackSpread = InkToneSpacing.sm
+
+/** Part de la largeur de carte prise par la couverture de devant. */
+private const val StackCoverFraction = 0.62f
+
+/** Échelle et voile des deux couvertures arrière de la pile. */
+private const val BackCoverScale1 = 0.92f
+private const val BackCoverScale2 = 0.84f
+private const val BackCoverVeil1 = 0.25f
+private const val BackCoverVeil2 = 0.45f
 
 /** Rangée de la jauge du pied de carte, réservée même vide. */
 private val FooterGaugeRowHeight = 16.dp
