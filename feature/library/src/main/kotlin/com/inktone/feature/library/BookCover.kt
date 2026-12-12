@@ -130,6 +130,7 @@ fun BookCover(
     // `null` hors sélection ; sinon la couverture porte une coche, et plus de menu ⋮.
     isSelected: Boolean? = null,
     physicalBookFinish: Boolean = false,
+    onEditMetadata: (() -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -344,7 +345,12 @@ fun BookCover(
         )
     }
     if (showDetailsSheet) {
-        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false }, onChangeLanguage = onChangeLanguage)
+        BookDetailsSheet(
+            publication = publication,
+            onDismiss = { showDetailsSheet = false },
+            onChangeLanguage = onChangeLanguage,
+            onEditMetadata = onEditMetadata,
+        )
     }
     if (showDeleteConfirm) {
         DeleteConfirmationDialog(

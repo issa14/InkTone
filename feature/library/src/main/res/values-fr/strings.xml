@@ -238,6 +238,11 @@
     <string name="free_note_citation_removed">Citation retirée</string>
     <string name="free_note_citation_copied">Citation copiée</string>
     <string name="free_note_undo">Annuler</string>
+    <string name="publication_info_title">Infos du livre</string>
+    <string name="publication_info_field_title">Titre</string>
+    <string name="publication_info_field_authors">Auteur(s)</string>
+    <string name="publication_info_authors_hint">Un auteur par ligne</string>
+    <string name="publication_info_save">Enregistrer</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>
     <string name="free_note_no_matching_books">Aucun livre ne correspond à cette recherche.</string>
     <string name="free_note_search_books">Rechercher un livre</string>

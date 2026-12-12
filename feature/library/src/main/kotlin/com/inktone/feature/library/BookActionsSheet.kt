@@ -177,6 +177,8 @@ fun BookDetailsSheet(
     onDismiss: () -> Unit,
     // `null` : langue affichée sans pouvoir la changer (écran qui ne la gère pas).
     onChangeLanguage: ((ContentLanguage) -> Unit)? = null,
+    // `null` : pas d'édition des métadonnées (écran qui n'y mène pas).
+    onEditMetadata: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -198,6 +200,13 @@ fun BookDetailsSheet(
             Spacer(Modifier.height(InkToneSpacing.sm))
             if (publication.authors.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_authors), publication.authors.cleanedAuthorsForDisplay())
             publication.publisher?.let { DetailRow(stringResource(R.string.book_detail_publisher), it) }
+            if (onEditMetadata != null) {
+                EditableDetailRow(
+                    stringResource(R.string.publication_info_field_title),
+                    publication.title.cleanedForDisplay(),
+                    onClick = onEditMetadata,
+                )
+            }
             val languageValue = languageForDisplay(publication.language, LocalConfiguration.current.locales[0]).resolve()
             if (onChangeLanguage != null) {
                 EditableDetailRow(stringResource(R.string.book_detail_language), languageValue, onClick = { showLanguageDialog = true })

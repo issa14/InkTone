@@ -141,6 +141,7 @@ fun LibraryScreen(
     // Filtre demandé par l'écran Lecture : non lus (vrai) ou tous (faux) ; `null`, aucune demande.
     showUnreadRequest: Boolean? = null,
     onShowUnreadHandled: () -> Unit = {},
+    onEditMetadata: (publicationId: String) -> Unit = {},
 ) {
     LaunchedEffect(showUnreadRequest) {
         val showUnread = showUnreadRequest ?: return@LaunchedEffect
@@ -326,6 +327,7 @@ fun LibraryScreen(
                         onSetReadingStatus = { id, isRead -> viewModel.onIntent(LibraryIntent.SetReadingStatus(id, isRead)) },
                         onChangeLanguage = { id, language -> viewModel.onIntent(LibraryIntent.ChangeLanguage(id, language)) },
                         onToggleSelection = { id -> viewModel.onIntent(LibraryIntent.ToggleSelection(id)) },
+                        onEditMetadata = onEditMetadata,
                     )
                 }
             }
@@ -468,6 +470,7 @@ private fun LibraryContent(
     onSetReadingStatus: (String, Boolean) -> Unit,
     onChangeLanguage: (String, ContentLanguage) -> Unit,
     onToggleSelection: (String) -> Unit,
+    onEditMetadata: (String) -> Unit,
 ) = BoxWithConstraints {
     // En sélection, un appui coche ou décoche au lieu d'ouvrir le livre.
     val tap: (String) -> Unit = if (state.isSelecting) onToggleSelection else onOpen
@@ -517,6 +520,7 @@ private fun LibraryContent(
                             decodeWidth = coverWidth,
                             onLongClick = { onToggleSelection(publication.id) },
                             isSelected = selectionOf(publication.id),
+                            onEditMetadata = { onEditMetadata(publication.id) },
                         )
                         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
                     }
@@ -544,6 +548,7 @@ private fun LibraryContent(
                         decodeWidth = coverWidth,
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
+                        onEditMetadata = { onEditMetadata(publication.id) },
                         modifier = Modifier.padding(InkToneSpacing.sm),
                     )
                 }
@@ -564,6 +569,7 @@ private fun LibraryContent(
                         onChangeLanguage = { onChangeLanguage(publication.id, it) },
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
+                        onEditMetadata = { onEditMetadata(publication.id) },
                     )
                 }
             }
@@ -682,6 +688,7 @@ private fun BookGridCell(
     decodeWidth: Dp,
     onLongClick: () -> Unit,
     isSelected: Boolean?,
+    onEditMetadata: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -700,6 +707,7 @@ private fun BookGridCell(
             decodeWidth = decodeWidth,
             onLongClick = onLongClick,
             isSelected = isSelected,
+            onEditMetadata = onEditMetadata,
         )
         CoverProgressLine(progressPercent, Modifier.padding(top = CoverProgressGap))
         Column(
@@ -764,6 +772,7 @@ internal fun PublicationListRow(
     // Sélection multiple : voir les paramètres du même nom de [BookCover].
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean? = null,
+    onEditMetadata: (() -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -895,7 +904,12 @@ internal fun PublicationListRow(
         )
     }
     if (showDetailsSheet) {
-        BookDetailsSheet(publication = publication, onDismiss = { showDetailsSheet = false }, onChangeLanguage = onChangeLanguage)
+        BookDetailsSheet(
+            publication = publication,
+            onDismiss = { showDetailsSheet = false },
+            onChangeLanguage = onChangeLanguage,
+            onEditMetadata = onEditMetadata,
+        )
     }
     if (showDeleteConfirm) {
         DeleteConfirmationDialog(

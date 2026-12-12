@@ -57,6 +57,7 @@ fun LibraryDetailScreen(
     value: String,
     onNavigateToReader: (String) -> Unit,
     onBack: () -> Unit,
+    onEditMetadata: (String) -> Unit = {},
     viewModel: LibraryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -207,6 +208,7 @@ fun LibraryDetailScreen(
                             onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
                             onLongClick = { viewModel.onIntent(LibraryDetailIntent.ToggleSelection(publication.id)) },
                             isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
+                            onEditMetadata = { onEditMetadata(publication.id) },
                         )
                     }
                 }

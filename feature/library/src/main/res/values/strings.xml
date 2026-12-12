@@ -230,6 +230,11 @@
     <string name="free_note_citation_removed">Citation removed</string>
     <string name="free_note_citation_copied">Citation copied</string>
     <string name="free_note_undo">Undo</string>
+    <string name="publication_info_title">Book info</string>
+    <string name="publication_info_field_title">Title</string>
+    <string name="publication_info_field_authors">Author(s)</string>
+    <string name="publication_info_authors_hint">One author per line</string>
+    <string name="publication_info_save">Save</string>
     <string name="free_note_no_books">No books in your library yet.</string>
     <string name="free_note_no_matching_books">No books match this search.</string>
     <string name="free_note_search_books">Search books</string>

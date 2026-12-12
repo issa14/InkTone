@@ -116,6 +116,10 @@ data class ThemeStudioRoute(val themeId: String? = null)
 @Serializable
 data class LibraryDetailRoute(val category: String, val value: String)
 
+/** Écran « Infos du livre » : correction du titre et des auteurs (point P2). */
+@Serializable
+data class PublicationInfoRoute(val publicationId: String)
+
 /** Genres de la bibliothèque, ouverts depuis les filtres de Livres. */
 @Serializable
 object GenresRoute

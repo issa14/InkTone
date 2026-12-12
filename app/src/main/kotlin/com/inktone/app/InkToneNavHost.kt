@@ -78,6 +78,7 @@ import com.inktone.feature.library.LibraryDetailScreen
 import com.inktone.feature.library.FreeNoteEditorScreen
 import com.inktone.feature.library.LibraryItemsScreen
 import com.inktone.feature.library.LibraryScreen
+import com.inktone.feature.library.PublicationInfoScreen
 import com.inktone.feature.library.ReadingHomeScreen
 import com.inktone.feature.onboarding.OnboardingScreen
 import com.inktone.feature.player.MiniPlayerBar
@@ -311,6 +312,7 @@ fun InkToneNavHost(
                 onOpenTextSearch = { navController.navigate(SearchRoute()) },
                 showUnreadRequest = showUnreadOnLibrary,
                 onShowUnreadHandled = { showUnreadOnLibrary = null },
+                onEditMetadata = { publicationId -> navController.navigate(PublicationInfoRoute(publicationId)) },
             )
         }
         composable<ReadingRoute> {
@@ -679,6 +681,14 @@ fun InkToneNavHost(
                 category = if (route.category == "series") LibraryDetailCategory.SERIES else LibraryDetailCategory.GENRE,
                 value = route.value,
                 onNavigateToReader = { publicationId -> navController.navigate(ReaderRoute(publicationId)) },
+                onBack = navController::popBackStack,
+                onEditMetadata = { publicationId -> navController.navigate(PublicationInfoRoute(publicationId)) },
+            )
+        }
+        composable<PublicationInfoRoute> { entry ->
+            val route = entry.toRoute<PublicationInfoRoute>()
+            PublicationInfoScreen(
+                publicationId = route.publicationId,
                 onBack = navController::popBackStack,
             )
         }
