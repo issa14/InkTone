@@ -39,9 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.Paint as AndroidPaint
-import android.graphics.Shader
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.selected
@@ -51,8 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,7 +71,6 @@ import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import java.io.File
-import kotlin.random.Random
 
 /**
  * Carte de couverture de bibliothèque — image réelle (Coil) ou dégradé
@@ -99,7 +93,7 @@ import kotlin.random.Random
  * @param showOverlays  progression et témoins posés sur la couverture,
  *   appui long — désactivés pour la miniature du mode Liste
  *   ([PublicationListRow] porte ses propres contrôles, lot 2b.4).
- * @param physicalBookFinish  ajoute les détails de matière et de pli à la couverture héro.
+ * @param physicalBookFinish  ajoute la lumière et le pli du dos à la couverture héro.
  */
 @Composable
 fun BookCover(
@@ -540,10 +534,6 @@ private fun HeroBookSurfaceFinish(modifier: Modifier = Modifier) {
                 end = Offset(size.width, size.height),
             ),
         )
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paperGrainPaint)
-        }
-
         // Pli du dos : une ombre douce au creux, un léger reflet juste après, puis plus rien,
         // sur toute la hauteur — une matière, pas un trait posé sur l'image.
         val hingeWidth = HingeWidth.toPx()
@@ -564,24 +554,6 @@ private fun HeroBookSurfaceFinish(modifier: Modifier = Modifier) {
     }
 }
 
-private val paperGrainPaint: AndroidPaint by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-    val random = Random(PAPER_GRAIN_SEED)
-    val pixels = IntArray(PAPER_GRAIN_TILE_SIZE * PAPER_GRAIN_TILE_SIZE) {
-        if (random.nextBoolean()) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
-    }
-    val bitmap = Bitmap.createBitmap(PAPER_GRAIN_TILE_SIZE, PAPER_GRAIN_TILE_SIZE, Bitmap.Config.ARGB_8888).apply {
-        setPixels(pixels, 0, PAPER_GRAIN_TILE_SIZE, 0, 0, PAPER_GRAIN_TILE_SIZE, PAPER_GRAIN_TILE_SIZE)
-    }
-    AndroidPaint().apply {
-        shader = BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-        alpha = PAPER_GRAIN_ALPHA
-        isFilterBitmap = false
-    }
-}
-
-private const val PAPER_GRAIN_TILE_SIZE = 96
-private const val PAPER_GRAIN_ALPHA = 13
-private const val PAPER_GRAIN_SEED = 0x1A2B3C
 private val SpineHighlightWidth = 2.dp
 
 /** Largeur du pli du dos de la couverture mise en avant. */
