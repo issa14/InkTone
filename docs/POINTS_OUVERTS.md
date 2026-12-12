@@ -24,17 +24,13 @@ des incertitudes, pas des défauts confirmés.
    par le surlignage mot à mot.
 4. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-5. **P2 — Sélection multiple** : la rendre disponible dans les détails de
-   séries, genres et auteurs.
-6. **P2 — Métadonnées de livre** : permettre de corriger titre et auteur,
-   particulièrement pour les TXT.
-7. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
+5. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
    réintroduire une démo réelle.
-8. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
-9. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
+6. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
+7. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
    par application externe.
-10. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
-    remplacer la vue web existante.
+8. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
+   remplacer la vue web existante.
 
 ## Défauts
 
@@ -50,14 +46,9 @@ des incertitudes, pas des défauts confirmés.
 
 ## Manques
 
-- **Sélection multiple hors de Livres** : dans le détail d'une série, d'un
-  genre ou d'un auteur, l'appui long ouvre encore le menu du livre
-  (`PublicationListRow` sans `onLongClick`).
 - **Étiquettes** : aucun concept d'étiquette dans le modèle ni dans la base.
   Lot à part, à brancher sur la sélection multiple (table, migration et son
   test, filtre, gestion des étiquettes).
-- **Modifier le titre et l'auteur d'un livre** : rien ne le permet, quel que
-  soit le format. Utile surtout pour les TXT, titrés par leur nom de fichier.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes. Lot à
   chiffrer.
