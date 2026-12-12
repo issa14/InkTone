@@ -38,7 +38,7 @@
     <string name="library_series_chip_in_progress">En cours</string>
     <string name="library_series_chip_az">A–Z</string>
     <string name="library_series_chip_most_volumes">Plus de tomes</string>
-    <string name="library_series_status_in_progress">En cours · T%1$s</string>
+    <string name="library_series_status_in_progress">En cours · %1$s</string>
     <string name="library_series_status_in_progress_plain">En cours</string>
     <string name="library_series_status_finished">Terminée</string>
     <string name="library_series_status_to_start">À démarrer</string>
