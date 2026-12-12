@@ -9,6 +9,11 @@ import com.inktone.domain.service.SeriesNormalizer
  * distincts, à défaut titres distincts). Les deux diffèrent quand un même tome existe en
  * double (réimport, édition révisée) : c'est exactement ce que l'heuristique de
  * requalification doit distinguer d'une vraie série.
+ *
+ * [mainAuthor] est l'auteur le plus fréquent sur **tous** les auteurs de tous les livres
+ * du groupe (pas seulement le premier de chaque livre) — un co-auteur récurrent ne peut
+ * donc pas battre l'auteur principal. Égalité départagée par l'ordre binaire, pour un
+ * résultat totalement déterministe ; `null` quand aucun livre ne porte d'auteur.
  */
 data class SeriesGroup(
     val key: String,
@@ -17,6 +22,7 @@ data class SeriesGroup(
     val volumeCount: Int,
     val status: SeriesStatus,
     val hasExplicitIndexes: Boolean,
+    val mainAuthor: String? = null,
 )
 
 /**
@@ -64,6 +70,7 @@ object SeriesGrouping {
             volumeCount = volumeCount,
             status = statusOf(books, volumeCount),
             hasExplicitIndexes = indexes.isNotEmpty(),
+            mainAuthor = pickMainAuthor(books),
         )
     }
 
@@ -95,6 +102,23 @@ object SeriesGrouping {
             .first()
             .key
     }
+
+    /**
+     * Auteur principal, indépendant de l'ordre d'arrivée : l'auteur le plus fréquent sur
+     * l'ensemble des auteurs de tous les livres, égalités par ordre binaire. Ne normalise
+     * pas la casse : deux orthographes du même nom comptent séparément, et la plus
+     * fréquente gagne — même principe que [pickDisplayName], sans préférence esthétique.
+     */
+    private fun pickMainAuthor(books: List<Publication>): String? =
+        books
+            .flatMap { it.authors }
+            .filter { it.isNotBlank() }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .firstOrNull()
+            ?.key
 
     /** Fidélité d'une orthographe : initiale majuscule et diacritiques conservés. */
     private fun spellingQuality(name: String): Int {

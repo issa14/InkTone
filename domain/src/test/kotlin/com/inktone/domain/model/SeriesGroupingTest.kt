@@ -14,9 +14,11 @@ class SeriesGroupingTest {
         key: String? = null,
         status: SeriesStatus? = null,
         manual: Boolean = false,
+        authors: List<String> = emptyList(),
     ) = Publication(
         id = id, title = title, format = PublicationFormat.EPUB, fileUri = "content://$id",
         fileHash = "hash-$id", fileSize = 1, chapterCount = 1, importDate = 0,
+        authors = authors,
         seriesName = series, seriesIndex = index,
         seriesDisplayName = displayName ?: series?.let { com.inktone.domain.service.SeriesNormalizer.canonicalize(it, index)?.displayName },
         seriesNormalizedKey = key ?: series?.let { com.inktone.domain.service.SeriesNormalizer.canonicalize(it, index)?.normalizedKey },
@@ -66,6 +68,55 @@ class SeriesGroupingTest {
         val backward = SeriesGrouping.group(books.reversed())
 
         assertEquals(forward, backward)
+    }
+
+    @Test
+    fun `l'auteur principal est l'auteur le plus frequent sur tous les auteurs`() {
+        // « Frank Herbert » signe deux tomes sur trois ; un co-auteur n'en signe qu'un seul.
+        val groups = SeriesGrouping.group(
+            listOf(
+                book("1", series = "Dune", index = 1f, authors = listOf("Frank Herbert", "Brian Herbert")),
+                book("2", series = "Dune", index = 2f, authors = listOf("Frank Herbert")),
+                book("3", series = "Dune", index = 3f, authors = listOf("Kevin J. Anderson")),
+            ),
+        )
+
+        assertEquals("Frank Herbert", groups.single().mainAuthor)
+    }
+
+    @Test
+    fun `a egalite de frequence, l'auteur principal suit l'ordre binaire`() {
+        val groups = SeriesGrouping.group(
+            listOf(
+                book("1", series = "Recueil", index = 1f, authors = listOf("Zoé")),
+                book("2", series = "Recueil", index = 2f, authors = listOf("Alice")),
+            ),
+        )
+
+        assertEquals("Alice", groups.single().mainAuthor)
+    }
+
+    @Test
+    fun `l'auteur principal est null quand aucun livre ne porte d'auteur`() {
+        val groups = SeriesGrouping.group(
+            listOf(
+                book("1", series = "Anonymes", index = 1f),
+                book("2", series = "Anonymes", index = 2f),
+            ),
+        )
+
+        assertEquals(null, groups.single().mainAuthor)
+    }
+
+    @Test
+    fun `l'auteur principal ne depend pas de l'ordre de la collection`() {
+        val books = listOf(
+            book("1", series = "Zeta", index = 1f, authors = listOf("Anne")),
+            book("2", series = "Zeta", index = 2f, authors = listOf("Benoît")),
+            book("3", series = "Zeta", index = 3f, authors = listOf("Anne")),
+        )
+
+        assertEquals(SeriesGrouping.group(books), SeriesGrouping.group(books.reversed()))
     }
 
     @Test
