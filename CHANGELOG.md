@@ -3,6 +3,18 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.1] — en préparation
+
+### Narration
+
+- Remplace UPMC par Siwis pour la voix française hors ligne, avec son
+  attribution CC-BY-4.0 dans l'écran « À propos ».
+
+### Notes
+
+- Ouvre le passage cité d'une note libre dans le lecteur, sans déplacer la
+  position de lecture.
+
 ## [1.1.0] — 2026-12-03
 
 Près de six cents commits depuis la 1.0.0 : nouvelle navigation, PDF de premier
