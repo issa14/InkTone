@@ -5,7 +5,9 @@ import com.inktone.core.testing.fake.FakePreAnalysisStore
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.SeriesSource
 import com.inktone.domain.usecase.ChangePublicationLanguageUseCase
+import com.inktone.domain.usecase.OverridePublicationSeriesUseCase
 import com.inktone.domain.usecase.UpdatePublicationMetadataUseCase
 import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +39,13 @@ class PublicationInfoViewModelTest {
         repository,
         UpdatePublicationMetadataUseCase(repository),
         ChangePublicationLanguageUseCase(repository, FakePreAnalysisStore(), FakeChapterParser()),
+        OverridePublicationSeriesUseCase(repository),
     )
 
-    private fun publication(language: String? = null) = Publication(
+    private fun publication(language: String? = null, series: String? = null, derivedIndex: Float? = null) = Publication(
         id = "book-1", title = "Titre", authors = listOf("Auteur un", "Auteur deux"), language = language,
+        seriesName = series, seriesDisplayName = series, seriesNormalizedKey = series?.lowercase(),
+        seriesSource = series?.let { SeriesSource.METADATA }, seriesDerivedIndex = derivedIndex,
         format = PublicationFormat.EPUB, fileUri = "content://fake/1", fileHash = "hash-1",
         fileSize = 100L, chapterCount = 10, importDate = 0L,
     )
@@ -130,5 +135,64 @@ class PublicationInfoViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("de", repository.getById("book-1")!!.language)
+    }
+
+    @Test
+    fun charge_la_serie_et_le_tome_affiches() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication(series = "Dune", derivedIndex = 1.5f)) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Dune", viewModel.state.value.seriesName)
+        assertEquals("1,5", viewModel.state.value.volumeText)
+        assertFalse(viewModel.state.value.showManualSeriesNote)
+    }
+
+    @Test
+    fun modifier_la_serie_pose_une_correction_manuelle() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication(series = "Dune", derivedIndex = 1f)) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(PublicationInfoIntent.SetVolume("2.5"))
+        assertTrue(viewModel.state.value.showManualSeriesNote)
+        viewModel.onIntent(PublicationInfoIntent.Save)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val saved = repository.getById("book-1")!!
+        assertTrue(saved.seriesManualOverride)
+        assertEquals(2.5f, saved.seriesEffectiveIndex)
+        assertEquals("Dune", saved.seriesName)
+    }
+
+    @Test
+    fun corriger_le_titre_ne_verrouille_pas_la_serie() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication(series = "Dune", derivedIndex = 1f)) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(PublicationInfoIntent.SetTitle("Autre titre"))
+        viewModel.onIntent(PublicationInfoIntent.Save)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(repository.getById("book-1")!!.seriesManualOverride)
+    }
+
+    @Test
+    fun un_tome_invalide_desactive_l_enregistrement() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication(series = "Dune")) }
+        val viewModel = viewModel(repository)
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(PublicationInfoIntent.SetVolume("deux"))
+        assertFalse(viewModel.state.value.canSave)
+        viewModel.onIntent(PublicationInfoIntent.SetVolume("-1"))
+        assertFalse(viewModel.state.value.canSave)
+        viewModel.onIntent(PublicationInfoIntent.SetVolume("2"))
+        assertTrue(viewModel.state.value.canSave)
     }
 }

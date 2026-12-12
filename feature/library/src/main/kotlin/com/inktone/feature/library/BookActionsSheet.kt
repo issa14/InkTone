@@ -207,6 +207,13 @@ fun BookDetailsSheet(
             Spacer(Modifier.height(InkToneSpacing.sm))
             if (publication.authors.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_authors), publication.authors.cleanedAuthorsForDisplay())
             publication.publisher?.let { DetailRow(stringResource(R.string.book_detail_publisher), it) }
+            (publication.seriesDisplayName ?: publication.seriesName)?.let { series ->
+                val volume = tomeLabel(publication.seriesEffectiveIndex)
+                DetailRow(
+                    stringResource(R.string.book_detail_series),
+                    if (volume == null) series else stringResource(R.string.book_detail_series_value, series, volume),
+                )
+            }
             DetailRow(
                 stringResource(R.string.book_detail_language),
                 languageForDisplay(publication.language, LocalConfiguration.current.locales[0]).resolve(),

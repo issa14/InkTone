@@ -146,6 +146,8 @@
     <string name="book_detail_pages">Pages</string>
     <string name="book_detail_chapters">Chapters</string>
     <string name="book_detail_imported">Imported on</string>
+    <string name="book_detail_series">Series</string>
+    <string name="book_detail_series_value">%1$s · %2$s</string>
     <string name="book_detail_edit">Edit book info</string>
     <string name="book_language_title">Book language</string>
     <string name="book_language_explanation">Used to split sentences, choose the voice and hyphenate words at the end of lines.</string>
@@ -277,6 +279,10 @@
     <string name="publication_info_title">Book info</string>
     <string name="publication_info_field_title">Title</string>
     <string name="publication_info_field_authors">Author(s)</string>
+    <string name="publication_info_field_series">Series</string>
+    <string name="publication_info_field_volume">Volume</string>
+    <string name="publication_info_volume_invalid">A positive number, for example 2 or 1.5</string>
+    <string name="publication_info_series_manual">Set manually: won\'t be recalculated</string>
     <string name="publication_info_authors_hint">One author per line</string>
     <string name="publication_info_save">Save</string>
     <string name="free_note_no_books">No books in your library yet.</string>

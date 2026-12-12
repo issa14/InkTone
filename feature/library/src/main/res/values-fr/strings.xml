@@ -150,6 +150,8 @@
     <string name="book_detail_pages">Pages</string>
     <string name="book_detail_chapters">Chapitres</string>
     <string name="book_detail_imported">Importé le</string>
+    <string name="book_detail_series">Série</string>
+    <string name="book_detail_series_value">%1$s · %2$s</string>
     <string name="book_detail_edit">Modifier les infos du livre</string>
     <string name="book_language_title">Langue du livre</string>
     <string name="book_language_explanation">Sert à découper les phrases, choisir la voix et couper les mots en fin de ligne.</string>
@@ -286,6 +288,10 @@
     <string name="publication_info_title">Infos du livre</string>
     <string name="publication_info_field_title">Titre</string>
     <string name="publication_info_field_authors">Auteur(s)</string>
+    <string name="publication_info_field_series">Série</string>
+    <string name="publication_info_field_volume">Tome</string>
+    <string name="publication_info_volume_invalid">Un nombre positif, par exemple 2 ou 1,5</string>
+    <string name="publication_info_series_manual">Corrigé manuellement : ne sera plus recalculé</string>
     <string name="publication_info_authors_hint">Un auteur par ligne</string>
     <string name="publication_info_save">Enregistrer</string>
     <string name="free_note_no_books">Aucun livre dans votre bibliothèque.</string>

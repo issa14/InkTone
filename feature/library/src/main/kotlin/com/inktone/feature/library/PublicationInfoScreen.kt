@@ -2,15 +2,19 @@ package com.inktone.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.designsystem.AppIcon
@@ -35,7 +41,7 @@ import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.domain.valueobject.ContentLanguage
 
 /**
- * « Infos du livre » (point P2) : corrige le titre, les auteurs et la langue. Un auteur par
+ * « Infos du livre » (point P2) : corrige le titre, les auteurs, la série et la langue. Un auteur par
  * ligne ; les lignes vides sont retirées à l'enregistrement. La coche n'est active qu'avec un
  * titre non vide. Seul écran de correction d'un livre : la fiche de détails y mène par son crayon.
  */
@@ -102,6 +108,11 @@ fun PublicationInfoScreen(
                 shape = InkToneTextField.shape,
                 modifier = Modifier.fillMaxWidth(),
             )
+            SeriesFields(
+                state = state,
+                onSeriesName = { viewModel.onIntent(PublicationInfoIntent.SetSeriesName(it)) },
+                onVolume = { viewModel.onIntent(PublicationInfoIntent.SetVolume(it)) },
+            )
             LanguageField(
                 selected = state.language,
                 onSelect = { viewModel.onIntent(PublicationInfoIntent.SetLanguage(it)) },
@@ -143,3 +154,55 @@ private fun LanguageField(selected: ContentLanguage, onSelect: (ContentLanguage)
         }
     }
 }
+
+/**
+ * Série et tome côte à côte. Les modifier pose une correction manuelle : la mention le dit,
+ * pour qu'on sache qu'aucun import ni recalcul ne reviendra dessus.
+ */
+@Composable
+private fun SeriesFields(
+    state: PublicationInfoUiState,
+    onSeriesName: (String) -> Unit,
+    onVolume: (String) -> Unit,
+) {
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+            OutlinedTextField(
+                value = state.seriesName,
+                onValueChange = onSeriesName,
+                label = { Text(stringResource(R.string.publication_info_field_series)) },
+                singleLine = true,
+                shape = InkToneTextField.shape,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = state.volumeText,
+                onValueChange = onVolume,
+                label = { Text(stringResource(R.string.publication_info_field_volume)) },
+                singleLine = true,
+                // Un tome n'a de sens que dans une série.
+                enabled = state.seriesName.isNotBlank(),
+                isError = !state.isVolumeValid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = InkToneTextField.shape,
+                modifier = Modifier.width(VolumeFieldWidth),
+            )
+        }
+        val note = when {
+            !state.isVolumeValid -> stringResource(R.string.publication_info_volume_invalid)
+            state.showManualSeriesNote -> stringResource(R.string.publication_info_series_manual)
+            else -> null
+        }
+        if (note != null) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (state.isVolumeValid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = InkToneSpacing.lg, top = InkToneSpacing.xs),
+            )
+        }
+    }
+}
+
+/** Assez pour « 12,5 » et le libellé « Tome ». */
+private val VolumeFieldWidth = 96.dp
