@@ -157,6 +157,17 @@ class SeriesUiStateTest {
         assertEquals(listOf("Entamée"), gridFor(SeriesStatusFilter.IN_PROGRESS))
         assertEquals(listOf("Vierge"), gridFor(SeriesStatusFilter.NOT_STARTED))
         assertEquals(listOf("Finie"), gridFor(SeriesStatusFilter.FINISHED))
+        // Les comptes des pilules portent sur toutes les séries, quel que soit le filtre actif.
+        assertEquals(
+            mapOf(
+                SeriesStatusFilter.ALL to 3,
+                SeriesStatusFilter.IN_PROGRESS to 1,
+                SeriesStatusFilter.NOT_STARTED to 1,
+                SeriesStatusFilter.FINISHED to 1,
+            ),
+            SeriesUiState(isLoading = false, summaries = summaries)
+                .copy(statusFilter = SeriesStatusFilter.FINISHED).withDerivedFields().statusCounts,
+        )
     }
 
     @Test

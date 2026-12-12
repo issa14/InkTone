@@ -76,8 +76,9 @@ internal fun LibraryFilterChips(
     }
 }
 
+/** Pilule de texte qui ouvre quelque chose (un écran, un menu) au lieu de filtrer. */
 @Composable
-private fun GroupPill(label: String, symbol: AppSymbol, onClick: () -> Unit) {
+internal fun GroupPill(label: String, symbol: AppSymbol, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

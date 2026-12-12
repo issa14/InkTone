@@ -2,7 +2,6 @@ package com.inktone.feature.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,21 +20,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -127,22 +123,30 @@ fun SeriesScreen(
             )
         },
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            when {
-                state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                state.isEmpty -> InkToneEmptyState(
-                    icon = AppSymbol.Books,
-                    title = stringResource(R.string.library_series_empty_title),
-                    message = stringResource(R.string.library_series_empty_message),
-                )
-                else -> SeriesContent(
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            // Fixe sous la barre, comme dans Livres : le filtre actif reste visible au défilement.
+            if (!state.isLoading && !state.isEmpty) {
+                SeriesControlRow(
                     state = state,
-                    onOpenSeries = { viewModel.onIntent(SeriesIntent.OpenSeries(it)) },
                     onStatusFilter = { viewModel.onIntent(SeriesIntent.SetStatusFilter(it)) },
                     onSortMode = { viewModel.onIntent(SeriesIntent.SetSortMode(it)) },
                 )
+            }
+            Box(Modifier.weight(1f)) {
+                when {
+                    state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    state.isEmpty -> InkToneEmptyState(
+                        icon = AppSymbol.Books,
+                        title = stringResource(R.string.library_series_empty_title),
+                        message = stringResource(R.string.library_series_empty_message),
+                    )
+                    else -> SeriesContent(
+                        state = state,
+                        onOpenSeries = { viewModel.onIntent(SeriesIntent.OpenSeries(it)) },
+                    )
+                }
             }
         }
     }
@@ -152,8 +156,6 @@ fun SeriesScreen(
 private fun SeriesContent(
     state: SeriesUiState,
     onOpenSeries: (String) -> Unit,
-    onStatusFilter: (SeriesStatusFilter) -> Unit,
-    onSortMode: (SeriesSortMode) -> Unit,
 ) = BoxWithConstraints {
     val columns = genreColumnsFor(maxWidth, LocalDensity.current.fontScale)
     val cardWidth = (maxWidth - InkToneSpacing.screenHorizontal * 2 - InkToneSpacing.md * (columns - 1)) / columns
@@ -167,14 +169,6 @@ private fun SeriesContent(
         horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
     ) {
-        item(key = "controls", span = { GridItemSpan(maxLineSpan) }) {
-            SeriesControlRow(
-                statusFilter = state.statusFilter,
-                sortMode = state.sortMode,
-                onStatusFilter = onStatusFilter,
-                onSortMode = onSortMode,
-            )
-        }
         if (state.isFilteredEmpty) {
             item(key = "filtered-empty", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
@@ -212,39 +206,36 @@ private fun SeriesContent(
 }
 
 /**
- * Statut en chips à choix unique (un filtre se voit d'un coup d'œil) ; le tri,
- * qui n'est pas un filtre, passe par un menu discret sous les chips.
+ * Même rangée que les filtres de Livres ([SlidingFilterRow]) : statuts à choix
+ * unique avec leur compte, puis, après le séparateur, le tri, qui n'est pas un
+ * filtre et ouvre un menu — comme Séries et Genres y ouvrent un écran.
  */
 @Composable
 private fun SeriesControlRow(
-    statusFilter: SeriesStatusFilter,
-    sortMode: SeriesSortMode,
+    state: SeriesUiState,
     onStatusFilter: (SeriesStatusFilter) -> Unit,
     onSortMode: (SeriesSortMode) -> Unit,
 ) {
     var sortMenuOpen by remember { mutableStateOf(false) }
-    Column {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm),
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-        ) {
-            SeriesStatusFilter.entries.forEach { filter ->
-                FilterChip(
-                    selected = statusFilter == filter,
-                    onClick = { onStatusFilter(filter) },
-                    label = { Text(stringResource(filter.labelRes())) },
-                )
-            }
-        }
-        Box(Modifier.align(Alignment.End)) {
-            TextButton(onClick = { sortMenuOpen = true }) {
-                AppIcon(
-                    AppSymbol.Sort,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = InkToneSpacing.xs).size(18.dp),
-                )
-                Text(stringResource(R.string.library_series_sort_label, stringResource(sortMode.labelRes())))
-            }
+    SlidingFilterRow(
+        options = SeriesStatusFilter.entries.map { it to stringResource(it.labelRes()) },
+        selected = state.statusFilter,
+        onSelect = onStatusFilter,
+        // Les comptes portent sur toutes les séries : pendant une recherche, ils seraient faux.
+        countOf = { filter -> state.statusCounts[filter].takeIf { state.searchQuery.isBlank() } },
+    ) {
+        Box(
+            Modifier
+                .padding(horizontal = InkToneSpacing.sm)
+                .size(width = 1.dp, height = 20.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+        Box {
+            GroupPill(
+                stringResource(R.string.library_series_sort_label, stringResource(state.sortMode.labelRes())),
+                AppSymbol.ArrowDropDown,
+                onClick = { sortMenuOpen = true },
+            )
             DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                 SeriesSortMode.entries.forEach { mode ->
                     DropdownMenuItem(
@@ -253,7 +244,7 @@ private fun SeriesControlRow(
                             sortMenuOpen = false
                             onSortMode(mode)
                         },
-                        trailingIcon = if (mode == sortMode) {
+                        trailingIcon = if (mode == state.sortMode) {
                             { AppIcon(AppSymbol.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                         } else {
                             null

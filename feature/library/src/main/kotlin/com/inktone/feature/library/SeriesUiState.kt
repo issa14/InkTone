@@ -46,6 +46,8 @@ data class SeriesUiState(
     val searchQuery: String = "",
     val sortMode: SeriesSortMode = SeriesSortMode.ALPHABETICAL,
     val statusFilter: SeriesStatusFilter = SeriesStatusFilter.ALL,
+    /** Nombre de séries par filtre de statut, sur toutes les séries (comptes des pilules). */
+    val statusCounts: Map<SeriesStatusFilter, Int> = emptyMap(),
     /** Séries de toute la bibliothèque, avant recherche/tri — IGNORED exclu. */
     val summaries: List<SeriesSummary> = emptyList(),
     val grid: List<SeriesSummary> = emptyList(),
@@ -76,7 +78,11 @@ data class SeriesUiState(
             SeriesSortMode.RECENTLY_READ ->
                 compareBy<SeriesSummary, Long?>(nullsLast(reverseOrder())) { it.lastReadAt }.then(byName)
         }
+        val countsByStatus = summaries.groupingBy { it.progress.status }.eachCount()
         return copy(
+            statusCounts = SeriesStatusFilter.entries.associateWith { filter ->
+                filter.status?.let { countsByStatus[it] ?: 0 } ?: summaries.size
+            },
             grid = filtered.filter { !it.isSuspicious && !it.isSingleVolume }.sortedWith(bySortMode),
             singleVolume = filtered.filter { !it.isSuspicious && it.isSingleVolume }.sortedWith(byName),
             toVerify = filtered.filter { it.isSuspicious }.sortedWith(byName),
