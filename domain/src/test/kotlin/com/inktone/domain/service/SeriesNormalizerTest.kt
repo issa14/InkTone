@@ -62,6 +62,20 @@ class SeriesNormalizerTest {
     }
 
     @Test
+    fun `un marqueur de tome au milieu du nom donne le nom de serie et le tome`() {
+        val parsed = SeriesNormalizer.extractIndex("Harry Potter - Tome 4 : La coupe de feu")
+
+        assertEquals("Harry Potter", parsed.baseName)
+        assertEquals(4f, parsed.index)
+        assertEquals("harry potter", SeriesNormalizer.normalize(parsed.baseName))
+    }
+
+    @Test
+    fun `un marqueur au milieu du nom ne casse pas un titre sans tome`() {
+        assertNull(SeriesNormalizer.extractIndex("La Guerre des mondes").index)
+    }
+
+    @Test
     fun `un index decimal explicite est conserve`() {
         assertEquals(1.5f, SeriesNormalizer.extractIndex("Les Immortels Tome 1,5").index)
     }

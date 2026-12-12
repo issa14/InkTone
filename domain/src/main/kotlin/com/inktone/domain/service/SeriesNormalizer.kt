@@ -87,6 +87,15 @@ object SeriesNormalizer {
                 isExplicitVolume = true,
             )
         }
+        // Marqueur de tome AU MILIEU du nom (« Harry Potter - Tome 1 : L'école des sorciers ») :
+        // fréquent dans les EPUB français. Le nom de série est ce qui précède le marqueur.
+        VolumeMarkerAnywhere.find(trimmed)?.let { match ->
+            val base = match.groupValues[1].trim().trimEnd('-', '–', '—', ':', ',', ';').trim()
+            val number = parseNumber(match.groupValues[2]) ?: romanToInt(match.groupValues[2])
+            if (base.isNotEmpty() && number != null && base.split(WHITESPACE).any { it.isNotEmpty() }) {
+                return SeriesParsed(baseName = base, index = number, isExplicitVolume = true)
+            }
+        }
         BareDigits.find(trimmed)?.let { match ->
             val base = match.groupValues[1].trim()
             val digits = match.groupValues[2]
@@ -141,6 +150,9 @@ object SeriesNormalizer {
         """(?i)^(.*?)\s+(?:tome|vol\.?|volume|livre|book|#)\s*([ivxlcdm]+|\d+(?:[.,]\d+)?)\s*$""",
     )
     private val NumeroToken = Regex("""(?i)^(.*?)\s+n[°º]\s*(\d+(?:[.,]\d+)?)\s*$""")
+    private val VolumeMarkerAnywhere = Regex(
+        """(?i)^(.*?)\s*[-–—:,]?\s*\b(?:tome|vol\.?|volume|livre|book|#)\s*([ivxlcdm]+|\d+(?:[.,]\d+)?)\b""",
+    )
     private val BareDigits = Regex("""^(.*?)\s+(\d{1,3})\s*$""")
 
     private fun parseNumber(token: String): Float? = token.replace(',', '.').toFloatOrNull()

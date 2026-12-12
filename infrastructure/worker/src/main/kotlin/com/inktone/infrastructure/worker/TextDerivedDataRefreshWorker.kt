@@ -13,6 +13,7 @@ import com.inktone.domain.usecase.BackfillFinishedDatesUseCase
 import com.inktone.domain.usecase.BackfillChapterLengthsUseCase
 import com.inktone.domain.usecase.CopyLibraryToPrivateStorageUseCase
 import com.inktone.domain.service.PreAnalysisStore
+import com.inktone.domain.service.SeriesDiagnostics
 import com.inktone.domain.usecase.RefreshTextDerivedDataUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -42,6 +43,7 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
     private val backfillFinishedDates: BackfillFinishedDatesUseCase,
     private val backfillSeriesMetadata: BackfillSeriesMetadataUseCase,
     private val preAnalysisStore: PreAnalysisStore,
+    private val publicationRepository: com.inktone.domain.repository.PublicationRepository,
     private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
 
@@ -70,6 +72,13 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         // Forme dérivée des séries (MIGRATION_62_63) : clé de regroupement, nom affiché, statut.
         // Ne touche jamais une surcharge manuelle.
         val series = backfillSeriesMetadata()
+        // Rapport ciblé de la chaîne des séries : « adb logcat -s SeriesDiagnostics:D » puis
+        // chercher le titre qui manque à l'écran Séries. Journalisé après le backfill, donc avec
+        // les formes dérivées à jour.
+        runCatching {
+            val report = SeriesDiagnostics.report(publicationRepository.observeAll().first())
+            report.lineSequence().forEach { Log.d("SeriesDiagnostics", it) }
+        }
         return Result.success(
             workDataOf(
                 KEY_REFRESHED to outcome.refreshed,
