@@ -13,6 +13,8 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -317,8 +319,7 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
                         onClick(label = openLabel) { onBookClick(book.id); true }
                     },
             ) {
-                Box {
-                    BookCoverThumbnail(book.coverUri, width = ShelfCoverWidth, height = ShelfCoverHeight)
+                BookCoverThumbnail(book.coverUri, width = ShelfCoverWidth, height = ShelfCoverHeight, book.coverAspectRatio) {
                     if (book.isFinished) {
                         // Coche discrète, posée sur le coin : le livre a été terminé dans la période.
                         Box(
@@ -349,6 +350,10 @@ private fun BookShelf(books: List<ShelfBook>, onBookClick: (String) -> Unit) {
 // Assez grandes pour se lire comme des livres, l'écran ayant de la place depuis le retrait de l'objectif.
 private val ShelfCoverWidth = 80.dp
 private val ShelfCoverHeight = 120.dp
+
+/** Mêmes bornes que les couvertures de la bibliothèque : une image aberrante garde un format de livre. */
+private const val MinCoverAspectRatio = 0.55f
+private const val MaxCoverAspectRatio = 0.8f
 
 private const val SummaryStackFontScale = 1.3f
 
@@ -458,7 +463,7 @@ private fun Section3CurrentBook(book: CurrentBookState, remainingTime: UiText?, 
                 modifier = Modifier.padding(InkToneSpacing.cardPadding).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BookCoverThumbnail(book.coverUri, width = 40.dp, height = 56.dp)
+                BookCoverThumbnail(book.coverUri, width = 40.dp, height = 56.dp, book.coverAspectRatio)
                 Spacer(Modifier.width(InkToneSpacing.md))
                 Column(Modifier.weight(1f)) {
                     Text(book.title.cleanedForDisplay(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -492,9 +497,17 @@ private fun Section3CurrentBook(book: CurrentBookState, remainingTime: UiText?, 
 
 // Couverture réelle, repli sur une vignette neutre si `coverUri` est absent ou
 // illisible (même résolution d'URI que `BookCover` de `feature/library`, dupliquée :
-// les modules de fonctionnalité ne dépendent pas les uns des autres).
+// les modules de fonctionnalité ne dépendent pas les uns des autres). Format réel connu :
+// couverture entière, posée au pied de sa case.
 @Composable
-private fun BookCoverThumbnail(coverUri: String?, width: Dp, height: Dp) {
+private fun BookCoverThumbnail(
+    coverUri: String?,
+    width: Dp,
+    height: Dp,
+    aspectRatio: Float? = null,
+    // Posé sur la couverture elle-même, pas sur sa case.
+    overlay: @Composable BoxScope.() -> Unit = {},
+) {
     val context = LocalContext.current
     val coverModel: Any? = remember(coverUri) {
         when {
@@ -513,16 +526,22 @@ private fun BookCoverThumbnail(coverUri: String?, width: Dp, height: Dp) {
         }
     }
     if (coverModel == null) {
-        placeholder()
+        Box { placeholder(); overlay() }
         return
     }
-    SubcomposeAsyncImage(
-        model = ImageRequest.Builder(context).data(coverModel).crossfade(true).build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.size(width, height).clip(shape),
-        error = { placeholder() },
-    )
+    val ratio = aspectRatio?.coerceIn(MinCoverAspectRatio, MaxCoverAspectRatio)
+    Box(Modifier.size(width, height), contentAlignment = Alignment.BottomCenter) {
+        Box(if (ratio != null) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize()) {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(context).data(coverModel).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(shape),
+                error = { placeholder() },
+            )
+            overlay()
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

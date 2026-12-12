@@ -164,6 +164,7 @@ private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit
                         showTitle = false,
                         showOverlays = false,
                         decodeWidth = coverWidth,
+                        shelf = true,
                     )
                 }
             }

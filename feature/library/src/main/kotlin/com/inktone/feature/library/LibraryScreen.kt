@@ -816,6 +816,7 @@ internal fun PublicationListRow(
                     onToggleFavorite = {},
                     showTitle = false,
                     showOverlays = false,
+                    shelf = true,
                 )
             }
             Column(

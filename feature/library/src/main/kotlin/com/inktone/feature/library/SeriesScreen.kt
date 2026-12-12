@@ -39,8 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -435,6 +433,7 @@ private fun SeriesStack(publications: List<Publication>, coverWidth: Dp, modifie
                         showOverlays = false,
                         decodeWidth = coverWidth,
                         crossfade = false,
+                        shelf = true,
                     )
                 } else {
                     val scale = if (depth == 1) BackCoverScale1 else BackCoverScale2
@@ -451,16 +450,14 @@ private fun SeriesStack(publications: List<Publication>, coverWidth: Dp, modifie
                                 x = coverWidth + StackSpread * depth - width,
                                 y = StackSpread * (2 - depth),
                             )
-                            .width(width)
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(Color.Black.copy(alpha = veil))
-                            },
+                            .width(width),
                         showTitle = false,
                         showOverlays = false,
                         decodeWidth = width,
                         elevation = 0.dp,
                         crossfade = false,
+                        shelf = true,
+                        dimAlpha = veil,
                     )
                 }
             }

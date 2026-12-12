@@ -129,6 +129,8 @@ fun BookCover(
     // Couverture entière à son format réel, posée au pied de sa case comme sur une étagère :
     // les rangées restent alignées et rien n'est recadré.
     shelf: Boolean = false,
+    // Voile sombre sur la couverture seule (tomes arrière de la pile Séries).
+    dimAlpha: Float = 0f,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -254,6 +256,10 @@ fun BookCover(
 
             if (physicalBookFinish) {
                 HeroBookSurfaceFinish(Modifier.fillMaxSize())
+            }
+
+            if (dimAlpha > 0f) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimAlpha)))
             }
 
             // Menu ⋮ — coin inférieur gauche. Glyphe blanc nu sur un halo sombre fondu, sans

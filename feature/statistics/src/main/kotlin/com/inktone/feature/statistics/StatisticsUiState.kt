@@ -76,4 +76,5 @@ data class ShelfBook(
     val coverUri: String?,
     val duration: UiText,
     val isFinished: Boolean = false,
+    val coverAspectRatio: Float? = null,
 )

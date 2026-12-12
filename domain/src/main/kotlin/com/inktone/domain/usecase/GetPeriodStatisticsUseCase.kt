@@ -31,6 +31,7 @@ data class BookReadInPeriod(
     val coverUri: String?,
     val durationMs: Long,
     val finishedInPeriod: Boolean = false,
+    val coverAspectRatio: Float? = null,
 )
 
 /**
@@ -92,6 +93,7 @@ class GetPeriodStatisticsUseCase(
                     coverUri = publication.coverUri,
                     durationMs = durationMs,
                     finishedInPeriod = finished,
+                    coverAspectRatio = publication.coverAspectRatio,
                 )
             }.sortedByDescending { it.durationMs }
 

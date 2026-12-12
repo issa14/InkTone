@@ -127,7 +127,10 @@ class StatisticsViewModel @Inject constructor(
             // écouté, un chiffre nu laisserait croire l'inverse.
             speed = averageWpm?.let { UiText(R.string.stats_reading_speed, it) },
             books = booksRead.map {
-                ShelfBook(it.publicationId, it.title, it.coverUri, duration(it.durationMs), isFinished = it.finishedInPeriod)
+                ShelfBook(
+                    it.publicationId, it.title, it.coverUri, duration(it.durationMs),
+                    isFinished = it.finishedInPeriod, coverAspectRatio = it.coverAspectRatio,
+                )
             },
             journalMonth = when (val p = period) {
                 is ReadingPeriod.Month -> p.yearMonth

@@ -14,4 +14,6 @@ data class CurrentBookState(
     val totalBookTimeMs: Long = 0,
     /** Longueur du livre en caractères (`ChapterLengths.total`), `null` si inconnue. */
     val totalChars: Int? = null,
+    /** Format de la couverture (`Publication.coverAspectRatio`), `null` si inconnu. */
+    val coverAspectRatio: Float? = null,
 )
