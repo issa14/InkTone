@@ -56,6 +56,20 @@
     <string name="library_series_to_verify_hint">Names that look like a series but are uncertain</string>
     <string name="library_series_empty_title">No series yet</string>
     <string name="library_series_empty_message">Series appear here once books share a series name.</string>
+    <string name="library_detail_continue">Continue · %1$s</string>
+    <string name="library_detail_continue_plain">Continue</string>
+    <string name="library_detail_start">Start · %1$s</string>
+    <string name="library_detail_start_plain">Start</string>
+    <string name="library_detail_reread">Reread · %1$s</string>
+    <string name="library_detail_reread_plain">Reread</string>
+    <plurals name="library_detail_volumes_finished">
+        <item quantity="one">%1$d / %2$d volume finished</item>
+        <item quantity="other">%1$d / %2$d volumes finished</item>
+    </plurals>
+    <string name="library_detail_missing_volume">Volume %1$d missing from the library</string>
+    <string name="library_detail_missing_volumes">Volumes %1$d to %2$d missing from the library</string>
+    <string name="library_detail_unnumbered_header">Unnumbered and special editions</string>
+    <string name="library_detail_read_label">Read</string>
     <string name="library_sort_by">Sort by</string>
     <string name="library_filter_by">Filter by</string>
     <string name="library_file_type">Document type</string>

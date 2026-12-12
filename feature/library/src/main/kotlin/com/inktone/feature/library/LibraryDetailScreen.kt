@@ -8,15 +8,21 @@ import com.inktone.core.designsystem.InkToneSpacing
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,6 +42,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -199,32 +206,67 @@ fun LibraryDetailScreen(
                     icon = AppSymbol.Books,
                     title = stringResource(R.string.library_detail_empty),
                 )
-                else -> LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
-                    items(state.displayedPublications, key = { it.id }) { publication ->
-                        val tap: (String) -> Unit = if (state.isSelecting) {
-                            { id -> viewModel.onIntent(LibraryDetailIntent.ToggleSelection(id)) }
-                        } else {
-                            { id -> viewModel.onIntent(LibraryDetailIntent.OpenPublication(id)) }
+                else -> {
+                    val showSeriesHeader = state.category == LibraryDetailCategory.SERIES &&
+                        state.searchQuery.isBlank() && !state.isSelecting
+                    val browsingSeries = state.seriesRows.isNotEmpty()
+                    val rows = if (browsingSeries) {
+                        state.seriesRows
+                    } else {
+                        state.displayedPublications.map { SeriesDetailRow.Volume(it.id) }
+                    }
+                    val byId = remember(state.displayedPublications) {
+                        state.displayedPublications.associateBy { it.id }
+                    }
+                    LazyColumn(contentPadding = PaddingValues(InkToneSpacing.sm).withBottomBarInset()) {
+                        if (showSeriesHeader) {
+                            item(key = "series-header") {
+                                SeriesDetailHeader(
+                                    state = state,
+                                    onOpen = { id -> viewModel.onIntent(LibraryDetailIntent.OpenPublication(id)) },
+                                )
+                            }
                         }
-                        PublicationListRow(
-                            publication = publication,
-                            onClick = { tap(publication.id) },
-                            onToggleFavorite = {
-                                viewModel.onIntent(LibraryDetailIntent.ToggleFavorite(publication.id, !publication.isFavorite))
-                            },
-                            progressPercent = state.progressMap[publication.id] ?: 0,
-                            onTogglePin = {
-                                viewModel.onIntent(LibraryDetailIntent.TogglePin(publication.id, !publication.isPinned))
-                            },
-                            onDelete = { viewModel.onIntent(LibraryDetailIntent.DeletePublication(publication.id)) },
-                            onSetReadingStatus = { isRead ->
-                                viewModel.onIntent(LibraryDetailIntent.SetReadingStatus(publication.id, isRead))
-                            },
-                            onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
-                            onLongClick = { viewModel.onIntent(LibraryDetailIntent.ToggleSelection(publication.id)) },
-                            isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
-                            onEditMetadata = { onEditMetadata(publication.id) },
-                        )
+                        items(rows, key = { row ->
+                            when (row) {
+                                is SeriesDetailRow.Volume -> "volume-${row.id}"
+                                is SeriesDetailRow.MissingTomes -> "missing-${row.from}"
+                                SeriesDetailRow.UnnumberedHeader -> "unnumbered-header"
+                            }
+                        }) { row ->
+                            when (row) {
+                                is SeriesDetailRow.Volume -> {
+                                    val publication = byId[row.id] ?: return@items
+                                    val tap: (String) -> Unit = if (state.isSelecting) {
+                                        { id -> viewModel.onIntent(LibraryDetailIntent.ToggleSelection(id)) }
+                                    } else {
+                                        { id -> viewModel.onIntent(LibraryDetailIntent.OpenPublication(id)) }
+                                    }
+                                    PublicationListRow(
+                                        publication = publication,
+                                        onClick = { tap(publication.id) },
+                                        onToggleFavorite = {
+                                            viewModel.onIntent(LibraryDetailIntent.ToggleFavorite(publication.id, !publication.isFavorite))
+                                        },
+                                        progressPercent = state.progressMap[publication.id] ?: 0,
+                                        onTogglePin = {
+                                            viewModel.onIntent(LibraryDetailIntent.TogglePin(publication.id, !publication.isPinned))
+                                        },
+                                        onDelete = { viewModel.onIntent(LibraryDetailIntent.DeletePublication(publication.id)) },
+                                        onSetReadingStatus = { isRead ->
+                                            viewModel.onIntent(LibraryDetailIntent.SetReadingStatus(publication.id, isRead))
+                                        },
+                                        onChangeLanguage = { viewModel.onIntent(LibraryDetailIntent.ChangeLanguage(publication.id, it)) },
+                                        onLongClick = { viewModel.onIntent(LibraryDetailIntent.ToggleSelection(publication.id)) },
+                                        isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
+                                        onEditMetadata = { onEditMetadata(publication.id) },
+                                        isRead = state.category == LibraryDetailCategory.SERIES && publication.finishedAt != null,
+                                    )
+                                }
+                                is SeriesDetailRow.MissingTomes -> MissingTomesRow(row.from, row.to)
+                                SeriesDetailRow.UnnumberedHeader -> UnnumberedVolumeHeader()
+                            }
+                        }
                     }
                 }
             }
@@ -245,3 +287,124 @@ fun LibraryDetailScreen(
         )
     }
 }
+
+/**
+ * En-tête éditorial du détail d'une série : la couverture de référence (le
+ * tome ciblé, la même que la carte de la grille), le résumé de progression et
+ * un CTA unique — Continuer, Commencer ou Relire, toujours vers un tome précis.
+ */
+@Composable
+private fun SeriesDetailHeader(state: LibraryDetailUiState, onOpen: (String) -> Unit) {
+    val progress = state.seriesProgress ?: return
+    val target = progress.targetedPublicationId?.let { id -> state.publications.firstOrNull { it.id == id } }
+    val ctaLabel = when (progress.status) {
+        SeriesSagaStatus.TERMINEE -> progress.targetedIndex
+            ?.let { stringResource(R.string.library_detail_reread, tomeLabel(it) ?: "") }
+            ?: stringResource(R.string.library_detail_reread_plain)
+        SeriesSagaStatus.A_DEMARRER -> progress.targetedIndex
+            ?.let { stringResource(R.string.library_detail_start, tomeLabel(it) ?: "") }
+            ?: stringResource(R.string.library_detail_start_plain)
+        SeriesSagaStatus.EN_COURS -> progress.targetedIndex
+            ?.let { stringResource(R.string.library_detail_continue, tomeLabel(it) ?: "") }
+            ?: stringResource(R.string.library_detail_continue_plain)
+    }
+    Column(Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (target != null) {
+                BookCover(
+                    publication = target,
+                    onClick = null,
+                    onToggleFavorite = {},
+                    modifier = Modifier.width(HeaderCoverWidth),
+                    showTitle = false,
+                    showOverlays = false,
+                    decodeWidth = HeaderCoverWidth,
+                )
+            }
+            // Le nom de la série est déjà dans la barre du haut : l'en-tête ne le répète pas.
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = InkToneSpacing.md),
+            ) {
+                state.seriesMainAuthor?.let { author ->
+                    Text(
+                        author,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (progress.hasNumberedVolumes) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.library_detail_volumes_finished,
+                            progress.numberedCount,
+                            progress.numberedReadCount,
+                            progress.numberedCount,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress.numberedReadCount.toFloat() / progress.numberedCount },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = InkToneSpacing.sm)
+                            .height(3.dp),
+                    )
+                } else {
+                    Text(
+                        pluralStringResource(R.plurals.genres_book_count, state.publications.size, state.publications.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    )
+                }
+            }
+        }
+        Button(
+            onClick = { target?.let { onOpen(it.id) } },
+            enabled = target != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = InkToneSpacing.md),
+        ) {
+            Text(ctaLabel)
+        }
+    }
+}
+
+/** Intercalaire discret : des tomes attendus manquent, le tri n'est pas fautif. */
+@Composable
+private fun MissingTomesRow(from: Int, to: Int) {
+    Text(
+        if (from == to) {
+            stringResource(R.string.library_detail_missing_volume, from)
+        } else {
+            stringResource(R.string.library_detail_missing_volumes, from, to)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = InkToneSpacing.md, top = InkToneSpacing.sm, bottom = InkToneSpacing.sm),
+    )
+}
+
+/** Séparateur calme avant les tomes sans numéro, regroupés en fin de liste. */
+@Composable
+private fun UnnumberedVolumeHeader() {
+    Column(Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
+        HorizontalDivider(Modifier.padding(horizontal = InkToneSpacing.md))
+        Text(
+            stringResource(R.string.library_detail_unnumbered_header),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = InkToneSpacing.md, top = InkToneSpacing.sm),
+        )
+    }
+}
+
+private val HeaderCoverWidth = 64.dp

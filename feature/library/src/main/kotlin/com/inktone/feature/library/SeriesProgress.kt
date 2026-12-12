@@ -21,7 +21,10 @@ data class SeriesProgress(
     val numberedIndexes: List<Float>,
     /** Parmi [numberedIndexes], ceux dont **tous** les livres sont terminés. */
     val readIndexes: List<Float>,
-    /** Index entiers manquants strictement entre le premier et le dernier présents. */
+    /**
+     * Index entiers manquants de 1 (ou du premier présent s'il vaut 0) jusqu'au dernier présent :
+     * une série qui commence au T3 a perdu T1 et T2. Rien n'est supposé après le dernier.
+     */
     val missingIndexes: List<Float>,
     val status: SeriesSagaStatus,
     /** Livre à proposer (« Continuer », « Commencer », « Relire »), jamais null hors série vide. */
@@ -84,9 +87,10 @@ fun seriesProgress(
 
     val byIndex = numberedBooks.groupBy { it.seriesEffectiveIndex }
     val read = indexes.filter { index -> byIndex.getValue(index).all(finished) }
-    val missing = indexes.zipWithNext().flatMap { (from, to) ->
-        (from.toInt() + 1 until to.toInt()).map { it.toFloat() }
-    }
+    val present = indexes.mapTo(HashSet()) { it.toInt() }
+    val missing = (minOf(1, indexes.first().toInt())..indexes.last().toInt())
+        .filterNot { it in present }
+        .map { it.toFloat() }
 
     val targetIndex = indexes.firstOrNull { index -> byIndex.getValue(index).any(startedUnfinished) }
         ?: indexes.firstOrNull { index -> byIndex.getValue(index).none(finished) }

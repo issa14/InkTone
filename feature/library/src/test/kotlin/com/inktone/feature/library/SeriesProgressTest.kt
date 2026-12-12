@@ -99,12 +99,12 @@ class SeriesProgressTest {
     }
 
     @Test
-    fun `les trous sont strictement entre le premier et le dernier tome presents`() {
+    fun `les trous vont du tome 1 au dernier tome present`() {
+        // Une série qui commence au T2 a perdu le T1.
         assertEquals(
-            listOf(3f),
+            listOf(1f, 3f),
             seriesProgress(listOf(book("1", index = 2f), book("2", index = 4f)), emptySet()).missingIndexes,
         )
-        // Pas de trou « T1 absent » avant le premier tome possédé, ni après le dernier.
         assertEquals(
             listOf(3f),
             seriesProgress(
@@ -112,8 +112,9 @@ class SeriesProgressTest {
                 emptySet(),
             ).missingIndexes,
         )
+        // Un tome 0 (préquelle) n'impose rien ; rien n'est supposé après le dernier.
         assertTrue(
-            seriesProgress(listOf(book("1", index = 1f), book("2", index = 2f)), emptySet())
+            seriesProgress(listOf(book("0", index = 0f), book("1", index = 1f), book("2", index = 2f)), emptySet())
                 .missingIndexes.isEmpty(),
         )
     }

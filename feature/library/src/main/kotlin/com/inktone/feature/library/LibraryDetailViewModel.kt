@@ -149,12 +149,13 @@ class LibraryDetailViewModel @Inject constructor(
             ) { publications, readingStates -> publications to readingStates }.collect { (publications, readingStates) ->
                 // Audit v1.0.0 (AUDIT_CONSOLIDATION_V1.md, P5) — même fix
                 // que LibraryViewModel : boucle O(n) hors Main.
-                val progressMap = withContext(defaultDispatcher) {
-                    computeProgressMap(publications, readingStates)
+                val (progressMap, startedIds) = withContext(defaultDispatcher) {
+                    computeProgressMap(publications, readingStates) to startedPublicationIds(readingStates)
                 }
                 _state.value = _state.value.copy(
                     publications = publications,
                     progressMap = progressMap,
+                    startedIds = startedIds,
                     isLoading = false,
                 ).withDerivedFields(genreNames)
             }

@@ -773,6 +773,8 @@ internal fun PublicationListRow(
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean? = null,
     onEditMetadata: (() -> Unit)? = null,
+    // Détail d'une série : tome terminé — tonalité secondaire et « Lu », pas de barre.
+    isRead: Boolean = false,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -835,6 +837,7 @@ internal fun PublicationListRow(
                     Text(
                         publication.title.cleanedForDisplay(),
                         style = MaterialTheme.typography.titleSmall,
+                        color = if (isRead) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                         // Deux lignes : ce mode sert la reconnaissance par le texte
                         // (UX §Bibliothèque), un titre coupé à ~20 caractères la défait.
                         maxLines = 2,
@@ -861,6 +864,25 @@ internal fun PublicationListRow(
                         )
                     }
                 }
+                // Sous l'auteur, dans la colonne de lecture : l'état se lit avec le titre.
+                if (isRead) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = InkToneSpacing.xs),
+                    ) {
+                        AppIcon(
+                            AppSymbol.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(end = InkToneSpacing.xs).size(14.dp),
+                        )
+                        Text(
+                            stringResource(R.string.library_detail_read_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
             if (isSelected != null) {
                 // À la place du ⋮, dans sa zone de 48 dp : la rangée entière porte l'appui.
@@ -873,7 +895,7 @@ internal fun PublicationListRow(
                 }
             }
         }
-        if (progressPercent > 0) {
+        if (!isRead && progressPercent > 0) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = InkToneSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,

@@ -31,6 +31,8 @@ data class LibraryDetailUiState(
     val sortOrder: LibrarySortOrder = LibrarySortOrder.RECENTLY_ADDED,
     val selectedFormats: Set<PublicationFormat> = emptySet(),
     val progressMap: Map<String, Int> = emptyMap(),
+    /** Livres ayant un état de reprise — sert au calcul de [SeriesProgress] hors Main. */
+    val startedIds: Set<String> = emptySet(),
     /** Champ dérivé, recalculé à chaque émission (comme [LibraryUiState.displayedPublications]). */
     val displayedPublications: List<Publication> = emptyList(),
     /**
@@ -38,6 +40,17 @@ data class LibraryDetailUiState(
      * ([com.inktone.domain.model.SeriesGrouping]) : la route transporte la clé, jamais ce libellé.
      */
     val seriesDisplayName: String? = null,
+    /** Auteur principal de la série (même règle que la grille Séries), pour l'en-tête. */
+    val seriesMainAuthor: String? = null,
+    /** Progression de la série (statut, tome ciblé, compteur, trous) — catégorie SERIES uniquement. */
+    val seriesProgress: SeriesProgress? = null,
+    /**
+     * Lignes éditoriales du détail d'une série, hors recherche, sélection, tri
+     * autre que par tome et filtre de format :
+     * tomes avec repère, intercalaires des tomes manquants, sans numéro regroupés
+     * en fin. Vide = liste plate habituelle.
+     */
+    val seriesRows: List<SeriesDetailRow> = emptyList(),
     /**
      * Livres sélectionnés ; non vide = mode sélection. Toujours parmi [displayedPublications] :
      * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
@@ -53,13 +66,79 @@ data class LibraryDetailUiState(
     fun withDerivedFields(genreNames: GenreNames): LibraryDetailUiState {
         val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
         val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
-        val title = if (category == LibraryDetailCategory.SERIES) {
-            com.inktone.domain.model.SeriesGrouping.group(publications).firstOrNull()?.displayName
+        val group = if (category == LibraryDetailCategory.SERIES) {
+            com.inktone.domain.model.SeriesGrouping.group(publications).firstOrNull()
         } else {
             null
         }
-        return copy(displayedPublications = displayed, selectedIds = selected, seriesDisplayName = title)
+        val progress = if (category == LibraryDetailCategory.SERIES) seriesProgress(publications, startedIds) else null
+        // Liste éditoriale seulement dans l'ordre des tomes et sans filtre de format :
+        // sinon un tome trié ailleurs ou filtré serait annoncé « absent ».
+        val browsing = category == LibraryDetailCategory.SERIES && searchQuery.isBlank() && selectedIds.isEmpty() &&
+            sortOrder == LibrarySortOrder.VOLUME && selectedFormats.isEmpty()
+        return copy(
+            displayedPublications = displayed,
+            selectedIds = selected,
+            seriesDisplayName = group?.displayName,
+            seriesMainAuthor = group?.mainAuthor,
+            seriesProgress = progress,
+            seriesRows = if (browsing) buildSeriesDetailRows(displayed, progress?.missingIndexes.orEmpty()) else emptyList(),
+        )
     }
+}
+
+/** Ligne du détail d'une série, hors recherche et sélection. */
+sealed interface SeriesDetailRow {
+    /** Un tome. Le numéro n'est pas répété à l'écran : les titres le portent déjà. */
+    data class Volume(val id: String) : SeriesDetailRow
+
+    /** Intercalaire discret : les tomes [from] à [to] (inclus) ne sont pas dans la bibliothèque. */
+    data class MissingTomes(val from: Int, val to: Int) : SeriesDetailRow
+
+    /** Séparateur calme avant les tomes sans numéro. */
+    data object UnnumberedHeader : SeriesDetailRow
+}
+
+/**
+ * Lignes du détail dans l'ordre de lecture : les tomes numérotés, un
+ * intercalaire par plage de [missingIndexes] consécutifs (calculés par
+ * [seriesProgress]) placé avant le premier tome qui la suit, puis les tomes
+ * sans numéro sous un séparateur. [displayed] est trié par tome.
+ */
+internal fun buildSeriesDetailRows(
+    displayed: List<Publication>,
+    missingIndexes: List<Float>,
+): List<SeriesDetailRow> = buildList {
+    val pending = ArrayDeque(missingRanges(missingIndexes.map { it.toInt() }))
+    for (publication in displayed) {
+        val index = publication.seriesEffectiveIndex ?: continue
+        while (pending.isNotEmpty() && pending.first().first < index) {
+            val range = pending.removeFirst()
+            add(SeriesDetailRow.MissingTomes(range.first, range.last))
+        }
+        add(SeriesDetailRow.Volume(publication.id))
+    }
+    val unnumbered = displayed.filter { it.seriesEffectiveIndex == null }
+    if (unnumbered.isNotEmpty()) {
+        add(SeriesDetailRow.UnnumberedHeader)
+        unnumbered.forEach { add(SeriesDetailRow.Volume(it.id)) }
+    }
+}
+
+/** [1, 2, 4] -> [1..2, 4..4]. [sorted] est croissant, sans doublon. */
+private fun missingRanges(sorted: List<Int>): List<IntRange> = buildList {
+    var start = sorted.firstOrNull() ?: return@buildList
+    var end = start
+    for (value in sorted.drop(1)) {
+        if (value == end + 1) {
+            end = value
+        } else {
+            add(start..end)
+            start = value
+            end = value
+        }
+    }
+    add(start..end)
 }
 
 sealed interface LibraryDetailIntent {
