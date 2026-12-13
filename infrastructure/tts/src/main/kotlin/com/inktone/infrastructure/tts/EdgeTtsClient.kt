@@ -126,6 +126,10 @@ class EdgeTtsClient internal constructor(
             "en-US-AndrewNeural",
             "en-GB-SoniaNeural",
             "en-GB-RyanNeural",
+            "en-US-AvaMultilingualNeural",
+            "en-US-AndrewMultilingualNeural",
+            "en-US-EmmaMultilingualNeural",
+            "en-AU-WilliamMultilingualNeural",
         )
         const val DEFAULT_VOICE = "fr-FR-DeniseNeural"
         private const val DEFAULT_ENGLISH_VOICE = "en-US-AvaNeural"

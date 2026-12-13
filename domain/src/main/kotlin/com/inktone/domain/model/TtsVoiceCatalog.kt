@@ -26,13 +26,22 @@ fun availableVoicesFor(
     else -> emptyList()
 }
 
+// Lisent aussi le français, frontières de mots comprises (écoute et mesure du 2026-12-13) ;
+// distinctes de leur homonyme monolingue à l'écoute.
+private val EDGE_MULTILINGUAL_VOICES = listOf(
+    "en-US-AvaMultilingualNeural",
+    "en-US-AndrewMultilingualNeural",
+    "en-US-EmmaMultilingualNeural",
+    "en-AU-WilliamMultilingualNeural",
+)
+
 // Toutes distinctes à l'écoute du point d'accès, contrairement aux voix France (mesure du 2026-12-07).
 private val EDGE_ENGLISH_VOICES = listOf(
     "en-US-AvaNeural",
     "en-US-AndrewNeural",
     "en-GB-SoniaNeural",
     "en-GB-RyanNeural",
-)
+) + EDGE_MULTILINGUAL_VOICES
 
 private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
     TtsEngineId.SHERPA_ONNX -> listOf("siwis")
@@ -44,7 +53,7 @@ private fun frenchVoicesFor(engine: TtsEngineId): List<String> = when (engine) {
         "fr-FR-RemyMultilingualNeural",
         "fr-CH-ArianeNeural",
         "fr-BE-CharlineNeural",
-    )
+    ) + EDGE_MULTILINGUAL_VOICES
     TtsEngineId.PIPER -> emptyList()
 }
 
@@ -61,6 +70,10 @@ fun voiceLabel(voice: String): String = when (voice) {
     "en-US-AndrewNeural" -> "Andrew (US)"
     "en-GB-SoniaNeural" -> "Sonia (GB)"
     "en-GB-RyanNeural" -> "Ryan (GB)"
+    "en-US-AvaMultilingualNeural" -> "Ava Multilingual (US)"
+    "en-US-AndrewMultilingualNeural" -> "Andrew Multilingual (US)"
+    "en-US-EmmaMultilingualNeural" -> "Emma Multilingual (US)"
+    "en-AU-WilliamMultilingualNeural" -> "William Multilingual (AU)"
     "siwis" -> "Siwis (FR)"
     "kristin" -> "Kristin (US)"
     "fr-fr-default", "en-default" -> "Voix système"

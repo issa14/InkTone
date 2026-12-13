@@ -20,9 +20,11 @@ class EdgeTtsVoiceCatalogTest {
     @Test
     fun le_selecteur_et_le_client_proposent_les_memes_voix() {
         assertEquals(
-            availableVoicesFor(TtsEngineId.EDGE_TTS, ContentLanguage.FRENCH) +
-                availableVoicesFor(TtsEngineId.EDGE_TTS, ContentLanguage.ENGLISH),
-            EdgeTtsClient.VOICES,
+            (
+                availableVoicesFor(TtsEngineId.EDGE_TTS, ContentLanguage.FRENCH) +
+                    availableVoicesFor(TtsEngineId.EDGE_TTS, ContentLanguage.ENGLISH)
+                ).toSet(),
+            EdgeTtsClient.VOICES.toSet(),
         )
     }
 
@@ -53,6 +55,22 @@ class EdgeTtsVoiceCatalogTest {
     fun les_voix_ajoutees_sont_presentes() {
         listOf("fr-FR-DeniseNeural", "fr-FR-RemyMultilingualNeural", "fr-CH-ArianeNeural", "fr-BE-CharlineNeural")
             .forEach { assertTrue("$it absente", it in EdgeTtsClient.VOICES) }
+    }
+
+    @Test
+    fun les_voix_multilingues_sont_proposees_en_francais_et_en_anglais() {
+        val multilingual = listOf(
+            "en-US-AvaMultilingualNeural",
+            "en-US-AndrewMultilingualNeural",
+            "en-US-EmmaMultilingualNeural",
+            "en-AU-WilliamMultilingualNeural",
+        )
+        listOf(ContentLanguage.FRENCH, ContentLanguage.ENGLISH).forEach { language ->
+            val voices = availableVoicesFor(TtsEngineId.EDGE_TTS, language)
+            multilingual.forEach { assertTrue("$it absente en $language", it in voices) }
+            assertEquals(voices.distinct(), voices)
+        }
+        multilingual.forEach { assertEquals(it, EdgeTtsClient.resolveVoice(it)) }
     }
 
     @Test
