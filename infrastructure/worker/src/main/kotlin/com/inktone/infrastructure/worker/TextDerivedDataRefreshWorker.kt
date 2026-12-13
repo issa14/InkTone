@@ -76,10 +76,10 @@ class TextDerivedDataRefreshWorker @AssistedInject constructor(
         // Passe globale des séries : une lecture, un calcul déterministe sur toute la bibliothèque,
         // seules les lignes qui changent sont écrites. Ne touche jamais une surcharge manuelle.
         val series = recomputeSeries()
-        // Rapport ciblé de la chaîne des séries : « adb logcat -s SeriesDiagnostics:I » puis
-        // chercher le titre qui manque à l'écran Séries. Journalisé après le backfill, donc avec
-        // les formes dérivées à jour.
-        runCatching {
+        // Rapport de la chaîne des séries, sur demande : ses ~380 lignes épuisent sinon le plafond
+        // de journal du processus. « adb shell setprop log.tag.SeriesDiagnostics DEBUG », puis
+        // « adb logcat -s SeriesDiagnostics:I ». Après le backfill : formes dérivées à jour.
+        if (Log.isLoggable(SERIES_DIAGNOSTICS_TAG, Log.DEBUG)) runCatching {
             val report = SeriesDiagnostics.report(publicationRepository.observeAll().first())
             report.lineSequence().forEach { Log.i(SERIES_DIAGNOSTICS_TAG, it) }
             Log.i(TAG, "Rapport des séries journalisé (${report.lineSequence().count()} lignes)")
