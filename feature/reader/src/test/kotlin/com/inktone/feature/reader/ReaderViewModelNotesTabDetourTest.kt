@@ -64,6 +64,7 @@ class ReaderViewModelNotesTabDetourTest {
 
         val mode = viewModel.state.value.navigationMode as NavigationMode.Detour
         assertEquals(locator(0, 3), mode.returnAnchor)
+        assertTrue("le Retour système ramène à l'onglet Notes", mode.openedFromOutside)
         assertEquals(2, viewModel.state.value.currentChapterIndex)
         assertEquals(5, viewModel.state.value.currentSentenceIndex)
         assertEquals(writesBefore, repository.writes)

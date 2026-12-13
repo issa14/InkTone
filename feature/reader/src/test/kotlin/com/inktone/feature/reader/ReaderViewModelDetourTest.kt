@@ -91,6 +91,7 @@ class ReaderViewModelDetourTest {
         val mode = o.state.navigationMode as NavigationMode.Detour
         assertEquals(locator(0, 3), mode.returnAnchor)
         assertEquals(ViewportPosition(2, 5), mode.target)
+        assertFalse("ouvert dans le Lecteur, le Retour système ramène à l'ancre", mode.openedFromOutside)
         assertEquals(UiText(R.string.nav_back_to_reading_at, UiText.Verbatim("Chapitre 0")), detourReturnText(o.state.detourReturnLabel))
         assertEquals(2, o.state.currentChapterIndex)
         assertEquals(5, o.state.currentSentenceIndex)

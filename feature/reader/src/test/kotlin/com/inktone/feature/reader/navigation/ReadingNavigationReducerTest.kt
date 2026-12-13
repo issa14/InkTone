@@ -34,6 +34,20 @@ class ReadingNavigationReducerTest {
     // ── Mode Normal ──
 
     @Test
+    fun un_detour_garde_son_origine_meme_quand_on_en_ouvre_un_autre() {
+        val fromNotes = reduce(NavigationMode.Normal, OpenDetour(target, current = null, committed = anchor, openedFromOutside = true)).mode
+        assertEquals(true, (fromNotes as NavigationMode.Detour).openedFromOutside)
+
+        // Une note ouverte ensuite depuis le panneau du Lecteur ne change ni l'ancre ni l'origine.
+        val chained = reduce(fromNotes, OpenDetour(here, current = null, committed = otherAnchor)).mode as NavigationMode.Detour
+        assertEquals(true, chained.openedFromOutside)
+        assertEquals(anchor, chained.returnAnchor)
+
+        val fromReader = reduce(NavigationMode.Normal, OpenDetour(target, current = here, committed = anchor)).mode
+        assertEquals(false, (fromReader as NavigationMode.Detour).openedFromOutside)
+    }
+
+    @Test
     fun normal_ouvrir_un_detour_engage_la_position_affichee_et_garde_l_ancre() {
         val t = reduce(NavigationMode.Normal, OpenDetour(target, current = here, committed = anchor))
         assertEquals(NavigationMode.Detour(anchor, target), t.mode)

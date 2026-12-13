@@ -12,8 +12,16 @@ data class ViewportPosition(val chapterIndex: Int, val sentenceIndex: Int)
 sealed interface NavigationMode {
     data object Normal : NavigationMode
 
-    /** [target] : position de référence des 3 pages d'adoption ; [returnAnchor] : position engagée. */
-    data class Detour(val returnAnchor: Locator, val target: ViewportPosition) : NavigationMode
+    /**
+     * [target] : position de référence des 3 pages d'adoption ; [returnAnchor] : position engagée.
+     * [openedFromOutside] : ouvert hors du Lecteur (onglet Notes, citation d'une note libre) ;
+     * le Retour système ramène alors d'où l'on vient, pas à l'ancre.
+     */
+    data class Detour(
+        val returnAnchor: Locator,
+        val target: ViewportPosition,
+        val openedFromOutside: Boolean = false,
+    ) : NavigationMode
 }
 
 enum class ExplicitNavigationKind {
@@ -33,12 +41,14 @@ sealed interface NavigationEvent {
     /**
      * Ouverture d'une note, d'un surlignage, d'un signet ou d'un renvoi interne.
      * [current] : position affichée en mode Normal, engagée avant d'entrer en détour ; `null` à
-     * l'ouverture du livre. [committed] : l'ancre, ignorée si un détour est déjà en cours.
+     * l'ouverture du livre. [committed] : l'ancre, ignorée si un détour est déjà en cours, comme
+     * [openedFromOutside] : un détour garde son origine.
      */
     data class OpenDetour(
         val target: ViewportPosition,
         val current: ViewportPosition?,
         val committed: Locator,
+        val openedFromOutside: Boolean = false,
     ) : NavigationEvent
 
     /**
@@ -88,7 +98,11 @@ object ReadingNavigationReducer {
 
     private fun reduceNormal(event: NavigationEvent): NavigationTransition = when (event) {
         is NavigationEvent.OpenDetour -> NavigationTransition(
-            mode = NavigationMode.Detour(returnAnchor = event.committed, target = event.target),
+            mode = NavigationMode.Detour(
+                returnAnchor = event.committed,
+                target = event.target,
+                openedFromOutside = event.openedFromOutside,
+            ),
             persist = event.current,
         )
         is NavigationEvent.ViewportMoved -> NavigationTransition(

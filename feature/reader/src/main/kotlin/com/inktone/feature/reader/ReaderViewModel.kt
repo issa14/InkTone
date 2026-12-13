@@ -1172,7 +1172,12 @@ class ReaderViewModel @Inject constructor(
                             // de ce livre est arrêtée sans être relancée (décision 7).
                             savedStateHandle[KEY_ROUTE_TARGET_APPLIED] = true
                             navigateToLocator(targetLocator, flashOnArrival, resumePlayback = false) { target ->
-                                NavigationEvent.OpenDetour(target = target, current = null, committed = restored.locator)
+                                NavigationEvent.OpenDetour(
+                                    target = target,
+                                    current = null,
+                                    committed = restored.locator,
+                                    openedFromOutside = true,
+                                )
                             }
                         } else if (effectiveLocator != null) {
                             if (targetLocator != null) savedStateHandle[KEY_ROUTE_TARGET_APPLIED] = true

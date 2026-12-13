@@ -2113,9 +2113,11 @@ AnnotationTapPopup(
         // visible ou non : c'est la seule sortie explicite du détour.
         var detourChipHeightPx by remember { mutableIntStateOf(0) }
         val inDetour = state.navigationMode is NavigationMode.Detour
-        // Tâche 7 du lot Détour : en détour, le Retour système ramène d'abord à la lecture ;
-        // le suivant quitte le Lecteur (défaut de la navigation). La flèche du haut quitte toujours.
-        BackHandler(enabled = inDetour) { viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor) }
+        // En détour ouvert depuis le Lecteur, le Retour système ramène d'abord à la lecture, le
+        // suivant quitte le Lecteur. Ouvert depuis l'onglet Notes, il y ramène directement : on n'y
+        // lisait pas. La flèche du haut quitte toujours.
+        val backReturnsToAnchor = (state.navigationMode as? NavigationMode.Detour)?.openedFromOutside == false
+        BackHandler(enabled = backReturnsToAnchor) { viewModel.onIntent(ReaderIntent.ReturnToDetourAnchor) }
         if (inDetour) {
             DetourReturnChip(
                 label = state.detourReturnLabel,
