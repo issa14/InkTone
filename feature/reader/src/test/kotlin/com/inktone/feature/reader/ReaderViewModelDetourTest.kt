@@ -248,4 +248,22 @@ class ReaderViewModelDetourTest {
         assertEquals(writes, o.repository.writes)
         assertEquals(locator(0, 3), o.committed())
     }
+
+    @Test
+    fun la_puce_de_retour_nomme_l_entree_du_sommaire_et_non_le_fichier() {
+        val state = ReaderUiState(
+            title = "Le Journal d'un homme de trop",
+            chapters = listOf(
+                ReaderNavigationTestBook.chapter(0).copy(title = "part0010"),
+                ReaderNavigationTestBook.chapter(1).copy(title = "part0011"),
+            ),
+            tableOfContents = listOf(
+                com.inktone.domain.model.TableOfContentsEntry("Le 20 mars", chapterIndex = 0),
+                com.inktone.domain.model.TableOfContentsEntry("Le 22 mars", chapterIndex = 1),
+            ),
+            navigationMode = NavigationMode.Detour(returnAnchor = locator(1, 3), target = ViewportPosition(0, 0)),
+        )
+
+        assertEquals(UiText.Verbatim("Le 22 mars"), state.detourReturnLabel)
+    }
 }

@@ -280,13 +280,26 @@ data class ReaderUiState(
     }
 
     /**
-     * Repère de la puce de retour d'un détour : titre du chapitre de l'ancre, sinon sa
-     * progression (même calcul que [bookProgression]) ; `null` hors détour ou si inconnu.
+     * Repère de la puce de retour d'un détour : entrée du sommaire atteinte à l'ancre, titre du
+     * fichier seulement sans sommaire (comme le panneau du sommaire), sinon sa progression (même
+     * calcul que [bookProgression]) ; `null` hors détour ou si inconnu. Avec un sommaire, le titre
+     * du fichier n'est souvent qu'un nom interne (« part0011 »).
      */
     val detourReturnLabel: UiText?
         get() {
             val anchor = (navigationMode as? NavigationMode.Detour)?.returnAnchor ?: return null
-            chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }?.let { return UiText.Verbatim(it) }
+            val title = if (tableOfContents.isNotEmpty()) {
+                tableOfContentsPath(
+                    entries = tableOfContents,
+                    chapterIndex = anchor.chapterIndex,
+                    offset = anchor.charOffset,
+                    anchorsOf = { index -> chapters.getOrNull(index)?.anchors.orEmpty() },
+                    bookTitle = this.title,
+                ).lastOrNull()
+            } else {
+                chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }
+            }
+            title?.let { return UiText.Verbatim(it) }
             val progression = if (publicationFormat == PublicationFormat.PDF) {
                 fixedPageProgression(anchor.chapterIndex, anchor.pageOffsetY ?: 0f, chapters.size)
             } else {
