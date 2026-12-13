@@ -3,17 +3,105 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
-## [1.1.1] — en préparation
+## [1.1.1] — 2026-12-13
+
+Plus de deux cent cinquante commits depuis la 1.1.0 : lecture et interface en
+anglais, notes libres, catalogues web, écran Séries. La mise à jour depuis la
+1.1.0 garde bibliothèque, positions et notes : chaque migration de la base a
+son test. La voix française hors ligne change (Siwis remplace Jessica et
+Pierre) et se télécharge à nouveau.
+
+### Livres en anglais
+
+- **Langue de chaque livre**, lue dans ses métadonnées et corrigeable depuis
+  sa fiche : découpage des phrases et césure suivent la langue du livre.
+- **Voix anglaises** : Kristin hors ligne, avec surlignage mot à mot, et voix
+  Edge en ligne. Une voix se règle pour chaque langue dans les Réglages ; la
+  voix anglaise est proposée au premier livre anglais.
+- Voix Edge **multilingues** (Ava, Andrew, Emma, William), proposées pour le
+  français comme pour l'anglais.
+
+### Interface en anglais
+
+- L'app suit la langue choisie pour elle dans Android : français ou anglais,
+  sur tous les écrans, notifications comprises.
 
 ### Narration
 
-- Remplace UPMC par Siwis pour la voix française hors ligne, avec son
-  attribution CC-BY-4.0 dans l'écran « À propos ».
+- **Siwis** remplace Jessica et Pierre comme voix française hors ligne
+  ([ADR-031](docs/adr/ADR-031-licence-de-la-voix-francaise-upmc.md)), avec son
+  attribution CC-BY-4.0 dans l'écran « À propos ». Les profils existants
+  passent à Siwis, vitesse conservée ; l'ancienne voix est effacée une fois
+  Siwis installée.
+- Licence et sources d'eSpeak-ng accessibles depuis l'app.
+- La voix se télécharge en Wi-Fi seulement, sauf accord explicite ; les
+  Réglages montrent la voix qui lit réellement.
+- La phrase en cours reste visible quand la narration est en pause.
+
+### Lecture
+
+- Sélection libre au caractère, en défilement comme en mode Pages, juste sur
+  le texte justifié.
+- **Définir** et **Demander à l'IA** dans le menu de sélection : le passage
+  part vers le dictionnaire ou l'assistant installé de votre choix, sans
+  connexion ouverte par InkTone ; surlignage en un appui.
+- Passage d'un chapitre à l'autre sans attente, par un tour de page
+  ordinaire ; tour de page plus vif ; figures paginées selon leur taille.
+- Les notes sont signalées dans le texte par une icône ; copie et partage du
+  passage complet d'une annotation.
+- Figurines et symboles placés dans la ligne du texte ; rangées de tableau sur
+  une ligne.
+- Les livres s'ouvrent en mode Pages par défaut ; illustrations atténuées dans
+  les thèmes sombres.
+- Les résultats de recherche montrent le texte qui les entoure et le chapitre
+  du sommaire.
 
 ### Notes
 
-- Ouvre le passage cité d'une note libre dans le lecteur, sans déplacer la
+- **Notes libres** : un éditeur de notes rattachées ou non à un livre, avec
+  citation de passages, lecture à voix haute, sauvegarde et synchronisation.
+- Le passage cité d'une note libre s'ouvre dans le lecteur sans déplacer la
   position de lecture.
+- Tri par date en fil chronologique.
+
+### Bibliothèque
+
+- **Écran Séries** en grille, avec progression de chaque série et détail par
+  tomes. Une série absente des métadonnées est déduite du titre ; série et
+  tome se corrigent à la main.
+- **Infos du livre** : titre et auteurs corrigeables, conservés par la
+  sauvegarde et la synchronisation.
+- **Sélection multiple** dans la bibliothèque et le détail des séries et
+  genres, avec « Marquer comme lu ».
+- Couvertures affichées à leur format réel, posées en étagère.
+- Nombre de livres de chaque filtre ; colonnes adaptées à la taille du texte ;
+  recherche par début de mot.
+- InkTone apparaît dans « Ouvrir avec » pour les EPUB, PDF et TXT.
+
+### Catalogues
+
+- **Sites web** à côté des catalogues OPDS, ouverts dans une vue intégrée ;
+  la nature d'une adresse est détectée à l'ajout.
+- Flux **OPDS 2.0** ; Gutenberg parmi les catalogues suggérés ; livres
+  gratuits proposés depuis une bibliothèque vide.
+- Échecs d'un catalogue distingués et expliqués.
+
+### Synchronisation et confidentialité
+
+- L'écran de synchronisation explique ce qui est synchronisé, et pourquoi une
+  synchronisation a échoué.
+- WebDAV refusé hors HTTPS.
+- Politique de confidentialité mise à jour.
+
+### Limites connues de cette version
+
+- **`arm64-v8a` uniquement.**
+- **Les tests instrumentés ne s'exécutent pas en intégration continue** : ils
+  y sont compilés et restent vérifiés manuellement sur appareil.
+- **L'écran de consentement OAuth Google Drive est en état « Test »** : les
+  jetons de rafraîchissement expirent au bout de 7 jours.
+- **Les voix Edge s'appuient sur une API Microsoft non officielle** et peuvent
+  cesser de fonctionner sans préavis.
 
 ## [1.1.0] — 2026-12-03
 

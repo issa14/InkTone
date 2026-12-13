@@ -27,7 +27,7 @@ InkTone reads your ebooks — EPUB, PDF, plain text — and reads them **out lou
 
 Everything works without a connection: importing, reading, speech synthesis. Online services exist, but they are optional and off by default.
 
-The project is built French-first — voices, interface, sentence segmentation.
+The project is built French-first — voices, interface, sentence segmentation — and also reads books in English, with an interface available in English.
 
 ## Features
 
@@ -37,12 +37,14 @@ The project is built French-first — voices, interface, sentence segmentation.
 - Adjustable text size, line height, margins, typeface and reading theme
 - Reader-only brightness, independent of the system setting
 - Bookmarks, annotations and highlights, full-text search, table of contents
+- Free character-level selection; "Define" and "Ask AI" hand the passage to the dictionary or assistant app of your choice
 - Footnotes open in a pop-up, without leaving the page
 - PDF: continuous scrolling or a two-page spread in landscape, chosen per book; a Text mode that reflows the content; built-in outline and thumbnails to jump to a page; text selection and highlighting; the file's own annotations shown
 
 **Listen**
 - On-device neural synthesis (Sherpa-ONNX) with **per-word timestamps**, so the highlight is genuinely synchronised — never interpolated
-- Android system voices as a fallback; optional online Edge voices (France, Belgium, Switzerland) for those who enable them
+- Books in French or English: each book's language picks its voice, sentence segmentation and hyphenation
+- Android system voices as a fallback; optional online Edge voices (France, Belgium, Switzerland, English and multilingual) for those who enable them
 - Adjustable speed, voice pitch for system and Edge voices
 - Custom pronunciation rules, whole-word if needed
 - Narration continues with the screen off, controllable from the notification and the lock screen
@@ -50,9 +52,11 @@ The project is built French-first — voices, interface, sentence segmentation.
 
 **Organise**
 - Four tabs: **Reading** (current book, daily goal, recent books), **Books**, **Notes**, **More**
-- Series, genres, favourites, pinning
+- Series screen with progress and a per-volume view; genres, favourites, pinning
+- Editable title, authors, series and volume; multiple selection
+- Free notes, attached to a book or not, with quoted passages
 - Filters, sorting and three display layouts
-- OPDS catalogues to discover and import new books
+- OPDS catalogues (1 and 2) and websites to discover and import new books
 
 **Track**
 - Visual reading time and listening time counted separately
@@ -67,7 +71,7 @@ The project is built French-first — voices, interface, sentence segmentation.
 
 ## Installation
 
-**Version 1.1.0 is available: [1.1.0](https://github.com/issa14/InkTone/releases/tag/v1.1.0)** — a signed APK that installs over 1.0.0 without losing the library. No Play Store listing yet.
+**Version 1.1.1 is available: [1.1.1](https://github.com/issa14/InkTone/releases/tag/v1.1.1)** — a signed APK that installs over earlier versions without losing the library. No Play Store listing yet.
 
 Two things to know about this version: Google Drive sync unlinks itself after 7 days (the OAuth consent screen is still in "Testing" state on Google's side; this will be lifted before publication), and the APK only runs on `arm64-v8a`.
 
@@ -108,7 +112,7 @@ A full account of what is collected, sent and stored is in the [privacy policy](
 
 ## Project status
 
-Version `1.1.0` was published on 3 December 2026 ([v1.1.0 release](https://github.com/issa14/InkTone/releases/tag/v1.1.0)), after `1.0.0` on 12 September 2026. The full list of changes is in the [changelog](CHANGELOG.md) (in French).
+Version `1.1.1` was published on 13 December 2026 ([v1.1.1 release](https://github.com/issa14/InkTone/releases/tag/v1.1.1)), after `1.1.0` on 3 December and `1.0.0` on 12 September 2026. The full list of changes is in the [changelog](CHANGELOG.md) (in French).
 
 Known and accepted open points:
 

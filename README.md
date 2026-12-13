@@ -27,7 +27,7 @@ InkTone lit vos livres numériques — EPUB, PDF, texte brut — et les lit **à
 
 Tout fonctionne sans connexion : l'import, la lecture, la synthèse vocale. Les services en ligne existent, mais ils sont optionnels et désactivés par défaut.
 
-Le projet est pensé francophone d'abord — voix, interface, découpage des phrases.
+Le projet est pensé francophone d'abord — voix, interface, découpage des phrases — et lit aussi les livres en anglais, avec une interface disponible en anglais.
 
 ## Fonctionnalités
 
@@ -37,12 +37,14 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 - Taille de texte, interligne, marges, police et thème de lecture réglables
 - Luminosité propre au lecteur, indépendante du réglage système
 - Signets, annotations et surlignages, recherche plein texte, table des matières
+- Sélection libre au caractère ; « Définir » et « Demander à l'IA » vers le dictionnaire ou l'assistant installé de votre choix
 - Notes de bas de page ouvertes en fenêtre, sans quitter la page
 - PDF : défilement continu ou double page en paysage, au choix pour chaque livre ; mode Texte qui remet le contenu en forme ; sommaire intégré, miniatures pour aller à une page ; sélection et surlignage du texte ; annotations du fichier affichées
 
 **Écouter**
 - Synthèse neuronale locale (Sherpa-ONNX), avec **timestamps par mot** pour un surlignage réellement synchronisé — jamais interpolé
-- Voix système Android en repli ; voix en ligne Edge optionnelles (France, Belgique, Suisse) pour qui les active
+- Livres en français ou en anglais : la langue de chaque livre choisit sa voix, son découpage des phrases et sa césure
+- Voix système Android en repli ; voix en ligne Edge optionnelles (France, Belgique, Suisse, anglaises et multilingues) pour qui les active
 - Vitesse réglable, hauteur de voix pour les voix système et Edge
 - Règles de prononciation personnalisées, au mot entier si besoin
 - La narration continue écran éteint, pilotable depuis la notification et l'écran verrouillé
@@ -50,9 +52,11 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 **Organiser**
 - Quatre onglets : **Lecture** (livre en cours, objectif du jour, livres récents), **Livres**, **Notes**, **Plus**
-- Séries, genres, favoris, épinglage
+- Écran Séries avec progression et détail par tomes ; genres, favoris, épinglage
+- Titre, auteurs, série et tome corrigeables ; sélection multiple
+- Notes libres, rattachées ou non à un livre, avec citations de passages
 - Filtres, tris et trois dispositions d'affichage
-- Catalogues OPDS pour découvrir et importer de nouveaux ouvrages
+- Catalogues OPDS (1 et 2) et sites web pour découvrir et importer de nouveaux ouvrages
 
 **Suivre**
 - Temps de lecture visuelle et d'écoute comptés séparément
@@ -67,7 +71,7 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 ## Installation
 
-**La version 1.1.0 est disponible : [1.1.0](https://github.com/issa14/InkTone/releases/tag/v1.1.0)** — APK signé, qui s'installe par-dessus la 1.0.0 sans perdre la bibliothèque. Pas encore de fiche Play Store.
+**La version 1.1.1 est disponible : [1.1.1](https://github.com/issa14/InkTone/releases/tag/v1.1.1)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
 
 Deux points valables pour cette version : la synchronisation Google Drive se délie d'elle-même au bout de 7 jours (l'écran de consentement OAuth est encore en état « Test » côté Google, ce sera levé avant la publication), et l'APK ne fonctionne que sur `arm64-v8a`.
 
@@ -108,7 +112,7 @@ Le détail complet de ce qui est collecté, envoyé et stocké est dans la [poli
 
 ## État du projet
 
-Version `1.1.0` publiée le 3 décembre 2026 ([release v1.1.0](https://github.com/issa14/InkTone/releases/tag/v1.1.0)), après la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
+Version `1.1.1` publiée le 13 décembre 2026 ([release v1.1.1](https://github.com/issa14/InkTone/releases/tag/v1.1.1)), après la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
 
 Points ouverts, connus et assumés :
 
