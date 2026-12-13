@@ -141,6 +141,41 @@ class RoomSearchServiceTest {
         assertEquals(otherBefore, indexedSentenceCount("pub-4"))
     }
 
+    @Test
+    fun deux_occurrences_d_une_meme_phrase_se_distinguent_par_leur_contexte() = runTest {
+        val dao = db.sentenceFtsDao()
+        // Un chapitre par écriture, comme l'import et le rafraîchissement de fond.
+        dao.insertAll(listOf(SentenceFtsEntity("pub-1", 50, "c50.xhtml", 0, "Fin du chapitre précédent.")))
+        dao.insertAll(
+            listOf(
+                SentenceFtsEntity("pub-1", 51, "c51.xhtml", 0, "Un ange tombé du ciel."),
+                SentenceFtsEntity("pub-1", 51, "c51.xhtml", 23, "Il leva les yeux."),
+                SentenceFtsEntity("pub-1", 51, "c51.xhtml", 41, "Un ange tombé du ciel."),
+                SentenceFtsEntity("pub-1", 51, "c51.xhtml", 64, "Personne ne bougea."),
+                SentenceFtsEntity("pub-1", 51, "c51.xhtml", 84, "Un ange tombé du ciel."),
+            ),
+        )
+        dao.insertAll(listOf(SentenceFtsEntity("pub-1", 52, "c52.xhtml", 0, "Début du chapitre suivant.")))
+
+        val results = searchService.search("ange", publicationId = "pub-1")
+
+        assertEquals(listOf(0, 41, 84), results.map { it.locator.charOffset })
+        assertEquals("en tête de chapitre, rien n'est emprunté au précédent", "", results[0].contextBefore)
+        assertEquals("Il leva les yeux.", results[0].contextAfter)
+        assertEquals("Il leva les yeux.", results[1].contextBefore)
+        assertEquals("Personne ne bougea.", results[1].contextAfter)
+        assertEquals("Personne ne bougea.", results[2].contextBefore)
+        assertEquals("en fin de chapitre, rien n'est emprunté au suivant", "", results[2].contextAfter)
+    }
+
+    @Test
+    fun le_contexte_ne_mele_jamais_deux_livres() = runTest {
+        // Le corpus alterne les livres d'une ligne à l'autre : aucune voisine n'est du même livre.
+        val results = searchService.search("imaginaire")
+
+        assertTrue(results.all { it.contextBefore.isEmpty() && it.contextAfter.isEmpty() })
+    }
+
     private fun indexedSentenceCount(publicationId: String): Int =
         db.query("SELECT COUNT(*) FROM sentence_index WHERE publicationId = ?", arrayOf(publicationId)).use { cursor ->
             cursor.moveToFirst()

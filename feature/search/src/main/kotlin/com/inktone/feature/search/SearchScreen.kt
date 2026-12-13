@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inktone.core.designsystem.InkToneTextField
@@ -205,12 +206,13 @@ private fun SearchResultItem(
             Text(
                 // Couleur du schéma : un jaune fixe tombait à 4,3:1 sous le texte en thème sombre.
                 text = highlightSnippet(
-                    result.snippet,
+                    result,
                     query,
                     SpanStyle(
                         background = MaterialTheme.colorScheme.tertiaryContainer,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                     ),
+                    context = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -228,14 +230,16 @@ private fun SearchResultItem(
 }
 
 /**
- * Surligne dans [snippet] chaque occurrence de [query], sans tenir compte
- * de la casse ni des accents — comme le moteur de recherche : chercher
- * « eleve » trouve « élève », il doit donc aussi le surligner.
+ * Phrase trouvée entre ses voisines, en retrait. Seule la phrase trouvée surligne [query], sans
+ * tenir compte de la casse ni des accents, comme le moteur : « eleve » trouve « élève ».
  */
-private fun highlightSnippet(snippet: String, query: String, highlight: SpanStyle): AnnotatedString =
+private fun highlightSnippet(result: SearchResult, query: String, highlight: SpanStyle, context: SpanStyle): AnnotatedString =
     buildAnnotatedString {
-        append(snippet)
-        matchRanges(snippet, query).forEach { addStyle(highlight, it.first, it.last + 1) }
+        if (result.contextBefore.isNotEmpty()) withStyle(context) { append(result.contextBefore + " ") }
+        val start = length
+        append(result.snippet)
+        matchRanges(result.snippet, query).forEach { addStyle(highlight, start + it.first, start + it.last + 1) }
+        if (result.contextAfter.isNotEmpty()) withStyle(context) { append(" " + result.contextAfter) }
     }
 
 /** Plages de [text] (indices d'origine) où [query] apparaît, accents et casse ignorés. */

@@ -62,25 +62,58 @@ abstract class SentenceFtsDao {
      */
     @Query(
         """
-        SELECT * FROM sentence_index
-        WHERE text MATCH :query
-            AND publicationId IN (SELECT id FROM publications)
-        ORDER BY publicationId, CAST(chapterIndex AS INTEGER), CAST(charOffset AS INTEGER)
-        LIMIT :limit
+        SELECT $HIT_COLUMNS FROM (
+            SELECT docid, publicationId, chapterIndex, resourceHref, charOffset, text FROM sentence_index
+            WHERE text MATCH :query
+                AND publicationId IN (SELECT id FROM publications)
+            ORDER BY publicationId, CAST(chapterIndex AS INTEGER), CAST(charOffset AS INTEGER)
+            LIMIT :limit
+        ) h
         """,
     )
-    abstract suspend fun searchAll(query: String, limit: Int): List<SentenceFtsEntity>
+    abstract suspend fun searchAll(query: String, limit: Int): List<SentenceHit>
 
     /** Même requête que [searchAll], restreinte à un livre. */
     @Query(
         """
-        SELECT * FROM sentence_index
-        WHERE text MATCH :query
-            AND publicationId = :publicationId
-            AND publicationId IN (SELECT id FROM publications)
-        ORDER BY CAST(chapterIndex AS INTEGER), CAST(charOffset AS INTEGER)
-        LIMIT :limit
+        SELECT $HIT_COLUMNS FROM (
+            SELECT docid, publicationId, chapterIndex, resourceHref, charOffset, text FROM sentence_index
+            WHERE text MATCH :query
+                AND publicationId = :publicationId
+                AND publicationId IN (SELECT id FROM publications)
+            ORDER BY CAST(chapterIndex AS INTEGER), CAST(charOffset AS INTEGER)
+            LIMIT :limit
+        ) h
         """,
     )
-    abstract suspend fun searchInPublication(query: String, publicationId: String, limit: Int): List<SentenceFtsEntity>
+    abstract suspend fun searchInPublication(query: String, publicationId: String, limit: Int): List<SentenceHit>
+
+    private companion object {
+        /**
+         * Phrases voisines lues par `docid ± 1`, accès direct à l'index, pour les seuls résultats
+         * retenus : les phrases d'un chapitre sont insérées en une fois, dans l'ordre de lecture
+         * ([insertAll]), et la reconstruction les recopie dans le même ordre. La voisine n'est
+         * retenue que dans le même livre, le même chapitre, et du bon côté de la position.
+         */
+        const val HIT_COLUMNS = """
+            h.publicationId, h.chapterIndex, h.resourceHref, h.charOffset, h.text,
+            (SELECT p.text FROM sentence_index p WHERE p.docid = h.docid - 1
+                AND p.publicationId = h.publicationId AND p.chapterIndex = h.chapterIndex
+                AND p.charOffset < h.charOffset) AS previousText,
+            (SELECT n.text FROM sentence_index n WHERE n.docid = h.docid + 1
+                AND n.publicationId = h.publicationId AND n.chapterIndex = h.chapterIndex
+                AND n.charOffset > h.charOffset) AS nextText
+        """
+    }
 }
+
+/** Phrase trouvée et ses voisines du même chapitre, `null` en bord de chapitre. */
+data class SentenceHit(
+    val publicationId: String,
+    val chapterIndex: Int,
+    val resourceHref: String,
+    val charOffset: Int,
+    val text: String,
+    val previousText: String?,
+    val nextText: String?,
+)

@@ -39,10 +39,6 @@ des incertitudes, pas des défauts confirmés.
   jamais et la cible en attente expire (`armPendingHighlight`). Constaté le
   2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
   « Page 27 / 682 »).
-- **Résultats de recherche indiscernables** : une phrase répétée dans un
-  chapitre (refrain, chapitre 59 du livre où « Un ange tombé du ciel. »
-  revient deux fois) donne deux lignes identiques, sans position ni contexte
-  pour les distinguer (`SearchResultItem`, `SearchScreen.kt`).
 
 ## Manques
 

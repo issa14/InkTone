@@ -7,10 +7,12 @@ import kotlinx.coroutines.Dispatchers
 import com.inktone.infrastructure.database.SearchIndexRebuilder
 import com.inktone.domain.model.DocumentModel
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.service.SearchContext
 import com.inktone.domain.service.SearchResult
 import com.inktone.domain.service.SearchService
 import com.inktone.domain.valueobject.Locator
 import com.inktone.infrastructure.database.dao.SentenceFtsDao
+import com.inktone.infrastructure.database.dao.SentenceHit
 import com.inktone.infrastructure.database.entity.SentenceFtsEntity
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -112,9 +114,11 @@ class RoomSearchService @Inject constructor(
         const val MAX_RESULTS = 200
     }
 
-    private fun SentenceFtsEntity.toSearchResult() = SearchResult(
+    private fun SentenceHit.toSearchResult() = SearchResult(
         publicationId = publicationId,
         locator = Locator(resourceHref = resourceHref, chapterIndex = chapterIndex, charOffset = charOffset),
         snippet = text,
+        contextBefore = previousText?.let(SearchContext::tail).orEmpty(),
+        contextAfter = nextText?.let(SearchContext::head).orEmpty(),
     )
 }

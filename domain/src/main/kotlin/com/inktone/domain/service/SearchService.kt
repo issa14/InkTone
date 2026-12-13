@@ -65,8 +65,43 @@ interface SearchService {
     )
 }
 
+/**
+ * Phrase trouvée, à sa position. [contextBefore] et [contextAfter] sont la fin de la phrase
+ * précédente et le début de la suivante dans le même chapitre, coupés à un mot ([SearchContext]),
+ * vides en bord de chapitre : ils départagent deux occurrences d'une même phrase. Affichage
+ * seulement, jamais une ancre de position, que porte [Locator.text].
+ */
 data class SearchResult(
     val publicationId: String,
     val locator: Locator,
     val snippet: String,
+    val contextBefore: String = "",
+    val contextAfter: String = "",
 )
+
+/**
+ * Coupe le contexte d'un résultat de recherche à une longueur lisible, sur une frontière de mot ;
+ * une coupe est marquée d'une ellipse, qui n'entre pas dans [MAX_LENGTH].
+ */
+object SearchContext {
+    const val MAX_LENGTH = 60
+    private const val ELLIPSIS = "…"
+
+    /** Fin de [text], au plus [MAX_LENGTH] caractères, sans mot entamé en tête. */
+    fun tail(text: String): String {
+        val trimmed = text.trim()
+        if (trimmed.length <= MAX_LENGTH) return trimmed
+        val cut = trimmed.substring(trimmed.length - MAX_LENGTH)
+        val firstSpace = cut.indexOf(' ')
+        return ELLIPSIS + if (firstSpace < 0) cut else cut.substring(firstSpace + 1).trimStart()
+    }
+
+    /** Début de [text], au plus [MAX_LENGTH] caractères, sans mot entamé en fin. */
+    fun head(text: String): String {
+        val trimmed = text.trim()
+        if (trimmed.length <= MAX_LENGTH) return trimmed
+        val cut = trimmed.substring(0, MAX_LENGTH)
+        val lastSpace = cut.lastIndexOf(' ')
+        return (if (lastSpace < 0) cut else cut.substring(0, lastSpace).trimEnd()) + ELLIPSIS
+    }
+}
