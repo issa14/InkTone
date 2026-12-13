@@ -40,6 +40,17 @@ private class InMemoryPublicationRepository : PublicationRepository {
         state.value = state.value.filterNot { it.id == id }
     }
 
+    override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) = Unit
+    override suspend fun setDerivedSeries(
+        id: String,
+        normalizedKey: String?,
+        displayName: String?,
+        status: com.inktone.domain.model.SeriesStatus?,
+        version: Int,
+        source: com.inktone.domain.model.SeriesSource?,
+        derivedIndex: Float?,
+    ) = Unit
+    override suspend fun overrideSeries(id: String, seriesName: String?, seriesIndex: Float?) = Unit
     override suspend fun setFavorite(id: String, isFavorite: Boolean) = Unit
     override suspend fun setPinned(id: String, isPinned: Boolean) = Unit
     override suspend fun setLanguage(id: String, language: String) = Unit
