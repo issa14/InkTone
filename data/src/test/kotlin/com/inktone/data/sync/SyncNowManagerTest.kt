@@ -583,6 +583,56 @@ class SyncNowManagerTest {
     }
 
     @Test
+    fun des_etiquettes_distantes_plus_recentes_remplacent_les_locales_sans_toucher_au_titre() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply {
+            insert(publication("book-local", title = "Titre local").copy(tags = listOf("Prêté"), tagsUpdatedAt = 100L, metadataUpdatedAt = 1000L))
+        }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup(
+                        "book-distant", "hash", title = "Titre distant", metadataUpdatedAt = 500L,
+                        tags = listOf("Club", "club"), tagsUpdatedAt = 600L,
+                    ),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals(listOf("Club"), saved.tags)
+        assertEquals(600L, saved.tagsUpdatedAt)
+        assertEquals("Titre local", saved.title)
+    }
+
+    @Test
+    fun des_etiquettes_locales_plus_recentes_sont_conservees_meme_retirees() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply {
+            insert(publication("book-local").copy(tags = emptyList(), tagsUpdatedAt = 900L))
+        }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup("book-distant", "hash", tags = listOf("Club"), tagsUpdatedAt = 600L),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals(emptyList<String>(), saved.tags)
+        assertEquals(900L, saved.tagsUpdatedAt)
+    }
+
+    @Test
     fun une_note_libre_supprimee_ailleurs_disparait_ici() = runTest {
         val provider = FakeSyncProvider()
         upload(provider, payloadOf(deletions = listOf(com.inktone.data.backup.TombstoneBackup("fn-1", "FREE_NOTE", deletedAt = System.currentTimeMillis() - 1000L))))

@@ -84,7 +84,7 @@ class ImportProfilingTest {
             .orEmpty()
         org.junit.Assume.assumeTrue("Aucun EPUB dans ${inputDir.absolutePath}", books.isNotEmpty())
 
-        val repository = RoomPublicationRepository(db.publicationDao(), db.readingStateDao())
+        val repository = RoomPublicationRepository(db.publicationDao(), db.readingStateDao(), db.publicationTagsDao())
         val readiumParser = ReadiumPublicationParser(context, CoverStorage(context))
         val timings = Timings()
         val importPublication = ImportPublicationUseCase(

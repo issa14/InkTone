@@ -13,6 +13,7 @@ internal fun FilterMode.labelRes(): Int = when (this) {
     // Ouvrent une liste, sans libellé de filtre propre (voir LibraryFilterChips).
     FilterMode.SERIES -> R.string.library_series
     FilterMode.GENRE -> R.string.genres_title
+    FilterMode.TAG -> R.string.tags_title
     FilterMode.BY_AUTHOR -> R.string.library_sort_author
 }
 

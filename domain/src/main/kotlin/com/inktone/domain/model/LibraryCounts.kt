@@ -27,7 +27,7 @@ data class LibraryCounts(
         FilterMode.UNREAD -> unread
         FilterMode.READ -> finished
         FilterMode.FAVORITES -> favorites
-        FilterMode.SERIES, FilterMode.GENRE, FilterMode.BY_AUTHOR -> null
+        FilterMode.SERIES, FilterMode.GENRE, FilterMode.TAG, FilterMode.BY_AUTHOR -> null
     }
 
     companion object {

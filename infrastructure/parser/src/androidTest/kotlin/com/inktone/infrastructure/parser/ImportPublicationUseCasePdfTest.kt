@@ -41,6 +41,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
     }
 
     override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) = Unit
+    override suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long) = Unit
     override suspend fun setDerivedSeries(
         id: String,
         normalizedKey: String?,

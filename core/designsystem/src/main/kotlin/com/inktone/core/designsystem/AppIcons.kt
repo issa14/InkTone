@@ -49,6 +49,8 @@ enum class AppSymbol(
     Bookmark(R.drawable.ic_symbol_bookmark_outlined, R.drawable.ic_symbol_bookmark_filled),
     Favorite(R.drawable.ic_symbol_favorite_outlined, R.drawable.ic_symbol_favorite_filled),
     Pin(R.drawable.ic_symbol_pin_outlined, R.drawable.ic_symbol_pin_filled),
+    // Étiquettes du lecteur : pleine quand le livre en porte au moins une.
+    Label(R.drawable.ic_symbol_label_outlined, R.drawable.ic_symbol_label_filled),
 
     // --- TTS — à état ---
     Speaking(R.drawable.ic_symbol_speaking_outlined, R.drawable.ic_symbol_speaking_filled),
@@ -78,6 +80,8 @@ enum class AppSymbol(
     Delete(R.drawable.ic_symbol_delete),
     Edit(R.drawable.ic_symbol_edit),
     Add(R.drawable.ic_symbol_add),
+    // Créer une étiquette (new_label).
+    NewLabel(R.drawable.ic_symbol_new_label),
     Remove(R.drawable.ic_symbol_remove),
     Play(R.drawable.ic_symbol_play, R.drawable.ic_symbol_play_filled),
     Pause(R.drawable.ic_symbol_pause),

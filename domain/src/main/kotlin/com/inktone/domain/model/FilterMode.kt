@@ -5,7 +5,7 @@ package com.inktone.domain.model
  * rien de posé en Phase 1 : `PublicationRepository` n'exposait que
  * `observeAll()` avant cette tâche.
  *
- * `SERIES`/`GENRE`/`BY_AUTHOR` attendent une valeur (`value` dans
+ * `SERIES`/`GENRE`/`TAG`/`BY_AUTHOR` attendent une valeur (`value` dans
  * `PublicationRepository.observeFiltered`) ; les autres l'ignorent.
  *
  * `READ` : aucun concept explicite de « terminé » n'existe dans le
@@ -19,5 +19,5 @@ package com.inktone.domain.model
  * chapitre unique — point produit non tranché, pas une vérité du domaine.
  */
 enum class FilterMode {
-    ALL, FAVORITES, SERIES, GENRE, BY_AUTHOR, IN_PROGRESS, READ, UNREAD
+    ALL, FAVORITES, SERIES, GENRE, TAG, BY_AUTHOR, IN_PROGRESS, READ, UNREAD
 }

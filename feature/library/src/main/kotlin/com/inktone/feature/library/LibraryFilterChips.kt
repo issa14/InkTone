@@ -41,8 +41,8 @@ private val DirectFilters = listOf(
 )
 
 /**
- * Rangée de filtres de la Bibliothèque. Séries et Genres ne filtrent pas
- * directement : chacun ouvre son écran (grille des séries, grille des genres).
+ * Rangée de filtres de la Bibliothèque. Séries, Genres et Étiquettes ne filtrent pas
+ * directement : chacun ouvre son écran (grille des séries, des genres, des étiquettes).
  */
 @Composable
 internal fun LibraryFilterChips(
@@ -51,6 +51,8 @@ internal fun LibraryFilterChips(
     counts: LibraryCounts?,
     onNavigateToSeries: () -> Unit,
     onNavigateToGenres: () -> Unit,
+    // `null` tant qu'aucun livre ne porte d'étiquette : la pilule n'ouvrirait qu'un écran vide.
+    onNavigateToTags: (() -> Unit)? = null,
     selectedFormats: Set<PublicationFormat> = emptySet(),
     onRemoveFormat: (PublicationFormat) -> Unit = {},
 ) {
@@ -73,6 +75,7 @@ internal fun LibraryFilterChips(
         GroupPill(stringResource(R.string.library_series), AppSymbol.ChevronRight, onNavigateToSeries)
         // Toujours là : l'écran Genres porte sur toute la bibliothèque, quel que soit le filtre.
         GroupPill(stringResource(R.string.genres_title), AppSymbol.ChevronRight, onNavigateToGenres)
+        if (onNavigateToTags != null) GroupPill(stringResource(R.string.tags_title), AppSymbol.ChevronRight, onNavigateToTags)
     }
 }
 

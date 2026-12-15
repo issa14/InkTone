@@ -3,6 +3,7 @@ package com.inktone.data.sync
 import com.inktone.data.backup.BackupManager
 import com.inktone.data.backup.BackupPayload
 import com.inktone.data.backup.PublicationMatcher
+import com.inktone.data.backup.applyRemoteTags
 import com.inktone.data.backup.backupJson
 import com.inktone.data.backup.toDomain
 import com.inktone.domain.model.DeviceFleetEntry
@@ -177,9 +178,10 @@ class SyncNowManager @Inject constructor(
             // sont retrouvés par l'empreinte de leur fichier (audit UX D57).
             val matcher = PublicationMatcher(payload, publicationRepository)
 
-            // Métadonnées éditables (titre, auteurs) : dernier écrit gagne sur la date d'édition,
+            // Métadonnées éditables (titre, auteurs, étiquettes) : dernier écrit gagne sur la date d'édition,
             // sans feuille de conflit — la position de lecture, elle, reste arbitrée.
             applyRemoteMetadata(payload, matcher)
+            applyRemoteTags(payload, matcher, publicationRepository)
 
             // Signets, annotations et notes libres : jamais de question posée. Un élément supprimé ne revient pas ;
             // un élément déjà connu prend la version la plus récente (audit UX D61).

@@ -16,6 +16,7 @@ import com.inktone.infrastructure.database.dao.LibraryItemDao
 import com.inktone.infrastructure.database.dao.PendingConflictDao
 import com.inktone.infrastructure.database.dao.PronunciationRuleDao
 import com.inktone.infrastructure.database.dao.PublicationDao
+import com.inktone.infrastructure.database.dao.PublicationTagsDao
 import com.inktone.infrastructure.database.dao.ReadingSessionDao
 import com.inktone.infrastructure.database.dao.ReadingStateDao
 import com.inktone.infrastructure.database.dao.SentenceFtsDao
@@ -48,12 +49,13 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 65, // Format de la couverture (MIGRATION_64_65)
+    version = 66, // Étiquettes du lecteur (MIGRATION_65_66)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
 abstract class InkToneDatabase : RoomDatabase() {
     abstract fun publicationDao(): PublicationDao
+    abstract fun publicationTagsDao(): PublicationTagsDao
     abstract fun readingStateDao(): ReadingStateDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao

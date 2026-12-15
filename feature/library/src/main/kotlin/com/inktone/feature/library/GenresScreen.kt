@@ -54,6 +54,7 @@ import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.domain.model.Genre
+import com.inktone.domain.model.Publication
 import kotlin.math.max
 
 /** Genres de la bibliothèque, illustrés par leurs couvertures ; chacun ouvre [LibraryDetailScreen]. */
@@ -118,7 +119,13 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
     ) {
         items(genres, key = { it.genre }) { summary ->
             // Une seule colonne : couvertures plafonnées, sinon chaque carte remplirait l'écran.
-            GenreCard(summary, coverWidth.coerceAtMost(MaxCoverWidth), onClick = { onOpenGenre(summary.genre) })
+            ShelfCard(
+                name = stringResource(summary.genre.labelRes),
+                count = summary.count,
+                covers = summary.covers,
+                coverWidth = coverWidth.coerceAtMost(MaxCoverWidth),
+                onClick = { onOpenGenre(summary.genre) },
+            )
         }
         if (state.novelCount > 0 || state.noGenreCount > 0) {
             // Repli et reste : en rangées, sinon leurs grands nombres passeraient devant les vrais genres.
@@ -139,14 +146,14 @@ internal fun GenresContent(state: GenresUiState, onOpenGenre: (Genre?) -> Unit) 
     }
 }
 
+/** Carte d'un rayon (genre, étiquette) : ses premières couvertures, son nom et son nombre de livres. */
 @Composable
-private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit) {
-    val count = bookCountLabel(summary.count)
-    val name = stringResource(summary.genre.labelRes)
-    val description = stringResource(R.string.genres_card_description, name, count)
+internal fun ShelfCard(name: String, count: Int, covers: List<Publication>, coverWidth: Dp, onClick: () -> Unit) {
+    val countLabel = bookCountLabel(count)
+    val description = stringResource(R.string.genres_card_description, name, countLabel)
     InkToneCard(
         onClick = onClick,
-        // Les couvertures illustrent : TalkBack n'annonce que le genre, en un seul bouton.
+        // Les couvertures illustrent : TalkBack n'annonce que le rayon, en un seul bouton.
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = description
             role = Role.Button
@@ -155,7 +162,7 @@ private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit
     ) {
         Column(Modifier.padding(InkToneSpacing.md)) {
             Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
-                summary.covers.forEach { publication ->
+                covers.forEach { publication ->
                     BookCover(
                         publication = publication,
                         onClick = null,
@@ -175,7 +182,7 @@ private fun GenreCard(summary: GenreSummary, coverWidth: Dp, onClick: () -> Unit
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = InkToneSpacing.sm),
             )
-            Text(count, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(countLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -207,5 +214,5 @@ internal fun genreColumnsFor(width: Dp, fontScale: Float): Int = when {
 private fun bookCountLabel(count: Int): String = pluralStringResource(R.plurals.genres_book_count, count, count)
 
 private val GenreCardMinWidth = 180.dp
-private val MaxCoverWidth = 72.dp
+internal val MaxCoverWidth = 72.dp
 private const val SINGLE_COLUMN_FONT_SCALE = 1.3f

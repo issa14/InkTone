@@ -52,8 +52,8 @@ import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.R as DesignR
 
 /**
- * Écran de détail Séries/Genres (UX §Menu déroulant du titre, écran de
- * détail partagé) — un seul écran pour les deux catégories, lot 2a.4.
+ * Écran de détail Séries/Genres/Étiquettes (UX §Menu déroulant du titre, écran de
+ * détail partagé) — un seul écran pour les trois catégories, lot 2a.4.
  * Icônes conservées : recherche et filtre uniquement, ni 3-points ni
  * hamburger (on n'est plus au niveau racine de la Bibliothèque).
  */
@@ -91,6 +91,8 @@ fun LibraryDetailScreen(
 
     var showFilterDialog by remember { mutableStateOf(false) }
     var showDeleteSelection by remember { mutableStateOf(false) }
+    var showRenameTag by remember { mutableStateOf(false) }
+    var showDeleteTag by remember { mutableStateOf(false) }
 
     // Le retour système ferme la recherche avant de quitter l'écran.
     BackHandler(enabled = state.isSearchActive) {
@@ -128,6 +130,7 @@ fun LibraryDetailScreen(
                     onToggleFavorite = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectionFavorite) },
                     onTogglePin = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectionPin) },
                     onToggleRead = { viewModel.onIntent(LibraryDetailIntent.ToggleSelectionRead) },
+                    onEditTags = { viewModel.onIntent(LibraryDetailIntent.OpenSelectionTagEditor) },
                     onDelete = { showDeleteSelection = true },
                     scrollBehavior = topBarScrollBehavior,
                 )
@@ -159,7 +162,13 @@ fun LibraryDetailScreen(
                     title = {
                         Column {
                             Text(
-                                stringResource(if (category == LibraryDetailCategory.SERIES) R.string.library_detail_series else R.string.library_detail_genre),
+                                stringResource(
+                                    when (category) {
+                                        LibraryDetailCategory.SERIES -> R.string.library_detail_series
+                                        LibraryDetailCategory.GENRE -> R.string.library_detail_genre
+                                        LibraryDetailCategory.TAG -> R.string.library_detail_tag
+                                    },
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -169,6 +178,8 @@ fun LibraryDetailScreen(
                                     // libellé retenu par le regroupement, jamais la clé brute.
                                     LibraryDetailCategory.GENRE -> stringResource(genreLabelRes(value))
                                     LibraryDetailCategory.SERIES -> state.seriesDisplayName ?: value
+                                    // Après un renommage, la route garde l'ancien nom : l'état porte le nouveau.
+                                    LibraryDetailCategory.TAG -> state.value.ifEmpty { value }
                                 },
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
@@ -190,6 +201,9 @@ fun LibraryDetailScreen(
                             IconButton(onClick = { showFilterDialog = true }) {
                                 AppIcon(AppSymbol.Filter, contentDescription = stringResource(R.string.library_filter))
                             }
+                        }
+                        if (category == LibraryDetailCategory.TAG) {
+                            TagMenuButton(onRename = { showRenameTag = true }, onDelete = { showDeleteTag = true })
                         }
                     },
                     colors = inkToneTopAppBarColors(),
@@ -263,6 +277,7 @@ fun LibraryDetailScreen(
                                         isSelected = if (state.isSelecting) publication.id in state.selectedIds else null,
                                         onEditMetadata = { onEditMetadata(publication.id) },
                                         isRead = state.category == LibraryDetailCategory.SERIES && publication.finishedAt != null,
+                                        onEditTags = { viewModel.onIntent(LibraryDetailIntent.OpenTagEditor(publication.id)) },
                                     )
                                 }
                                 is SeriesDetailRow.MissingTomes -> MissingTomesRow(row.from, row.to)
@@ -285,6 +300,30 @@ fun LibraryDetailScreen(
             onDismiss = { showFilterDialog = false },
             showStatusFilter = false,
             showLayoutSection = false,
+        )
+    }
+
+    state.tagEditor?.let { editor ->
+        TagEditorSheet(
+            state = editor,
+            onSetTag = { name, tagged -> viewModel.onIntent(LibraryDetailIntent.SetTag(name, tagged)) },
+            onDismiss = { viewModel.onIntent(LibraryDetailIntent.CloseTagEditor) },
+        )
+    }
+    if (showRenameTag) {
+        RenameTagDialog(
+            current = state.value,
+            libraryTags = state.libraryTags,
+            onConfirm = { name -> showRenameTag = false; viewModel.onIntent(LibraryDetailIntent.RenameTag(name)) },
+            onDismiss = { showRenameTag = false },
+        )
+    }
+    if (showDeleteTag) {
+        DeleteTagDialog(
+            name = state.value,
+            bookCount = state.publications.size,
+            onConfirm = { showDeleteTag = false; viewModel.onIntent(LibraryDetailIntent.DeleteTag) },
+            onDismiss = { showDeleteTag = false },
         )
     }
 }

@@ -277,6 +277,24 @@ class BackupManagerTest {
     }
 
     @Test
+    fun les_etiquettes_reviennent_sur_une_installation_neuve() = runTest {
+        val storage = InMemoryFileStorageService()
+        val origine = FakePublicationRepository().also(::pub1)
+        origine.setTags(mapOf("pub-1" to listOf("Club", "Prêté")), updatedAt = 100L)
+        backupManager(storage, publicationRepository = origine)
+            .exportTo("backup://etiquettes", appVersion = "1.0", password = "secret-1234")
+
+        // Même fichier, autre identifiant : le livre est retrouvé par son empreinte.
+        val neuve = FakePublicationRepository()
+        neuve.insert(origine.getById("pub-1")!!.copy(id = "pub-neuf", tags = emptyList(), tagsUpdatedAt = null))
+        backupManager(storage, publicationRepository = neuve).importFrom("backup://etiquettes", "secret-1234")
+
+        val restaure = neuve.getById("pub-neuf")!!
+        assertEquals(listOf("Club", "Prêté"), restaure.tags)
+        assertEquals(100L, restaure.tagsUpdatedAt)
+    }
+
+    @Test
     fun les_notes_libres_font_l_aller_retour_avec_ou_sans_livre() = runTest {
         val storage = InMemoryFileStorageService()
         val origine = com.inktone.core.testing.fake.FakeFreeNoteRepository()

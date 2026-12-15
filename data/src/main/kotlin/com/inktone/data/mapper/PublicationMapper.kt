@@ -7,6 +7,7 @@ import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.SeriesStatus
+import com.inktone.domain.model.Tags
 import com.inktone.infrastructure.database.entity.PublicationEntity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -28,7 +29,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
-    metadataUpdatedAt = metadataUpdatedAt,
+    metadataUpdatedAt = metadataUpdatedAt, tags = tags, tagsUpdatedAt = tagsUpdatedAt,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -55,6 +56,8 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     pdfLayout = PdfLayout.entries.firstOrNull { it.name == pdfLayout } ?: PdfLayout.PAGED,
     showsPdfSpreads = showsPdfSpreads,
     metadataUpdatedAt = metadataUpdatedAt,
+    // Nettoyées à la lecture : une liste écrite par une version antérieure ne fait jamais planter.
+    tags = Tags.normalize(tags), tagsUpdatedAt = tagsUpdatedAt,
 )
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */

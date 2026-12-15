@@ -18,6 +18,7 @@ import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
 import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
+import com.inktone.domain.usecase.TagPublicationsUseCase
 import com.inktone.feature.library.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -58,6 +60,7 @@ class LibraryViewModel @Inject constructor(
     private val genreNames: GenreNames,
     private val setPublicationReadingStatus: SetPublicationReadingStatusUseCase =
         SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository),
+    tagPublications: TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryUiState())
@@ -72,19 +75,30 @@ class LibraryViewModel @Inject constructor(
     // frappe ne doit pas rejouer filterAndSort sur toute la bibliothèque.
     private var searchDebounceJob: Job? = null
 
+    /** Toute la bibliothèque, quel que soit le filtre : une seule observation pour les comptes et les étiquettes. */
+    private val library = MutableStateFlow<List<Publication>?>(null)
+    private val tagEditor = TagEditorController(viewModelScope, library.filterNotNull(), tagPublications, defaultDispatcher)
+    private var tagEditorOnSelection = false
+
     init {
         observePublications(FilterMode.ALL)
         // Les comptes des filtres portent sur toute la bibliothèque, quel que soit le
         // filtre affiché : tirés des livres filtrés, ils seraient faux sous « Favoris ».
         viewModelScope.launch {
             combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
-                publications to LibraryCounts.of(publications, states)
+                Triple(publications, LibraryCounts.of(publications, states), publications.any { it.tags.isNotEmpty() })
             }
                 .distinctUntilChanged()
                 // L'échec de lecture est signalé par `observePublications`.
                 .catch { }
                 .flowOn(defaultDispatcher)
-                .collect { (_, counts) -> _state.update { it.copy(filterCounts = counts) } }
+                .collect { (publications, counts, hasTags) ->
+                    library.value = publications
+                    _state.update { it.copy(filterCounts = counts, hasTags = hasTags) }
+                }
+        }
+        viewModelScope.launch {
+            tagEditor.state.collect { editor -> _state.update { it.copy(tagEditor = editor) } }
         }
         // Job independant de observeJob (Tache 6.8) - un changement de
         // filtre ne doit jamais interrompre l'observation de la
@@ -224,6 +238,21 @@ class LibraryViewModel @Inject constructor(
                 val read = !books.all { it.finishedAt != null }
                 books.forEach { setPublicationReadingStatus(it.id, read) }
             }
+            is LibraryIntent.OpenTagEditor -> {
+                tagEditorOnSelection = false
+                tagEditor.open(setOf(intent.publicationId))
+            }
+            LibraryIntent.OpenSelectionTagEditor -> {
+                tagEditorOnSelection = true
+                tagEditor.open(_state.value.selectedIds)
+            }
+            LibraryIntent.CloseTagEditor -> {
+                // Une sélection étiquetée est une action menée à bien : on en sort, comme après les autres.
+                if (tagEditorOnSelection && tagEditor.hasChanged) _state.update { it.copy(selectedIds = emptySet()) }
+                tagEditorOnSelection = false
+                tagEditor.close()
+            }
+            is LibraryIntent.SetTag -> tagEditor.setTag(intent.name, intent.tagged)
             LibraryIntent.SyncNow -> viewModelScope.launch {
                 // UX §Bottom sheet 3-points (tranché) : si aucun service de
                 // sync n'est configuré, le tap ouvre directement l'écran de

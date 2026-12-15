@@ -99,7 +99,10 @@ class BackupManager @Inject constructor(
         customThemes = themeRepository.observeAll().first().filterNot { it.isBuiltIn }.map { it.toBackup() },
         annotations = annotationRepository.getAll().map { it.toBackup() },
         publications = publicationRepository.observeAll().first().map {
-            PublicationKeyBackup(it.id, it.fileHash, title = it.title, authors = it.authors, metadataUpdatedAt = it.metadataUpdatedAt)
+            PublicationKeyBackup(
+                it.id, it.fileHash, title = it.title, authors = it.authors, metadataUpdatedAt = it.metadataUpdatedAt,
+                tags = it.tags, tagsUpdatedAt = it.tagsUpdatedAt,
+            )
         },
         deletions = syncTombstoneRepository.getAll().map { it.toBackup() },
         freeNotes = freeNoteRepository.getAll().map { it.toBackup() },
@@ -152,6 +155,7 @@ class BackupManager @Inject constructor(
         val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, syncTombstoneRepository)
         val merged = merger.merge(merger.load(), payload, matcher)
         restored += merged.changed
+        restored += applyRemoteTags(payload, matcher, publicationRepository)
         skippedOrphans += merged.skippedOrphans
         payload.pronunciationRules.forEach { backup ->
             pronunciationRuleRepository.save(backup.toDomain())

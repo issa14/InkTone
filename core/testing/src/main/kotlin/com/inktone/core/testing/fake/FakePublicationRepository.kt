@@ -3,6 +3,8 @@ package com.inktone.core.testing.fake
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
+import com.inktone.domain.model.Tags
+import com.inktone.domain.model.hasTag
 import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,7 @@ class FakePublicationRepository : PublicationRepository {
                         it.seriesName == value
                 }
                 FilterMode.GENRE -> publications.filter { it.isInGenre(value) }
+                FilterMode.TAG -> publications.filter { value != null && it.hasTag(value) }
                 FilterMode.BY_AUTHOR -> publications.filter { value in it.authors }
                 FilterMode.UNREAD -> publications.filter { it.id !in progress && it.finishedAt == null }
                 FilterMode.IN_PROGRESS -> publications.filter { pub ->
@@ -84,6 +87,13 @@ class FakePublicationRepository : PublicationRepository {
     override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) {
         state.value = state.value.map {
             if (it.id == id) it.copy(title = title, authors = authors, metadataUpdatedAt = updatedAt) else it
+        }
+    }
+
+    override suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long) {
+        state.value = state.value.map { publication ->
+            val tags = tagsById[publication.id] ?: return@map publication
+            publication.copy(tags = Tags.normalize(tags), tagsUpdatedAt = updatedAt)
         }
     }
 

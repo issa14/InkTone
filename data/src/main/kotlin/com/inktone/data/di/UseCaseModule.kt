@@ -84,6 +84,9 @@ import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.SearchPublicationUseCase
 import com.inktone.domain.usecase.DeletePublicationUseCase
+import com.inktone.domain.usecase.DeleteTagUseCase
+import com.inktone.domain.usecase.RenameTagUseCase
+import com.inktone.domain.usecase.TagPublicationsUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.ToggleLibraryItemPinUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
@@ -252,6 +255,21 @@ object UseCaseModule {
     fun provideToggleFavoriteUseCase(
         publicationRepository: PublicationRepository,
     ): ToggleFavoriteUseCase = ToggleFavoriteUseCase(publicationRepository)
+
+    @Provides
+    fun provideTagPublicationsUseCase(
+        publicationRepository: PublicationRepository,
+    ): TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository)
+
+    @Provides
+    fun provideRenameTagUseCase(
+        publicationRepository: PublicationRepository,
+    ): RenameTagUseCase = RenameTagUseCase(publicationRepository)
+
+    @Provides
+    fun provideDeleteTagUseCase(
+        publicationRepository: PublicationRepository,
+    ): DeleteTagUseCase = DeleteTagUseCase(publicationRepository)
 
     @Provides
     fun provideGetAnnotationPassageUseCase(

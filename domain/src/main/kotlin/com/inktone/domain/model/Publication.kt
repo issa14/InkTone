@@ -122,6 +122,13 @@ data class Publication(
      * édité. Arbitre la propagation de ces métadonnées entre appareils (dernier écrit gagne).
      */
     val metadataUpdatedAt: Long? = null,
+    /** Étiquettes posées par le lecteur ([Tags]), dans l'ordre où il les a posées. */
+    val tags: List<String> = emptyList(),
+    /**
+     * Date (ms) de la dernière modification des étiquettes de ce livre ; `null` = jamais
+     * modifiées. Arbitre leur propagation entre appareils, à part du titre et des auteurs.
+     */
+    val tagsUpdatedAt: Long? = null,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }
@@ -134,6 +141,7 @@ data class Publication(
         require(coverAspectRatio == null || coverAspectRatio > 0f) { "coverAspectRatio doit être strictement positif si renseigné" }
         require(fileHash.isNotBlank()) { "fileHash ne peut pas être vide (détection de doublons K-issue)" }
         require(finishedAt == null || finishedAt >= 0) { "finishedAt doit être positif si renseigné" }
+        require(tags == Tags.normalize(tags)) { "tags doit être nettoyé et sans doublon (Tags.normalize)" }
     }
 
     /** Langue dans laquelle découper, lire et césurer ce livre ([ContentLanguage.ofBook]). */

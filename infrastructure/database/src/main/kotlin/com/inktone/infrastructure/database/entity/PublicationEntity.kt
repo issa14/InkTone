@@ -72,4 +72,8 @@ data class PublicationEntity(
     val seriesDerivedVersion: Int = 0,
     // Intervention manuelle : prime sur la dérivation, jamais écrasée par un backfill.
     val seriesManualOverride: Boolean = false,
+    // Étiquettes du lecteur (MIGRATION_65_66), même séparateur que `authors` ; date de leur
+    // dernière modification, null = jamais modifiées.
+    val tags: List<String> = emptyList(),
+    val tagsUpdatedAt: Long? = null,
 )

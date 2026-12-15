@@ -10,9 +10,12 @@ import com.inktone.domain.model.SeriesGrouping
 import com.inktone.domain.service.SeriesNormalizer
 import com.inktone.domain.model.SeriesStatus
 import com.inktone.domain.model.isFinishedAt
+import com.inktone.domain.model.Tags
+import com.inktone.domain.model.hasTag
 import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.infrastructure.database.dao.PublicationDao
+import com.inktone.infrastructure.database.dao.PublicationTagsDao
 import com.inktone.infrastructure.database.dao.ReadingStateDao
 import com.inktone.infrastructure.database.entity.PublicationEntity
 import com.inktone.infrastructure.database.entity.ReadingStateEntity
@@ -27,6 +30,7 @@ import javax.inject.Inject
 class RoomPublicationRepository @Inject constructor(
     private val dao: PublicationDao,
     private val readingStateDao: ReadingStateDao,
+    private val tagsDao: PublicationTagsDao,
 ) : PublicationRepository {
     // Conversion hors du fil principal : désérialiser les sommaires de toute la bibliothèque
     // y prenait jusqu'à une seconde (profil du retour du Lecteur), figeant les transitions.
@@ -39,6 +43,8 @@ class RoomPublicationRepository @Inject constructor(
         // separateur non imprimable) - pas fiables a matcher en SQL brut. Une
         // seule requete (observeAll) filtree cote Kotlin, pas de N+1 (K8).
         FilterMode.GENRE -> observeAll().map { list -> list.filter { it.isInGenre(value) } }
+        // TAG : casse et accents ignorés (tagKey), hors de portée d'une comparaison SQL.
+        FilterMode.TAG -> observeAll().map { list -> if (value == null) emptyList() else list.filter { it.hasTag(value) } }
         // SERIES : la route transporte la clé canonique, pas un libellé. Le filtrage se fait sur la
         // clé calculée par la passe globale ; le nom brut n'est jamais un repli, sans quoi une
         // métadonnée poubelle écartée par le calcul réapparaîtrait ici.
@@ -81,6 +87,9 @@ class RoomPublicationRepository @Inject constructor(
         val current = dao.getById(id) ?: return
         dao.update(current.copy(title = title, authors = authors, metadataUpdatedAt = updatedAt))
     }
+
+    override suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long) =
+        tagsDao.setTags(tagsById.mapValues { (_, tags) -> Tags.normalize(tags) }, updatedAt)
 
     override suspend fun setDerivedSeries(
         id: String,

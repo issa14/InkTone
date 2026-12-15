@@ -310,4 +310,34 @@
     <string name="free_note_format_heading">Intertitre</string>
     <string name="free_note_format_bullet">Liste à puces</string>
     <string name="free_note_format_checklist">Tâche (appuyer de nouveau pour cocher)</string>
+    <!-- Étiquettes du lecteur (glossaire : Étiquette / Tag) -->
+    <string name="tags_title">Étiquettes</string>
+    <string name="tags_empty_title">Aucune étiquette</string>
+    <string name="tags_empty_body">Posez-en une depuis le menu d\'un livre, ou sur plusieurs livres à la fois depuis une sélection.</string>
+    <string name="library_detail_tag">Étiquette</string>
+    <string name="book_tags">Étiquettes</string>
+    <string name="book_detail_tags">Étiquettes</string>
+    <string name="tag_editor_field">Chercher ou créer une étiquette</string>
+    <string name="tag_editor_create">Créer « %1$s »</string>
+    <string name="tag_editor_empty">Tapez un nom pour créer votre première étiquette.</string>
+    <string name="tag_editor_no_match">Aucune étiquette ne correspond.</string>
+    <plurals name="tag_editor_books">
+        <item quantity="one">%1$d livre</item>
+        <item quantity="many">%1$d livres</item>
+        <item quantity="other">%1$d livres</item>
+    </plurals>
+    <string name="tag_editor_partial">Sur une partie des livres sélectionnés</string>
+    <string name="tag_more_actions">Autres actions sur l\'étiquette</string>
+    <string name="tag_rename">Renommer l\'étiquette</string>
+    <string name="tag_rename_field">Nom</string>
+    <string name="tag_rename_merge">Ses livres rejoindront l\'étiquette « %1$s ».</string>
+    <string name="tag_rename_confirm">Renommer</string>
+    <string name="tag_delete">Supprimer l\'étiquette</string>
+    <string name="tag_delete_title">Supprimer « %1$s » ?</string>
+    <plurals name="tag_delete_message">
+        <item quantity="one">Elle sera retirée de %1$d livre. Le livre reste dans la bibliothèque.</item>
+        <item quantity="many">Elle sera retirée de %1$d livres. Les livres restent dans la bibliothèque.</item>
+        <item quantity="other">Elle sera retirée de %1$d livres. Les livres restent dans la bibliothèque.</item>
+    </plurals>
+    <string name="tag_delete_confirm">Supprimer</string>
 </resources>

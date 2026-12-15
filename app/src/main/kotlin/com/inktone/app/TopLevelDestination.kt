@@ -22,7 +22,7 @@ enum class TopLevelDestination(
     val routes: List<KClass<*>>,
 ) {
     READING(R.string.tab_reading, AppSymbol.ReadingNow, ReadingRoute, listOf(ReadingRoute::class)),
-    LIBRARY(R.string.tab_books, AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, GenresRoute::class, LibraryDetailRoute::class)),
+    LIBRARY(R.string.tab_books, AppSymbol.Books, LibraryRoute, listOf(LibraryRoute::class, GenresRoute::class, TagsRoute::class, LibraryDetailRoute::class)),
     NOTES(R.string.tab_notes, AppSymbol.Bookmarks, BookmarksRoute, listOf(BookmarksRoute::class)),
     // D8 révisé : seuls les écrans que l'on consulte gardent la barre. Réglages, thèmes,
     // synchronisation, catalogues et À propos sont des écrans de tâche, quittés par la flèche ;

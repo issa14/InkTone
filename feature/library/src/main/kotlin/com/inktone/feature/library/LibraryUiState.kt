@@ -68,6 +68,10 @@ data class LibraryUiState(
      * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
      */
     val selectedIds: Set<String> = emptySet(),
+    /** Au moins un livre de la bibliothèque porte une étiquette : l'entrée « Étiquettes » apparaît. */
+    val hasTags: Boolean = false,
+    /** Feuille des étiquettes ouverte, sur un livre ou sur la sélection ; `null` = fermée. */
+    val tagEditor: TagEditorState? = null,
 ) {
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 
@@ -169,15 +173,15 @@ private val HTML_TAG = Regex("<[^>]*>")
 
 /**
  * Rang de [this] pour [tokens], ou null s'il ne correspond pas : 0 si tous les mots cherchés
- * figurent dans le titre, la série ou les auteurs, 1 s'il faut aussi les étiquettes du
- * fichier, les genres, l'éditeur ou la description (décision de l'auteur, audit UX) —
+ * figurent dans le titre, la série, les auteurs ou les étiquettes du lecteur, 1 s'il faut aussi
+ * les sujets du fichier, les genres, l'éditeur ou la description (décision de l'auteur, audit UX) —
  * jamais le texte des livres, réservé à la recherche plein texte. Les balises de la
  * description ne sont pas cherchées.
  *
  * Chaque mot cherché doit commencer un mot : « logical » ne trouve pas « Psychological ».
  */
 private fun Publication.searchRank(tokens: List<String>, genreNames: GenreNames): Int? {
-    val primary = wordsOf(sequenceOf(title, seriesName) + authors.asSequence())
+    val primary = wordsOf(sequenceOf(title, seriesName) + authors.asSequence() + tags.asSequence())
     if (tokens.allStartWords(primary)) return 0
     val secondary = wordsOf(
         sequenceOf(publisher, description?.replace(HTML_TAG, " ")) + subjects.asSequence() +
@@ -254,6 +258,13 @@ sealed interface LibraryIntent {
     data object ToggleSelectionPin : LibraryIntent
     data object DeleteSelection : LibraryIntent
     data object ToggleSelectionRead : LibraryIntent
+
+    /** Ouvre la feuille des étiquettes sur un livre. */
+    data class OpenTagEditor(val publicationId: String) : LibraryIntent
+    /** Ouvre la feuille des étiquettes sur la sélection ; elle en sort à la fermeture si une étiquette a changé. */
+    data object OpenSelectionTagEditor : LibraryIntent
+    data object CloseTagEditor : LibraryIntent
+    data class SetTag(val name: String, val tagged: Boolean) : LibraryIntent
 }
 
 /**

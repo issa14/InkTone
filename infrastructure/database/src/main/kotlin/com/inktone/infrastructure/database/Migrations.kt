@@ -1076,3 +1076,14 @@ val MIGRATION_64_65 = object : Migration(64, 65) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `coverAspectRatio` REAL")
     }
 }
+
+/**
+ * Étiquettes du lecteur, sérialisées comme les auteurs (séparateur U+001F, chaîne vide = aucune),
+ * et date de leur dernière modification, arbitre de leur propagation entre appareils.
+ */
+val MIGRATION_65_66 = object : Migration(65, 66) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `tagsUpdatedAt` INTEGER")
+    }
+}

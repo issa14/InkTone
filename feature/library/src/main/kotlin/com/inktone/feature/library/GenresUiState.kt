@@ -52,7 +52,7 @@ internal fun genresUiState(publications: List<Publication>): GenresUiState {
 }
 
 /** Livres illustrés d'abord, puis les derniers ouverts, puis les derniers importés. */
-private val CoverOrder = compareBy<Publication> { it.coverUri == null }
+internal val CoverOrder = compareBy<Publication> { it.coverUri == null }
     .thenByDescending { it.lastOpened ?: 0L }
     .thenByDescending { it.importDate }
 

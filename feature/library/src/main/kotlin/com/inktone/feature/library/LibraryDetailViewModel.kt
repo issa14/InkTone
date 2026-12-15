@@ -9,6 +9,15 @@ import com.inktone.domain.usecase.DeletePublicationUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
 import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
+import com.inktone.domain.usecase.DeleteTagUseCase
+import com.inktone.domain.usecase.RenameTagUseCase
+import com.inktone.domain.usecase.TagPublicationsUseCase
+import com.inktone.domain.model.Tags
+import com.inktone.domain.model.tagKey
+import com.inktone.domain.model.tagSummaries
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import com.inktone.feature.library.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -43,6 +52,9 @@ class LibraryDetailViewModel @Inject constructor(
     private val setPublicationReadingStatus: SetPublicationReadingStatusUseCase =
         SetPublicationReadingStatusUseCase(publicationRepository, readingStateRepository),
     private val genreNames: GenreNames,
+    tagPublications: TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository),
+    private val renameTag: RenameTagUseCase = RenameTagUseCase(publicationRepository),
+    private val deleteTag: DeleteTagUseCase = DeleteTagUseCase(publicationRepository),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryDetailUiState())
@@ -52,10 +64,29 @@ class LibraryDetailViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     private var observeJob: Job? = null
+    private var libraryTagsJob: Job? = null
+
+    private val tagEditor = TagEditorController(viewModelScope, publicationRepository.observeAll(), tagPublications, defaultDispatcher)
+    private var tagEditorOnSelection = false
+
+    /**
+     * Étiquettes renommées depuis cet écran, par [tagKey] de l'ancien nom : la route garde l'ancien
+     * nom, et un `Load` rejoué (rotation) doit rouvrir la nouvelle, pas une étiquette vide.
+     */
+    private val renamedTags = mutableMapOf<String, String>()
+
+    init {
+        viewModelScope.launch {
+            tagEditor.state.collect { editor -> _state.update { it.copy(tagEditor = editor) } }
+        }
+    }
 
     fun onIntent(intent: LibraryDetailIntent) {
         when (intent) {
-            is LibraryDetailIntent.Load -> load(intent.category, intent.value)
+            is LibraryDetailIntent.Load -> load(
+                intent.category,
+                if (intent.category == LibraryDetailCategory.TAG) currentTagName(intent.value) else intent.value,
+            )
             is LibraryDetailIntent.OpenPublication -> viewModelScope.launch {
                 _effects.send(LibraryDetailEffect.NavigateToReader(intent.publicationId))
             }
@@ -107,6 +138,25 @@ class LibraryDetailViewModel @Inject constructor(
                 val read = !books.all { it.finishedAt != null }
                 books.forEach { setPublicationReadingStatus(it.id, read) }
             }
+            is LibraryDetailIntent.OpenTagEditor -> {
+                tagEditorOnSelection = false
+                tagEditor.open(setOf(intent.publicationId))
+            }
+            LibraryDetailIntent.OpenSelectionTagEditor -> {
+                tagEditorOnSelection = true
+                tagEditor.open(_state.value.selectedIds)
+            }
+            LibraryDetailIntent.CloseTagEditor -> {
+                if (tagEditorOnSelection && tagEditor.hasChanged) _state.update { it.copy(selectedIds = emptySet()) }
+                tagEditorOnSelection = false
+                tagEditor.close()
+            }
+            is LibraryDetailIntent.SetTag -> tagEditor.setTag(intent.name, intent.tagged)
+            is LibraryDetailIntent.RenameTag -> renameShownTag(intent.newName)
+            LibraryDetailIntent.DeleteTag -> {
+                val tag = _state.value.value
+                if (_state.value.category == LibraryDetailCategory.TAG) viewModelScope.launch { deleteTag(tag) }
+            }
         }
     }
 
@@ -117,6 +167,30 @@ class LibraryDetailViewModel @Inject constructor(
         if (books.isNotEmpty()) viewModelScope.launch { action(books) }
     }
 
+    /**
+     * Renomme l'étiquette affichée puis suit son nouveau nom. L'écran reste en chargement le temps
+     * de l'écriture : l'ancien nom n'a plus de livres, et une liste vide le refermerait.
+     */
+    private fun renameShownTag(newName: String) {
+        val state = _state.value
+        val name = Tags.clean(newName) ?: return
+        if (state.category != LibraryDetailCategory.TAG || name == state.value) return
+        observeJob?.cancel()
+        _state.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            renameTag(state.value, name)
+            renamedTags[tagKey(state.value)] = name
+            load(LibraryDetailCategory.TAG, name)
+        }
+    }
+
+    /** Nom actuel de l'étiquette [name], après les renommages faits ici (A en B, puis B en C). */
+    private fun currentTagName(name: String): String {
+        var current = name
+        repeat(renamedTags.size) { current = renamedTags[tagKey(current)] ?: return current }
+        return current
+    }
+
     private fun load(category: LibraryDetailCategory, value: String) {
         if (_state.value.category == category && _state.value.value == value) return
         observeJob?.cancel()
@@ -124,13 +198,24 @@ class LibraryDetailViewModel @Inject constructor(
         val filterMode = when (category) {
             LibraryDetailCategory.SERIES -> FilterMode.SERIES
             LibraryDetailCategory.GENRE -> FilterMode.GENRE
+            LibraryDetailCategory.TAG -> FilterMode.TAG
         }
-        // Une série se lit dans l'ordre de ses tomes ; un genre garde l'ordre d'import.
+        // Une série se lit dans l'ordre de ses tomes ; un genre ou une étiquette garde l'ordre d'import.
         _state.value = _state.value.copy(
             category = category,
             value = value,
             sortOrder = if (category == LibraryDetailCategory.SERIES) LibrarySortOrder.VOLUME else LibrarySortOrder.RECENTLY_ADDED,
         )
+        libraryTagsJob?.cancel()
+        if (category == LibraryDetailCategory.TAG) {
+            libraryTagsJob = viewModelScope.launch {
+                publicationRepository.observeAll()
+                    .map { books -> tagSummaries(books).map { it.name } }
+                    .distinctUntilChanged()
+                    .flowOn(defaultDispatcher)
+                    .collect { names -> _state.update { it.copy(libraryTags = names) } }
+            }
+        }
         observeJob = viewModelScope.launch {
             // Positions observées, plus lues une seule fois : pour un genre, le
             // flux des publications ne réémet pas quand seule une position

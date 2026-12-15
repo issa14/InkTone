@@ -36,8 +36,9 @@ bibliothèque ; **P3**, extensions non bloquantes.
   sortent sans genre, dont 214 sans aucun sujet ; enrichir la table n'en
   récupère que 3 ou 4. Choisir un ou plusieurs genres depuis la fiche et depuis
   la sélection multiple, le choix primant sur la déduction (colonne, migration
-  et son test). Environ 1 à 2 jours. Remplace les étiquettes, écartées : même
-  travail de classement, dans un second système.
+  et son test). Environ 1 à 2 jours. Les étiquettes du lecteur
+  (`domain/model/Tag.kt`) n'y suppléent pas : elles classent à la façon du
+  lecteur, hors de l'écran Genres.
 - **Genre repris d'un autre tome de la série** : un livre sans genre prendrait
   celui des autres tomes de sa série (14 livres sur « My library »). Le genre
   d'un autre livre du même auteur, écarté : peu fiable (« Huis clos » rangé en

@@ -68,6 +68,8 @@ fun BookActionsSheet(
     onSetReadingStatus: (Boolean) -> Unit,
     onShowDetails: () -> Unit,
     onRequestDelete: () -> Unit,
+    // `null` : écran sans feuille des étiquettes, l'action n'est pas proposée.
+    onEditTags: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -101,6 +103,16 @@ fun BookActionsSheet(
                 selected = isRead,
                 onClick = { onDismiss(); onSetReadingStatus(!isRead) },
             )
+            if (onEditTags != null) {
+                BookActionItem(
+                    label = stringResource(R.string.book_tags),
+                    icon = AppSymbol.Label,
+                    selected = publication.tags.isNotEmpty(),
+                    // Les étiquettes déjà posées se lisent sans ouvrir la feuille.
+                    supporting = publication.tags.joinToString().takeIf { it.isNotEmpty() },
+                    onClick = { onDismiss(); onEditTags() },
+                )
+            }
             BookActionItem(
                 label = stringResource(R.string.book_details),
                 icon = AppSymbol.Info,
@@ -116,7 +128,13 @@ fun BookActionsSheet(
 }
 
 @Composable
-private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit, selected: Boolean = false) {
+private fun BookActionItem(
+    label: String,
+    icon: AppSymbol,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+    supporting: String? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -126,7 +144,18 @@ private fun BookActionItem(label: String, icon: AppSymbol, onClick: () -> Unit, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, contentDescription = null, selected = selected, modifier = Modifier.padding(end = InkToneSpacing.lg))
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Column {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
@@ -234,6 +263,7 @@ fun BookDetailsSheet(
             }
             val genres = remember(publication.subjects) { publication.genres }
             if (genres.isNotEmpty()) DetailRow(stringResource(R.string.genres_title), genres.map { stringResource(it.labelRes) }.joinToString())
+            if (publication.tags.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_tags), publication.tags.joinToString())
             DetailRow(stringResource(R.string.book_detail_imported), UiText.Date(publication.importDate, "yMMMd").resolve())
             if (!publication.description.isNullOrBlank()) {
                 Spacer(Modifier.height(InkToneSpacing.sm))

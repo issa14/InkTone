@@ -22,7 +22,8 @@ L'anglais de l'app est l'anglais américain (*color*, *favorite*, *catalog*).
 | Objectif de temps de lecture | **Objectif quotidien** | **Daily goal** | *target* |
 | Recherche plein texte | **Rechercher dans les livres** / **Rechercher dans ce livre** | **Search inside books** / **Search this book** | rechercher dans le texte des livres, dans vos livres ; *Search books* (se lit « chercher un livre », que fait déjà « Search for a book »), *full-text search* |
 | Table des matières | **Sommaire** | **Contents** | *table of contents*, *TOC*, *index* |
-| Catégorie d'un livre | **Genre** | **Genre** | étiquette, tag ; *category*, *tag* |
+| Catégorie d'un livre, déduite du fichier | **Genre** | **Genre** | étiquette, catégorie ; *category*, *tag* |
+| Classement posé par le lecteur | **Étiquette** (« Étiquettes », « Renommer l'étiquette », « Supprimer l'étiquette ») | **Tag** (“Tags”, “Rename tag”, “Delete tag”) | genre, catégorie, collection, libellé ; *label*, *category*, *collection* |
 | Filtres d'état | **Non lus**, **En cours**, **Terminés** (pluriel : ce sont des ensembles) | **Unread**, **In progress**, **Finished** | non lu, terminé ; *read*, *completed*, *done* |
 | Ouvrage importé | **Livre** | **Book** | publication, ouvrage ; *publication*, *title*, *ebook* |
 | Ensemble des livres | **Bibliothèque** | **Library** | *collection*, *bookshelf* |

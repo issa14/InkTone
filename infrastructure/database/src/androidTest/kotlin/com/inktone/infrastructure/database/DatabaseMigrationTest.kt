@@ -2479,6 +2479,30 @@ class DatabaseMigrationTest {
         v65.close()
     }
 
+    /** Les livres existants arrivent sans étiquette, jamais modifiées. */
+    @Test
+    fun migration_65_vers_66_ajoute_des_etiquettes_vides() {
+        val v65 = helper.createDatabase(TEST_DB_NAME, 65)
+        v65.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion)
+            VALUES ('book-1', 'Titre', 'Auteur', 'EPUB', 'content://fake/1', 'hash-1', 100, 1, 1, 0, 'Fantasy', 0, 0, 0, 0, 0, 'PAGED', 0, 0, 0)
+            """.trimIndent(),
+        )
+        v65.close()
+
+        val v66 = helper.runMigrationsAndValidate(TEST_DB_NAME, 66, true, MIGRATION_65_66)
+
+        v66.query("SELECT tags, tagsUpdatedAt, isFavorite, subjects FROM publications").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+            assertEquals(1, cursor.getInt(2))
+            assertEquals("Fantasy", cursor.getString(3))
+        }
+        v66.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

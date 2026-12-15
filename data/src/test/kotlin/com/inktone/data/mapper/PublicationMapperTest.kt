@@ -31,6 +31,16 @@ class PublicationMapperTest {
     }
 
     @Test
+    fun `des etiquettes en double venues de la base sont nettoyees a la lecture`() {
+        val entity = publication(null).toEntity().copy(tags = listOf("Club", " club ", "", "Prêté"), tagsUpdatedAt = 5L)
+
+        val restored = entity.toDomain()
+
+        assertEquals(listOf("Club", "Prêté"), restored.tags)
+        assertEquals(5L, restored.tagsUpdatedAt)
+    }
+
+    @Test
     fun `longueurs absentes restent absentes`() {
         assertNull(publication(null).toEntity().toDomain().chapterLengths)
     }

@@ -133,6 +133,8 @@ fun BookCover(
     dimAlpha: Float = 0f,
     // Pli du dos, réduit : la couverture se lit comme un livre, pas une image.
     bookFinish: Boolean = false,
+    // `null` : pas d'entrée « Étiquettes » dans le menu du livre.
+    onEditTags: (() -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     val haptics = rememberAppHaptics()
@@ -358,6 +360,7 @@ fun BookCover(
             onSetReadingStatus = onSetReadingStatus,
             onShowDetails = { showDetailsSheet = true },
             onRequestDelete = { showDeleteConfirm = true },
+            onEditTags = onEditTags,
         )
     }
     if (showDetailsSheet) {

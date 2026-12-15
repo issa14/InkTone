@@ -134,6 +134,7 @@ fun LibraryScreen(
     onFindFreeBooks: () -> Unit = {},
     onNavigateToSeries: () -> Unit = {},
     onNavigateToGenres: () -> Unit = {},
+    onNavigateToTags: () -> Unit = {},
     // Lot 19 — « Synchroniser avec le cloud » non configuré bascule vers
     // l'écran de configuration de la sync (UX §Bottom sheet 3-points).
     onOpenSync: () -> Unit = {},
@@ -229,6 +230,7 @@ fun LibraryScreen(
                     onToggleFavorite = { viewModel.onIntent(LibraryIntent.ToggleSelectionFavorite) },
                     onTogglePin = { viewModel.onIntent(LibraryIntent.ToggleSelectionPin) },
                     onToggleRead = { viewModel.onIntent(LibraryIntent.ToggleSelectionRead) },
+                    onEditTags = { viewModel.onIntent(LibraryIntent.OpenSelectionTagEditor) },
                     onDelete = { showDeleteSelection = true },
                     scrollBehavior = topBarScrollBehavior,
                 )
@@ -283,6 +285,7 @@ fun LibraryScreen(
                     counts = state.filterCounts.takeIf { state.searchQuery.isBlank() },
                     onNavigateToSeries = onNavigateToSeries,
                     onNavigateToGenres = onNavigateToGenres,
+                    onNavigateToTags = onNavigateToTags.takeIf { state.hasTags },
                     selectedFormats = state.selectedFormats,
                     onRemoveFormat = { viewModel.onIntent(LibraryIntent.ToggleFileFormat(it)) },
                 )
@@ -328,10 +331,19 @@ fun LibraryScreen(
                         onSetReadingStatus = { id, isRead -> viewModel.onIntent(LibraryIntent.SetReadingStatus(id, isRead)) },
                         onToggleSelection = { id -> viewModel.onIntent(LibraryIntent.ToggleSelection(id)) },
                         onEditMetadata = onEditMetadata,
+                        onEditTags = { id -> viewModel.onIntent(LibraryIntent.OpenTagEditor(id)) },
                     )
                 }
             }
         }
+    }
+
+    state.tagEditor?.let { editor ->
+        TagEditorSheet(
+            state = editor,
+            onSetTag = { name, tagged -> viewModel.onIntent(LibraryIntent.SetTag(name, tagged)) },
+            onDismiss = { viewModel.onIntent(LibraryIntent.CloseTagEditor) },
+        )
     }
 }
 
@@ -470,6 +482,7 @@ private fun LibraryContent(
     onSetReadingStatus: (String, Boolean) -> Unit,
     onToggleSelection: (String) -> Unit,
     onEditMetadata: (String) -> Unit,
+    onEditTags: (String) -> Unit,
 ) = BoxWithConstraints {
     // En sélection, un appui coche ou décoche au lieu d'ouvrir le livre.
     val tap: (String) -> Unit = if (state.isSelecting) onToggleSelection else onOpen
@@ -521,6 +534,7 @@ private fun LibraryContent(
                             onEditMetadata = { onEditMetadata(publication.id) },
                             shelf = true,
                             bookFinish = true,
+                            onEditTags = { onEditTags(publication.id) },
                         )
                         CoverProgressLine(progressPercent, shelfProgressModifier(publication))
                     }
@@ -548,6 +562,7 @@ private fun LibraryContent(
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
                         onEditMetadata = { onEditMetadata(publication.id) },
+                        onEditTags = { onEditTags(publication.id) },
                         modifier = Modifier.padding(InkToneSpacing.sm),
                     )
                 }
@@ -568,6 +583,7 @@ private fun LibraryContent(
                         onLongClick = { onToggleSelection(publication.id) },
                         isSelected = selectionOf(publication.id),
                         onEditMetadata = { onEditMetadata(publication.id) },
+                        onEditTags = { onEditTags(publication.id) },
                     )
                 }
             }
@@ -692,6 +708,7 @@ private fun BookGridCell(
     onLongClick: () -> Unit,
     isSelected: Boolean?,
     onEditMetadata: (() -> Unit)? = null,
+    onEditTags: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -712,6 +729,7 @@ private fun BookGridCell(
             onEditMetadata = onEditMetadata,
             shelf = true,
             bookFinish = true,
+            onEditTags = onEditTags,
         )
         CoverProgressLine(progressPercent, shelfProgressModifier(publication))
         Column(
@@ -778,6 +796,7 @@ internal fun PublicationListRow(
     onEditMetadata: (() -> Unit)? = null,
     // Détail d'une série : tome terminé — tonalité secondaire et « Lu », pas de barre.
     isRead: Boolean = false,
+    onEditTags: (() -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -927,6 +946,7 @@ internal fun PublicationListRow(
             onSetReadingStatus = onSetReadingStatus,
             onShowDetails = { showDetailsSheet = true },
             onRequestDelete = { showDeleteConfirm = true },
+            onEditTags = onEditTags,
         )
     }
     if (showDetailsSheet) {

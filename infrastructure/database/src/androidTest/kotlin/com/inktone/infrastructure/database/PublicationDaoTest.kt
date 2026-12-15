@@ -58,6 +58,24 @@ class PublicationDaoTest {
     }
 
     @Test
+    fun les_etiquettes_de_plusieurs_livres_s_ecrivent_d_un_geste_sans_toucher_au_reste() = runTest {
+        db.publicationDao().insert(publication("pub-1", "hash-1", favorite = true))
+        db.publicationDao().insert(publication("pub-2", "hash-2"))
+
+        db.publicationTagsDao().setTags(
+            mapOf("pub-1" to listOf("Club", "À relire"), "pub-2" to emptyList(), "inconnu" to listOf("X")),
+            updatedAt = 42L,
+        )
+
+        val first = db.publicationDao().getById("pub-1")!!
+        assertEquals(listOf("Club", "À relire"), first.tags)
+        assertEquals(42L, first.tagsUpdatedAt)
+        assertTrue(first.isFavorite)
+        assertEquals(emptyList<String>(), db.publicationDao().getById("pub-2")!!.tags)
+        assertEquals(2, db.publicationDao().observeAll().first().size)
+    }
+
+    @Test
     fun supprime_une_publication() = runTest {
         db.publicationDao().insert(publication("pub-1", "hash-1"))
         db.publicationDao().delete("pub-1")

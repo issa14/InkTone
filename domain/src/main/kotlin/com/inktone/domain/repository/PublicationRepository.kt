@@ -12,7 +12,8 @@ interface PublicationRepository {
     /**
      * Filtre la bibliothèque (Tâche 6.5). [value] est ignoré sauf pour
      * [FilterMode.SERIES] (clé canonique de série, jamais le libellé affiché), [FilterMode.GENRE] (nom de
-     * `Genre`, sinon les livres sans genre) et [FilterMode.BY_AUTHOR] (nom d'auteur exact).
+     * `Genre`, sinon les livres sans genre), [FilterMode.TAG] (nom d'étiquette, casse et accents
+     * ignorés) et [FilterMode.BY_AUTHOR] (nom d'auteur exact).
      */
     fun observeFiltered(mode: FilterMode, value: String? = null): Flow<List<Publication>>
     suspend fun getById(id: String): Publication?
@@ -52,6 +53,14 @@ interface PublicationRepository {
      * vierge ; [authors] peut être vide.
      */
     suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long)
+
+    /**
+     * Remplace les étiquettes de plusieurs livres d'un seul geste (renommer une étiquette touche
+     * tous ses livres) et marque chacun de la date [updatedAt], qui arbitre leur propagation entre
+     * appareils. Chaque liste est passée par [com.inktone.domain.model.Tags.normalize] ; un
+     * identifiant inconnu est ignoré.
+     */
+    suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long)
 
     /**
      * Écrit la forme dérivée d'une série (clé, nom affiché, statut, provenance, tome calculé,

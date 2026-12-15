@@ -126,7 +126,7 @@ module met à jour cette table dans le même commit.
 | Module | Responsabilité |
 |---|---|
 | `app` | Point d'entrée : Application, navigation, DI, splash |
-| `feature/library` | Bibliothèque, onglet Lecture, genres, filtres |
+| `feature/library` | Bibliothèque, onglet Lecture, genres, étiquettes, filtres |
 | `feature/reader` | Lecteur : affichage, navigation, sélection, signets, notes, réglages de lecture |
 | `feature/player` | Contrôle de la narration |
 | `feature/search` | Recherche plein texte |

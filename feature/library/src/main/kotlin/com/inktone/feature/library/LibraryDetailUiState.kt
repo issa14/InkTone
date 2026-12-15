@@ -11,7 +11,7 @@ import com.inktone.domain.model.PublicationFormat
  * `ReaderRoute` qui n'expose que des primitifs à travers la frontière
  * app/domaine (Blueprint §12.4).
  */
-enum class LibraryDetailCategory { SERIES, GENRE }
+enum class LibraryDetailCategory { SERIES, GENRE, TAG }
 
 /**
  * Écran de détail Séries/Genres (UX §Menu déroulant du titre, écran de
@@ -54,6 +54,10 @@ data class LibraryDetailUiState(
      * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
      */
     val selectedIds: Set<String> = emptySet(),
+    /** Feuille des étiquettes ouverte, sur un livre ou sur la sélection ; `null` = fermée. */
+    val tagEditor: TagEditorState? = null,
+    /** Catégorie TAG : toutes les étiquettes de la bibliothèque, pour annoncer une fusion au renommage. */
+    val libraryTags: List<String> = emptyList(),
 ) {
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 
@@ -159,6 +163,15 @@ sealed interface LibraryDetailIntent {
     data object ToggleSelectionPin : LibraryDetailIntent
     data object DeleteSelection : LibraryDetailIntent
     data object ToggleSelectionRead : LibraryDetailIntent
+    data class OpenTagEditor(val publicationId: String) : LibraryDetailIntent
+    data object OpenSelectionTagEditor : LibraryDetailIntent
+    data object CloseTagEditor : LibraryDetailIntent
+    data class SetTag(val name: String, val tagged: Boolean) : LibraryDetailIntent
+
+    /** Étiquette affichée (catégorie TAG) : la renommer, ou la fusionner avec une existante. */
+    data class RenameTag(val newName: String) : LibraryDetailIntent
+    /** Étiquette affichée (catégorie TAG) : la retirer de tous ses livres ; l'écran se referme. */
+    data object DeleteTag : LibraryDetailIntent
 }
 
 sealed interface LibraryDetailEffect {
