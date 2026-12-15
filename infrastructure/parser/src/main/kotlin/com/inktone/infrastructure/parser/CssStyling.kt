@@ -27,6 +27,9 @@ internal data class CssEffect(
     val monospace: Boolean? = null,
     val textTransform: CssTextTransform? = null,
     val fontSize: CssFontSize? = null,
+    /** `margin-left` et `padding-left` (ou leur côté de début), en em de l'élément ; négatifs permis. */
+    val marginStartEm: Float? = null,
+    val paddingStartEm: Float? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -40,6 +43,8 @@ internal data class CssEffect(
         monospace = other.monospace ?: monospace,
         textTransform = other.textTransform ?: textTransform,
         fontSize = other.fontSize ?: fontSize,
+        marginStartEm = other.marginStartEm ?: marginStartEm,
+        paddingStartEm = other.paddingStartEm ?: paddingStartEm,
     )
 
     val isEmpty get() = this == EMPTY
@@ -259,7 +264,12 @@ internal fun parseDeclarations(block: String): CssEffect {
                         else -> BlockAlignment.START
                     },
                 )
-                "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(0f, MAX_INDENT_EM)) } ?: CssEffect()
+                // Négatif : retrait suspendu des vers et des bibliographies, sous une marge de début.
+                "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(-MAX_INDENT_EM, MAX_INDENT_EM)) } ?: CssEffect()
+                "margin-left", "margin-inline-start" -> parseEmLength(value)?.let { CssEffect(marginStartEm = it) } ?: CssEffect()
+                "padding-left", "padding-inline-start" -> parseEmLength(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
+                "margin" -> startOfShorthand(value)?.let { CssEffect(marginStartEm = it) } ?: CssEffect()
+                "padding" -> startOfShorthand(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
                     "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)
@@ -287,6 +297,18 @@ internal fun parseDeclarations(block: String): CssEffect {
         )
     }
     return effect
+}
+
+/** Côté gauche d'un raccourci `margin` ou `padding` (une à quatre valeurs), en em ; `null` s'il n'est pas une longueur. */
+private fun startOfShorthand(value: String): Float? {
+    val parts = value.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val left = when (parts.size) {
+        1 -> parts[0]
+        2, 3 -> parts[1]
+        4 -> parts[3]
+        else -> return null
+    }
+    return parseEmLength(left)
 }
 
 /** Taille nommée par [value] ; `null` pour une valeur que le lecteur ne rend pas (`calc`, `vw`...). */

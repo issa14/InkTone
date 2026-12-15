@@ -50,7 +50,8 @@ sealed class BookBlock {
      * @param isFigureCaption `true` pour le texte d'un `<figcaption>`, associé à l'image voisine en mode Pages.
      * @param alignment centrage ou alignement à droite posé par le livre (CSS `text-align`,
      *   `<center>`, `align`) ; le reste suit le réglage « Texte justifié » du Lecteur (audit UX D16).
-     * @param firstLineIndentEm retrait de première ligne posé par `text-indent`, en em.
+     * @param firstLineIndentEm retrait de première ligne posé par `text-indent`, en em ; négatif pour
+     *   un retrait suspendu (vers, bibliographie), jamais au-delà de [startIndentEm].
      * @param startIndentEm retrait de tout le bloc depuis le bord de début, en em : niveau
      *   d'imbrication d'une liste ou d'une définition.
      * @param listMarker puce ou numéro d'un élément de liste, dessiné dans le retrait : il ne fait
@@ -77,6 +78,9 @@ sealed class BookBlock {
             }
             require(startIndentEm >= 0f) { "startIndentEm ne peut pas être négatif, reçu: $startIndentEm" }
             require(fontScale > 0f) { "fontScale doit être strictement positif, reçu: $fontScale" }
+            require(startIndentEm + firstLineIndentEm >= 0f) {
+                "un retrait suspendu ne remonte pas au-delà du bord de début : $firstLineIndentEm sous $startIndentEm"
+            }
             require(listMarker == null || startIndentEm > 0f) {
                 "un élément de liste a besoin d'un retrait où dessiner sa marque"
             }

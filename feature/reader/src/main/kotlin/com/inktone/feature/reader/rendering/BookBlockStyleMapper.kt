@@ -81,13 +81,14 @@ object BookBlockStyleMapper {
     /**
      * Retrait de [block] : celui du bloc entier sur toutes ses lignes (liste, définition), plus
      * celui de première ligne ; `null` sans aucun des deux. Partagé par le défilement et la mesure
-     * des pages, qui doivent couper les lignes au même endroit.
+     * des pages, qui doivent couper les lignes au même endroit. [emScale] convertit les em du bloc
+     * en em du style qui porte le paragraphe, quand sa taille est posée par un span (mode Pages).
      */
-    fun textIndentFor(block: BookBlock): TextIndent? {
+    fun textIndentFor(block: BookBlock, emScale: Float = 1f): TextIndent? {
         val start = block.startIndentEm
         val first = block.firstLineIndentEm
-        if (start <= 0f && first <= 0f) return null
-        return TextIndent(firstLine = (start + first).em, restLine = start.em)
+        if (start == 0f && first == 0f) return null
+        return TextIndent(firstLine = ((start + first) * emScale).em, restLine = (start * emScale).em)
     }
 
     /** Agrandissement d'un titre de niveau [level] ; partagé avec le mode paginé. */

@@ -39,6 +39,10 @@ bibliothèque ; **P3**, extensions non bloquantes.
   2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
   « Page 27 / 682 »).
 
+- **Espacement des paragraphes sans effet** : `paragraphSpacingStep`
+  (`UserPreferences.kt`) est enregistré et sauvegardé, mais ni le Lecteur ni
+  les Réglages ne le lisent. Constaté le 2026-12-15.
+
 ## Manques
 
 Repérés en comparant le code au haut de gamme (Kindle, Apple Books, Kobo,
@@ -55,9 +59,12 @@ découlent pour la plupart.
   devient une suite de paragraphes. Rien d'une grille : colonnes alignées,
   défilement horizontal d'un tableau large, ou rendu du tableau en image.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
-  `color`, `margin` et `padding` (citations et poèmes en retrait), et les
-  `font-family` autres que la chasse fixe ; les `@font-face` sont retirés :
-  les polices intégrées au livre ne servent jamais.
+  `color`, les `font-family` autres que la chasse fixe (les `@font-face` sont
+  retirés : les polices intégrées au livre ne servent jamais), les marges de
+  fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe), les
+  marges verticales (un saut de scène écrit en `margin-top: 2em` disparaît)
+  et les longueurs en pourcentage, rapportées à une largeur que le parseur ne
+  connaît pas.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
   imposer sa police, ses tailles et ses marges, comme le proposent Kindle
   (« police de l'éditeur ») ou Apple Books.

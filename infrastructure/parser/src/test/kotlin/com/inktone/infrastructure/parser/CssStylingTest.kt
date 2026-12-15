@@ -112,6 +112,17 @@ class CssStylingTest {
     }
 
     @Test
+    fun la_marge_de_debut_vient_de_la_propriete_ou_du_raccourci() {
+        assertEquals(1f, parseDeclarations("margin-left: 16px").marginStartEm)
+        assertEquals(2f, parseDeclarations("margin: 0 2em").marginStartEm)
+        assertEquals(3f, parseDeclarations("padding: 0 1em 0 3em").paddingStartEm)
+        assertEquals(0.5f, parseDeclarations("padding: 0.5em").paddingStartEm)
+        assertEquals("un pourcentage dépend d'une largeur inconnue", null, parseDeclarations("margin-left: 10%").marginStartEm)
+        assertEquals(null, parseDeclarations("margin: 0 auto").marginStartEm)
+        assertEquals(-1f, parseDeclarations("text-indent: -1em").indentEm)
+    }
+
+    @Test
     fun l_attribut_style_est_lu() {
         assertEquals(CssEffect(italic = true, bold = true), parseDeclarations("font-style:italic; font-weight:bold; color:red"))
     }

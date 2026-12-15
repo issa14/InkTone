@@ -211,11 +211,11 @@ class JsoupChapterParserTest {
 
     @Test
     fun `une liste a puces marque chaque element d'un disque, en retrait, sans changer le texte`() {
-        val blocks = paragraphs(parse("<html><body><p>Avant</p><ul><li>Un</li><li>Deux</li></ul></body></html>"))
+        val blocks = paragraphs(parse("<html><body><p>Texte courant avant</p><ul><li>Un</li><li>Deux</li></ul></body></html>"))
         assertEquals(listOf(null, ListMarker(ListMarkerStyle.DISC), ListMarker(ListMarkerStyle.DISC)), blocks.map { it.listMarker })
         assertEquals(listOf(0f, 2f, 2f), blocks.map { it.startIndentEm })
-        assertEquals(listOf("Avant", "Un", "Deux"), blocks.map { it.richText.plainText })
-        assertEquals(6, blocks[1].globalOffsetRange.first)
+        assertEquals(listOf("Texte courant avant", "Un", "Deux"), blocks.map { it.richText.plainText })
+        assertEquals(20, blocks[1].globalOffsetRange.first)
     }
 
     @Test
@@ -247,7 +247,7 @@ class JsoupChapterParserTest {
 
     @Test
     fun `une liste imbriquee change de puce et de retrait, ses elements gardent les leurs`() {
-        val html = "<html><body><ul><li><p>Haut</p><ol><li>Bas</li></ol><p>Suite</p></li></ul></body></html>"
+        val html = "<html><body><p>Un texte courant plus long que la liste.</p><ul><li><p>Haut</p><ol><li>Bas</li></ol><p>Suite</p></li></ul></body></html>"
         val blocks = paragraphs(parse(html)).associateBy { it.richText.plainText }
         assertEquals(ListMarker(ListMarkerStyle.DISC), blocks.getValue("Haut").listMarker)
         assertEquals(ListMarker(ListMarkerStyle.DECIMAL, 1), blocks.getValue("Bas").listMarker)
@@ -264,9 +264,29 @@ class JsoupChapterParserTest {
 
     @Test
     fun `une definition est en retrait, sans marque`() {
-        val blocks = paragraphs(parse("<html><body><dl><dt>Terme</dt><dd>Sens</dd></dl></body></html>"))
+        val blocks = paragraphs(parse("<html><body><dl><dt>Un terme assez long</dt><dd>Sens</dd></dl></body></html>"))
         assertEquals(listOf(0f, 2f), blocks.map { it.startIndentEm })
         assertEquals(listOf(null, null), blocks.map { it.listMarker })
+    }
+
+    @Test
+    fun `marges et marges interieures du css s'ajoutent en retrait, citation comprise`() {
+        val html = "<html><head><style>.poeme { margin-left: 1em } .vers { padding: 0 0 0 16px; text-indent: -1em } ul.plat { padding: 0 }</style></head><body>" +
+            "<p>Un texte courant, le plus long du chapitre, sans aucun retrait.</p><blockquote><p>Citation</p></blockquote>" +
+            "<div class=\"poeme\"><p class=\"vers\">Un vers</p></div><ul class=\"plat\"><li>Point</li></ul></body></html>"
+        val blocks = paragraphs(parseWithCss(html)).associateBy { it.richText.plainText }
+        assertEquals(2f, blocks.getValue("Citation").startIndentEm)
+        assertEquals(2f, blocks.getValue("Un vers").startIndentEm)
+        assertEquals("retrait suspendu", -1f, blocks.getValue("Un vers").firstLineIndentEm)
+        assertEquals("la marque garde la place de se dessiner", 1.5f, blocks.getValue("Point").startIndentEm)
+    }
+
+    @Test
+    fun `une marge commune a tout le texte courant releve de la page`() {
+        val html = "<html><head><style>.page { margin-left: 3em }</style></head><body><div class=\"page\">" +
+            "<p>Un long paragraphe de texte courant.</p><blockquote><p>Citation</p></blockquote></div></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(0f, 2f), blocks.map { it.startIndentEm })
     }
 
     @Test

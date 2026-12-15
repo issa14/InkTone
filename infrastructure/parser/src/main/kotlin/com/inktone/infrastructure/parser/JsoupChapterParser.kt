@@ -102,7 +102,7 @@ class JsoupChapterParser {
         anchorSink.set(anchors)
         imageSizeSource.set(loadImageSize)
         val blocks = try {
-            normalizeFontScales(extractBlocks(body, fragment, chapterHref))
+            normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref)))
         } finally {
             anchorSink.remove()
             imageSizeSource.remove()
@@ -178,6 +178,8 @@ class JsoupChapterParser {
             effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
             effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
             effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
+            effect.marginStartEm?.let { element.attr(MARGIN_START_ATTRIBUTE, it.toString()) }
+            effect.paddingStartEm?.let { element.attr(PADDING_START_ATTRIBUTE, it.toString()) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -292,6 +294,7 @@ class JsoupChapterParser {
             val block = BookBlock.ParagraphBlock(
                 richText = richText,
                 globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
+                startIndentEm = startIndentOf(container),
                 fontScale = containerScale,
             )
             blocks.add(block)
@@ -399,43 +402,95 @@ class JsoupChapterParser {
      * voir cette méthode pour la continuité des [BookBlock.globalOffsetRange].
      */
     private fun extractBlocksFromElement(element: Element, runningOffset: Int, chapterHref: String): List<BookBlock> {
-        val blocks = withListLayout(element, extractBlocksFromElementUnaligned(element, runningOffset, chapterHref))
+        val blocks = extractBlocksFromElementUnaligned(element, runningOffset, chapterHref)
         // Un conteneur laisse alignement et retrait à ses enfants, qui les lisent chacun sur leurs ancêtres.
-        if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) return blocks
+        if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) return withListLayout(element, blocks)
         val alignment = alignmentOf(element)
         val indent = indentOf(element)
         // Taille du bloc : celle dont l'extraction de son texte est partie ([extractRichText]).
         val scale = computedScale(element)
-        return blocks.map {
+        val startIndent = startIndentOf(element)
+        return withListLayout(element, blocks.map {
             when (it) {
-                is BookBlock.ParagraphBlock -> it.copy(alignment = alignment, firstLineIndentEm = indent, fontScale = scale)
+                is BookBlock.ParagraphBlock -> it.copy(
+                    alignment = alignment,
+                    startIndentEm = startIndent,
+                    // Un retrait suspendu ne remonte pas au-delà du bord de début.
+                    firstLineIndentEm = indent.coerceAtLeast(-startIndent),
+                    fontScale = scale,
+                )
                 is BookBlock.HeadingBlock -> it.copy(alignment = alignment)
                 else -> it
             }
+        })
+    }
+
+    /**
+     * Marque du premier paragraphe d'un `<li>`, qui reçoit au besoin le retrait où la dessiner. Un
+     * premier paragraphe qui porte déjà la marque d'un élément imbriqué la garde.
+     */
+    private fun withListLayout(element: Element, blocks: List<BookBlock>): List<BookBlock> {
+        if (element.normalName() != "li") return blocks
+        val marker = listMarkerOf(element) ?: return blocks
+        val first = blocks.indexOfFirst { it is BookBlock.ParagraphBlock }
+        if (first < 0) return blocks
+        val block = blocks[first] as BookBlock.ParagraphBlock
+        if (block.listMarker != null) return blocks
+        val gutter = maxOf(block.startIndentEm, MIN_MARKER_GUTTER_EM)
+        return blocks.toMutableList().also {
+            it[first] = block.copy(
+                listMarker = marker,
+                startIndentEm = gutter,
+                firstLineIndentEm = block.firstLineIndentEm.coerceAtLeast(-gutter),
+            )
         }
     }
 
     /**
-     * Retrait des paragraphes d'un `<li>` ou d'un `<dd>`, d'un cran par niveau d'imbrication, et
-     * marque du premier d'entre eux pour un `<li>`. Les blocs d'une liste imbriquée, déjà plus en
-     * retrait, gardent le leur ; un premier paragraphe qui porte déjà la marque d'un élément
-     * imbriqué la garde.
+     * Retrait de début de [element] en em de sa propre taille : marges et marges intérieures de
+     * gauche de lui-même et de ses ancêtres sous le corps, chacune dans la taille de son élément.
+     * Sans CSS, celles d'un navigateur : listes, définitions, citations. Les pourcentages, rapportés
+     * à une largeur inconnue ici, ne comptent pas.
      */
-    private fun withListLayout(element: Element, blocks: List<BookBlock>): List<BookBlock> {
-        val name = element.normalName()
-        if (name != "li" && name != "dd") return blocks
-        val level = generateSequence(element) { it.parent() }.count { it.normalName() == "li" || it.normalName() == "dd" }
-        val indent = LIST_INDENT_EM * level
-        val marker = if (name == "li") listMarkerOf(element) else null
-        var firstParagraph = true
+    private fun startIndentOf(element: Element): Float {
+        var scale = 1f
+        var indent = 0f
+        for (e in ancestorsFromTop(element)) {
+            scale = scaleOf(e, scale)
+            val margin = e.attr(MARGIN_START_ATTRIBUTE).toFloatOrNull() ?: defaultMarginStart(e.normalName())
+            val padding = e.attr(PADDING_START_ATTRIBUTE).toFloatOrNull() ?: defaultPaddingStart(e.normalName())
+            indent += (margin + padding) * scale
+        }
+        // Au dixième d'em : un écart plus fin ne se voit pas, et ne doit pas couper le texte en paragraphes distincts.
+        return (Math.round(indent / scale * 10f) / 10f).coerceIn(0f, MAX_START_INDENT_EM)
+    }
+
+    private fun defaultMarginStart(tagName: String): Float = when (tagName) {
+        "blockquote", "dd" -> LIST_INDENT_EM
+        else -> 0f
+    }
+
+    private fun defaultPaddingStart(tagName: String): Float = when (tagName) {
+        "ul", "ol" -> LIST_INDENT_EM
+        else -> 0f
+    }
+
+    /**
+     * Retraits rapportés à celui du texte courant du chapitre : une marge commune à tout le texte
+     * relève de la page, dont les marges sont celles du lecteur ; restent les retraits du livre
+     * (listes, citations, vers).
+     */
+    private fun normalizeStartIndents(blocks: List<BookBlock>): List<BookBlock> {
+        val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
+        if (paragraphs.isEmpty()) return blocks
+        val body = paragraphs.groupBy { round2(it.startIndentEm) }
+            .maxBy { (_, group) -> group.sumOf { it.richText.plainText.length } }.key
+        if (body == 0f) return blocks
         return blocks.map { block ->
             if (block !is BookBlock.ParagraphBlock) return@map block
-            val isFirst = firstParagraph
-            firstParagraph = false
-            block.copy(
-                startIndentEm = maxOf(block.startIndentEm, indent),
-                listMarker = if (isFirst && block.listMarker == null) marker else block.listMarker,
-            )
+            val indent = round2((round2(block.startIndentEm) - body).coerceAtLeast(0f))
+            val gutter = if (block.listMarker != null) maxOf(indent, MIN_MARKER_GUTTER_EM) else indent
+            block.copy(startIndentEm = gutter, firstLineIndentEm = block.firstLineIndentEm.coerceAtLeast(-gutter))
         }
     }
 
@@ -1351,8 +1406,21 @@ class JsoupChapterParser {
         /** Attribut posé par [numberListItems] : rang d'un élément de liste numérotée. */
         private const val ORDINAL_ATTRIBUTE = "data-inktone-ordinal"
 
-        /** Retrait d'un niveau de liste, en em : la place d'un numéro à deux chiffres et de son point. */
+        /**
+         * Marge par défaut d'une liste, d'une définition ou d'une citation, en em : moins que les
+         * 40 px d'un navigateur, trop pour un téléphone, mais la place d'un numéro à deux chiffres.
+         */
         private const val LIST_INDENT_EM = 2f
+
+        /** Retrait minimal d'un élément de liste marqué, sans quoi sa marque sortirait de la page. */
+        private const val MIN_MARKER_GUTTER_EM = 1.5f
+
+        /** Retrait de début le plus grand : au-delà, la ligne d'un téléphone n'a plus de place. */
+        private const val MAX_START_INDENT_EM = 6f
+
+        /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
+        private const val MARGIN_START_ATTRIBUTE = "data-inktone-margin-start"
+        private const val PADDING_START_ATTRIBUTE = "data-inktone-padding-start"
 
         /** Conteneurs dont les enfants deviennent des blocs distincts : ils lisent leur centrage eux-mêmes. */
         private val STRUCTURAL_TAGS = setOf("ul", "ol", "dl", "table", "thead", "tbody", "tfoot", "tr")
