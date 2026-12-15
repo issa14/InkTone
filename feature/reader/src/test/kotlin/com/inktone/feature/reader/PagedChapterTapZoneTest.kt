@@ -20,4 +20,11 @@ class PagedChapterTapZoneTest {
         assertNull(pageTurnDeltaAtTap(1_001f, 1_000f))
         assertNull(pageTurnDeltaAtTap(1f, 0f))
     }
+
+    @Test
+    fun `dans un livre de droite a gauche, le bord gauche avance`() {
+        assertEquals(1, pageTurnDeltaAtTap(100f, 1_000f, rightToLeft = true))
+        assertEquals(-1, pageTurnDeltaAtTap(900f, 1_000f, rightToLeft = true))
+        assertNull(pageTurnDeltaAtTap(500f, 1_000f, rightToLeft = true))
+    }
 }

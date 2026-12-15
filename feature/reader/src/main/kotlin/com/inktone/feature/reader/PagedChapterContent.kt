@@ -214,6 +214,8 @@ internal fun PagedChapterContent(
     onSelectionStartedAwayFrom: (previous: IntRange) -> Unit = {},
     /** Demandes de changement de page venues d'ailleurs (touches de volume) : +1 suivante, -1 précédente. */
     pageTurnRequests: kotlinx.coroutines.flow.Flow<Int> = kotlinx.coroutines.flow.emptyFlow(),
+    /** Pages d'un livre de droite à gauche : la suivante vient de la gauche, la double page s'ouvre à droite. */
+    pagesRightToLeft: Boolean = false,
     /** Publication ouverte, pour charger les images EPUB (`EpubImageKey`) ; `null` hors EPUB. */
     publicationId: String? = null,
     modifier: Modifier = Modifier,
@@ -547,11 +549,12 @@ internal fun PagedChapterContent(
     LaunchedEffect(pageTurnRequests) { pageTurnRequests.collect { delta -> pageTurns.trySend(delta) } }
 
     val latestOnClick = rememberUpdatedState(onClick)
+    val latestPagesRightToLeft = rememberUpdatedState(pagesRightToLeft)
     val onPageTap: () -> Unit = remember {
         {
             val x = lastDownX[0]
             lastDownX[0] = -1f
-            val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat())
+            val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat(), latestPagesRightToLeft.value)
             if (delta == null) latestOnClick.value() else pageTurns.trySend(delta)
         }
     }
@@ -605,6 +608,7 @@ internal fun PagedChapterContent(
             ),
             modifier = modifier.fillMaxSize(),
             beyondViewportPageCount = 1,
+            reverseLayout = pagesRightToLeft,
         ) { pagerPage ->
             Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
                 val pageIndex = pagerPage - leading
@@ -622,6 +626,7 @@ internal fun PagedChapterContent(
                             annotations = annotations,
                             publicationId = publicationId,
                             columnGap = contentPadding * 2,
+                            rightToLeft = pagesRightToLeft,
                         )
                     }
                 } else if (chapter != null && currentMeasurement != null && pagination.columns > 1) {
@@ -632,6 +637,7 @@ internal fun PagedChapterContent(
                             columnCount = pagination.columns,
                             gap = contentPadding * 2,
                             onTap = onPageTap,
+                            rightToLeft = pagesRightToLeft,
                         ) { column ->
                             if (column.segments.any { it is PageContentSegment.Figure }) {
                                 PagedMixedPage(
@@ -835,11 +841,14 @@ private fun SpreadColumns(
     columnCount: Int,
     gap: Dp,
     onTap: () -> Unit,
+    rightToLeft: Boolean = false,
     content: @Composable (PageColumn) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onTap() } }) {
-        for (index in 0 until columnCount) {
-            if (index > 0) Spacer(Modifier.width(gap))
+        // De droite à gauche, la première page de la double page est celle de droite.
+        val order = if (rightToLeft) (columnCount - 1 downTo 0) else (0 until columnCount)
+        for ((position, index) in order.withIndex()) {
+            if (position > 0) Spacer(Modifier.width(gap))
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 columns.getOrNull(index)?.let { content(it) }
             }
@@ -861,6 +870,7 @@ private fun ThresholdPage(
     publicationId: String?,
     /** Écart entre les colonnes d'une double page. */
     columnGap: Dp = 0.dp,
+    rightToLeft: Boolean = false,
 ) {
     val measurement = pagination.completeMeasurement(chapterIndex)
     if (measurement == null) {
@@ -878,6 +888,7 @@ private fun ThresholdPage(
             columnCount = pagination.columns,
             gap = columnGap,
             onTap = {},
+            rightToLeft = rightToLeft,
         ) { column ->
             if (column.segments.any { it is PageContentSegment.Figure }) {
                 PagedMixedPage(
@@ -1612,14 +1623,18 @@ private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, sta
     }
 }
 
-/** Résout le tour de page au tap, avec 20 % à chaque bord et la zone centrale pour le HUD. */
-internal fun pageTurnDeltaAtTap(x: Float, width: Float): Int? {
+/**
+ * Résout le tour de page au tap, avec 20 % à chaque bord et la zone centrale pour le HUD. Dans un
+ * livre de droite à gauche ([rightToLeft]), le bord gauche avance.
+ */
+internal fun pageTurnDeltaAtTap(x: Float, width: Float, rightToLeft: Boolean = false): Int? {
     if (width <= 0f || x < 0f || x > width) return null
-    return when {
+    val delta = when {
         x < width * EDGE_TAP_FRACTION -> -1
         x >= width * (1f - EDGE_TAP_FRACTION) -> 1
-        else -> null
+        else -> return null
     }
+    return if (rightToLeft) -delta else delta
 }
 
 /**

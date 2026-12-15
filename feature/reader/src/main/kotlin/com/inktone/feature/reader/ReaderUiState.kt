@@ -141,6 +141,8 @@ data class ReaderUiState(
     val readerMarginStep: Int = UserPreferences.MARGIN_STEP_DEFAULT,
     /** Justification + césure (les deux ensemble, voir UserPreferences.textJustified). */
     val isTextJustified: Boolean = false,
+    /** Le livre fait se suivre ses pages de droite à gauche : le mode Pages tourne dans ce sens. */
+    val pagesRightToLeft: Boolean = false,
     /** Empêche l'extinction de l'écran pendant la lecture visuelle. */
     val keepScreenOn: Boolean = false,
     // 3d.3 — réglage global (UserPreferences.readerBrightness), même

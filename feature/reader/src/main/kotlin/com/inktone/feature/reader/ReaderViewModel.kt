@@ -1130,6 +1130,8 @@ class ReaderViewModel @Inject constructor(
                     if (publication.format == PublicationFormat.EPUB) {
                         try {
                             epubResourceResolver.open(publicationId, publication.fileUri)
+                            val rightToLeft = epubResourceResolver.pagesProgressRightToLeft(publicationId)
+                            _state.value = _state.value.copy(pagesRightToLeft = rightToLeft)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {

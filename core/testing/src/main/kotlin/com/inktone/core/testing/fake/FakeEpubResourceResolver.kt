@@ -17,6 +17,8 @@ class FakeEpubResourceResolver : EpubResourceResolver {
 
     override suspend fun openStream(publicationId: String, resourceHref: String): InputStream? = null
 
+    override suspend fun pagesProgressRightToLeft(publicationId: String): Boolean = false
+
     override fun close() {
         // No-op
     }

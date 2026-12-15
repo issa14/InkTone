@@ -1636,6 +1636,7 @@ fun ReaderScreen(
                 ReadingMode.PAGED -> {
                     PagedChapterContent(
                         pageTurnRequests = pageTurnRequests,
+                        pagesRightToLeft = state.pagesRightToLeft,
                         chapter = state.currentChapter,
                         pagination = pagination,
                         currentSentenceIndex = { uiState.value.currentSentenceIndex },

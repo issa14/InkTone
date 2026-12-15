@@ -1,5 +1,6 @@
 package com.inktone.infrastructure.parser
 
+import org.readium.r2.shared.publication.ReadingProgression
 import com.inktone.domain.service.EpubResourceResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,6 +51,9 @@ class ReadiumResourceResolver @Inject constructor(
         registry.getOrOpen(publicationId) // ouverture (ou réutilisation) immédiate — échoue tôt si l'EPUB est illisible
         boundPublicationId = publicationId
     }
+
+    override suspend fun pagesProgressRightToLeft(publicationId: String): Boolean =
+        registry.getOrOpen(publicationId).metadata.readingProgression == ReadingProgression.RTL
 
     override suspend fun openStream(
         publicationId: String,

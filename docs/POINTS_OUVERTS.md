@@ -74,13 +74,11 @@ découlent pour la plupart.
   d'une mise en page à deux dimensions : barre de fraction, bornes empilées
   d'une somme, matrices. Il faudrait un moteur de formules, ou leur rendu en
   image.
-- **Livres de droite à gauche et texte vertical** : le sens d'un paragraphe
-  (`dir`, `direction`) est rendu, mais l'ordre des pages ne l'est pas : la
-  `page-progression-direction` du spine n'est pas lue, et les pages d'un livre
-  arabe ou d'un manga tournent de gauche à droite. `margin-left` y est lu
-  comme la marge de début. Le texte vertical (`writing-mode`) n'a aucun rendu :
-  Compose ne met pas de texte en colonnes verticales, il faudrait un moteur
-  à part. Hors de la cible francophone.
+- **Texte vertical et marges d'un livre de droite à gauche** : le sens d'un
+  paragraphe et l'ordre des pages (`page-progression-direction`) sont rendus,
+  mais `margin-left` y est lu comme la marge de début. Le texte vertical
+  (`writing-mode`) n'a aucun rendu : Compose ne met pas de texte en colonnes
+  verticales, il faudrait un moteur à part. Hors de la cible francophone.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes, soit un
   second moteur de rendu (WebView par page ou navigateur Readium), sans

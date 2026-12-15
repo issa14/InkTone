@@ -37,6 +37,12 @@ interface EpubResourceResolver {
     suspend fun openStream(publicationId: String, resourceHref: String): InputStream?
 
     /**
+     * Vrai si le livre [publicationId] déclare que ses pages se suivent de droite à gauche
+     * (`page-progression-direction="rtl"` de l'EPUB : arabe, hébreu, manga).
+     */
+    suspend fun pagesProgressRightToLeft(publicationId: String): Boolean
+
+    /**
      * Libère les ressources (Publication Readium, fichiers ouverts).
      * Appelé quand le lecteur quitte la composition.
      */
