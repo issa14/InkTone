@@ -186,7 +186,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 23 : tableaux en grille ; une cellule à plusieurs paragraphes devient une seule plage.
          * 24 : sens d'écriture (`dir`, `direction`) ; texte et offsets inchangés.
          * 25 : formules MathML écrites en ligne au lieu de leurs jetons collés.
+         * 26 : espaces verticaux propres du livre (marges) ; texte et offsets inchangés.
          */
-        const val PARSER_VERSION = 25
+        const val PARSER_VERSION = 26
     }
 }

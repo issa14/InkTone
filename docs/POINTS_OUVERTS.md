@@ -62,7 +62,7 @@ découlent pour la plupart.
   `color`, les `font-family` autres que la chasse fixe (les `@font-face` sont
   retirés : les polices intégrées au livre ne servent jamais), les marges de
   fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe), les
-  marges verticales (un saut de scène écrit en `margin-top: 2em` disparaît)
+  marges verticales d'un conteneur (seules celles d'un paragraphe comptent)
   et les longueurs en pourcentage, rapportées à une largeur que le parseur ne
   connaît pas.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre

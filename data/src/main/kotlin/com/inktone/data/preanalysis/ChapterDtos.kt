@@ -73,6 +73,7 @@ internal data class BookBlockDto(
     val fontScale: Float = 1f,
     val tableRow: TableRowDto? = null,
     val direction: String = "AUTO",
+    val spaceBeforeEm: Float = 0f,
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
@@ -165,6 +166,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         listOrdinal = listMarker?.ordinal ?: 1,
         fontScale = fontScale,
         direction = direction.name,
+        spaceBeforeEm = spaceBeforeEm,
         tableRow = tableRow?.let { row ->
             TableRowDto(row.tableId, row.columnCount, row.cells.map { TableCellDto(it.start, it.end, it.column, it.columnSpan, it.alignment.name) })
         },
@@ -200,6 +202,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         listMarker = listMarker(),
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
         direction = directionOrAuto(),
+        spaceBeforeEm = spaceBeforeEm.coerceAtLeast(0f),
         tableRow = tableRow?.let { row ->
             TableRow(
                 row.tableId,

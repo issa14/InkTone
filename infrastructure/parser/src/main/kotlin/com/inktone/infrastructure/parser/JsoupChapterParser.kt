@@ -104,9 +104,12 @@ class JsoupChapterParser {
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
         anchorSink.set(anchors)
         imageSizeSource.set(loadImageSize)
+        val margins = mutableMapOf<Int, FloatArray>()
+        marginSink.set(margins)
         val blocks = try {
-            normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref)))
+            normalizeSpacing(normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref))), margins)
         } finally {
+            marginSink.remove()
             anchorSink.remove()
             imageSizeSource.remove()
         }
@@ -188,6 +191,8 @@ class JsoupChapterParser {
             effect.marginStartEm?.let { element.attr(MARGIN_START_ATTRIBUTE, it.toString()) }
             effect.paddingStartEm?.let { element.attr(PADDING_START_ATTRIBUTE, it.toString()) }
             effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
+            effect.marginTopEm?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.toString()) }
+            effect.marginBottomEm?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.toString()) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -213,6 +218,9 @@ class JsoupChapterParser {
 
     /** Collecteur d'ancres de l'analyse en cours, propre au thread : le parseur est partagé. */
     private val anchorSink = ThreadLocal<MutableMap<String, Int>?>()
+
+    /** Marges verticales des paragraphes pendant [parse], en em du texte courant, par offset de début. */
+    private val marginSink = ThreadLocal<MutableMap<Int, FloatArray>?>()
 
     /** Lecteur de taille d'image du chapitre en cours, par fil comme [anchorSink]. */
     private val imageSizeSource = ThreadLocal<((String) -> ImageSize?)?>()
@@ -420,6 +428,7 @@ class JsoupChapterParser {
         val scale = computedScale(element)
         val startIndent = startIndentOf(element)
         val direction = directionOf(element)
+        recordVerticalMargins(element, blocks)
         return withListLayout(element, blocks.map {
             when (it) {
                 is BookBlock.ParagraphBlock -> it.copy(
@@ -484,6 +493,47 @@ class JsoupChapterParser {
     private fun defaultPaddingStart(tagName: String): Float = when (tagName) {
         "ul", "ol" -> LIST_INDENT_EM
         else -> 0f
+    }
+
+    /**
+     * Note les marges verticales de [element], dans la taille du texte courant : celle du haut sur
+     * son premier paragraphe, celle du bas sur le dernier. Sans CSS, celles d'un navigateur.
+     */
+    private fun recordVerticalMargins(element: Element, blocks: List<BookBlock>) {
+        val sink = marginSink.get() ?: return
+        val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
+        if (paragraphs.isEmpty()) return
+        val default = if (element.normalName() in DEFAULT_VERTICAL_MARGIN_TAGS) 1f else 0f
+        val scale = computedScale(element)
+        val top = (element.attr(MARGIN_TOP_ATTRIBUTE).toFloatOrNull() ?: default) * scale
+        val bottom = (element.attr(MARGIN_BOTTOM_ATTRIBUTE).toFloatOrNull() ?: default) * scale
+        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { FloatArray(2) }[0] = top
+        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { FloatArray(2) }[1] = bottom
+    }
+
+    /**
+     * Espace au-dessus de chaque paragraphe qui en suit un autre : leurs marges fusionnées comme
+     * dans un navigateur, moins l'écart le plus courant du chapitre, qui relève du lecteur. Reste
+     * ce que le livre marque d'un écart propre : saut de scène, début de section.
+     */
+    private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Int, FloatArray>): List<BookBlock> {
+        if (margins.isEmpty()) return blocks
+        fun marginsOf(block: BookBlock) = margins[block.globalOffsetRange?.first ?: -1]
+        val gaps = blocks.indices.drop(1).mapNotNull { index ->
+            val previous = blocks[index - 1] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
+            val current = blocks[index] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
+            val gap = maxOf(marginsOf(previous)?.get(1) ?: 0f, marginsOf(current)?.get(0) ?: 0f)
+            index to Math.round(gap * 10f) / 10f
+        }
+        if (gaps.isEmpty()) return blocks
+        val usual = gaps.groupBy({ it.second }, { (blocks[it.first] as BookBlock.ParagraphBlock).richText.plainText.length })
+            .maxBy { (_, lengths) -> lengths.sum() }.key
+        val result = blocks.toMutableList()
+        for ((index, gap) in gaps) {
+            val space = (Math.round((gap - usual) * 10f) / 10f).coerceAtMost(MAX_SPACE_BEFORE_EM)
+            if (space >= MIN_SPACE_BEFORE_EM) result[index] = (result[index] as BookBlock.ParagraphBlock).copy(spaceBeforeEm = space)
+        }
+        return result
     }
 
     /**
@@ -1743,6 +1793,19 @@ class JsoupChapterParser {
         /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
         private const val MARGIN_START_ATTRIBUTE = "data-inktone-margin-start"
         private const val PADDING_START_ATTRIBUTE = "data-inktone-padding-start"
+
+        /** Attributs posés par [applyStyles] : marges du haut et du bas, en em. */
+        private const val MARGIN_TOP_ATTRIBUTE = "data-inktone-margin-top"
+        private const val MARGIN_BOTTOM_ATTRIBUTE = "data-inktone-margin-bottom"
+
+        /** Éléments qu'un navigateur sépare d'une ligne vide (1 em) quand le CSS n'en dit rien. */
+        private val DEFAULT_VERTICAL_MARGIN_TAGS = setOf("p", "blockquote", "pre", "figure")
+
+        /** Écart en dessous duquel un espace propre ne se distingue pas de l'écart courant. */
+        private const val MIN_SPACE_BEFORE_EM = 0.5f
+
+        /** Espace le plus grand : au-delà, une page de téléphone se viderait. */
+        private const val MAX_SPACE_BEFORE_EM = 4f
 
         /** Attribut posé par [applyStyles] : `direction` du CSS, nom d'un [BlockDirection]. */
         private const val DIRECTION_ATTRIBUTE = "data-inktone-direction"

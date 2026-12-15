@@ -1,5 +1,6 @@
 package com.inktone.feature.reader.pagination
 
+import androidx.compose.ui.unit.sp
 import com.inktone.domain.model.BlockDirection
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.AnnotatedString
@@ -527,7 +528,10 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
                 } ?: return@forEachIndexed
 
                 val nextBlock = blocks.getOrNull(position + 1)?.value ?: nextBlockAfterBatch
-                val appendSeparator = { if (nextBlock != null) append(separatorBetween(block, nextBlock)) }
+                // Espace propre au-dessus du bloc suivant : le séparateur devient un paragraphe vide
+                // de cette hauteur, hors du style de ce bloc ; il garde son seul caractère.
+                val spaceAfter = (nextBlock as? BookBlock.ParagraphBlock)?.spaceBeforeEm?.takeIf { it > 0f }
+                val appendSeparator = { if (nextBlock != null && spaceAfter == null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)
                 val blockGlobalStart = block.globalOffsetRange?.first ?: 0
@@ -572,6 +576,10 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
                 } else {
                     appendRichText()
                     appendSeparator()
+                }
+                if (spaceAfter != null) {
+                    val height = if (baseStyle.fontSize.isSp) (baseStyle.fontSize.value * spaceAfter).sp else spaceAfter.em
+                    withStyle(ParagraphStyle(lineHeight = height)) { append(PARAGRAPH_SEPARATOR_INVISIBLE) }
                 }
             }
         }

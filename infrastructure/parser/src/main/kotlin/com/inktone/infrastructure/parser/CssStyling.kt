@@ -33,6 +33,9 @@ internal data class CssEffect(
     val paddingStartEm: Float? = null,
     /** `direction` ; `null` = non précisé. */
     val direction: BlockDirection? = null,
+    /** `margin-top` et `margin-bottom`, en em de l'élément. */
+    val marginTopEm: Float? = null,
+    val marginBottomEm: Float? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -49,6 +52,8 @@ internal data class CssEffect(
         marginStartEm = other.marginStartEm ?: marginStartEm,
         paddingStartEm = other.paddingStartEm ?: paddingStartEm,
         direction = other.direction ?: direction,
+        marginTopEm = other.marginTopEm ?: marginTopEm,
+        marginBottomEm = other.marginBottomEm ?: marginBottomEm,
     )
 
     val isEmpty get() = this == EMPTY
@@ -272,7 +277,13 @@ internal fun parseDeclarations(block: String): CssEffect {
                 "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(-MAX_INDENT_EM, MAX_INDENT_EM)) } ?: CssEffect()
                 "margin-left", "margin-inline-start" -> parseEmLength(value)?.let { CssEffect(marginStartEm = it) } ?: CssEffect()
                 "padding-left", "padding-inline-start" -> parseEmLength(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
-                "margin" -> startOfShorthand(value)?.let { CssEffect(marginStartEm = it) } ?: CssEffect()
+                "margin" -> CssEffect(
+                    marginStartEm = startOfShorthand(value),
+                    marginTopEm = sideOfShorthand(value, TOP),
+                    marginBottomEm = sideOfShorthand(value, BOTTOM),
+                )
+                "margin-top" -> CssEffect(marginTopEm = parseEmLength(value))
+                "margin-bottom" -> CssEffect(marginBottomEm = parseEmLength(value))
                 "padding" -> startOfShorthand(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
@@ -309,15 +320,23 @@ internal fun parseDeclarations(block: String): CssEffect {
 }
 
 /** Côté gauche d'un raccourci `margin` ou `padding` (une à quatre valeurs), en em ; `null` s'il n'est pas une longueur. */
-private fun startOfShorthand(value: String): Float? {
+private fun startOfShorthand(value: String): Float? = sideOfShorthand(value, LEFT)
+
+private const val TOP = 0
+private const val BOTTOM = 2
+private const val LEFT = 3
+
+/** Côté [side] (haut, droite, bas, gauche) d'un raccourci de une à quatre valeurs, en em. */
+private fun sideOfShorthand(value: String, side: Int): Float? {
     val parts = value.split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val left = when (parts.size) {
-        1 -> parts[0]
-        2, 3 -> parts[1]
-        4 -> parts[3]
+    val index = when (parts.size) {
+        1 -> 0
+        2 -> side % 2
+        3 -> if (side == LEFT) 1 else side
+        4 -> side
         else -> return null
     }
-    return parseEmLength(left)
+    return parseEmLength(parts[index])
 }
 
 /** Taille nommée par [value] ; `null` pour une valeur que le lecteur ne rend pas (`calc`, `vw`...). */

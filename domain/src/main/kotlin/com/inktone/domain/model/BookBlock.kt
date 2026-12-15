@@ -63,6 +63,8 @@ sealed class BookBlock {
      * @param tableRow rangée d'un tableau dessinée en grille : ses cellules sont des plages de
      *   [richText], le texte et ses offsets restant ceux d'une rangée lue d'un trait.
      * @param direction sens d'écriture posé par le livre.
+     * @param spaceBeforeEm espace au-dessus du paragraphe, en em, au-delà de l'écart courant entre
+     *   deux paragraphes du chapitre : saut de scène, début de section.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -76,6 +78,7 @@ sealed class BookBlock {
         override val fontScale: Float = 1f,
         val tableRow: TableRow? = null,
         override val direction: BlockDirection = BlockDirection.AUTO,
+        val spaceBeforeEm: Float = 0f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
@@ -96,6 +99,7 @@ sealed class BookBlock {
                 "une cellule de tableau sort du texte de sa rangée"
             }
             require(tableRow == null || listMarker == null) { "une rangée de tableau ne porte pas de marque de liste" }
+            require(spaceBeforeEm >= 0f) { "spaceBeforeEm ne peut pas être négatif, reçu: $spaceBeforeEm" }
         }
     }
 

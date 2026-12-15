@@ -111,6 +111,27 @@ class ChapterTextMeasurerTest {
     }
 
     @Test
+    fun `l'espace au-dessus d'un paragraphe est une ligne vide de sa hauteur, texte inchange`() {
+        fun measure(space: Float): ChapterMeasurement {
+            val first = "Avant la scene."
+            val second = "Apres la scene."
+            val blocks = listOf(
+                BookBlock.ParagraphBlock(StyledText.plain(first), 0 until first.length),
+                BookBlock.ParagraphBlock(StyledText.plain(second), (first.length + 1) until (first.length + 1 + second.length), spaceBeforeEm = space),
+            )
+            val chapter = Chapter(index = 0, href = "s.xhtml", title = null, content = ChapterContent.Rich(blocks))
+            return measurer.measure(chapter, TextStyle(fontSize = 20.sp, lineHeight = 30.sp), maxWidthPx = 2000)
+        }
+        val plain = measure(0f)
+        val spaced = measure(2f)
+        assertEquals(plain.annotatedString.length, spaced.annotatedString.length)
+        assertEquals(spaced.annotatedString.text.substringAfter('\u200B'), plain.annotatedString.text.substringAfter('\n'))
+        assertEquals(plain.lines.size + 1, spaced.lines.size)
+        // La hauteur de cette ligne n'est pas vérifiable ici : le bac à sable ignore `lineHeight`.
+        assertEquals("l'espace est une ligne à lui", spaced.lines[1].startOffset, spaced.lines[1].endOffset)
+    }
+
+    @Test
     fun `une rangee de tableau est une seule ligne, haute de sa cellule la plus haute`() {
         val before = "Avant le tableau."
         val rowText = "Court\u2003Une cellule bien plus longue qui passe sur plusieurs lignes dans sa colonne."

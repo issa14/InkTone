@@ -325,6 +325,20 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un saut de scene ecrit en marge garde son espace, au-dela de l'ecart courant`() {
+        val html = "<html><head><style>p { margin: 0 } .scene { margin-top: 2em } .fin { margin-bottom: 3em }</style></head><body>" +
+            "<p>Un long premier paragraphe.</p><p>Un deuxieme paragraphe courant.</p><p class=\"scene\">Ailleurs.</p>" +
+            "<p class=\"fin\">Dernier mot.</p><p>Encore un paragraphe courant.</p></body></html>"
+        assertEquals(listOf(0f, 0f, 2f, 0f, 3f), paragraphs(parseWithCss(html)).map { it.spaceBeforeEm })
+    }
+
+    @Test
+    fun `l'ecart d'un livre sans css releve du lecteur`() {
+        val html = "<html><body><p>Un.</p><p>Deux.</p><p>Trois.</p></body></html>"
+        assertTrue(paragraphs(parse(html)).all { it.spaceBeforeEm == 0f })
+    }
+
+    @Test
     fun `une formule mathml s'ecrit en ligne, exposants en style`() {
         val html = "<html><body><p>Soit <math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo>" +
             "<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac></math>.</p></body></html>"

@@ -110,6 +110,7 @@ class FilePreAnalysisStoreTest {
                 cells = listOf(TableCell(0, 7, column = 0), TableCell(9, 9, column = 1), TableCell(9, 14, column = 1 + 1, alignment = BlockAlignment.END)),
             ),
             direction = BlockDirection.RTL,
+            spaceBeforeEm = 2.5f,
         )
         store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(row)))))
 
