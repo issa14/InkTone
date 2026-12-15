@@ -45,15 +45,14 @@ import com.inktone.core.designsystem.InkToneProgressBar
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.inkToneTopAppBarColors
-import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.resolve
 import kotlinx.coroutines.launch
 
 /**
  * Vue web d'un catalogue site web (plan Catalogues web, tâche 1.5, ADR-033) : le
  * site tel quel, sous une barre sobre. Les livres EPUB, PDF et TXT que la page
- * télécharge rejoignent la bibliothèque. Le retour remonte l'historique de la
- * page avant de fermer l'écran.
+ * télécharge rejoignent la bibliothèque. Comme un navigateur intégré : la croix
+ * ferme l'écran d'un geste, le retour système remonte l'historique du site avant.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,9 +111,10 @@ fun WebCatalogScreen(
                         }
                     }
                 },
+                // On quitte le catalogue d'un geste, quel que soit le nombre de pages parcourues.
                 navigationIcon = {
-                    IconButton(onClick = goBack) {
-                        AppIcon(AppSymbol.Back, contentDescription = stringResource(DesignR.string.common_back))
+                    IconButton(onClick = onBack) {
+                        AppIcon(AppSymbol.Close, contentDescription = stringResource(R.string.opds_web_close))
                     }
                 },
                 actions = {
