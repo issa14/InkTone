@@ -10,7 +10,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextIndent
 import com.inktone.domain.model.BlockAlignment
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -19,6 +18,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
+import com.inktone.feature.reader.rendering.addListMarker
 
 /**
  * Résultat de la mesure d'un chapitre — entier ou d'un préfixe borné
@@ -440,8 +440,9 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                         appendSeparator()
                     }
                 } else if (hasOwnParagraphStyle(block)) {
-                    val indent = if (block.firstLineIndentEm > 0f) TextIndent(firstLine = block.firstLineIndentEm.em) else null
+                    val indent = BookBlockStyleMapper.textIndentFor(block)
                     withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent)) {
+                        addListMarker(block, length)
                         appendRichText()
                         appendSeparator()
                     }
@@ -455,7 +456,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
     }
 
     private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
-        block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START || block.firstLineIndentEm > 0f
+        block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START ||
+            block.firstLineIndentEm > 0f || block.startIndentEm > 0f
 
     /**
      * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`

@@ -5,6 +5,8 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.ListMarker
+import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
@@ -74,6 +76,18 @@ class FilePreAnalysisStoreTest {
         val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich
         assertEquals(BlockAlignment.CENTER, reloaded.blocks.single().alignment)
         assertEquals(1.5f, reloaded.blocks.single().firstLineIndentEm)
+    }
+
+    @Test
+    fun `le retrait et la marque d'un element de liste survivent au round-trip`() = runTest {
+        val store = tempStore()
+        val base = chapter(0, "chap1.xhtml", "Bonjour monde.")
+        val block = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
+        val item = block.copy(startIndentEm = 4f, listMarker = ListMarker(ListMarkerStyle.LOWER_ROMAN, ordinal = 7))
+        store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(item)))))
+
+        val reloaded = (store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich).blocks.single()
+        assertEquals(item, reloaded)
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.InlineImage
+import com.inktone.domain.model.ListMarker
+import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -61,6 +63,10 @@ internal data class BookBlockDto(
     val isFigureCaption: Boolean = false,
     val alignment: String = "START",
     val firstLineIndentEm: Float = 0f,
+    val startIndentEm: Float = 0f,
+    /** Nom d'un [ListMarkerStyle] ; `null` hors d'un élément de liste. */
+    val listMarkerStyle: String? = null,
+    val listOrdinal: Int = 1,
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
@@ -131,6 +137,9 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         isFigureCaption = isFigureCaption,
         alignment = alignment.name,
         firstLineIndentEm = firstLineIndentEm,
+        startIndentEm = startIndentEm,
+        listMarkerStyle = listMarker?.style?.name,
+        listOrdinal = listMarker?.ordinal ?: 1,
     )
     is BookBlock.HeadingBlock -> BookBlockDto(
         type = "heading",
@@ -158,6 +167,8 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         isFigureCaption = isFigureCaption,
         alignment = alignmentOrStart(),
         firstLineIndentEm = firstLineIndentEm,
+        startIndentEm = startIndentEm,
+        listMarker = listMarker(),
     )
     "heading" -> BookBlock.HeadingBlock(
         level = requireNotNull(level) { "heading sans level" },
@@ -197,3 +208,10 @@ private fun StyledTextDto.toDomain(): StyledText = StyledText(
 /** Alignement relu ; une valeur inconnue (fichier d'une version plus récente) se lit comme le début. */
 private fun BookBlockDto.alignmentOrStart(): BlockAlignment =
     BlockAlignment.entries.firstOrNull { it.name == alignment } ?: BlockAlignment.START
+
+/** Marque relue ; un style inconnu (fichier d'une version plus récente) ou sans retrait se lit sans marque. */
+private fun BookBlockDto.listMarker(): ListMarker? {
+    if (startIndentEm <= 0f) return null
+    val style = ListMarkerStyle.entries.firstOrNull { it.name == listMarkerStyle } ?: return null
+    return ListMarker(style, listOrdinal)
+}

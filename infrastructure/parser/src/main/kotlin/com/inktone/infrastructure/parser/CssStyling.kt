@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.parser
 
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.ListMarkerStyle
 import org.jsoup.nodes.Element
 
 /**
@@ -15,6 +16,8 @@ internal data class CssEffect(
     val align: BlockAlignment? = null,
     /** `text-indent` en em ; `null` = non précisé, 0 = aucun retrait. */
     val indentEm: Float? = null,
+    /** `list-style-type`, ou le type de `list-style` ; `null` = non précisé. */
+    val listStyle: CssListStyle? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -23,10 +26,14 @@ internal data class CssEffect(
         hidden = other.hidden ?: hidden,
         align = other.align ?: align,
         indentEm = other.indentEm ?: indentEm,
+        listStyle = other.listStyle ?: listStyle,
     )
 
-    val isEmpty get() = italic == null && bold == null && hidden == null && align == null && indentEm == null
+    val isEmpty get() = italic == null && bold == null && hidden == null && align == null && indentEm == null && listStyle == null
 }
+
+/** Type de marque de liste demandé par le CSS ; [style] `null` : `none`, aucune marque. */
+internal data class CssListStyle(val style: ListMarkerStyle?)
 
 private data class CssRule(val tag: String?, val classes: Set<String>, val id: String?, val effect: CssEffect)
 
@@ -151,11 +158,28 @@ internal fun parseDeclarations(block: String): CssEffect {
                 )
                 "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(0f, MAX_INDENT_EM)) } ?: CssEffect()
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
+                "list-style-type" -> listStyleOf(value)?.let { CssEffect(listStyle = it) } ?: CssEffect()
+                // Raccourci : le premier mot qui nomme un type ; une image (`url(...)`) seule n'en change rien.
+                "list-style" -> value.split(' ').firstNotNullOfOrNull { listStyleOf(it) }?.let { CssEffect(listStyle = it) } ?: CssEffect()
                 else -> CssEffect()
             },
         )
     }
     return effect
+}
+
+/** Type de liste nommé par [keyword] ; `null` pour un type que le lecteur ne dessine pas (grec, chaîne...). */
+private fun listStyleOf(keyword: String): CssListStyle? = when (keyword.trim()) {
+    "none" -> CssListStyle(null)
+    "disc" -> CssListStyle(ListMarkerStyle.DISC)
+    "circle" -> CssListStyle(ListMarkerStyle.CIRCLE)
+    "square" -> CssListStyle(ListMarkerStyle.SQUARE)
+    "decimal", "decimal-leading-zero" -> CssListStyle(ListMarkerStyle.DECIMAL)
+    "lower-alpha", "lower-latin" -> CssListStyle(ListMarkerStyle.LOWER_ALPHA)
+    "upper-alpha", "upper-latin" -> CssListStyle(ListMarkerStyle.UPPER_ALPHA)
+    "lower-roman" -> CssListStyle(ListMarkerStyle.LOWER_ROMAN)
+    "upper-roman" -> CssListStyle(ListMarkerStyle.UPPER_ROMAN)
+    else -> null
 }
 
 /** Plus grand retrait de première ligne retenu : au-delà, c'est une mise en page, pas un retrait de paragraphe. */

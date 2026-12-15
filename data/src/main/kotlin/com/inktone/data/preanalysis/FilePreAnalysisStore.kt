@@ -172,7 +172,8 @@ class FilePreAnalysisStore @Inject constructor(
          *     en ligne) ; le texte des paragraphes qui en contiennent change.
          * 15 : une rangée de tableau forme un paragraphe, cellules côte à côte ; les blocs et
          *     les offsets des tableaux changent.
+         * 17 : puces, numéros et retrait des listes, texte et offsets inchangés.
          */
-        const val PARSER_VERSION = 16
+        const val PARSER_VERSION = 17
     }
 }

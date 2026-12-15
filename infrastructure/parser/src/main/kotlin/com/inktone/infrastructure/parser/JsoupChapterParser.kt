@@ -6,6 +6,8 @@ import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.InlineImage
+import com.inktone.domain.model.ListMarker
+import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -50,6 +52,7 @@ import java.io.InputStream
  * | `<p>`, `<div>`   | ParagraphBlock           |
  * | `<h1>`–`<h6>`    | HeadingBlock(level)      |
  * | `<blockquote>`   | ParagraphBlock           |
+ * | `<li>`, `<dd>`   | ParagraphBlock en retrait, marqué pour `<li>` |
  * | `<img>`          | ImageBlock               |
  * | `<hr>`           | SeparatorBlock           |
  * | `<b>`, `<strong>`| SpanStyles.STRONG        |
@@ -167,10 +170,30 @@ class JsoupChapterParser {
             }
             if (align != null) element.attr(ALIGN_ATTRIBUTE, align.name)
             effect.indentEm?.let { element.attr(INDENT_ATTRIBUTE, it.toString()) }
+            effect.listStyle?.let { element.attr(LIST_STYLE_ATTRIBUTE, it.style?.name ?: LIST_STYLE_NONE) }
             if (effect.bold == true && name !in BOLD_TAGS) wrapContents(element, "b")
             if (effect.italic == true && name !in ITALIC_TAGS) wrapContents(element, "i")
         }
         hidden.forEach { it.remove() }
+        numberListItems(body)
+    }
+
+    /**
+     * Note sur chaque `<li>` d'une `<ol>` son rang ([ORDINAL_ATTRIBUTE]), comme le compte un
+     * navigateur : `start`, `reversed`, `value` d'un élément qui relance le compte. Après le
+     * retrait du contenu masqué, qui ne compte pas.
+     */
+    private fun numberListItems(body: Element) {
+        for (list in body.select("ol")) {
+            val items = list.children().filter { it.normalName() == "li" }
+            val reversed = list.hasAttr("reversed")
+            var value = list.attr("start").trim().toIntOrNull() ?: if (reversed) items.size else 1
+            for (item in items) {
+                item.attr("value").trim().toIntOrNull()?.let { value = it }
+                item.attr(ORDINAL_ATTRIBUTE, value.toString())
+                value += if (reversed) -1 else 1
+            }
+        }
     }
 
     private fun wrapContents(element: Element, tag: String) {
@@ -374,7 +397,7 @@ class JsoupChapterParser {
      * voir cette méthode pour la continuité des [BookBlock.globalOffsetRange].
      */
     private fun extractBlocksFromElement(element: Element, runningOffset: Int, chapterHref: String): List<BookBlock> {
-        val blocks = extractBlocksFromElementUnaligned(element, runningOffset, chapterHref)
+        val blocks = withListLayout(element, extractBlocksFromElementUnaligned(element, runningOffset, chapterHref))
         // Un conteneur laisse alignement et retrait à ses enfants, qui les lisent chacun sur leurs ancêtres.
         if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) return blocks
         val alignment = alignmentOf(element)
@@ -388,6 +411,72 @@ class JsoupChapterParser {
             }
         }
     }
+
+    /**
+     * Retrait des paragraphes d'un `<li>` ou d'un `<dd>`, d'un cran par niveau d'imbrication, et
+     * marque du premier d'entre eux pour un `<li>`. Les blocs d'une liste imbriquée, déjà plus en
+     * retrait, gardent le leur ; un premier paragraphe qui porte déjà la marque d'un élément
+     * imbriqué la garde.
+     */
+    private fun withListLayout(element: Element, blocks: List<BookBlock>): List<BookBlock> {
+        val name = element.normalName()
+        if (name != "li" && name != "dd") return blocks
+        val level = generateSequence(element) { it.parent() }.count { it.normalName() == "li" || it.normalName() == "dd" }
+        val indent = LIST_INDENT_EM * level
+        val marker = if (name == "li") listMarkerOf(element) else null
+        var firstParagraph = true
+        return blocks.map { block ->
+            if (block !is BookBlock.ParagraphBlock) return@map block
+            val isFirst = firstParagraph
+            firstParagraph = false
+            block.copy(
+                startIndentEm = maxOf(block.startIndentEm, indent),
+                listMarker = if (isFirst && block.listMarker == null) marker else block.listMarker,
+            )
+        }
+    }
+
+    /**
+     * Marque d'un `<li>`, comme la choisit un navigateur : le CSS de l'élément ou de sa liste,
+     * puis l'attribut `type`, puis le style par défaut de la liste. Le CSS d'un conteneur plus
+     * haut ne descend pas jusqu'ici : le style par défaut de `<ul>` et `<ol>` l'emporte sur lui.
+     * `null` pour `list-style: none`.
+     */
+    private fun listMarkerOf(item: Element): ListMarker? {
+        val list = item.parent()?.takeIf { it.normalName() == "ol" || it.normalName() == "ul" }
+        val css = listOfNotNull(item, list).firstOrNull { it.hasAttr(LIST_STYLE_ATTRIBUTE) }?.attr(LIST_STYLE_ATTRIBUTE)
+        val style = when {
+            css == LIST_STYLE_NONE -> return null
+            css != null -> ListMarkerStyle.valueOf(css)
+            else -> typeAttributeStyle(item.attr("type")) ?: list?.let { typeAttributeStyle(it.attr("type")) }
+                ?: if (list?.normalName() == "ol") ListMarkerStyle.DECIMAL else bulletAtDepth(item)
+        }
+        val ordinal = item.attr(ORDINAL_ATTRIBUTE).toIntOrNull() ?: 1
+        return ListMarker(style, if (style.isOrdered) ordinal else 1)
+    }
+
+    /** Style désigné par l'attribut HTML `type` d'une liste ou d'un élément ; la casse distingue `a` de `A`. */
+    private fun typeAttributeStyle(type: String): ListMarkerStyle? = when (type.trim()) {
+        "1" -> ListMarkerStyle.DECIMAL
+        "a" -> ListMarkerStyle.LOWER_ALPHA
+        "A" -> ListMarkerStyle.UPPER_ALPHA
+        "i" -> ListMarkerStyle.LOWER_ROMAN
+        "I" -> ListMarkerStyle.UPPER_ROMAN
+        else -> when (type.trim().lowercase()) {
+            "disc" -> ListMarkerStyle.DISC
+            "circle" -> ListMarkerStyle.CIRCLE
+            "square" -> ListMarkerStyle.SQUARE
+            else -> null
+        }
+    }
+
+    /** Puce par défaut d'une liste non numérotée : disque, cercle puis carré au fil de l'imbrication. */
+    private fun bulletAtDepth(item: Element): ListMarkerStyle =
+        when (item.parents().count { it.normalName() == "ul" || it.normalName() == "ol" }) {
+            0, 1 -> ListMarkerStyle.DISC
+            2 -> ListMarkerStyle.CIRCLE
+            else -> ListMarkerStyle.SQUARE
+        }
 
     /** Alignement de [element] : le sien, ou celui de l'ancêtre le plus proche qui en précise un. */
     private fun alignmentOf(element: Element): BlockAlignment =
@@ -1130,6 +1219,16 @@ class JsoupChapterParser {
 
         /** Attribut posé par [applyStyles] : retrait de première ligne en em. */
         private const val INDENT_ATTRIBUTE = "data-inktone-indent"
+
+        /** Attribut posé par [applyStyles] : le nom d'un [ListMarkerStyle], ou [LIST_STYLE_NONE]. */
+        private const val LIST_STYLE_ATTRIBUTE = "data-inktone-list-style"
+        private const val LIST_STYLE_NONE = "NONE"
+
+        /** Attribut posé par [numberListItems] : rang d'un élément de liste numérotée. */
+        private const val ORDINAL_ATTRIBUTE = "data-inktone-ordinal"
+
+        /** Retrait d'un niveau de liste, en em : la place d'un numéro à deux chiffres et de son point. */
+        private const val LIST_INDENT_EM = 2f
 
         /** Conteneurs dont les enfants deviennent des blocs distincts : ils lisent leur centrage eux-mêmes. */
         private val STRUCTURAL_TAGS = setOf("ul", "ol", "dl", "table", "thead", "tbody", "tfoot", "tr")

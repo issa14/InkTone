@@ -4,6 +4,8 @@ import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.ListMarker
+import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
@@ -143,6 +145,66 @@ class JsoupChapterParserTest {
         val blocks = richBlocks(parse("<html><body><ul><li>Un</li><li>Deux</li></ul><ol><li>Trois</li></ol></body></html>"))
             .filterIsInstance<BookBlock.ParagraphBlock>()
         assertEquals(listOf("Un", "Deux", "Trois"), blocks.map { it.richText.plainText })
+    }
+
+    @Test
+    fun `une liste a puces marque chaque element d'un disque, en retrait, sans changer le texte`() {
+        val blocks = paragraphs(parse("<html><body><p>Avant</p><ul><li>Un</li><li>Deux</li></ul></body></html>"))
+        assertEquals(listOf(null, ListMarker(ListMarkerStyle.DISC), ListMarker(ListMarkerStyle.DISC)), blocks.map { it.listMarker })
+        assertEquals(listOf(0f, 2f, 2f), blocks.map { it.startIndentEm })
+        assertEquals(listOf("Avant", "Un", "Deux"), blocks.map { it.richText.plainText })
+        assertEquals(6, blocks[1].globalOffsetRange.first)
+    }
+
+    @Test
+    fun `une liste numerotee suit start, value et reversed`() {
+        val html = "<html><body><ol start=\"3\"><li>a</li><li value=\"10\">b</li><li>c</li></ol>" +
+            "<ol reversed><li>x</li><li>y</li></ol></body></html>"
+        val ordinals = paragraphs(parse(html)).map { it.listMarker?.ordinal }
+        assertEquals(listOf(3, 10, 11, 2, 1), ordinals)
+    }
+
+    @Test
+    fun `le style vient du css, puis de l'attribut type, puis de la liste`() {
+        val html = "<html><head><style>.toc { list-style: none } .r { list-style-type: upper-roman }</style></head><body>" +
+            "<ol class=\"toc\"><li>sans</li></ol><ol><li class=\"r\">romain</li></ol>" +
+            "<ol type=\"a\"><li>lettre</li><li type=\"I\">type propre</li></ol><ul style=\"list-style: square inside\"><li>carre</li></ul></body></html>"
+        val markers = paragraphs(parseWithCss(html)).associate { it.richText.plainText to it.listMarker?.style }
+        assertEquals(null, markers["sans"])
+        assertEquals(ListMarkerStyle.UPPER_ROMAN, markers["romain"])
+        assertEquals(ListMarkerStyle.LOWER_ALPHA, markers["lettre"])
+        assertEquals(ListMarkerStyle.UPPER_ROMAN, markers["type propre"])
+        assertEquals(ListMarkerStyle.SQUARE, markers["carre"])
+    }
+
+    @Test
+    fun `le css d'un conteneur ne retire pas la marque d'une liste`() {
+        val html = "<html><head><style>div { list-style: none }</style></head><body><div><ul><li>Un</li></ul></div></body></html>"
+        assertEquals(ListMarker(ListMarkerStyle.DISC), paragraphs(parseWithCss(html)).single().listMarker)
+    }
+
+    @Test
+    fun `une liste imbriquee change de puce et de retrait, ses elements gardent les leurs`() {
+        val html = "<html><body><ul><li><p>Haut</p><ol><li>Bas</li></ol><p>Suite</p></li></ul></body></html>"
+        val blocks = paragraphs(parse(html)).associateBy { it.richText.plainText }
+        assertEquals(ListMarker(ListMarkerStyle.DISC), blocks.getValue("Haut").listMarker)
+        assertEquals(ListMarker(ListMarkerStyle.DECIMAL, 1), blocks.getValue("Bas").listMarker)
+        assertEquals(null, blocks.getValue("Suite").listMarker)
+        assertEquals(listOf(2f, 4f, 2f), listOf("Haut", "Bas", "Suite").map { blocks.getValue(it).startIndentEm })
+    }
+
+    @Test
+    fun `une puce imbriquee devient cercle puis carre`() {
+        val html = "<html><body><ul><li>A<ul><li>B<ul><li>C</li></ul></li></ul></li></ul></body></html>"
+        val styles = paragraphs(parse(html)).associate { it.richText.plainText to it.listMarker?.style }
+        assertEquals(mapOf("A" to ListMarkerStyle.DISC, "B" to ListMarkerStyle.CIRCLE, "C" to ListMarkerStyle.SQUARE), styles)
+    }
+
+    @Test
+    fun `une definition est en retrait, sans marque`() {
+        val blocks = paragraphs(parse("<html><body><dl><dt>Terme</dt><dd>Sens</dd></dl></body></html>"))
+        assertEquals(listOf(0f, 2f), blocks.map { it.startIndentEm })
+        assertEquals(listOf(null, null), blocks.map { it.listMarker })
     }
 
     @Test
@@ -889,6 +951,9 @@ class JsoupChapterParserTest {
         val stream = ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
         return parser.parse(stream, "http://example.com/chapter.xhtml", 0, "chapter.xhtml", fragment, loadImageSize = imageSizes::get)
     }
+
+    private fun paragraphs(chapter: Chapter): List<BookBlock.ParagraphBlock> =
+        richBlocks(chapter).filterIsInstance<BookBlock.ParagraphBlock>()
 
     private fun richBlocks(chapter: Chapter): List<BookBlock> {
         return (chapter.content as ChapterContent.Rich).blocks

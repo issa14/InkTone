@@ -70,11 +70,13 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
@@ -101,6 +103,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import com.inktone.feature.reader.rendering.drawInlineImages
+import com.inktone.feature.reader.rendering.drawListMarkers
+import com.inktone.feature.reader.rendering.listMarkerSlots
 import com.inktone.feature.reader.rendering.inlineImageSlots
 import com.inktone.feature.reader.rendering.rememberInlineImagePainters
 import kotlinx.coroutines.CoroutineScope
@@ -1041,6 +1045,7 @@ private fun PageBlock(
     val imageFilter = LocalReaderImageFilter.current
     val noteMarkPainter = rememberNoteMarkPainter()
     val noteMarkTint = LocalLinkColor.current
+    val listMarkerMeasurer = rememberTextMeasurer()
     val narrationDrawState = rememberNarrationDrawState(
         highlightedRange = highlightedRange,
         narratedSentenceRange = narratedSentenceRange,
@@ -1167,6 +1172,7 @@ private fun PageBlock(
                 }
                 val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(pageText, layout)
                 val noteMarks = noteMarkOffsets(pageText)
+                val listMarkers = layout?.let { listMarkerSlots(pageText, it, listMarkerMeasurer, textStyle) }.orEmpty()
                 onDrawWithContent {
                     narrationDrawState.draw(
                         scope = this,
@@ -1174,6 +1180,7 @@ private fun PageBlock(
                         selectionPath = selectionPath,
                         selectionColor = selectionColor,
                     )
+                    drawListMarkers(listMarkers)
                     drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
                     if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
                 }
@@ -1283,16 +1290,17 @@ internal fun buildPageAnnotatedString(
 /**
  * Une page qui commence au milieu d'un paragraphe n'en reprend pas le retrait de première ligne :
  * tranché, le paragraphe recommençait en retrait, comme un nouveau paragraphe. La mesure, elle,
- * n'avait pas mis cette ligne en retrait.
+ * n'avait pas mis cette ligne en retrait. Le retrait des autres lignes (liste) s'applique à elle.
  */
 private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, startInFull: Int): AnnotatedString {
     if (startInFull == 0) return this
     val previous = full[startInFull - 1]
     if (previous == '\n' || previous == ChapterTextMeasurer.PARAGRAPH_SEPARATOR_INVISIBLE) return this
     val first = paragraphStyles.firstOrNull { it.start == 0 && it.item.textIndent != null } ?: return this
+    val rest = first.item.textIndent?.restLine ?: 0.sp
     return buildAnnotatedString {
         append(this@withoutContinuationIndent)
-        addStyle(ParagraphStyle(textIndent = TextIndent.None), first.start, first.end)
+        addStyle(ParagraphStyle(textIndent = TextIndent(firstLine = rest, restLine = rest)), first.start, first.end)
     }
 }
 

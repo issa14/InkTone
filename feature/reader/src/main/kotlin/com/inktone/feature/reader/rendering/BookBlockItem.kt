@@ -43,6 +43,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -239,7 +240,12 @@ private fun buildBlockAnnotatedString(
     chapterIndex: Int,
     annotations: List<Annotation>,
 ): AnnotatedString {
-    val base = BookBlockStyleMapper.buildAnnotatedString(block.richText)
+    val base = BookBlockStyleMapper.buildAnnotatedString(block.richText).let { text ->
+        if (block.listMarker == null) text else buildAnnotatedString {
+            append(text)
+            addListMarker(block, 0)
+        }
+    }
     val range = block.globalOffsetRange
     val overlapping = annotations.filter { annotation ->
         annotation.startLocator.chapterIndex == chapterIndex &&
@@ -318,6 +324,7 @@ private fun ParagraphBlockText(
     val imageFilter = LocalReaderImageFilter.current
     val noteMarkPainter = rememberNoteMarkPainter()
     val noteMarkTint = LocalLinkColor.current
+    val listMarkerMeasurer = rememberTextMeasurer()
     var textCoordinates by remember(blockOffsetRange) { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
     val narrationDrawState = rememberNarrationDrawState(
@@ -431,6 +438,7 @@ private fun ParagraphBlockText(
                 }
                 val imageSlots = if (inlineImagePainters.isEmpty() || layout == null) emptyList() else inlineImageSlots(blockText, layout)
                 val noteMarks = noteMarkOffsets(blockText)
+                val listMarkers = layout?.let { listMarkerSlots(blockText, it, listMarkerMeasurer, textStyle) }.orEmpty()
                 onDrawWithContent {
                     narrationDrawState.draw(
                         scope = this,
@@ -438,6 +446,7 @@ private fun ParagraphBlockText(
                         selectionPath = selectionPath,
                         selectionColor = selectionColor,
                     )
+                    drawListMarkers(listMarkers)
                     drawInlineImages(imageSlots, inlineImagePainters, imageFilter)
                     if (layout != null) drawNoteMarks(noteMarks, layout, noteMarkPainter, noteMarkTint, NoteMarkSize.toPx())
                 }

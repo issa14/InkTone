@@ -99,4 +99,26 @@ class BookBlockTest {
         assertTrue(imageBlock.approxByteSize > 0)
         assertTrue(separatorBlock.approxByteSize > 0)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `un element de liste sans retrait leve une exception`() {
+        BookBlock.ParagraphBlock(
+            richText = StyledText.plain("Un"),
+            globalOffsetRange = 0..1,
+            listMarker = ListMarker(ListMarkerStyle.DISC),
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `un retrait negatif leve une exception`() {
+        BookBlock.ParagraphBlock(richText = StyledText.plain("Un"), globalOffsetRange = 0..1, startIndentEm = -1f)
+    }
+
+    @Test
+    fun `seuls les styles numerotes sont ordonnes`() {
+        assertEquals(
+            listOf(ListMarkerStyle.DECIMAL, ListMarkerStyle.LOWER_ALPHA, ListMarkerStyle.UPPER_ALPHA, ListMarkerStyle.LOWER_ROMAN, ListMarkerStyle.UPPER_ROMAN),
+            ListMarkerStyle.entries.filter { it.isOrdered },
+        )
+    }
 }

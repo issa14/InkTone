@@ -32,6 +32,9 @@ sealed class BookBlock {
     /** Retrait de première ligne posé par le livre, en em ; 0 = aucun (audit UX D16). */
     open val firstLineIndentEm: Float get() = 0f
 
+    /** Retrait de tout le bloc depuis le bord de début, en em ; 0 = aucun. */
+    open val startIndentEm: Float get() = 0f
+
     /**
      * Paragraphe de texte avec styles inline.
      *
@@ -45,6 +48,10 @@ sealed class BookBlock {
      * @param alignment centrage ou alignement à droite posé par le livre (CSS `text-align`,
      *   `<center>`, `align`) ; le reste suit le réglage « Texte justifié » du Lecteur (audit UX D16).
      * @param firstLineIndentEm retrait de première ligne posé par `text-indent`, en em.
+     * @param startIndentEm retrait de tout le bloc depuis le bord de début, en em : niveau
+     *   d'imbrication d'une liste ou d'une définition.
+     * @param listMarker puce ou numéro d'un élément de liste, dessiné dans le retrait : il ne fait
+     *   pas partie du texte, dont les offsets restent ceux du livre.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -53,6 +60,8 @@ sealed class BookBlock {
         val isFigureCaption: Boolean = false,
         override val alignment: BlockAlignment = BlockAlignment.START,
         override val firstLineIndentEm: Float = 0f,
+        override val startIndentEm: Float = 0f,
+        val listMarker: ListMarker? = null,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16
@@ -60,6 +69,10 @@ sealed class BookBlock {
         init {
             require(!globalOffsetRange.isEmpty()) {
                 "globalOffsetRange ne peut pas être vide pour un ParagraphBlock"
+            }
+            require(startIndentEm >= 0f) { "startIndentEm ne peut pas être négatif, reçu: $startIndentEm" }
+            require(listMarker == null || startIndentEm > 0f) {
+                "un élément de liste a besoin d'un retrait où dessiner sa marque"
             }
         }
     }
@@ -121,3 +134,17 @@ sealed class BookBlock {
  * « Texte justifié » du lecteur, qui s'applique à tout le texte courant ([START]).
  */
 enum class BlockAlignment { START, CENTER, END }
+
+/**
+ * Marque d'un élément de liste : puce ou numéro. [ordinal] est le rang que le livre lui donne
+ * (`start`, `value`, `reversed`), sans effet pour une puce ; il peut être nul ou négatif, comme
+ * en HTML.
+ */
+data class ListMarker(val style: ListMarkerStyle, val ordinal: Int = 1)
+
+/** Styles de `list-style-type` que le lecteur sait dessiner. */
+enum class ListMarkerStyle {
+    DISC, CIRCLE, SQUARE, DECIMAL, LOWER_ALPHA, UPPER_ALPHA, LOWER_ROMAN, UPPER_ROMAN;
+
+    val isOrdered: Boolean get() = this != DISC && this != CIRCLE && this != SQUARE
+}

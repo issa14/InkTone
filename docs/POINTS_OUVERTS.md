@@ -19,8 +19,8 @@ bibliothèque ; **P3**, extensions non bloquantes.
    n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
-4. **P2 — Puces et numéros des listes**, avec petites capitales et texte
-   préformaté : quelques heures, gain sur de nombreux livres.
+4. **P2 — Petites capitales et texte préformaté** : quelques heures, gain sur
+   de nombreux livres.
 5. **P2 — Temps restant dans la ligne de statut** : la vitesse de lecture est
    déjà mesurée.
 6. **P2 — Thème de lecture qui suit le mode sombre du système.**
@@ -52,11 +52,6 @@ Le moteur de rendu ne connaît que quatre sortes de blocs : paragraphe, titre,
 image, séparateur (`domain/model/BookBlock.kt`). Les manques ci-dessous en
 découlent pour la plupart.
 
-- **Listes sans puce ni numéro** : un `<li>` devient un paragraphe ordinaire
-  (`JsoupChapterParser.kt`, branche `"p", "blockquote", "li", "td", "th"`),
-  sans marqueur ni niveau d'imbrication. Une recette, un essai ou un manuel
-  perdent leur structure. Marqueur `•` ou numéro réel (`<ol start>`, `type`),
-  retrait par niveau.
 - **Tableaux aplatis** : une rangée de cellules simples devient une ligne de
   texte avec séparateur (`tableRowBlock`), une cellule à contenu de bloc
   devient une suite de paragraphes. Rien d'une grille : colonnes alignées,

@@ -73,11 +73,19 @@ object BookBlockStyleMapper {
             BlockAlignment.END -> styled.copy(textAlign = TextAlign.End)
             BlockAlignment.START -> styled
         }
-        return if (block.firstLineIndentEm > 0f) {
-            aligned.copy(textIndent = TextIndent(firstLine = block.firstLineIndentEm.em))
-        } else {
-            aligned
-        }
+        return textIndentFor(block)?.let { aligned.copy(textIndent = it) } ?: aligned
+    }
+
+    /**
+     * Retrait de [block] : celui du bloc entier sur toutes ses lignes (liste, définition), plus
+     * celui de première ligne ; `null` sans aucun des deux. Partagé par le défilement et la mesure
+     * des pages, qui doivent couper les lignes au même endroit.
+     */
+    fun textIndentFor(block: BookBlock): TextIndent? {
+        val start = block.startIndentEm
+        val first = block.firstLineIndentEm
+        if (start <= 0f && first <= 0f) return null
+        return TextIndent(firstLine = (start + first).em, restLine = start.em)
     }
 
     /** Agrandissement d'un titre de niveau [level] ; partagé avec le mode paginé. */
