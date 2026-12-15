@@ -60,8 +60,8 @@ découlent pour la plupart.
   trop large pour l'écran réduit ses colonnes au lieu de défiler
   horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
-  `color`, les polices intégrées en WOFF (Android ne charge que TrueType et
-  OpenType ; aucune dans la bibliothèque Calibre), les marges de
+  `color`, les polices intégrées en WOFF 2 (compressées en Brotli, qu'Android
+  ne décode pas ; aucune dans la bibliothèque Calibre), les marges de
   fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe) et
   les longueurs en pourcentage, rapportées à une largeur que le parseur ne
   connaît pas.

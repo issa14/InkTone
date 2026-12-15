@@ -191,7 +191,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 28 : marges verticales des conteneurs, fusionnées avec celles de leurs paragraphes.
          * 29 : tableaux à cellules fusionnées sur plusieurs rangées (`rowspan`) dessinés en grille.
          * 30 : retrait de début d'un texte de droite à gauche tiré de sa marge de droite.
+         * 31 : polices intégrées en WOFF 1 retenues.
          */
-        const val PARSER_VERSION = 30
+        const val PARSER_VERSION = 31
     }
 }

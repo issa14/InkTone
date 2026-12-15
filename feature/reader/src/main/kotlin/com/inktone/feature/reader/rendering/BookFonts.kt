@@ -47,9 +47,11 @@ class BookFonts(private val families: Map<String, FontFamily>) {
             if (fonts.isEmpty()) return NONE
             val bookDirectory = File(directory, sha1(publicationId))
             val faces = fonts.mapNotNull { font ->
-                val file = File(bookDirectory, sha1(font.href) + "." + font.href.substringAfterLast('.', "ttf").lowercase())
+                // Un WOFF est rendu à sa forme TrueType ou OpenType : le fichier extrait est toujours lisible par Typeface.
+                val file = File(bookDirectory, sha1(font.href) + ".font")
                 if (!file.exists()) {
-                    val bytes = resolver.openStream(publicationId, font.href)?.use { it.readBytes() } ?: return@mapNotNull null
+                    val raw = resolver.openStream(publicationId, font.href)?.use { it.readBytes() } ?: return@mapNotNull null
+                    val bytes = if (font.href.substringBefore('?').endsWith(".woff", ignoreCase = true)) woffToSfnt(raw) ?: return@mapNotNull null else raw
                     bookDirectory.mkdirs()
                     val partial = File(bookDirectory, file.name + ".part")
                     partial.writeBytes(bytes)
