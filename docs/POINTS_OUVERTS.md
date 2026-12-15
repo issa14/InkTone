@@ -55,10 +55,9 @@ découlent pour la plupart.
   devient une suite de paragraphes. Rien d'une grille : colonnes alignées,
   défilement horizontal d'un tableau large, ou rendu du tableau en image.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
-  `font-size` (petits caractères, titres relatifs), `color`, `margin` et
-  `padding` (citations et poèmes en retrait), et les `font-family` autres que
-  la chasse fixe ; les `@font-face` sont retirés : les polices intégrées au
-  livre ne servent jamais.
+  `color`, `margin` et `padding` (citations et poèmes en retrait), et les
+  `font-family` autres que la chasse fixe ; les `@font-face` sont retirés :
+  les polices intégrées au livre ne servent jamais.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
   imposer sa police, ses tailles et ses marges, comme le proposent Kindle
   (« police de l'éditeur ») ou Apple Books.

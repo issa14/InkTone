@@ -79,11 +79,16 @@ class FilePreAnalysisStoreTest {
     }
 
     @Test
-    fun `le retrait et la marque d'un element de liste survivent au round-trip`() = runTest {
+    fun `retrait, marque, taille et taille d'un passage survivent au round-trip`() = runTest {
         val store = tempStore()
         val base = chapter(0, "chap1.xhtml", "Bonjour monde.")
         val block = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
-        val item = block.copy(startIndentEm = 4f, listMarker = ListMarker(ListMarkerStyle.LOWER_ROMAN, ordinal = 7))
+        val item = block.copy(
+            startIndentEm = 4f,
+            listMarker = ListMarker(ListMarkerStyle.LOWER_ROMAN, ordinal = 7),
+            fontScale = 0.8f,
+            richText = StyledText(block.richText.plainText, listOf(Span(SpanStyles.EMPHASIS, 0, 3, sizeEm = 0.7f))),
+        )
         store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(item)))))
 
         val reloaded = (store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich).blocks.single()

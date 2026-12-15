@@ -35,6 +35,9 @@ sealed class BookBlock {
     /** Retrait de tout le bloc depuis le bord de début, en em ; 0 = aucun. */
     open val startIndentEm: Float get() = 0f
 
+    /** Taille du texte du bloc rapportée au texte courant, réglé par le lecteur ; 1 = la même. */
+    open val fontScale: Float get() = 1f
+
     /**
      * Paragraphe de texte avec styles inline.
      *
@@ -52,6 +55,7 @@ sealed class BookBlock {
      *   d'imbrication d'une liste ou d'une définition.
      * @param listMarker puce ou numéro d'un élément de liste, dessiné dans le retrait : il ne fait
      *   pas partie du texte, dont les offsets restent ceux du livre.
+     * @param fontScale taille posée par le CSS du livre, rapportée au texte courant du chapitre.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -62,6 +66,7 @@ sealed class BookBlock {
         override val firstLineIndentEm: Float = 0f,
         override val startIndentEm: Float = 0f,
         val listMarker: ListMarker? = null,
+        override val fontScale: Float = 1f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16
@@ -71,6 +76,7 @@ sealed class BookBlock {
                 "globalOffsetRange ne peut pas être vide pour un ParagraphBlock"
             }
             require(startIndentEm >= 0f) { "startIndentEm ne peut pas être négatif, reçu: $startIndentEm" }
+            require(fontScale > 0f) { "fontScale doit être strictement positif, reçu: $fontScale" }
             require(listMarker == null || startIndentEm > 0f) {
                 "un élément de liste a besoin d'un retrait où dessiner sa marque"
             }

@@ -67,8 +67,8 @@ object BookBlockStyleMapper {
     fun textStyleFor(block: BookBlock, baseStyle: TextStyle): TextStyle {
         val styled = when {
             block is BookBlock.HeadingBlock -> headingStyle(block.level, baseStyle)
-            block is BookBlock.ParagraphBlock && block.isBlockquote -> baseStyle.copy(fontStyle = FontStyle.Italic)
-            else -> baseStyle
+            block is BookBlock.ParagraphBlock && block.isBlockquote -> scaled(baseStyle, block.fontScale).copy(fontStyle = FontStyle.Italic)
+            else -> scaled(baseStyle, block.fontScale)
         }
         val aligned = when (block.alignment) {
             BlockAlignment.CENTER -> styled.copy(textAlign = TextAlign.Center)
@@ -96,6 +96,16 @@ object BookBlockStyleMapper {
         2 -> 1.25f
         else -> 1.1f // h3–h6 : légèrement plus grand que le corps
     }
+
+    /**
+     * [base] à [scale] fois sa taille, interligne compris : le `lineHeight` du lecteur est absolu,
+     * un texte plus grand sous le même interligne ferait se chevaucher ses lignes.
+     */
+    fun scaled(base: TextStyle, scale: Float): TextStyle =
+        if (scale == 1f) base else base.copy(
+            fontSize = base.fontSize * scale,
+            lineHeight = if (base.lineHeight.isSp) base.lineHeight * scale else base.lineHeight,
+        )
 
     /** Style pour un titre de niveau [level] (1–6). */
     private fun headingStyle(level: Int, base: TextStyle): TextStyle {
@@ -164,7 +174,13 @@ object BookBlockStyleMapper {
             }
             appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
                 withStyle(spanStyleFor(span.styles)) {
-                    appendWithInlineImages(plainText, span.start, span.end, images)
+                    // Taille du passage dans son bloc : une taille relative de plus, qui se compose
+                    // avec celle d'un exposant ou d'une petite capitale.
+                    if (span.sizeEm == 1f) {
+                        appendWithInlineImages(plainText, span.start, span.end, images)
+                    } else {
+                        withStyle(SpanStyle(fontSize = span.sizeEm.em)) { appendWithInlineImages(plainText, span.start, span.end, images) }
+                    }
                 }
             }
             lastEnd = span.end

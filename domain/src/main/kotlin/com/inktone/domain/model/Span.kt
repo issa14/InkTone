@@ -15,17 +15,20 @@ package com.inktone.domain.model
  * @param start Offset de début (inclusif) dans le [StyledText.plainText].
  * @param end Offset de fin (exclusif) dans le [StyledText.plainText].
  * @param href URL cible si [styles] contient [SpanStyles.REFERENCE], null sinon.
+ * @param sizeEm taille du segment rapportée à celle de son bloc (CSS `font-size`, `<small>`).
  */
 data class Span(
     val styles: SpanStyles,
     val start: Int,
     val end: Int,
     val href: String? = null,
+    val sizeEm: Float = 1f,
 ) {
     init {
         require(end > start) {
             "Span end ($end) doit être strictement supérieur à start ($start)"
         }
         require(start >= 0) { "Span start ($start) doit être positif ou nul" }
+        require(sizeEm > 0f) { "Span sizeEm ($sizeEm) doit être strictement positif" }
     }
 }

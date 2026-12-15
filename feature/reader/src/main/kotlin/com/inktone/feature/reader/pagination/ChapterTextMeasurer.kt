@@ -441,9 +441,16 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
                     }
                 } else if (hasOwnParagraphStyle(block)) {
                     val indent = BookBlockStyleMapper.textIndentFor(block)
-                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent)) {
+                    // Taille posée par le livre : comme un titre, l'interligne la suit (D48).
+                    val scale = block.fontScale
+                    val lineHeight = if (scale != 1f && baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
+                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent, lineHeight = lineHeight)) {
                         addListMarker(block, length)
-                        appendRichText()
+                        if (scale == 1f) {
+                            appendRichText()
+                        } else {
+                            withStyle(SpanStyle(fontSize = scale.em)) { appendRichText() }
+                        }
                         appendSeparator()
                     }
                 } else {
@@ -457,7 +464,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
 
     private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
         block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START ||
-            block.firstLineIndentEm > 0f || block.startIndentEm > 0f
+            block.firstLineIndentEm > 0f || block.startIndentEm > 0f || block.fontScale != 1f
 
     /**
      * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`

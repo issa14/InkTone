@@ -26,6 +26,7 @@ internal data class CssEffect(
     /** `font-family` qui nomme une police à chasse fixe ; jamais `false` : une autre famille ne retire rien. */
     val monospace: Boolean? = null,
     val textTransform: CssTextTransform? = null,
+    val fontSize: CssFontSize? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -38,6 +39,7 @@ internal data class CssEffect(
         smallCaps = other.smallCaps ?: smallCaps,
         monospace = other.monospace ?: monospace,
         textTransform = other.textTransform ?: textTransform,
+        fontSize = other.fontSize ?: fontSize,
     )
 
     val isEmpty get() = this == EMPTY
@@ -46,6 +48,12 @@ internal data class CssEffect(
         val EMPTY = CssEffect()
     }
 }
+
+/**
+ * `font-size` : [value] fois la taille du parent si [relative] (`em`, `%`, `smaller`), sinon fois
+ * le texte courant d'un navigateur, 16 px (`rem`, `px`, `pt`, mots-clés absolus).
+ */
+internal data class CssFontSize(val relative: Boolean, val value: Float)
 
 /** `text-transform` que le lecteur sait rendre. */
 internal enum class CssTextTransform { NONE, UPPERCASE, LOWERCASE, CAPITALIZE }
@@ -263,6 +271,7 @@ internal fun parseDeclarations(block: String): CssEffect {
                 } else {
                     CssEffect()
                 }
+                "font-size" -> fontSizeOf(value)?.let { CssEffect(fontSize = it) } ?: CssEffect()
                 "text-transform" -> when (value) {
                     "uppercase" -> CssEffect(textTransform = CssTextTransform.UPPERCASE)
                     "lowercase" -> CssEffect(textTransform = CssTextTransform.LOWERCASE)
@@ -279,6 +288,37 @@ internal fun parseDeclarations(block: String): CssEffect {
     }
     return effect
 }
+
+/** Taille nommée par [value] ; `null` pour une valeur que le lecteur ne rend pas (`calc`, `vw`...). */
+private fun fontSizeOf(value: String): CssFontSize? {
+    FONT_SIZE_KEYWORDS[value]?.let { return it }
+    val match = Regex("^([0-9]*\\.?[0-9]+)\\s*(em|%|rem|px|pt|ex)$").matchEntire(value) ?: return null
+    val number = match.groupValues[1].toFloatOrNull()?.takeIf { it > 0f } ?: return null
+    return when (match.groupValues[2]) {
+        "em" -> CssFontSize(relative = true, number)
+        "ex" -> CssFontSize(relative = true, number / 2f)
+        "%" -> CssFontSize(relative = true, number / 100f)
+        "rem" -> CssFontSize(relative = false, number)
+        "px" -> CssFontSize(relative = false, number / 16f)
+        else -> CssFontSize(relative = false, number / 12f)
+    }
+}
+
+/** Mots-clés de `font-size`, aux tailles qu'en donnent les navigateurs. */
+private val FONT_SIZE_KEYWORDS = mapOf(
+    "xx-small" to CssFontSize(relative = false, 0.6f),
+    "x-small" to CssFontSize(relative = false, 0.75f),
+    "small" to CssFontSize(relative = false, 0.89f),
+    "medium" to CssFontSize(relative = false, 1f),
+    "large" to CssFontSize(relative = false, 1.2f),
+    "x-large" to CssFontSize(relative = false, 1.5f),
+    "xx-large" to CssFontSize(relative = false, 2f),
+    "xxx-large" to CssFontSize(relative = false, 3f),
+    "smaller" to CssFontSize(relative = true, 0.83f),
+    "larger" to CssFontSize(relative = true, 1.2f),
+    "inherit" to CssFontSize(relative = true, 1f),
+    "initial" to CssFontSize(relative = false, 1f),
+)
 
 /** Familles à chasse fixe : le générique `monospace`, et les polices de code les plus citées sans lui. */
 private val MONOSPACE_FAMILIES = setOf("monospace", "courier", "courier new", "consolas", "menlo", "monaco", "lucida console")

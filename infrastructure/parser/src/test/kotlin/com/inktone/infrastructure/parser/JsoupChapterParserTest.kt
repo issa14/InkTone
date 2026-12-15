@@ -136,6 +136,30 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `la taille d'un paragraphe est rapportee au texte courant du chapitre`() {
+        val html = "<html><head><style>body { font-size: 0.9em } .note { font-size: 0.8em } .titre { font-size: 24px }</style></head><body>" +
+            "<p class=\"titre\">Titre</p><p>Un long paragraphe de texte courant.</p><p>Un autre paragraphe courant.</p><p class=\"note\">Note</p></body></html>"
+        val scales = paragraphs(parseWithCss(html)).associate { it.richText.plainText to it.fontScale }
+        assertEquals(1f, scales.getValue("Un long paragraphe de texte courant."))
+        assertEquals(0.8f, scales.getValue("Note"))
+        assertEquals("24 px sur un texte courant de 16 px", 1.5f, scales.getValue("Titre"))
+    }
+
+    @Test
+    fun `un chapitre entierement plus petit garde la taille du lecteur`() {
+        val html = "<html><head><style>p { font-size: 0.85em } div { font-size: 1.0458em }</style></head><body><div><p>Un.</p><p>Deux.</p></div></body></html>"
+        assertEquals(listOf(1f, 1f), paragraphs(parseWithCss(html)).map { it.fontScale })
+    }
+
+    @Test
+    fun `la taille d'un passage est rapportee a son paragraphe et bornee a la sienne`() {
+        val html = "<html><head><style>.k { font-size: 0.7em } .g { font-size: 2em }</style></head><body>" +
+            "<p>Texte <small>petit</small> <span class=\"k\">menu</span> <span class=\"g\">grand</span></p></body></html>"
+        val spans = paragraphs(parseWithCss(html)).single().richText.spans
+        assertEquals(listOf(Span(SpanStyles.NONE, 6, 11, sizeEm = 0.83f), Span(SpanStyles.NONE, 12, 16, sizeEm = 0.7f)), spans)
+    }
+
+    @Test
     fun `une feuille liee met le texte en gras`() {
         val html = "<html><head><link rel=\"stylesheet\" href=\"style.css\"/></head><body><p class=\"b\">Titre</p></body></html>"
         val block = richBlocks(parseWithCss(html, css = ".b { font-weight: bold }")).single() as BookBlock.ParagraphBlock

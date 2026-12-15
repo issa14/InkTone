@@ -181,7 +181,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 20 : sélecteurs CSS composés et cascade par spécificité ; le contenu masqué par un
          *     sélecteur composé est retiré, les offsets de ces livres changent et les positions
          *     sont ré-ancrées par leur contexte (ADR-027).
+         * 21 : tailles de police du CSS, par paragraphe et par passage ; texte et offsets inchangés.
          */
-        const val PARSER_VERSION = 20
+        const val PARSER_VERSION = 21
     }
 }

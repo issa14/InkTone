@@ -102,7 +102,7 @@ class JsoupChapterParser {
         anchorSink.set(anchors)
         imageSizeSource.set(loadImageSize)
         val blocks = try {
-            extractBlocks(body, fragment, chapterHref)
+            normalizeFontScales(extractBlocks(body, fragment, chapterHref))
         } finally {
             anchorSink.remove()
             imageSizeSource.remove()
@@ -177,6 +177,7 @@ class JsoupChapterParser {
             effect.smallCaps?.let { element.attr(SMALL_CAPS_ATTRIBUTE, it.toString()) }
             effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
             effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
+            effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -258,7 +259,8 @@ class JsoupChapterParser {
             body.childNodes()
         }
 
-        return extractBlocksFromChildren(childrenToProcess, runningOffset, chapterHref)
+        val container = if (fragment != null && startNode !== body) startNode.parent() as? Element ?: body else body
+        return extractBlocksFromChildren(childrenToProcess, container, runningOffset, chapterHref)
     }
 
     /**
@@ -274,7 +276,7 @@ class JsoupChapterParser {
      * d'accumulation d'offset ([BLOCK_SEPARATOR]) dans les deux cas, un
      * seul endroit à faire évoluer si cette convention change.
      */
-    private fun extractBlocksFromChildren(children: List<Node>, startOffset: Int, chapterHref: String): List<BookBlock> {
+    private fun extractBlocksFromChildren(children: List<Node>, container: Element, startOffset: Int, chapterHref: String): List<BookBlock> {
         val blocks = mutableListOf<BookBlock>()
         var runningOffset = startOffset
         val inlineBuffer = mutableListOf<Node>()
@@ -283,12 +285,14 @@ class JsoupChapterParser {
             if (inlineBuffer.isEmpty()) return
             // Les ancres du texte en ligne pointent le début du paragraphe qu'il va former.
             inlineBuffer.forEach { recordAnchors(it, runningOffset, withDescendants = true) }
-            val richText = extractRichTextFromNodes(inlineBuffer)
+            val containerScale = computedScale(container)
+            val richText = extractRichTextFromNodes(inlineBuffer, containerScale)
             inlineBuffer.clear()
             if (richText.plainText.isBlank()) return
             val block = BookBlock.ParagraphBlock(
                 richText = richText,
                 globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
+                fontScale = containerScale,
             )
             blocks.add(block)
             // +1 pour la fin exclusive de la plage, +BLOCK_SEPARATOR.length
@@ -400,10 +404,11 @@ class JsoupChapterParser {
         if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) return blocks
         val alignment = alignmentOf(element)
         val indent = indentOf(element)
-        if (alignment == BlockAlignment.START && indent == 0f) return blocks
+        // Taille du bloc : celle dont l'extraction de son texte est partie ([extractRichText]).
+        val scale = computedScale(element)
         return blocks.map {
             when (it) {
-                is BookBlock.ParagraphBlock -> it.copy(alignment = alignment, firstLineIndentEm = indent)
+                is BookBlock.ParagraphBlock -> it.copy(alignment = alignment, firstLineIndentEm = indent, fontScale = scale)
                 is BookBlock.HeadingBlock -> it.copy(alignment = alignment)
                 else -> it
             }
@@ -642,7 +647,7 @@ class JsoupChapterParser {
      * avec [extractBlocks].
      */
     private fun extractContainerBlocks(container: Element, startOffset: Int, chapterHref: String): List<BookBlock> =
-        extractBlocksFromChildren(container.childNodes(), startOffset, chapterHref)
+        extractBlocksFromChildren(container.childNodes(), container, startOffset, chapterHref)
 
     /**
      * Une rangée de tableau en un paragraphe, cellules côte à côte (« x  captures ») ; `null`
@@ -652,7 +657,7 @@ class JsoupChapterParser {
         val cells = row.children()
         val inlineOnly = cells.all { it.normalName() in TABLE_CELL_TAGS && !hasBlockLevelChild(it) && it.selectFirst("img, svg") == null }
         if (cells.isEmpty() || !inlineOnly) return null
-        val texts = cells.map { extractRichText(it) }.filter { it.plainText.isNotBlank() }
+        val texts = cells.map { extractRichText(it, computedScale(row)) }.filter { it.plainText.isNotBlank() }
         if (texts.isEmpty()) return null
         val text = StringBuilder()
         val spans = mutableListOf<Span>()
@@ -766,7 +771,7 @@ class JsoupChapterParser {
             inlineImages.clear()
         }
 
-        collectInlineContent(element, inheritedStylesOf(element), null, textBuilder, rawSpans) { imageEl ->
+        collectInlineContent(element, inheritedContextOf(element), computedScale(element), textBuilder, rawSpans) { imageEl ->
             val src = imageEl.attr("src").takeIf { imageEl in withinText && it.isNotBlank() }
             if (src != null) {
                 inlineImages.add(InlineImage(textBuilder.length, resolveHref(chapterHref, src), imageEl.attr("alt").takeIf { it.isNotBlank() }))
@@ -832,7 +837,8 @@ class JsoupChapterParser {
      * Parcourt récursivement les nœuds enfants, accumule le texte brut et
      * les spans bruts, puis normalise (split aux frontières → bitmask).
      */
-    fun extractRichText(node: Node): StyledText = extractRichTextFromNodes(listOf(node))
+    fun extractRichText(node: Node, blockScale: Float = (node as? Element ?: node.parent() as? Element)?.let(::computedScale) ?: 1f): StyledText =
+        extractRichTextFromNodes(listOf(node), blockScale)
 
     /**
      * Comme [extractRichText], mais accumule le texte et les spans de
@@ -841,13 +847,13 @@ class JsoupChapterParser {
      * consécutif (texte nu, `<b>`/`<i>`/…) en un seul paragraphe implicite,
      * exactement comme si ces nœuds étaient les enfants d'un `<p>` commun.
      */
-    private fun extractRichTextFromNodes(nodes: List<Node>): StyledText {
+    private fun extractRichTextFromNodes(nodes: List<Node>, blockScale: Float): StyledText {
         val rawSpans = mutableListOf<RawSpan>()
         val textBuilder = StringBuilder()
 
-        val inherited = nodes.firstOrNull()?.let { inheritedStylesOf(it) } ?: SpanStyles.NONE
+        val inherited = nodes.firstOrNull()?.let { inheritedContextOf(it) } ?: InlineContext.ROOT
         for (node in nodes) {
-            collectTextAndSpans(node, inherited, null, textBuilder, rawSpans)
+            collectInlineContent(node, inherited, blockScale, textBuilder, rawSpans) {}
         }
 
         trimTrailingWhitespace(textBuilder, rawSpans)
@@ -867,19 +873,30 @@ class JsoupChapterParser {
         val start: Int,
         val end: Int,
         val href: String? = null,
+        val sizeEm: Float = 1f,
     )
+
+    /**
+     * Ce qu'un nœud hérite pendant l'extraction : styles, lien, et taille de police absolue
+     * ([computedScale], texte courant du navigateur = 1).
+     */
+    private data class InlineContext(val styles: SpanStyles, val href: String?, val scale: Float) {
+        companion object {
+            val ROOT = InlineContext(SpanStyles.NONE, null, 1f)
+        }
+    }
 
     /**
      * Parcourt récursivement le DOM en ordre de document et accumule le
      * texte + les spans bruts, en signalant chaque image inline via
      * [onImage] (sans descendre dans celle-ci). Base commune de
-     * [collectTextAndSpans] (callback no-op) et de [extractInlineBlocks]
+     * [extractRichTextFromNodes] (callback no-op) et de [extractInlineBlocks]
      * (callback qui émet un [BookBlock.ImageBlock]).
      */
     private fun collectInlineContent(
         node: Node,
-        inheritedStyles: SpanStyles,
-        inheritedHref: String?,
+        inherited: InlineContext,
+        blockScale: Float,
         textBuilder: StringBuilder,
         rawSpans: MutableList<RawSpan>,
         onImage: (Element) -> Unit,
@@ -894,13 +911,15 @@ class JsoupChapterParser {
                 if (text.isNotEmpty()) {
                     val start = textBuilder.length
                     textBuilder.append(text)
-                    if (!inheritedStyles.isEmpty() || inheritedHref != null) {
+                    val size = relativeSize(inherited.scale, blockScale)
+                    if (!inherited.styles.isEmpty() || inherited.href != null || size != 1f) {
                         rawSpans.add(
                             RawSpan(
-                                styles = inheritedStyles,
+                                styles = inherited.styles,
                                 start = start,
                                 end = start + text.length,
-                                href = inheritedHref,
+                                href = inherited.href,
+                                sizeEm = size,
                             ),
                         )
                     }
@@ -925,11 +944,13 @@ class JsoupChapterParser {
                     textBuilder.append('\n')
                     return
                 }
-                val newStyles = cssStyles(node, inheritedStyles + tagStyles(tagName))
-                val newHref = if (tagName == "a") node.attr("href").takeIf { it.isNotBlank() } ?: inheritedHref else inheritedHref
-
+                val context = InlineContext(
+                    styles = cssStyles(node, inherited.styles + tagStyles(tagName)),
+                    href = if (tagName == "a") node.attr("href").takeIf { it.isNotBlank() } ?: inherited.href else inherited.href,
+                    scale = scaleOf(node, inherited.scale),
+                )
                 for (child in node.childNodes()) {
-                    collectInlineContent(child, newStyles, newHref, textBuilder, rawSpans, onImage)
+                    collectInlineContent(child, context, blockScale, textBuilder, rawSpans, onImage)
                 }
             }
         }
@@ -973,31 +994,74 @@ class JsoupChapterParser {
     }
 
     /**
-     * Styles que [node] hérite de ses ancêtres, balises et CSS, jusqu'au corps : l'extraction
-     * d'un bloc part de lui, pas de la racine. Le lien n'est pas hérité : il ne vaut que pour
-     * le texte d'un `<a>`.
+     * Ce que [node] hérite de ses ancêtres, balises et CSS, jusqu'au corps : l'extraction d'un
+     * bloc part de lui, pas de la racine. Le lien n'est pas hérité : il ne vaut que pour le
+     * texte d'un `<a>`.
      */
-    private fun inheritedStylesOf(node: Node): SpanStyles =
-        generateSequence(node.parent()) { it.parent() }
+    private fun inheritedContextOf(node: Node): InlineContext =
+        ancestorsFromTop(node.parent()).fold(InlineContext.ROOT) { context, ancestor ->
+            InlineContext(
+                styles = cssStyles(ancestor, context.styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE,
+                href = null,
+                scale = scaleOf(ancestor, context.scale),
+            )
+        }
+
+    /** [element] et ses ancêtres sous le corps, du plus haut au plus proche ; vide pour le corps. */
+    private fun ancestorsFromTop(element: Node?): List<Element> =
+        generateSequence(element) { it.parent() }
             .filterIsInstance<Element>()
-            .takeWhile { it.normalName() != "body" }
+            .takeWhile { it.normalName() != "body" && it.normalName() != "html" && it.normalName() != "#root" }
             .toList()
             .asReversed()
-            .fold(SpanStyles.NONE) { styles, ancestor -> cssStyles(ancestor, styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE }
+
+    /** Taille de police absolue de [element] : produit des tailles relatives depuis la dernière absolue. */
+    private fun computedScale(element: Element): Float =
+        ancestorsFromTop(element).fold(1f) { scale, e -> scaleOf(e, scale) }
+
+    /** Taille de [element] dans un parent de taille [parentScale] : son CSS, ou `<small>` et `<big>`. */
+    private fun scaleOf(element: Element, parentScale: Float): Float {
+        val declared = element.attr(FONT_SIZE_ATTRIBUTE)
+        if (declared.length > 1) {
+            val value = declared.substring(1).toFloatOrNull() ?: return parentScale
+            return if (declared[0] == 'r') parentScale * value else value
+        }
+        return when (element.normalName()) {
+            "small" -> parentScale * SMALLER
+            "big" -> parentScale * LARGER
+            else -> parentScale
+        }
+    }
 
     /**
-     * Parcourt récursivement le DOM et accumule le texte + les spans bruts.
+     * Taille d'un passage dans son bloc, arrondie au centième. Bornée à celle du bloc : l'interligne
+     * est fixé par le réglage du lecteur, un passage plus grand mordrait sur la ligne voisine.
      */
-    private fun collectTextAndSpans(
-        node: Node,
-        inheritedStyles: SpanStyles,
-        inheritedHref: String?,
-        textBuilder: StringBuilder,
-        rawSpans: MutableList<RawSpan>,
-    ) {
-        // Comportement historique : les images sont ignorées (callback no-op).
-        collectInlineContent(node, inheritedStyles, inheritedHref, textBuilder, rawSpans) {}
+    private fun relativeSize(scale: Float, blockScale: Float): Float {
+        if (blockScale <= 0f) return 1f
+        return round2((scale / blockScale).coerceIn(MIN_INLINE_SIZE, 1f))
     }
+
+    /**
+     * Tailles des paragraphes rapportées au texte courant du chapitre, la taille qui porte le plus
+     * de texte : elle reste celle que règle le lecteur, et seuls les écarts du livre subsistent
+     * (notes, épigraphes, titres en paragraphe). Bornées pour rester lisibles sur un téléphone.
+     */
+    private fun normalizeFontScales(blocks: List<BookBlock>): List<BookBlock> {
+        val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
+        if (paragraphs.isEmpty()) return blocks
+        val body = paragraphs.groupBy { round2(it.fontScale) }
+            .maxBy { (_, group) -> group.sumOf { it.richText.plainText.length } }.key
+        if (body <= 0f) return blocks
+        return blocks.map { block ->
+            if (block !is BookBlock.ParagraphBlock) return@map block
+            // Arrondie comme la clé du texte courant : celui-ci revient exactement à 1.
+            val scale = round2((round2(block.fontScale) / body).coerceIn(MIN_BLOCK_SCALE, MAX_BLOCK_SCALE))
+            if (scale == block.fontScale) block else block.copy(fontScale = scale)
+        }
+    }
+
+    private fun round2(value: Float): Float = Math.round(value * 100f) / 100f
 
     /**
      * Normalise les spans bruts en spans non-chevauchants avec bitmask.
@@ -1038,20 +1102,23 @@ class JsoupChapterParser {
             // OR de tous les RawSpan qui couvrent ce segment
             var mask = SpanStyles.NONE
             var href: String? = null
+            var size = 1f
             for (raw in rawSpans) {
                 if (raw.start <= segStart && raw.end >= segEnd) {
                     mask = mask + raw.styles
                     if (raw.href != null) href = raw.href
+                    if (raw.sizeEm != 1f) size = raw.sizeEm
                 }
             }
 
-            if (!mask.isEmpty()) {
+            if (!mask.isEmpty() || size != 1f) {
                 result.add(
                     Span(
                         styles = mask,
                         start = segStart,
                         end = segEnd,
                         href = href,
+                        sizeEm = size,
                     ),
                 )
             }
@@ -1075,6 +1142,7 @@ class JsoupChapterParser {
             val next = spans[i]
             if (current.styles == next.styles &&
                 current.href == next.href &&
+                current.sizeEm == next.sizeEm &&
                 current.end == next.start
             ) {
                 // Fusionner
@@ -1254,6 +1322,18 @@ class JsoupChapterParser {
         private const val BOLD_ATTRIBUTE = "data-inktone-bold"
         private const val SMALL_CAPS_ATTRIBUTE = "data-inktone-small-caps"
         private const val MONOSPACE_ATTRIBUTE = "data-inktone-monospace"
+
+        /** Attribut posé par [applyStyles] : taille déclarée, `r` relative au parent ou `a` absolue, suivie de sa valeur. */
+        private const val FONT_SIZE_ATTRIBUTE = "data-inktone-font-size"
+
+        /** `smaller` et `larger` des navigateurs, aussi pour `<small>` et `<big>`. */
+        const val SMALLER = 0.83f
+        const val LARGER = 1.2f
+
+        /** Bornes d'un paragraphe rapporté au texte courant, et d'un passage rapporté à son paragraphe. */
+        private const val MIN_BLOCK_SCALE = 0.6f
+        private const val MAX_BLOCK_SCALE = 2f
+        private const val MIN_INLINE_SIZE = 0.5f
 
         /** Attribut posé par [applyStyles] : le nom d'un [CssTextTransform]. */
         private const val TRANSFORM_ATTRIBUTE = "data-inktone-text-transform"

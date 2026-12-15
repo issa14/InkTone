@@ -67,6 +67,7 @@ internal data class BookBlockDto(
     /** Nom d'un [ListMarkerStyle] ; `null` hors d'un élément de liste. */
     val listMarkerStyle: String? = null,
     val listOrdinal: Int = 1,
+    val fontScale: Float = 1f,
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
@@ -94,6 +95,7 @@ internal data class SpanDto(
     val start: Int,
     val end: Int,
     val href: String? = null,
+    val sizeEm: Float = 1f,
 )
 
 // ── Chapter ↔ ChapterDto ──────────────────────────────────────────────
@@ -140,6 +142,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         startIndentEm = startIndentEm,
         listMarkerStyle = listMarker?.style?.name,
         listOrdinal = listMarker?.ordinal ?: 1,
+        fontScale = fontScale,
     )
     is BookBlock.HeadingBlock -> BookBlockDto(
         type = "heading",
@@ -169,6 +172,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         firstLineIndentEm = firstLineIndentEm,
         startIndentEm = startIndentEm,
         listMarker = listMarker(),
+        fontScale = fontScale.takeIf { it > 0f } ?: 1f,
     )
     "heading" -> BookBlock.HeadingBlock(
         level = requireNotNull(level) { "heading sans level" },
@@ -195,13 +199,13 @@ private fun BookBlockDto.range(): IntRange {
 
 private fun StyledText.toDto(): StyledTextDto = StyledTextDto(
     plainText = plainText,
-    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href) },
+    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href, it.sizeEm) },
     inlineImages = inlineImages.map { InlineImageDto(it.offset, it.href, it.alt) },
 )
 
 private fun StyledTextDto.toDomain(): StyledText = StyledText(
     plainText = plainText,
-    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href) },
+    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href, it.sizeEm.takeIf { size -> size > 0f } ?: 1f) },
     inlineImages = inlineImages.map { InlineImage(it.offset, it.href, it.alt) },
 )
 

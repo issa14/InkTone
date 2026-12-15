@@ -99,6 +99,19 @@ class CssStylingTest {
     }
 
     @Test
+    fun la_taille_de_police_est_relative_ou_absolue() {
+        assertEquals(CssFontSize(relative = true, 0.8f), parseDeclarations("font-size: 0.8em").fontSize)
+        assertEquals(CssFontSize(relative = true, 1.5f), parseDeclarations("font-size: 150%").fontSize)
+        assertEquals(CssFontSize(relative = false, 1.5f), parseDeclarations("font-size: 24px").fontSize)
+        assertEquals(CssFontSize(relative = false, 1f), parseDeclarations("font-size: 12pt").fontSize)
+        assertEquals(CssFontSize(relative = false, 2f), parseDeclarations("font-size: 2rem").fontSize)
+        assertEquals(CssFontSize(relative = true, 0.83f), parseDeclarations("font-size: smaller").fontSize)
+        assertEquals(CssFontSize(relative = false, 0.89f), parseDeclarations("font-size: small").fontSize)
+        assertEquals(null, parseDeclarations("font-size: calc(1em + 2px)").fontSize)
+        assertEquals(null, parseDeclarations("font-size: -1em").fontSize)
+    }
+
+    @Test
     fun l_attribut_style_est_lu() {
         assertEquals(CssEffect(italic = true, bold = true), parseDeclarations("font-style:italic; font-weight:bold; color:red"))
     }
