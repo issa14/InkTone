@@ -1,5 +1,8 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.pagination.PageColumn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
 import com.inktone.feature.reader.pagination.pageParts
 import com.inktone.feature.reader.pagination.PagePart
 import com.inktone.feature.reader.rendering.forTableCell
@@ -618,7 +621,94 @@ internal fun PagedChapterContent(
                             textStyle = renderTextStyle,
                             annotations = annotations,
                             publicationId = publicationId,
+                            columnGap = contentPadding * 2,
                         )
+                    }
+                } else if (chapter != null && currentMeasurement != null && pagination.columns > 1) {
+                    val linkColor = LocalLinkColor.current
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
+                        SpreadColumns(
+                            columns = pagination.pageColumns(chapter.index, pageIndex),
+                            columnCount = pagination.columns,
+                            gap = contentPadding * 2,
+                            onTap = onPageTap,
+                        ) { column ->
+                            if (column.segments.any { it is PageContentSegment.Figure }) {
+                                PagedMixedPage(
+                                    segments = column.segments,
+                                    measurement = currentMeasurement,
+                                    chapterIndex = currentChapterIndex,
+                                    annotations = annotations,
+                                    publicationId = publicationId,
+                                    textStyle = renderTextStyle,
+                                    highlightedRange = highlightedRangeState,
+                                    narratedSentenceRange = narratedSentenceRange,
+                                    narrationColors = narrationColors,
+                                    reduceMotion = reduceMotion,
+                                    isDisplayedPage = isDisplayedPage,
+                                    isReadingRulerEnabled = isReadingRulerEnabled,
+                                    onCurrentLineY = onCurrentLineY,
+                                    freeSelectedRange = freeSelectedRangeState,
+                                    onFreeSelectionChanged = onFreeSelectionChanged,
+                                    onFreeSelectionCleared = onFreeSelectionCleared,
+                                    onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                    onClick = onPageTap,
+                                    onAnnotationTapped = onPageAnnotationTap,
+                                )
+                            } else if (currentMeasurement.hasTableRowIn(column.offsetRange)) {
+                                PagedTextFlow(
+                                    measurement = currentMeasurement,
+                                    offsetRange = column.offsetRange,
+                                    chapterIndex = currentChapterIndex,
+                                    annotations = annotations,
+                                    publicationId = publicationId,
+                                    textStyle = renderTextStyle,
+                                    highlightedRange = highlightedRangeState,
+                                    narratedSentenceRange = narratedSentenceRange,
+                                    narrationColors = narrationColors,
+                                    reduceMotion = reduceMotion,
+                                    isDisplayedPage = isDisplayedPage,
+                                    isReadingRulerEnabled = isReadingRulerEnabled,
+                                    onCurrentLineY = onCurrentLineY,
+                                    freeSelectedRange = freeSelectedRangeState,
+                                    onFreeSelectionChanged = onFreeSelectionChanged,
+                                    onFreeSelectionCleared = onFreeSelectionCleared,
+                                    onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                    onClick = onPageTap,
+                                    onAnnotationTapped = onPageAnnotationTap,
+                                )
+                            } else if (!column.offsetRange.isEmpty()) {
+                                val columnText = remember(currentMeasurement, column.offsetRange, annotations, linkColor) {
+                                    buildPageAnnotatedString(
+                                        full = currentMeasurement.annotatedString,
+                                        pageOffsetRange = column.offsetRange,
+                                        chapterIndex = currentChapterIndex,
+                                        annotations = annotations,
+                                    ).withLinkColor(linkColor)
+                                }
+                                PageBlock(
+                                    pageText = columnText,
+                                    publicationId = publicationId,
+                                    pageOffsetRange = column.offsetRange,
+                                    textStyle = renderTextStyle,
+                                    highlightedRange = highlightedRangeState,
+                                    narratedSentenceRange = narratedSentenceRange,
+                                    narrationColors = narrationColors,
+                                    reduceMotion = reduceMotion,
+                                    isDisplayedPage = isDisplayedPage,
+                                    isReadingRulerEnabled = isReadingRulerEnabled,
+                                    onCurrentLineY = onCurrentLineY,
+                                    freeSelectedRange = freeSelectedRangeState,
+                                    onFreeSelectionChanged = onFreeSelectionChanged,
+                                    onFreeSelectionCleared = onFreeSelectionCleared,
+                                    onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                    onClick = onPageTap,
+                                    annotations = annotations,
+                                    chapterIndex = currentChapterIndex,
+                                    onAnnotationTapped = onPageAnnotationTap,
+                                )
+                            }
+                        }
                     }
                 } else if (chapter != null && currentMeasurement != null) {
                 val pageImage = pagination.pageImage(chapter.index, pageIndex)
@@ -735,6 +825,29 @@ internal fun PagedChapterContent(
 }
 
 /**
+ * Colonnes d'une double page côte à côte, chacune à la largeur où son texte a été mesuré
+ * ([com.inktone.feature.reader.pagination.PaginationStyleKey.columnWidthPx]) : la place d'une
+ * colonne manquante, en fin de chapitre, reste vide.
+ */
+@Composable
+private fun SpreadColumns(
+    columns: List<PageColumn>,
+    columnCount: Int,
+    gap: Dp,
+    onTap: () -> Unit,
+    content: @Composable (PageColumn) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onTap() } }) {
+        for (index in 0 until columnCount) {
+            if (index > 0) Spacer(Modifier.width(gap))
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                columns.getOrNull(index)?.let { content(it) }
+            }
+        }
+    }
+}
+
+/**
  * Page de seuil : la dernière page du chapitre précédent ([atEnd]) ou la première du suivant,
  * dessinée comme elle le sera en y entrant. Vide tant que ce chapitre n'est pas mesuré.
  */
@@ -746,6 +859,8 @@ private fun ThresholdPage(
     textStyle: TextStyle,
     annotations: List<Annotation>,
     publicationId: String?,
+    /** Écart entre les colonnes d'une double page. */
+    columnGap: Dp = 0.dp,
 ) {
     val measurement = pagination.completeMeasurement(chapterIndex)
     if (measurement == null) {
@@ -755,6 +870,37 @@ private fun ThresholdPage(
         return
     }
     val pageIndex = if (atEnd) (pagination.pageCount(chapterIndex) - 1).coerceAtLeast(0) else 0
+    if (pagination.columns > 1) {
+        val none = remember { mutableStateOf<IntRange?>(null) }
+        val linkColor = LocalLinkColor.current
+        SpreadColumns(
+            columns = pagination.pageColumns(chapterIndex, pageIndex),
+            columnCount = pagination.columns,
+            gap = columnGap,
+            onTap = {},
+        ) { column ->
+            if (column.segments.any { it is PageContentSegment.Figure }) {
+                PagedMixedPage(
+                    segments = column.segments, measurement = measurement, chapterIndex = chapterIndex,
+                    annotations = annotations, publicationId = publicationId, textStyle = textStyle,
+                    highlightedRange = none, narratedSentenceRange = none, narrationColors = NarrationColors.None,
+                    reduceMotion = true, isDisplayedPage = false, isReadingRulerEnabled = false, onCurrentLineY = {},
+                    freeSelectedRange = none, onFreeSelectionChanged = { _, _ -> }, onFreeSelectionCleared = {},
+                    onSelectionStartedAwayFrom = {}, onClick = {},
+                )
+            } else if (!column.offsetRange.isEmpty()) {
+                PagedTextFlow(
+                    measurement = measurement, offsetRange = column.offsetRange, chapterIndex = chapterIndex,
+                    annotations = annotations, publicationId = publicationId, textStyle = textStyle,
+                    highlightedRange = none, narratedSentenceRange = none, narrationColors = NarrationColors.None,
+                    reduceMotion = true, isDisplayedPage = false, isReadingRulerEnabled = false, onCurrentLineY = {},
+                    freeSelectedRange = none, onFreeSelectionChanged = { _, _ -> }, onFreeSelectionCleared = {},
+                    onSelectionStartedAwayFrom = {}, onClick = {},
+                )
+            }
+        }
+        return
+    }
     val image = pagination.pageImage(chapterIndex, pageIndex)
     val segments = pagination.pageSegments(chapterIndex, pageIndex)
     if (segments.any { it is PageContentSegment.Figure }) {

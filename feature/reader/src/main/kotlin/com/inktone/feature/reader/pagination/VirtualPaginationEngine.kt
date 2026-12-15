@@ -40,6 +40,7 @@ class VirtualPaginationEngine : VirtualPagination {
         /** Index d'image par page (voir [ImageAnchor]), `null` pour une page de texte. */
         val pageImages: List<Int?>,
         val pageSegments: List<List<PageContentSegment>>,
+        val pageColumns: List<List<PageColumn>>,
     )
 
     private val cache = mutableMapOf<Int, ChapterEntry>()
@@ -69,20 +70,22 @@ class VirtualPaginationEngine : VirtualPagination {
     ): Boolean {
         val existing = cache[chapterIndex]
         if (!force && existing != null && existing.styleKey == styleKey) return false
-        val computed = computePages(
+        val columnPages = computePages(
             lines,
             sentenceStartOffsets,
-            styleKey.viewportWidthPx.toFloat(),
+            styleKey.columnWidthPx.toFloat(),
             styleKey.viewportHeightPx.toFloat(),
             styleKey.paddingPx.toFloat(),
             imageAnchors,
         )
+        val computed = groupIntoSpreads(columnPages, styleKey.columns)
         cache[chapterIndex] = ChapterEntry(
             styleKey,
             computed.sentenceRanges,
             computed.offsetRanges,
             computed.images,
             computed.segments,
+            computed.columns,
         )
         return true
     }
@@ -108,6 +111,10 @@ class VirtualPaginationEngine : VirtualPagination {
 
     fun pageSegments(chapterIndex: Int, pageIndex: Int): List<PageContentSegment> =
         cache[chapterIndex]?.pageSegments?.getOrNull(pageIndex).orEmpty()
+
+    /** Colonnes de la page, de gauche à droite ; une seule hors double page, ou en fin de chapitre. */
+    fun pageColumns(chapterIndex: Int, pageIndex: Int): List<PageColumn> =
+        cache[chapterIndex]?.pageColumns?.getOrNull(pageIndex).orEmpty()
 
     override fun sentenceRangeOf(chapterIndex: Int, pageIndex: Int): IntRange =
         cache[chapterIndex]?.pages?.getOrNull(pageIndex) ?: IntRange.EMPTY
@@ -140,7 +147,28 @@ class VirtualPaginationEngine : VirtualPagination {
         val offsetRanges: List<IntRange>,
         val images: List<Int?>,
         val segments: List<List<PageContentSegment>>,
+        val columns: List<List<PageColumn>> = offsetRanges.indices.map { listOf(PageColumn(offsetRanges[it], segments[it])) },
     )
+
+    /**
+     * Pages de [columns] colonnes : les pages d'une colonne, mesurées à sa largeur, regroupées
+     * dans l'ordre. Une page couvre alors le texte et les phrases de toutes ses colonnes.
+     */
+    private fun groupIntoSpreads(pages: ComputedPages, columns: Int): ComputedPages {
+        if (columns == 1) return pages
+        val groups = pages.offsetRanges.indices.chunked(columns)
+        fun union(ranges: List<IntRange>): IntRange {
+            val filled = ranges.filterNot { it.isEmpty() }
+            return if (filled.isEmpty()) IntRange.EMPTY else filled.first().first..filled.last().last
+        }
+        return ComputedPages(
+            sentenceRanges = groups.map { group -> union(group.map { pages.sentenceRanges[it] }) },
+            offsetRanges = groups.map { group -> union(group.map { pages.offsetRanges[it] }) },
+            images = groups.map { group -> group.firstNotNullOfOrNull { pages.images[it] } },
+            segments = groups.map { group -> group.flatMap { pages.segments[it] } },
+            columns = groups.map { group -> group.map { PageColumn(pages.offsetRanges[it], pages.segments[it]) } },
+        )
+    }
 
     /**
      * Pages de texte coupées à chaque [ImageAnchor], une page par image
@@ -151,7 +179,7 @@ class VirtualPaginationEngine : VirtualPagination {
     private fun computePages(
         lines: List<LineGeometry>,
         sentenceStartOffsets: List<Int>,
-        viewportWidthPx: Float,
+        contentWidthPx: Float,
         viewportHeightPx: Float,
         paddingPx: Float,
         imageAnchors: List<ImageAnchor>,
@@ -172,13 +200,13 @@ class VirtualPaginationEngine : VirtualPagination {
             )
         }
 
-        return computeMixedPages(lines, sentenceStartOffsets, viewportWidthPx, viewportHeightPx, paddingPx, imageAnchors)
+        return computeMixedPages(lines, sentenceStartOffsets, contentWidthPx, viewportHeightPx, paddingPx, imageAnchors)
     }
 
     private fun computeMixedPages(
         lines: List<LineGeometry>,
         sentenceStartOffsets: List<Int>,
-        viewportWidthPx: Float,
+        columnWidthPx: Float,
         viewportHeightPx: Float,
         paddingPx: Float,
         imageAnchors: List<ImageAnchor>,
@@ -188,7 +216,7 @@ class VirtualPaginationEngine : VirtualPagination {
             var usedHeightPx: Float = 0f,
         )
 
-        val contentWidthPx = (viewportWidthPx - paddingPx * 2).coerceAtLeast(1f)
+        val contentWidthPx = columnWidthPx.coerceAtLeast(1f)
         val figureGapPx = (paddingPx * 0.5f).coerceAtLeast(4f)
         val pages = mutableListOf<MutablePage>()
         var current = MutablePage()

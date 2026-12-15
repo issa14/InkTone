@@ -27,8 +27,7 @@ bibliothèque ; **P3**, extensions non bloquantes.
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
 9. **P2 — Police importée et espacement des lettres.**
 10. **P2 — Dictionnaire hors ligne en fenêtre.**
-11. **P2 — Double page des EPUB en paysage.**
-12. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
+11. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
     surveillé, gestes, intégration au système.
 
 ## Défauts
@@ -81,10 +80,6 @@ découlent pour la plupart.
   narration synchronisée ni annotations : 2 à 4 semaines au moins. Étape
   intermédiaire d'environ un jour : détecter ces livres à l'import et prévenir
   d'un rendu approximatif, comme pour les DRM (K7).
-- **Pas de double page pour les EPUB** : la planche de deux pages
-  (`PageSpreads.kt`) ne sert qu'aux PDF (`FixedPageContent.kt`). Un EPUB en
-  paysage ou sur tablette s'étale sur une seule colonne aux lignes trop
-  longues.
 
 ### Formats
 

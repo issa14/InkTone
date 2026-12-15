@@ -48,7 +48,21 @@ data class PaginationStyleKey(
     val justified: Boolean = false,
     /** Langue de césure du texte justifié : elle déplace aussi les coupures de ligne. */
     val hyphenationLanguage: String = "fr",
-)
+    /** Colonnes par page : 2 pour une double page, chacune mesurée à sa largeur. */
+    val columns: Int = 1,
+    /** Écart entre deux colonnes, en px. */
+    val columnGapPx: Int = 0,
+) {
+    init {
+        require(columns >= 1) { "au moins une colonne par page, reçu: $columns" }
+    }
+
+    /** Largeur du texte d'une colonne : la page sans ses marges ni ses écarts, partagée. */
+    val columnWidthPx: Int get() = (viewportWidthPx - paddingPx * 2 - columnGapPx * (columns - 1)) / columns
+}
+
+/** Colonne d'une page : sa plage de texte et son contenu, comme une page à elle seule. */
+data class PageColumn(val offsetRange: IntRange, val segments: List<PageContentSegment>)
 
 /**
  * Image placée avant le texte qui commence à [textOffset] (repère de

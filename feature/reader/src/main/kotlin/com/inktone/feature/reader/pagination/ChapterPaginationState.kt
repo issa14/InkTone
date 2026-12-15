@@ -54,6 +54,8 @@ import androidx.compose.ui.text.intl.LocaleList
 class ChapterPaginationState internal constructor(
     internal val engine: VirtualPaginationEngine,
     val baseTextStyle: TextStyle,
+    /** Colonnes par page : 2 pour une double page. */
+    val columns: Int = 1,
 ) {
     var measurement by mutableStateOf<ChapterMeasurement?>(null)
         internal set
@@ -117,6 +119,11 @@ class ChapterPaginationState internal constructor(
     fun pageSegments(chapterIndex: Int, pageIndex: Int): List<PageContentSegment> {
         paginationVersion
         return engine.pageSegments(chapterIndex, pageIndex)
+    }
+
+    fun pageColumns(chapterIndex: Int, pageIndex: Int): List<PageColumn> {
+        paginationVersion
+        return engine.pageColumns(chapterIndex, pageIndex)
     }
 
     /**
@@ -211,6 +218,8 @@ fun paginationStyleKeyFrom(
     paddingPx: Int,
     justified: Boolean = false,
     hyphenationLanguage: String = "fr",
+    columns: Int = 1,
+    columnGapPx: Int = 0,
 ): PaginationStyleKey {
     val lineHeightSp = if (baseTextStyle.lineHeight.isSp) baseTextStyle.lineHeight.value.toInt() else fontSizeSp
     val fontFamilyKey = baseTextStyle.fontFamily?.toString() ?: "default"
@@ -223,6 +232,8 @@ fun paginationStyleKeyFrom(
         paddingPx = paddingPx,
         justified = justified,
         hyphenationLanguage = hyphenationLanguage,
+        columns = columns,
+        columnGapPx = columnGapPx,
     )
 }
 
@@ -264,6 +275,9 @@ fun rememberChapterPaginationState(
     justified: Boolean = false,
     // Lot Lecture anglaise — code de la langue du livre, pour la césure du texte justifié.
     hyphenationLanguage: String = "fr",
+    // Double page : chaque page est faite de [columns] colonnes, séparées de [columnGapPx].
+    columns: Int = 1,
+    columnGapPx: Int = 0,
 ): ChapterPaginationState {
     // Chaque mesure — y compris la première page depuis l'audit §4.3 —
     // s'exécute sur `Dispatchers.Default` avec un `TextMeasurer` dédié.
@@ -303,12 +317,11 @@ fun rememberChapterPaginationState(
             localeList = if (justified) LocaleList(hyphenationLanguage) else null,
         )
     }
-    val state = remember(engine, baseTextStyle) { ChapterPaginationState(engine, baseTextStyle) }
+    val state = remember(engine, baseTextStyle, columns) { ChapterPaginationState(engine, baseTextStyle, columns) }
 
-    val contentWidthPx = viewportWidthPx - paddingPx * 2
     val contentHeightPx = (viewportHeightPx - paddingPx * 2).coerceAtLeast(0)
 
-    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage) {
+    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage, columns, columnGapPx) {
         paginationStyleKeyFrom(
             baseTextStyle = baseTextStyle,
             fontSizeSp = fontSizeSp,
@@ -317,8 +330,12 @@ fun rememberChapterPaginationState(
             paddingPx = paddingPx,
             justified = justified,
             hyphenationLanguage = hyphenationLanguage,
+            columns = columns,
+            columnGapPx = columnGapPx,
         )
     }
+    // Le texte se mesure à la largeur d'une colonne : celle de la page entière hors double page.
+    val contentWidthPx = styleKey.columnWidthPx
 
     val currentSentenceIndexAtOpen = rememberUpdatedState(currentSentenceIndex)
 

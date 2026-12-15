@@ -46,6 +46,31 @@ class VirtualPaginationEngineTest {
     }
 
     @Test
+    fun `une double page regroupe les pages de colonne deux a deux`() {
+        val single = VirtualPaginationEngine()
+        val spread = VirtualPaginationEngine()
+        val (lines, offsets) = uniformLines(25)
+        single.updateChapter(0, defaultStyleKey, lines, offsets)
+        spread.updateChapter(0, defaultStyleKey.copy(columns = 2, columnGapPx = 32), lines, offsets)
+
+        // 5 lignes par colonne : 5 pages de colonne, en 3 doubles pages.
+        assertEquals(5, single.pageCount(0))
+        assertEquals(3, spread.pageCount(0))
+        val columns = spread.pageColumns(0, 1)
+        assertEquals(listOf(single.pageOffsetRange(0, 2), single.pageOffsetRange(0, 3)), columns.map { it.offsetRange })
+        assertEquals(single.pageOffsetRange(0, 2).first..single.pageOffsetRange(0, 3).last, spread.pageOffsetRange(0, 1))
+        assertEquals(single.sentenceRangeOf(0, 2).first..single.sentenceRangeOf(0, 3).last, spread.sentenceRangeOf(0, 1))
+        assertEquals("la dernière double page n'a qu'une colonne", 1, spread.pageColumns(0, 2).size)
+        assertEquals(1, spread.pageIndexAtOffset(0, single.pageOffsetRange(0, 3).first))
+    }
+
+    @Test
+    fun `une colonne de double page se mesure a la moitie de la page, ecart deduit`() {
+        assertEquals(1000 - 32, defaultStyleKey.columnWidthPx)
+        assertEquals((1000 - 32 - 32) / 2, defaultStyleKey.copy(columns = 2, columnGapPx = 32).columnWidthPx)
+    }
+
+    @Test
     fun `pageIndexAt croit avec l index de phrase et reste dans les bornes`() {
         val engine = VirtualPaginationEngine()
         val (lines, offsets) = uniformLines(20)

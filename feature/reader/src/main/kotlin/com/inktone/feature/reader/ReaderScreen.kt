@@ -913,6 +913,8 @@ fun ReaderScreen(
             // seulement du rendu.
             justified = state.isTextJustified,
             hyphenationLanguage = state.contentLanguage.code,
+            columns = spreadColumnsFor(state.readingMode, readingAreaSize.width, readingAreaSize.height, density),
+            columnGapPx = paginationPaddingPx * 2,
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -2604,3 +2606,15 @@ internal fun chapterOfScrollBlockKey(key: Any): Int? = (key as? String)?.substri
 
 /** Attente maximale de la liste, puis de la ligne visée, avant d'y caler la position. */
 private const val LINE_ALIGN_WAIT_MS = 1_000L
+
+/**
+ * Colonnes d'une page EPUB : deux en mode Pages quand l'écran est en paysage et que chacune garde
+ * une ligne lisible, comme une double page de livre ; une sinon. Le défilement n'en a qu'une.
+ */
+internal fun spreadColumnsFor(readingMode: ReadingMode, widthPx: Int, heightPx: Int, density: Density): Int {
+    if (readingMode != ReadingMode.PAGED || widthPx <= heightPx) return 1
+    return if (with(density) { (widthPx / 2).toDp() } >= MIN_SPREAD_COLUMN_WIDTH) 2 else 1
+}
+
+/** Largeur d'une demi-page en dessous de laquelle la double page ne s'ouvre pas. */
+private val MIN_SPREAD_COLUMN_WIDTH = 300.dp
