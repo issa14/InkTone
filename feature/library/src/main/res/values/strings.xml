@@ -186,6 +186,10 @@
         <item quantity="one">%1$d DRM-protected file</item>
         <item quantity="other">%1$d DRM-protected files</item>
     </plurals>
+    <plurals name="import_result_fixed_layout">
+        <item quantity="one">%1$d with fixed layout</item>
+        <item quantity="other">%1$d with fixed layout</item>
+    </plurals>
     <plurals name="import_result_unsupported">
         <item quantity="one">%1$d unsupported format</item>
         <item quantity="other">%1$d unsupported formats</item>
@@ -196,6 +200,8 @@
     <string name="import_result_success">Imported</string>
     <string name="import_result_open">Open</string>
     <string name="import_failure_drm">DRM-protected: can\'t be opened.</string>
+    <string name="import_result_fixed_layout_label">Fixed layout</string>
+    <string name="import_note_fixed_layout">Fixed layout: shown reflowed, without the publisher\'s page design.</string>
     <string name="import_failure_corrupted">Damaged or unreadable file.</string>
     <string name="import_failure_unsupported">Unsupported format.</string>
     <!-- Onglet Notes -->

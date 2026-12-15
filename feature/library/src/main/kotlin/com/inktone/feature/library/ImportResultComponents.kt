@@ -48,7 +48,8 @@ fun ImportResultSummary(
     modifier: Modifier = Modifier,
     showDetailsButton: Boolean = true,
 ) {
-    val successCount = results.count { it.resultType == "success" }
+    val successCount = results.count { it.resultType == "success" || it.resultType == "success_fixed_layout" }
+    val fixedLayoutCount = results.count { it.resultType == "success_fixed_layout" }
     val duplicateCount = results.count { it.resultType == "duplicate" }
     val corruptedCount = results.count { it.resultType == "corrupted" }
     val drmCount = results.count { it.resultType == "drm_protected" }
@@ -66,6 +67,7 @@ fun ImportResultSummary(
                 // Catégories vides omises : « 2 importés », jamais « 0 doublon ».
                 val parts = listOf(
                     R.plurals.import_result_imported to successCount,
+                    R.plurals.import_result_fixed_layout to fixedLayoutCount,
                     R.plurals.import_result_duplicates to duplicateCount,
                     R.plurals.import_result_corrupted to corruptedCount,
                     R.plurals.import_result_drm to drmCount,
@@ -146,7 +148,8 @@ private fun ImportResultRow(
     onOpenPublication: (String) -> Unit,
 ) {
     val isAlert = entry.resultType in setOf("corrupted", "drm_protected", "unsupported_format")
-    val isDuplicate = entry.resultType == "duplicate"
+    // Importé mais recomposé : une information, comme un doublon, pas une alerte.
+    val isDuplicate = entry.resultType == "duplicate" || entry.resultType == "success_fixed_layout"
     val isSuccess = entry.resultType == "success"
 
     Row(
@@ -164,6 +167,7 @@ private fun ImportResultRow(
             },
             contentDescription = when {
                 isAlert -> stringResource(R.string.import_result_alert)
+                entry.resultType == "success_fixed_layout" -> stringResource(R.string.import_result_fixed_layout_label)
                 isDuplicate -> stringResource(R.string.import_result_duplicate)
                 else -> stringResource(R.string.import_result_success)
             },
@@ -216,5 +220,6 @@ internal fun importFailureReason(resultType: String): Int? = when (resultType) {
     "drm_protected" -> R.string.import_failure_drm
     "corrupted" -> R.string.import_failure_corrupted
     "unsupported_format" -> R.string.import_failure_unsupported
+    "success_fixed_layout" -> R.string.import_note_fixed_layout
     else -> null
 }

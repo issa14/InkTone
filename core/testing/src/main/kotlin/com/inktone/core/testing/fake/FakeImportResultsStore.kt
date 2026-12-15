@@ -20,7 +20,7 @@ class FakeImportResultsStore : ImportResultsStore {
         entries += ImportResultEntry(
             fileName = fileName,
             resultType = when (result) {
-                is ImportResult.Success -> "success"
+                is ImportResult.Success -> if (result.isFixedLayout) "success_fixed_layout" else "success"
                 is ImportResult.Duplicate -> "duplicate"
                 is ImportResult.DrmProtected -> "drm_protected"
                 is ImportResult.Corrupted -> "corrupted"

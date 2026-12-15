@@ -194,6 +194,11 @@
         <item quantity="many">%1$d fichiers protégés par DRM</item>
         <item quantity="other">%1$d fichiers protégés par DRM</item>
     </plurals>
+    <plurals name="import_result_fixed_layout">
+        <item quantity="one">%1$d à mise en page fixe</item>
+        <item quantity="many">%1$d à mise en page fixe</item>
+        <item quantity="other">%1$d à mise en page fixe</item>
+    </plurals>
     <plurals name="import_result_unsupported">
         <item quantity="one">%1$d format non pris en charge</item>
         <item quantity="many">%1$d formats non pris en charge</item>
@@ -207,6 +212,8 @@
     <string name="import_failure_drm">Protégé par DRM : ne peut pas être ouvert.</string>
     <string name="import_failure_corrupted">Fichier endommagé ou illisible.</string>
     <string name="import_failure_unsupported">Format non pris en charge.</string>
+    <string name="import_result_fixed_layout_label">Mise en page fixe</string>
+    <string name="import_note_fixed_layout">Mise en page fixe : affiché recomposé, sans la mise en page de l\'éditeur.</string>
     <!-- Onglet Notes -->
     <string name="notes_search_rest">Rechercher dans les notes</string>
     <string name="notes_search_active">Extrait, note, titre du livre…</string>

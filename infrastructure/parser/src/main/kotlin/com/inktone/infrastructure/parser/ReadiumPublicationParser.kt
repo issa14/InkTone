@@ -1,5 +1,8 @@
 package com.inktone.infrastructure.parser
 
+import org.readium.r2.shared.publication.presentation.presentation
+import org.readium.r2.shared.publication.epub.layoutOf
+import org.readium.r2.shared.publication.epub.EpubLayout
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -247,8 +250,19 @@ class ReadiumPublicationParser @Inject constructor(
                 resources = emptyList(),
             ),
             isDrmProtected = publication.isProtected,
-            metadata = metadata.copy(coverUri = cover?.path, coverAspectRatio = cover?.aspectRatio),
+            metadata = metadata.copy(
+                coverUri = cover?.path,
+                coverAspectRatio = cover?.aspectRatio,
+                isFixedLayout = isFixedLayout(publication),
+            ),
         )
+    }
+
+    /** Toutes les pages du livre à mise en page fixe : une couverture fixe seule ne compte pas. */
+    private fun isFixedLayout(publication: org.readium.r2.shared.publication.Publication): Boolean {
+        val presentation = publication.metadata.presentation
+        return publication.readingOrder.isNotEmpty() &&
+            publication.readingOrder.all { presentation.layoutOf(it) == EpubLayout.FIXED }
     }
 
     /**

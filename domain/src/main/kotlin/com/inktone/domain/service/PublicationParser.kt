@@ -107,4 +107,9 @@ data class PublicationMetadata(
     val coverUri: String? = null,
     /** Format de l'image [coverUri] (largeur / hauteur), mesuré par le parseur qui l'enregistre. */
     val coverAspectRatio: Float? = null,
+    /**
+     * EPUB à mise en page fixe (`rendition:layout` `pre-paginated`) : ses pages sont dessinées pour
+     * un format donné, que le Lecteur recompose ; l'import le signale.
+     */
+    val isFixedLayout: Boolean = false,
 )

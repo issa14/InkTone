@@ -53,7 +53,7 @@ interface ImportResultsStore {
  */
 data class ImportResultEntry(
     val fileName: String,
-    val resultType: String, // "success", "duplicate", "drm_protected", "corrupted", "unsupported_format"
+    val resultType: String, // "success", "success_fixed_layout", "duplicate", "drm_protected", "corrupted", "unsupported_format"
     val message: String? = null,
     val existingPublicationId: String? = null,
 )

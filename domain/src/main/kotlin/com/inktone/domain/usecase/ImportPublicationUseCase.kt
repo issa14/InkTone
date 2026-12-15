@@ -128,7 +128,7 @@ class ImportPublicationUseCase(
                 return@withLock ImportResult.Duplicate(existingPublicationId = it.id)
             }
             publicationRepository.insert(publication)
-            ImportResult.Success(publication)
+            ImportResult.Success(publication, isFixedLayout = parseResult.metadata.isFixedLayout)
         }
         if (insertResult !is ImportResult.Success) return insertResult
 
@@ -309,7 +309,8 @@ class ImportPublicationUseCase(
 }
 
 sealed interface ImportResult {
-    data class Success(val publication: Publication) : ImportResult
+    /** [isFixedLayout] : importé, mais affiché recomposé (voir `PublicationMetadata.isFixedLayout`). */
+    data class Success(val publication: Publication, val isFixedLayout: Boolean = false) : ImportResult
     data class Duplicate(val existingPublicationId: String) : ImportResult
     data class DrmProtected(val message: String) : ImportResult
     data class Corrupted(val message: String) : ImportResult

@@ -83,9 +83,9 @@ découlent pour la plupart.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes, soit un
   second moteur de rendu (WebView par page ou navigateur Readium), sans
-  narration synchronisée ni annotations : 2 à 4 semaines au moins. Étape
-  intermédiaire d'environ un jour : détecter ces livres à l'import et prévenir
-  d'un rendu approximatif, comme pour les DRM (K7).
+  narration synchronisée ni annotations : 2 à 4 semaines au moins. L'import
+  les reconnaît déjà et prévient d'un rendu recomposé
+  (`PublicationMetadata.isFixedLayout`).
 
 ### Formats
 

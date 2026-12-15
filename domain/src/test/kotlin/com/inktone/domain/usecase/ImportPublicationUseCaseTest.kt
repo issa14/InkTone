@@ -16,6 +16,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImportPublicationUseCaseTest {
@@ -150,6 +151,33 @@ class ImportPublicationUseCaseTest {
 
         check(result is ImportResult.Success)
         assertEquals("Notes sur Montaigne", result.publication.title)
+    }
+
+    @Test
+    fun `un epub a mise en page fixe s'importe, signale comme tel`() = runTest {
+        val importPublication = ImportPublicationUseCase(
+            publicationParser = FakePublicationParser(
+                result = ParseResult.Success(
+                    documentModel = DocumentModel(
+                        chapters = listOf(Chapter(index = 0, href = "p1.xhtml", title = null, content = ChapterContent.Rich(emptyList()))),
+                        tableOfContents = emptyList(),
+                        resources = emptyList(),
+                    ),
+                    isDrmProtected = false,
+                    metadata = PublicationMetadata(title = "Echecs", isFixedLayout = true),
+                ),
+            ),
+            publicationRepository = FakePublicationRepository(),
+            fileStorageService = FakeFileStorageService(),
+            searchService = FakeSearchService(),
+            chapterParser = FakeChapterParser(),
+            currentParserVersion = 1,
+        )
+
+        val result = importPublication("content://fake/echecs.epub")
+
+        check(result is ImportResult.Success)
+        assertTrue(result.isFixedLayout)
     }
 
     @Test

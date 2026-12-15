@@ -50,7 +50,7 @@ class RoomImportResultsStore @Inject constructor(
     }
 
     private fun ImportResult.toTypeString(): String = when (this) {
-        is ImportResult.Success -> "success"
+        is ImportResult.Success -> if (isFixedLayout) "success_fixed_layout" else "success"
         is ImportResult.Duplicate -> "duplicate"
         is ImportResult.DrmProtected -> "drm_protected"
         is ImportResult.Corrupted -> "corrupted"
