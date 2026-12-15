@@ -76,6 +76,11 @@ internal class ReaderChromeState {
     var editingBookmark by mutableStateOf<Bookmark?>(null)
     var editingAnnotation by mutableStateOf<Annotation?>(null)
 
+    // « Note » du menu de sélection : le surlignage vient d'être créé pour porter la note.
+    // L'id attend que l'annotation paraisse dans l'état ; renoncer à la note la retire.
+    var annotationAwaitingNote by mutableStateOf<String?>(null)
+    var editingAnnotationIsNew by mutableStateOf(false)
+
     // Lot 23, tâche 12 — menu contextuel au tap sur une annotation déjà
     // posée dans le texte (mode SCROLL). `tappedAnnotationBounds` porte
     // les bornes fenêtre remontées par `BookBlockItem.onAnnotationTapped`.

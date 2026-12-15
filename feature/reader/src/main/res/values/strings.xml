@@ -145,6 +145,7 @@
     <string name="selection_share">Share</string>
     <string name="selection_save">Save</string>
     <string name="selection_define">Define</string>
+    <string name="selection_search_in_book">Search in book</string>
     <string name="selection_ask_ai">Ask AI</string>
     <string name="selection_pick_dictionary">Look up with</string>
     <string name="selection_pick_assistant">Ask with</string>

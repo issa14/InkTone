@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
+import com.inktone.core.designsystem.annotationMarkerColor
 import com.inktone.core.designsystem.InkToneSlider
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.R as DesignR
@@ -320,7 +321,7 @@ private fun ColorSwatch(color: AnnotationColor, isSelected: Boolean, onClick: ()
                     },
                 )
                 .clip(CircleShape)
-                .background(color.toComposeColor()),
+                .background(annotationMarkerColor(color.argb)),
         )
     }
 }
@@ -403,7 +404,7 @@ internal fun QuickHighlightRow(
                     .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(color.toComposeColor()))
+                Box(Modifier.size(32.dp).clip(CircleShape).background(annotationMarkerColor(color.argb)))
             }
         }
         val moreLabel = stringResource(R.string.selection_more_styles)

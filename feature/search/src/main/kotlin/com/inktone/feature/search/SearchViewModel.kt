@@ -44,7 +44,11 @@ class SearchViewModel @Inject constructor(
 
     private val queryFlow = MutableStateFlow("")
 
+    // Texte sélectionné dans le Lecteur (« Rechercher dans le livre ») : la recherche part déjà saisie.
+    private val initialQuery: String? = savedStateHandle.get<String>(QUERY_ARG)?.takeIf { it.isNotBlank() }
+
     init {
+        initialQuery?.let { onIntent(SearchIntent.QueryChanged(it)) }
         viewModelScope.launch {
             searchPublication.indexRebuildProgress.collect { progress ->
                 _state.value = _state.value.copy(indexRebuildProgress = progress)
@@ -94,3 +98,6 @@ class SearchViewModel @Inject constructor(
 
 /** Nom de l'argument de navigation portant le livre de la recherche (`SearchRoute.publicationId`). */
 const val PUBLICATION_ID_ARG = "publicationId"
+
+/** Nom de l'argument de navigation portant le texte à rechercher d'emblée (`SearchRoute.query`). */
+const val QUERY_ARG = "query"

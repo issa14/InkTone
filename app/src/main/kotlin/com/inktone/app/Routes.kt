@@ -47,9 +47,10 @@ object ReadingRoute
 /**
  * Recherche plein texte. [publicationId] : livre ouvert dans le Lecteur, la
  * recherche y est limitée ; `null` : toute la bibliothèque (audit UX A3).
+ * [query] : texte cherché d'emblée, sélectionné dans le Lecteur.
  */
 @Serializable
-data class SearchRoute(val publicationId: String? = null)
+data class SearchRoute(val publicationId: String? = null, val query: String? = null)
 
 @Serializable
 data object SettingsRoute

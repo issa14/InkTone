@@ -21,17 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,18 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -59,7 +50,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
-import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
@@ -72,10 +62,9 @@ import com.inktone.feature.reader.selection.queryDictionaryApps
 
 /**
  * Tâche 3c.4 — remplace `AnnotationColorPicker` en position fixe basse
- * d'écran par un bloc positionné **près de la sélection**. Quatre options
- * de premier niveau (Copier · Surligner · Note · un overflow « Plus
- * d'actions » menant à Partager, Lot 21 tâche 7), plus « Définir » sur un
- * mot ou une courte locution, « Demander à l'IA » dans l'overflow. La couleur reste un
+ * d'écran par un bloc positionné **près de la sélection**. Premier niveau :
+ * pastilles de surlignage, Copier · Note · Définir (ou l'IA) · Lire d'ici, et
+ * « Plus d'actions » (Partager, Rechercher dans le livre, l'IA). La couleur reste un
  * second temps (`Surligner` seulement) — cible confirmée
  * (`UX_FLOW_DESIGN.md` § popup de sélection de texte, Signet
  * volontairement absent : un signet marque une position, pas une plage).
@@ -104,14 +93,15 @@ import com.inktone.feature.reader.selection.queryDictionaryApps
  * `AnnotationColorPicker`, indépendant du conteneur qui le positionne —
  * aucun autre changement nécessaire.
  */
-private enum class SelectionPopupMode { ACTIONS, COLOR_PICKER, NOTE_INPUT, MORE, DICTIONARY_PICKER, ASSISTANT_PICKER }
+private enum class SelectionPopupMode { ACTIONS, COLOR_PICKER, MORE, DICTIONARY_PICKER, ASSISTANT_PICKER }
 
 @Composable
 fun SelectionActionPopup(
     selectedText: String,
     selectionBoundsInWindow: Rect?,
     onHighlight: (AnnotationColor, AnnotationKind) -> Unit,
-    onSaveNote: (String, AnnotationColor, AnnotationKind) -> Unit,
+    // Surligne puis ouvre la saisie de note, la même que depuis la carte d'une annotation.
+    onAddNote: () -> Unit,
     onDismiss: () -> Unit,
     // Lot 21, tâche 7 — contexte du partage (« Titre — Auteur — Chapitre
     // X », construit par l'appelant). `null`/vide → on partage le texte
@@ -130,6 +120,9 @@ fun SelectionActionPopup(
     assistantApp: String? = null,
     onDictionaryAppChosen: (String) -> Unit = {},
     onAssistantAppChosen: (String) -> Unit = {},
+    // `null` : le livre n'a rien de narrable, ou la recherche n'est pas offerte ici.
+    onReadAloud: (() -> Unit)? = null,
+    onSearchInBook: (() -> Unit)? = null,
 ) {
     if (selectionBoundsInWindow == null) return
 
@@ -138,37 +131,8 @@ fun SelectionActionPopup(
     // Lot 23, tâche 6 — type par défaut HIGHLIGHT (comportement identique
     // à avant ce Lot tant que l'utilisateur ne choisit pas autre chose).
     var pendingKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
-    var noteText by remember { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
-    val noteFocusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    // Bug réel trouvé sur appareil pendant la vérification du lot 3c :
-    // cliquer sur le champ « Note » ne faisait pas apparaître le clavier.
-    // `Popup` est NON focusable par défaut (PopupProperties(focusable =
-    // false), pensé pour les tooltips/menus qui ne doivent pas voler le
-    // focus) — un OutlinedTextField à l'intérieur ne peut alors jamais
-    // recevoir le focus, donc jamais déclencher l'IME. `focusable = true`
-    // uniquement en mode NOTE_INPUT (voir plus bas), plus une demande de
-    // focus explicite au passage dans ce mode (un TextField ne se focus
-    // jamais tout seul à sa composition).
-    //
-    // Bug réel trouvé sur appareil (palier 3f.2, diagnostic dédié) :
-    // `focusable = true` posé sans condition sur TOUT le Popup (donc dès
-    // le mode ACTIONS, avant même que l'utilisateur touche « Note »)
-    // volait le focus de FENÊTRE Android à la zone de lecture dès qu'une
-    // sélection existait — `BasicTextField` masque alors ses poignées et
-    // sa loupe natives dès que sa fenêtre hôte n'est plus focus (même
-    // logique que le natif `EditText` : ce n'est pas un bug de Compose,
-    // c'est notre propre popup qui volait le focus trop tôt). Restreint
-    // désormais au SEUL mode qui a réellement besoin du clavier.
-    LaunchedEffect(mode) {
-        if (mode == SelectionPopupMode.NOTE_INPUT) {
-            noteFocusRequester.requestFocus()
-            keyboardController?.show()
-        }
-    }
 
     val term = selectedText.trim()
     val assistantPrompt = if (shareContext.isNullOrBlank()) {
@@ -194,7 +158,11 @@ fun SelectionActionPopup(
 
     val density = LocalDensity.current
     val positionProvider = remember(selectionBoundsInWindow, density) {
-        SelectionPopupPositionProvider(selectionBoundsInWindow, with(density) { 8.dp.roundToPx() })
+        SelectionPopupPositionProvider(
+            selectionBoundsInWindow,
+            marginPx = with(density) { 8.dp.roundToPx() },
+            edgeMarginPx = with(density) { InkToneSpacing.screenHorizontal.roundToPx() },
+        )
     }
 
     Popup(
@@ -211,10 +179,8 @@ fun SelectionActionPopup(
         // extérieur : l'annulation passe par le tap sur le texte
         // (`onValueChange`, seule source de vérité du tap) ou par une action
         // du popup lui-même.
-        properties = PopupProperties(
-            focusable = mode == SelectionPopupMode.NOTE_INPUT,
-            dismissOnClickOutside = false,
-        ),
+        // Non focusable : prendre le focus de fenêtre masquerait les poignées et la loupe natives.
+        properties = PopupProperties(focusable = false, dismissOnClickOutside = false),
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
@@ -244,15 +210,16 @@ fun SelectionActionPopup(
                             Toast.makeText(context, context.getString(R.string.selection_copied), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         }
-                        CompactActionButton(icon = AppSymbol.Note, label = stringResource(R.string.selection_note)) {
-                            mode = SelectionPopupMode.NOTE_INPUT
-                        }
+                        CompactActionButton(icon = AppSymbol.Note, label = stringResource(R.string.selection_note), onClick = onAddNote)
                         // Un passage trop long pour un dictionnaire laisse sa place à l'IA,
                         // qui sait l'expliquer : la barre ne garde pas de trou (retour d'Issa, audit UX).
                         if (isDefinable(selectedText)) {
                             CompactActionButton(icon = AppSymbol.Dictionary, label = stringResource(R.string.selection_define), onClick = define)
                         } else {
                             CompactActionButton(icon = AppSymbol.Assistant, label = stringResource(R.string.selection_ask_ai), onClick = askAssistant)
+                        }
+                        if (onReadAloud != null) {
+                            CompactActionButton(icon = AppSymbol.Speaking, label = stringResource(R.string.annotation_read_aloud_from), onClick = onReadAloud)
                         }
                         // Lot 21, tâche 7 — « Partager » derrière un overflow
                         // « ⋮ » : quatre actions en premier niveau élargiraient
@@ -307,6 +274,9 @@ fun SelectionActionPopup(
                         shareSelection(context, selectedText, shareContext)
                         onDismiss()
                     }
+                    if (onSearchInBook != null) {
+                        PopupActionButton(icon = AppSymbol.Search, label = stringResource(R.string.selection_search_in_book), onClick = onSearchInBook)
+                    }
                     // Le choix fait à la première utilisation se change ici, sans détour par les Réglages.
                     if (dictionaryApp != null && isDefinable(selectedText)) {
                         TextButton(onClick = { mode = SelectionPopupMode.DICTIONARY_PICKER }) {
@@ -347,36 +317,6 @@ fun SelectionActionPopup(
                     },
                     onBack = { mode = SelectionPopupMode.ACTIONS },
                 )
-
-                SelectionPopupMode.NOTE_INPUT -> Column(modifier = Modifier.padding(InkToneSpacing.md).width(popupContentWidth(InkToneSpacing.md))) {
-                    // Couleur et type de la note choisis ici, sans rien créer avant
-                    // « Enregistrer » ; seul « Surligner » applique à chaque tap (audit UX D52).
-                    AnnotationColorPicker(
-                        selected = pendingColor,
-                        onApply = { color -> pendingColor = color },
-                        recentColors = recentColors,
-                        selectedKind = pendingKind,
-                        onSelectKind = { kind -> pendingKind = kind },
-                    )
-                    OutlinedTextField(
-                        shape = InkToneTextField.shape,
-                        value = noteText,
-                        onValueChange = { noteText = it },
-                        label = { Text(stringResource(R.string.selection_note)) },
-                        modifier = Modifier.fillMaxWidth().focusRequester(noteFocusRequester),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            if (noteText.isNotBlank()) onSaveNote(noteText, pendingColor, pendingKind)
-                        }),
-                    )
-                    Row(modifier = Modifier.padding(top = InkToneSpacing.sm)) {
-                        TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.common_cancel)) }
-                        Button(
-                            onClick = { if (noteText.isNotBlank()) onSaveNote(noteText, pendingColor, pendingKind) },
-                            enabled = noteText.isNotBlank(),
-                        ) { Text(stringResource(R.string.selection_save)) }
-                    }
-                }
             }
         }
     }
@@ -482,6 +422,7 @@ private fun PopupActionButton(icon: AppSymbol, label: String, onClick: () -> Uni
 private class SelectionPopupPositionProvider(
     private val selectionBoundsInWindow: Rect,
     private val marginPx: Int,
+    private val edgeMarginPx: Int,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: androidx.compose.ui.unit.IntRect,
@@ -490,8 +431,9 @@ private class SelectionPopupPositionProvider(
         popupContentSize: IntSize,
     ): IntOffset {
         val centerX = (selectionBoundsInWindow.left + selectionBoundsInWindow.right) / 2f
-        val x = (centerX - popupContentSize.width / 2f).toInt()
-            .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        // Marge [edgeMarginPx] aux bords de l'écran, comme la carte d'annotation.
+        val maxX = (windowSize.width - popupContentSize.width - edgeMarginPx).coerceAtLeast(0)
+        val x = (centerX - popupContentSize.width / 2f).toInt().coerceIn(edgeMarginPx.coerceAtMost(maxX), maxX)
 
         val spaceAbove = selectionBoundsInWindow.top
         val y = if (spaceAbove >= popupContentSize.height + marginPx) {

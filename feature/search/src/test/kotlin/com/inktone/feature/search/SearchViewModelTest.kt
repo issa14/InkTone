@@ -104,4 +104,17 @@ class SearchViewModelTest {
             vm.state.value.chapterTitles,
         )
     }
+
+    @Test
+    fun un_texte_selectionne_dans_le_lecteur_lance_la_recherche_d_emblee() = runTest {
+        val vm = SearchViewModel(
+            SearchPublicationUseCase(searchService),
+            publicationRepository,
+            SavedStateHandle(mapOf(PUBLICATION_ID_ARG to "livre-a", QUERY_ARG to "baleine blanche")),
+        )
+        advanceUntilIdle()
+
+        assertEquals("baleine blanche", vm.state.value.query)
+        assertEquals(listOf<String?>("livre-a"), searchService.searchedPublicationIds)
+    }
 }

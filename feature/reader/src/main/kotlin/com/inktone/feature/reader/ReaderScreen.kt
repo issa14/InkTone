@@ -131,6 +131,7 @@ import com.inktone.core.designsystem.WindowBackgroundColorEffect
 import com.inktone.core.designsystem.SystemBarIconsEffect
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -228,6 +229,8 @@ import com.inktone.core.ui.shareText
 fun ReaderScreen(
     viewModel: ReaderViewModel = hiltViewModel(),
     onSearchClick: () -> Unit = {},
+    /** Recherche dans ce livre, lancée sur un texte sélectionné. */
+    onSearchText: (String) -> Unit = {},
     onBack: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -1564,9 +1567,27 @@ SelectionActionPopup(
                 onHighlight = { color, kind ->
                     viewModel.onIntent(ReaderIntent.ConfirmAnnotation(color = color, kind = kind))
                 },
-                onSaveNote = { content, color, kind ->
-                    viewModel.onIntent(ReaderIntent.ConfirmAnnotation(color = color, kind = kind, content = content))
+                onAddNote = {
+                    val color = state.recentAnnotationColors.firstOrNull() ?: AnnotationColor.YELLOW
+                    viewModel.onIntent(ReaderIntent.ConfirmAnnotation(color = color))
+                    // Lu avant la purge de la sélection, qui l'efface.
+                    chrome.annotationAwaitingNote = viewModel.state.value.pendingAnnotationId
                     clearSelectionAndPopup()
+                },
+                onReadAloud = state.currentChapter?.takeIf { state.supportsTts }?.let { chapter ->
+                    {
+                        viewModel.onIntent(
+                            ReaderIntent.ReadAloudFrom(
+                                Locator(resourceHref = chapter.href, chapterIndex = chapter.index, charOffset = freeSelectedRange.first),
+                            ),
+                        )
+                        clearSelectionAndPopup()
+                    }
+                },
+                onSearchInBook = {
+                    val query = selectedText.trim()
+                    clearSelectionAndPopup()
+                    onSearchText(query)
                 },
                 onDismiss = { clearSelectionAndPopup() },
                 // Lot 21, tâche 7 — contexte du partage : titre — auteur —
@@ -2090,16 +2111,39 @@ SelectionActionPopup(
             }
         }
 
+        // Ouvre la saisie dès que le surlignage créé pour la note paraît dans l'état.
+        LaunchedEffect(chrome.annotationAwaitingNote, state.annotations) {
+            val id = chrome.annotationAwaitingNote ?: return@LaunchedEffect
+            val created = state.annotations.firstOrNull { it.id == id } ?: return@LaunchedEffect
+            chrome.annotationAwaitingNote = null
+            chrome.editingAnnotationIsNew = true
+            chrome.editingAnnotation = created
+        }
+
         ReadingThemeScope(state.resolvedTheme) {
-        if (chrome.editingAnnotation != null) {
+        chrome.editingAnnotation?.let { editing ->
+            val isNew = chrome.editingAnnotationIsNew
+            val close = {
+                chrome.editingAnnotation = null
+                chrome.editingAnnotationIsNew = false
+            }
             EditNoteDialog(
-                title = stringResource(if (chrome.editingAnnotation?.content.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
-                initialNote = chrome.editingAnnotation?.content.orEmpty(),
+                title = stringResource(if (editing.content.isNullOrBlank()) R.string.notes_add_note else R.string.notes_edit_note),
+                initialNote = editing.content.orEmpty(),
                 onSave = { note ->
-                    viewModel.onIntent(ReaderIntent.UpdateAnnotationNote(chrome.editingAnnotation!!.id, note.trim().ifBlank { null }))
-                    chrome.editingAnnotation = null
+                    val content = note.trim().ifBlank { null }
+                    // Une note vide sur le surlignage créé pour elle : on y renonce.
+                    if (isNew && content == null) {
+                        viewModel.onIntent(ReaderIntent.DeleteAnnotation(editing.id))
+                    } else {
+                        viewModel.onIntent(ReaderIntent.UpdateAnnotationNote(editing.id, content))
+                    }
+                    close()
                 },
-                onDismiss = { chrome.editingAnnotation = null },
+                onDismiss = {
+                    if (isNew) viewModel.onIntent(ReaderIntent.DeleteAnnotation(editing.id))
+                    close()
+                },
             )
         }
         }

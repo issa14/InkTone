@@ -379,6 +379,7 @@ fun InkToneNavHost(
             ReaderScreen(
                 viewModel = readerViewModel,
                 onSearchClick = { navController.navigate(SearchRoute(publicationId = route.publicationId)) },
+                onSearchText = { query -> navController.navigate(SearchRoute(publicationId = route.publicationId, query = query)) },
                 onBack = { navController.leaveReader() },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
