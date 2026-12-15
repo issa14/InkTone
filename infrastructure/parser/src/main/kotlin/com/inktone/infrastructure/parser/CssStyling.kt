@@ -194,7 +194,7 @@ internal class StyleSheet private constructor(
 
         private val COMMENT = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
 
-        private val FONT_FACE = Regex("@font-face\\s*\\{([^}]*)}", RegexOption.IGNORE_CASE)
+        private val FONT_FACE = Regex("@font-face\\s*\\{([^}]*)\\}", RegexOption.IGNORE_CASE)
 
         /** `url(...)` d'un `src`, suivie de son éventuel `format(...)`. */
         private val FONT_SOURCE = Regex("url\\(\\s*['\"]?([^'\")]+?)['\"]?\\s*\\)\\s*(?:format\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\))?", RegexOption.IGNORE_CASE)
@@ -270,7 +270,7 @@ internal class StyleSheet private constructor(
 
         /** Sans parenthèses ni crochets : `p:not(.a)` ne doit pas indexer la règle sous `a`. */
         private fun withoutArguments(compound: String): String =
-            compound.replace(Regex("\\([^)]*\\)|\\[[^]]*]"), "")
+            compound.replace(Regex("\\([^)]*\\)|\\[[^\\]]*\\]"), "")
 
         private fun keyOf(selector: String): RuleKey {
             val compound = withoutArguments(lastCompound(selector))
@@ -284,7 +284,7 @@ internal class StyleSheet private constructor(
         private fun specificityOf(selector: String): Int {
             val bare = selector.replace(Regex(":not\\(([^)]*)\\)"), " $1")
             val ids = Regex("#[\\w-]+").findAll(bare).count()
-            val classes = Regex("\\.[\\w-]+|\\[[^]]*]|:[\\w-]+").findAll(bare).count()
+            val classes = Regex("\\.[\\w-]+|\\[[^\\]]*\\]|:[\\w-]+").findAll(bare).count()
             val tags = Regex("(?:^|[\\s>+~])([a-zA-Z][\\w-]*)").findAll(bare).count()
             return ids * 10_000 + classes * 100 + tags
         }
