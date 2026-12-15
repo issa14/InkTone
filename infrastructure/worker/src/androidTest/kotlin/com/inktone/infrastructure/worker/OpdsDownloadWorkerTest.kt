@@ -15,6 +15,7 @@ import com.inktone.core.testing.fake.FakeOpdsHttpClient
 import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeSearchService
+import com.inktone.core.testing.fake.FakeSeriesRecomputeScheduler
 import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.OpdsDownloadResult
@@ -39,12 +40,15 @@ class OpdsDownloadWorkerTest {
         httpClient: OpdsHttpClient,
         importPublication: ImportPublicationUseCase,
         observer: OpdsDownloadObserver,
+        seriesRecomputeScheduler: FakeSeriesRecomputeScheduler,
     ) = object : WorkerFactory() {
         override fun createWorker(
             appContext: Context,
             workerClassName: String,
             workerParameters: WorkerParameters,
-        ): ListenableWorker = OpdsDownloadWorker(appContext, workerParameters, httpClient, importPublication, observer)
+        ): ListenableWorker = OpdsDownloadWorker(
+            appContext, workerParameters, httpClient, importPublication, seriesRecomputeScheduler, observer,
+        )
     }
 
     private fun importUseCase() = ImportPublicationUseCase(
@@ -61,8 +65,9 @@ class OpdsDownloadWorkerTest {
         importPublication: ImportPublicationUseCase,
         observer: OpdsDownloadObserver,
         extraInput: Array<Pair<String, Any?>> = emptyArray(),
+        seriesRecomputeScheduler: FakeSeriesRecomputeScheduler = FakeSeriesRecomputeScheduler(),
     ) = TestListenableWorkerBuilder<OpdsDownloadWorker>(context)
-        .setWorkerFactory(workerFactory(httpClient, importPublication, observer))
+        .setWorkerFactory(workerFactory(httpClient, importPublication, observer, seriesRecomputeScheduler))
         .setInputData(
             workDataOf(
                 OpdsDownloadWorker.KEY_ACQUISITION_HREF to "https://ex.com/book.epub",
@@ -76,6 +81,7 @@ class OpdsDownloadWorkerTest {
     @Test
     fun telechargement_et_import_reussis_publient_le_livre_importe() = runTest {
         val observer = FakeOpdsDownloadObserver()
+        val seriesScheduler = FakeSeriesRecomputeScheduler()
         val worker = buildWorker(
             httpClient = FakeOpdsHttpClient(
                 onFetch = { _, _ -> com.inktone.domain.service.OpdsFetchResult.Success("<feed/>", "https://ex.com/book.epub") },
@@ -85,11 +91,14 @@ class OpdsDownloadWorkerTest {
             },
             importPublication = importUseCase(),
             observer = observer,
+            seriesRecomputeScheduler = seriesScheduler,
         )
 
         val result = worker.doWork()
 
         assertTrue(result is ListenableWorker.Result.Success)
+        // Le livre arrivé peut compléter une série : une passe globale est demandée.
+        assertEquals(1, seriesScheduler.requests)
         assertEquals(1, observer.published.size)
         assertTrue(observer.published.first().success)
         assertEquals("Le Livre", observer.published.first().bookTitle)
@@ -100,17 +109,20 @@ class OpdsDownloadWorkerTest {
     @Test
     fun un_echec_reseau_publie_un_evenement_d_echec_et_ne_importe_rien() = runTest {
         val observer = FakeOpdsDownloadObserver()
+        val seriesScheduler = FakeSeriesRecomputeScheduler()
         val worker = buildWorker(
             httpClient = FakeOpdsHttpClient().apply {
                 onDownload = { _, _ -> OpdsDownloadResult.Failure(OpdsFailureReason.NETWORK, "Hors ligne") }
             },
             importPublication = importUseCase(),
             observer = observer,
+            seriesRecomputeScheduler = seriesScheduler,
         )
 
         val result = worker.doWork()
 
         assertTrue(result is ListenableWorker.Result.Failure)
+        assertEquals(0, seriesScheduler.requests)
         assertEquals(1, observer.published.size)
         assertEquals(false, observer.published.first().success)
         assertNull(observer.published.first().publicationId)
