@@ -123,6 +123,7 @@ class FilePreAnalysisStoreTest {
                 tableId = 3,
                 columnCount = 3,
                 cells = listOf(TableCell(0, 7, column = 0), TableCell(9, 9, column = 1), TableCell(9, 14, column = 1 + 1, alignment = BlockAlignment.END)),
+                continuedColumns = listOf(0..1),
             ),
             direction = BlockDirection.RTL,
             spaceBeforeEm = 2.5f,

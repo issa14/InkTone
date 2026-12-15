@@ -68,6 +68,8 @@ data class MeasuredTableRow(
     val paddingPx: Float,
     val widthPx: Float,
     val isFirstRow: Boolean,
+    /** Étendues où le filet du bas s'interrompt : cellules qui continuent dans la rangée suivante. */
+    val ruleGapsPx: List<ClosedFloatingPointRange<Float>> = emptyList(),
 )
 
 /** Cellule non vide d'une [MeasuredTableRow], à [xPx] du bord de début du tableau. */
@@ -396,6 +398,7 @@ class ChapterTextMeasurer(
                 paddingPx = padding,
                 widthPx = columns.totalWidth,
                 isFirstRow = row in firstRows,
+                ruleGapsPx = columns.spansOf(row.tableRow!!.continuedColumns, rtl = row.direction == BlockDirection.RTL),
             )
         }
         while (cursor < lines.size) result += lines[cursor++].shiftedBy(shift)

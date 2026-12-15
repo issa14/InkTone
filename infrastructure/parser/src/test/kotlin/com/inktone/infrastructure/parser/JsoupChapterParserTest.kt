@@ -415,11 +415,22 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `une cellule fusionnee sur plusieurs rangees est posee dans la premiere, ses colonnes laissees libres`() {
+        val html = "<html><body><table>" +
+            "<tr><td rowspan=\"3\">A</td><td>B</td><td>C</td></tr>" +
+            "<tr><td>D</td><td rowspan=\"0\">E</td></tr>" +
+            "<tr><td>F</td></tr>" +
+            "</table></body></html>"
+        val rows = paragraphs(parse(html)).map { it.tableRow!! }
+        assertEquals(listOf(3, 3, 3), rows.map { it.columnCount })
+        assertEquals(listOf(listOf(0, 1, 2), listOf(1, 2), listOf(1)), rows.map { row -> row.cells.map { it.column } })
+        assertEquals(listOf(listOf(0..0), listOf(0..0, 2..2), emptyList()), rows.map { it.continuedColumns })
+    }
+
+    @Test
     fun `un tableau que la grille rendrait mal garde ses rangees en paragraphes`() {
         val oneColumn = "<html><body><table><tr><td>Seul</td></tr><tr><td>Encore</td></tr></table></body></html>"
         assertTrue(paragraphs(parse(oneColumn)).all { it.tableRow == null })
-        val rowSpan = "<html><body><table><tr><td rowspan=\"2\">A</td><td>B</td></tr><tr><td>C</td></tr></table></body></html>"
-        assertTrue(paragraphs(parse(rowSpan)).all { it.tableRow == null })
         val nested = "<html><body><table><tr><td><ul><li>Un</li></ul></td><td>B</td></tr></table></body></html>"
         assertTrue(paragraphs(parse(nested)).all { it.tableRow == null })
     }

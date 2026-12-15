@@ -1207,7 +1207,7 @@ private fun PagedTextFlow(
                             .width(with(density) { row.widthPx.toDp() })
                             .height(with(density) { row.heightPx.toDp() })
                             .onGloballyPositioned { rowTopPx = it.positionInParent().y }
-                            .drawBehind { drawTableRules(ruleColor, row.isFirstRow) }
+                            .drawBehind { drawTableRules(ruleColor, row.isFirstRow, row.ruleGapsPx) }
                             .padding(vertical = with(density) { row.paddingPx.toDp() }),
                     ) {
                         row.cells.forEach { placed ->

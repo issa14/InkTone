@@ -312,10 +312,11 @@ private fun TableRowBlock(
         val columns = tableLayouts.columns(block, constraints.maxWidth, baseTextStyle)
         val rowStart = block.globalOffsetRange.first
         val rtl = block.direction == BlockDirection.RTL
+        val ruleGaps = remember(columns, block.tableRow, rtl) { columns.spansOf(block.tableRow!!.continuedColumns, rtl) }
         Box(
             modifier = Modifier
                 .width(with(density) { columns.totalWidth.toDp() })
-                .drawBehind { drawTableRules(ruleColor, isFirstRow) }
+                .drawBehind { drawTableRules(ruleColor, isFirstRow, ruleGaps) }
                 .padding(vertical = paddingDp),
         ) {
             for (cell in block.tableRow!!.cells) {
@@ -579,9 +580,18 @@ internal val NoteMarkSize = 12.dp
 /** Opacité des filets entre les rangées d'un tableau, sur la couleur du texte. */
 internal const val TABLE_RULE_ALPHA = 0.25f
 
-/** Filet sous une rangée de tableau, et au-dessus de la première. */
-internal fun DrawScope.drawTableRules(color: Color, isFirstRow: Boolean) {
+/**
+ * Filet sous une rangée de tableau, et au-dessus de la première ; celui du bas s'interrompt sous
+ * les cellules qui continuent dans la rangée suivante ([gaps], de gauche à droite).
+ */
+internal fun DrawScope.drawTableRules(color: Color, isFirstRow: Boolean, gaps: List<ClosedFloatingPointRange<Float>> = emptyList()) {
     val stroke = 1.dp.toPx()
     if (isFirstRow) drawLine(color, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
-    drawLine(color, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), stroke)
+    val y = size.height - stroke / 2
+    var x = 0f
+    for (gap in gaps.sortedBy { it.start }) {
+        if (gap.start > x) drawLine(color, Offset(x, y), Offset(gap.start, y), stroke)
+        x = maxOf(x, gap.endInclusive)
+    }
+    if (x < size.width) drawLine(color, Offset(x, y), Offset(size.width, y), stroke)
 }

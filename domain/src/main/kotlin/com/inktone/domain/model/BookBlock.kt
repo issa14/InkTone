@@ -169,19 +169,24 @@ enum class BlockAlignment { START, CENTER, END }
 enum class BlockDirection { AUTO, LTR, RTL }
 
 /**
- * Marque d'un élément de liste : puce ou numéro. [ordinal] est le rang que le livre lui donne
- * (`start`, `value`, `reversed`), sans effet pour une puce ; il peut être nul ou négatif, comme
- * en HTML.
- */
-/**
  * Rangée d'un tableau dessiné en grille. Les rangées d'un même tableau partagent [tableId] et
  * [columnCount] : le rendu en déduit des colonnes communes.
+ *
+ * Une cellule fusionnée sur plusieurs rangées (`rowspan`) est posée dans la première ; les
+ * suivantes laissent ses colonnes vides.
  *
  * @param tableId identifiant du tableau dans son chapitre.
  * @param columnCount nombre de colonnes du tableau, fusions comprises.
  * @param cells cellules de la rangée, de gauche à droite, sans chevauchement.
+ * @param continuedColumns colonnes qu'une cellule fusionnée sur plusieurs rangées couvre encore
+ *   dans la rangée suivante : aucun filet ne les sépare.
  */
-data class TableRow(val tableId: Int, val columnCount: Int, val cells: List<TableCell>) {
+data class TableRow(
+    val tableId: Int,
+    val columnCount: Int,
+    val cells: List<TableCell>,
+    val continuedColumns: List<IntRange> = emptyList(),
+) {
     init {
         require(cells.isNotEmpty()) { "une rangée de tableau a au moins une cellule" }
         require(cells.zipWithNext().all { (a, b) -> a.end <= b.start && a.column + a.columnSpan <= b.column }) {
@@ -189,6 +194,9 @@ data class TableRow(val tableId: Int, val columnCount: Int, val cells: List<Tabl
         }
         require(cells.last().column + cells.last().columnSpan <= columnCount) {
             "une cellule dépasse les $columnCount colonnes du tableau"
+        }
+        require(continuedColumns.all { !it.isEmpty() && it.first >= 0 && it.last < columnCount }) {
+            "colonnes continuées hors des $columnCount colonnes du tableau : $continuedColumns"
         }
     }
 }
@@ -210,6 +218,11 @@ data class TableCell(
     }
 }
 
+/**
+ * Marque d'un élément de liste : puce ou numéro. [ordinal] est le rang que le livre lui donne
+ * (`start`, `value`, `reversed`), sans effet pour une puce ; il peut être nul ou négatif, comme
+ * en HTML.
+ */
 data class ListMarker(val style: ListMarkerStyle, val ordinal: Int = 1)
 
 /** Styles de `list-style-type` que le lecteur sait dessiner. */

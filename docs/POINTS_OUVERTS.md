@@ -53,11 +53,12 @@ Le moteur de rendu ne connaît que quatre sortes de blocs : paragraphe, titre,
 image, séparateur (`domain/model/BookBlock.kt`). Les manques ci-dessous en
 découlent pour la plupart.
 
-- **Tableaux hors grille** : un tableau dont une cellule s'étend sur
-  plusieurs rangées (`rowspan`) ou porte une liste, un tableau ou une
-  illustration reste aplati, une rangée par ligne de texte
-  (`gridTableBlocks`). Un tableau trop large pour l'écran réduit ses colonnes
-  au lieu de défiler horizontalement.
+- **Tableaux hors grille** : un tableau dont une cellule porte une liste, un
+  tableau ou une illustration reste aplati, une rangée par ligne de texte
+  (`gridTableBlocks`). Une cellule fusionnée sur plusieurs rangées
+  (`rowspan`) se pose dans la première, sans centrage vertical. Un tableau
+  trop large pour l'écran réduit ses colonnes au lieu de défiler
+  horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les polices intégrées en WOFF (Android ne charge que TrueType et
   OpenType ; aucune dans la bibliothèque Calibre), les marges de

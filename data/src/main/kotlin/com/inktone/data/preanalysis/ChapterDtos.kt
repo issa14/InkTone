@@ -96,6 +96,8 @@ internal data class TableRowDto(
     val tableId: Int,
     val columnCount: Int,
     val cells: List<TableCellDto>,
+    /** [TableRow.continuedColumns], bornes incluses deux à deux. */
+    val continuedColumns: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -182,7 +184,12 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         direction = direction.name,
         spaceBeforeEm = spaceBeforeEm,
         tableRow = tableRow?.let { row ->
-            TableRowDto(row.tableId, row.columnCount, row.cells.map { TableCellDto(it.start, it.end, it.column, it.columnSpan, it.alignment.name) })
+            TableRowDto(
+                row.tableId,
+                row.columnCount,
+                row.cells.map { TableCellDto(it.start, it.end, it.column, it.columnSpan, it.alignment.name) },
+                row.continuedColumns.flatMap { listOf(it.first, it.last) },
+            )
         },
     )
     is BookBlock.HeadingBlock -> BookBlockDto(
@@ -227,6 +234,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
                         BlockAlignment.entries.firstOrNull { it.name == cell.alignment } ?: BlockAlignment.START,
                     )
                 },
+                row.continuedColumns.chunked(2).filter { it.size == 2 }.map { (first, last) -> first..last },
             )
         },
     )

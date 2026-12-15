@@ -36,6 +36,13 @@ data class TableColumns(val starts: List<Float>, val widths: List<Float>) {
     /** Bord gauche de [cell] : les colonnes d'un tableau écrit de droite à gauche partent de la droite. */
     fun cellX(cell: TableCell, rtl: Boolean): Float =
         if (rtl) totalWidth - cellStart(cell) - cellWidth(cell) else cellStart(cell)
+
+    /** Étendues horizontales des colonnes [ranges] (`TableRow.continuedColumns`), où le filet s'interrompt. */
+    fun spansOf(ranges: List<IntRange>, rtl: Boolean): List<ClosedFloatingPointRange<Float>> = ranges.map { range ->
+        val cell = TableCell(0, 0, range.first, range.last - range.first + 1)
+        val x = cellX(cell, rtl)
+        x..(x + cellWidth(cell))
+    }
 }
 
 /**

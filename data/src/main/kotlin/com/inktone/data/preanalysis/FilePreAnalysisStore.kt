@@ -189,7 +189,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 26 : espaces verticaux propres du livre (marges) ; texte et offsets inchangés.
          * 27 : polices intégrées au livre (`@font-face`) et passages qui les demandent.
          * 28 : marges verticales des conteneurs, fusionnées avec celles de leurs paragraphes.
+         * 29 : tableaux à cellules fusionnées sur plusieurs rangées (`rowspan`) dessinés en grille.
          */
-        const val PARSER_VERSION = 28
+        const val PARSER_VERSION = 29
     }
 }

@@ -31,4 +31,11 @@ class TableLayoutTest {
         assertEquals(100f, columns.cellWidth(cell))
         assertEquals(150f, columns.totalWidth)
     }
+
+    @Test
+    fun `le filet s'interrompt sous les colonnes qu'une cellule fusionnee continue`() {
+        val columns = TableColumns(starts = listOf(0f, 50f, 120f), widths = listOf(40f, 60f, 30f))
+        assertEquals(listOf(0f..40f, 120f..150f), columns.spansOf(listOf(0..0, 2..2), rtl = false))
+        assertEquals("de droite a gauche, la premiere colonne est a droite", listOf(110f..150f), columns.spansOf(listOf(0..0), rtl = true))
+    }
 }

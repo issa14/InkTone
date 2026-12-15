@@ -840,9 +840,9 @@ class JsoupChapterParser {
 
     /**
      * Un tableau en grille : sa légende, puis une rangée par `<tr>`, chacune un paragraphe dont les
-     * cellules sont des plages ([TableRow]). `null` pour ce qu'une grille rendrait mal : une seule
-     * colonne (tableau de mise en page), une cellule fusionnée sur plusieurs rangées, ou une cellule
-     * qui porte un tableau, une liste ou une illustration.
+     * cellules sont des plages ([TableRow]). Une cellule fusionnée sur plusieurs rangées est posée
+     * dans la première. `null` pour ce qu'une grille rendrait mal : une seule colonne (tableau de
+     * mise en page), ou une cellule qui porte un tableau, une liste ou une illustration.
      */
     private fun gridTableBlocks(table: Element, startOffset: Int, chapterHref: String): List<BookBlock>? {
         val rows = table.children().flatMap { child ->
@@ -853,8 +853,29 @@ class JsoupChapterParser {
             }
         }
         val cellsByRow = rows.map { row -> row.children().filter { it.normalName() in TABLE_CELL_TAGS } }
-        if (cellsByRow.any { cells -> cells.any { (it.attr("rowspan").toIntOrNull() ?: 1) > 1 } }) return null
-        val columnCount = cellsByRow.maxOfOrNull { cells -> cells.sumOf(::columnSpanOf) } ?: return null
+        // Colonnes de chaque cellule, en sautant celles qu'une cellule fusionnée d'une rangée
+        // précédente occupe encore ; et, sous chaque rangée, les colonnes qui continuent.
+        val occupied = List(rows.size) { HashSet<Int>() }
+        val continued = List(rows.size) { sortedSetOf<Int>() }
+        val cellColumns = cellsByRow.mapIndexed { rowIndex, cells ->
+            var column = 0
+            cells.map { cell ->
+                while (column in occupied[rowIndex]) column++
+                val span = columnSpanOf(cell)
+                val rowSpan = rowSpanOf(cell, rows.size - rowIndex)
+                for (below in rowIndex + 1 until rowIndex + rowSpan) {
+                    for (c in column until column + span) occupied[below] += c
+                }
+                for (r in rowIndex until rowIndex + rowSpan - 1) {
+                    for (c in column until column + span) continued[r] += c
+                }
+                column.also { column += span }
+            }
+        }
+        val columnCount = maxOf(
+            cellsByRow.indices.maxOfOrNull { r -> cellsByRow[r].indices.maxOfOrNull { i -> cellColumns[r][i] + columnSpanOf(cellsByRow[r][i]) } ?: 0 } ?: 0,
+            occupied.maxOfOrNull { (it.maxOrNull() ?: -1) + 1 } ?: 0,
+        )
         if (columnCount < 2) return null
         val cellTexts = cellsByRow.mapIndexed { index, cells ->
             val scale = computedScale(rows[index])
@@ -881,7 +902,6 @@ class JsoupChapterParser {
             val spans = mutableListOf<Span>()
             val images = mutableListOf<InlineImage>()
             val cells = mutableListOf<TableCell>()
-            var column = 0
             cellsByRow[rowIndex].forEachIndexed { cellIndex, cell ->
                 val content = cellTexts[rowIndex][cellIndex]
                 if (content.plainText.isNotEmpty() && text.isNotEmpty()) text.append(TABLE_CELL_SEPARATOR)
@@ -889,9 +909,7 @@ class JsoupChapterParser {
                 text.append(content.plainText)
                 content.spans.mapTo(spans) { it.copy(start = it.start + start, end = it.end + start) }
                 content.inlineImages.mapTo(images) { it.copy(offset = it.offset + start) }
-                val span = columnSpanOf(cell)
-                cells += TableCell(start, text.length, column, span, cellAlignmentOf(cell))
-                column += span
+                cells += TableCell(start, text.length, cellColumns[rowIndex][cellIndex], columnSpanOf(cell), cellAlignmentOf(cell))
             }
             if (text.isBlank()) return@forEachIndexed
             val richText = StyledText(text.toString(), spans, images)
@@ -899,7 +917,12 @@ class JsoupChapterParser {
                 richText = richText,
                 globalOffsetRange = offset until (offset + richText.plainText.length),
                 fontScale = computedScale(row),
-                tableRow = TableRow(tableId = startOffset, columnCount = columnCount, cells = cells),
+                tableRow = TableRow(
+                    tableId = startOffset,
+                    columnCount = columnCount,
+                    cells = cells,
+                    continuedColumns = columnRanges(continued[rowIndex]),
+                ),
                 direction = directionOf(row),
             )
             offset += richText.plainText.length + BLOCK_SEPARATOR.length
@@ -908,6 +931,22 @@ class JsoupChapterParser {
     }
 
     private fun columnSpanOf(cell: Element): Int = (cell.attr("colspan").toIntOrNull() ?: 1).coerceIn(1, MAX_COLUMN_SPAN)
+
+    /** Rangées que couvre [cell], dans la limite des [remaining] rangées du tableau ; `0` les prend toutes, comme en HTML. */
+    private fun rowSpanOf(cell: Element, remaining: Int): Int = when (val span = cell.attr("rowspan").trim().toIntOrNull() ?: 1) {
+        0 -> remaining
+        else -> span.coerceIn(1, remaining)
+    }
+
+    /** Colonnes [columns] regroupées en plages contiguës. */
+    private fun columnRanges(columns: Set<Int>): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        for (c in columns.sorted()) {
+            val last = ranges.lastOrNull()
+            if (last != null && last.last + 1 == c) ranges[ranges.lastIndex] = last.first..c else ranges += c..c
+        }
+        return ranges
+    }
 
     /** Alignement d'une cellule : son CSS, puis l'attribut `align` des anciens tableaux, puis la rangée. */
     private fun cellAlignmentOf(cell: Element): BlockAlignment {
