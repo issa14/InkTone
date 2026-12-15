@@ -752,9 +752,9 @@ fun ReaderScreen(
         // un swipe manuels (sans TTS), car currentSentenceIndex n'est
         // mis à jour que par le TTS ou une navigation explicite — jamais
         // par le simple geste de lecture. Page réellement affichée en
-        // mode pagé (swipe manuel inclus, remontée par PagedChapterContent) :
+        // mode pagé, remontée par PagedChapterContent (swipe manuel et changement
+        // de chapitre inclus) :
         var pagedLivePageIndex by remember { mutableIntStateOf(0) }
-        LaunchedEffect(state.currentChapterIndex) { pagedLivePageIndex = 0 }
 
         // 3c.4 — bornes fenêtre de la sélection active, par mode. SCROLL :
         // union des bornes des phrases sélectionnées (SnapshotStateMap,

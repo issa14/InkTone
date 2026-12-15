@@ -353,6 +353,9 @@ internal fun PagedChapterContent(
             previousChapterIndex = chapter?.index
             previousPageCount = pageCount
             programmaticTargetPage = null
+            // Le pager d'un chapitre naît sur sa page d'arrivée (la dernière en revenant en
+            // arrière) : aucun défilement ne la remonterait ensuite au compteur.
+            onPageChanged((settled - leading).takeIf { it in 0 until pageCount } ?: 0)
             if (pendingChapterLanding?.let {
                     it.chapterIndex == chapter?.index && it.page == ChapterLandingPage.FIRST_PAGE
                 } == true
