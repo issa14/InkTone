@@ -365,6 +365,14 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `la marge d'une section fusionne avec celle de son premier paragraphe`() {
+        val html = "<html><head><style>p { margin: 0 } .section { margin-top: 3em } .bas { margin-bottom: 2em }</style></head><body>" +
+            "<p>Un long premier paragraphe.</p><div class=\"bas\"><p>Un deuxieme paragraphe.</p></div>" +
+            "<div class=\"section\"><p>Nouvelle section.</p><p>Suite de la section.</p></div></body></html>"
+        assertEquals(listOf(0f, 0f, 3f, 0f), paragraphs(parseWithCss(html)).map { it.spaceBeforeEm })
+    }
+
+    @Test
     fun `l'ecart d'un livre sans css releve du lecteur`() {
         val html = "<html><body><p>Un.</p><p>Deux.</p><p>Trois.</p></body></html>"
         assertTrue(paragraphs(parse(html)).all { it.spaceBeforeEm == 0f })

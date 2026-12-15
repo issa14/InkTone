@@ -446,7 +446,10 @@ class JsoupChapterParser {
     private fun extractBlocksFromElement(element: Element, runningOffset: Int, chapterHref: String): List<BookBlock> {
         val blocks = extractBlocksFromElementUnaligned(element, runningOffset, chapterHref)
         // Un conteneur laisse alignement et retrait à ses enfants, qui les lisent chacun sur leurs ancêtres.
-        if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) return withListLayout(element, blocks)
+        if (blocks.isEmpty() || element.normalName() in STRUCTURAL_TAGS || hasBlockLevelChild(element)) {
+            if (element.normalName() !in STRUCTURAL_TAGS) recordVerticalMargins(element, blocks)
+            return withListLayout(element, blocks)
+        }
         val alignment = alignmentOf(element)
         val indent = indentOf(element)
         // Taille du bloc : celle dont l'extraction de son texte est partie ([extractRichText]).
@@ -522,7 +525,8 @@ class JsoupChapterParser {
 
     /**
      * Note les marges verticales de [element], dans la taille du texte courant : celle du haut sur
-     * son premier paragraphe, celle du bas sur le dernier. Sans CSS, celles d'un navigateur.
+     * son premier paragraphe, celle du bas sur le dernier. Sans CSS, celles d'un navigateur. Celles
+     * d'un conteneur fusionnent avec celles de son premier et de son dernier enfant : la plus grande.
      */
     private fun recordVerticalMargins(element: Element, blocks: List<BookBlock>) {
         val sink = marginSink.get() ?: return
@@ -532,8 +536,8 @@ class JsoupChapterParser {
         val scale = computedScale(element)
         val top = (element.attr(MARGIN_TOP_ATTRIBUTE).toFloatOrNull() ?: default) * scale
         val bottom = (element.attr(MARGIN_BOTTOM_ATTRIBUTE).toFloatOrNull() ?: default) * scale
-        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { FloatArray(2) }[0] = top
-        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { FloatArray(2) }[1] = bottom
+        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { FloatArray(2) }.let { it[0] = maxOf(it[0], top) }
+        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { FloatArray(2) }.let { it[1] = maxOf(it[1], bottom) }
     }
 
     /**

@@ -188,7 +188,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 25 : formules MathML écrites en ligne au lieu de leurs jetons collés.
          * 26 : espaces verticaux propres du livre (marges) ; texte et offsets inchangés.
          * 27 : polices intégrées au livre (`@font-face`) et passages qui les demandent.
+         * 28 : marges verticales des conteneurs, fusionnées avec celles de leurs paragraphes.
          */
-        const val PARSER_VERSION = 27
+        const val PARSER_VERSION = 28
     }
 }

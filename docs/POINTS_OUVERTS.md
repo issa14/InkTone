@@ -61,9 +61,8 @@ découlent pour la plupart.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les polices intégrées en WOFF (Android ne charge que TrueType et
   OpenType ; aucune dans la bibliothèque Calibre), les marges de
-  fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe), les
-  marges verticales d'un conteneur (seules celles d'un paragraphe comptent)
-  et les longueurs en pourcentage, rapportées à une largeur que le parseur ne
+  fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe) et
+  les longueurs en pourcentage, rapportées à une largeur que le parseur ne
   connaît pas.
 - **Couleurs du livre ignorées** : tailles, marges et retraits du livre sont
   toujours rendus, et ses polices intégrées avec le choix « Police du livre » ;
