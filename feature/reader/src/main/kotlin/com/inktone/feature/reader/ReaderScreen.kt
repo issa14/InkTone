@@ -1,6 +1,8 @@
 package com.inktone.feature.reader
 
 import com.inktone.domain.model.progressionPercent
+import com.inktone.feature.reader.rendering.ImageViewer
+import com.inktone.feature.reader.rendering.LocalImageViewer
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
 import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.core.ui.R as UiR
@@ -80,6 +82,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -1148,8 +1151,15 @@ fun ReaderScreen(
                 LinkTarget.None -> Unit
             }
         }
+        // Survit à la rotation : tourner le téléphone garde l'image ouverte, en paysage.
+        var viewedImageHref by rememberSaveable { mutableStateOf<String?>(null) }
+        var viewedImageAlt by rememberSaveable { mutableStateOf<String?>(null) }
         CompositionLocalProvider(
             LocalImageLoader provides (epubImageLoader ?: LocalImageLoader.current),
+            LocalImageViewer provides { href, alt ->
+                viewedImageHref = href
+                viewedImageAlt = alt
+            },
             LocalLinkTapHandler provides onLinkTapped,
             LocalLinkColor provides ThemeColors.link(state.resolvedTheme),
             LocalReaderImageFilter provides remember(state.resolvedTheme) { ThemeColors.imageFilter(state.resolvedTheme) },
@@ -1159,6 +1169,14 @@ fun ReaderScreen(
                 backgroundColor = ThemeColors.selectionBackground(state.resolvedTheme),
             ),
         ) {
+        viewedImageHref?.takeIf { state.publicationId.isNotEmpty() }?.let { href ->
+            ImageViewer(
+                publicationId = state.publicationId,
+                href = href,
+                alt = viewedImageAlt,
+                onDismiss = { viewedImageHref = null },
+            )
+        }
         // Colonne bornée et centrée sur écran large (audit UI P1-5). La borne
         // s'applique à la zone mesurée elle-même : pagination et rendu en
         // déduisent la même largeur. Une page PDF garde toute la largeur.

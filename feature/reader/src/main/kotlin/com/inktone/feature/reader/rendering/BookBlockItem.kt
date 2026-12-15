@@ -189,6 +189,7 @@ fun BookBlockItem(
                             Modifier.heightIn(min = 100.dp, max = 300.dp)
                         },
                     )
+                    .bookImageGestures(block.href, block.alt, onClick)
                     .semantics {
                         block.alt?.let { contentDescription = it }
                     },

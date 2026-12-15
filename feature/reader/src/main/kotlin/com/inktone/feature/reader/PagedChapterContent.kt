@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.text.BasicText
+import com.inktone.feature.reader.rendering.bookImageGestures
 import com.inktone.feature.reader.rendering.NoteMarkSize
 import com.inktone.feature.reader.rendering.drawNoteMarks
 import com.inktone.feature.reader.rendering.rememberNoteMarkPainter
@@ -776,7 +777,8 @@ private fun ThresholdPage(
 
 /**
  * Page d'illustration du mode paginé (audit UX D48) : l'image entière, mise à
- * l'échelle de la page. Un tap bascule les commandes, comme sur une page de texte.
+ * l'échelle de la page. Un tap bascule les commandes, comme sur une page de texte ;
+ * un appui long l'ouvre dans la visionneuse.
  */
 @Composable
 private fun PagedImage(
@@ -785,10 +787,9 @@ private fun PagedImage(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    val latestOnClick = rememberUpdatedState(onClick)
     Box(
         modifier = modifier
-            .pointerInput(Unit) { detectTapGestures { latestOnClick.value() } }
+            .bookImageGestures(image.href, image.alt, onClick)
             .semantics { image.alt?.let { contentDescription = it } },
         contentAlignment = Alignment.Center,
     ) {

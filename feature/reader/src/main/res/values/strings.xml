@@ -188,6 +188,8 @@
     <string name="pdf_unreadable_title">Unreadable page</string>
     <string name="pdf_unreadable_message">This page of the document can\'t be displayed.</string>
     <string name="block_image">Image</string>
+    <string name="image_viewer_open">Enlarge image</string>
+    <string name="image_viewer_close">Close image</string>
     <string name="block_toggle_controls">Show or hide controls</string>
     <string name="block_select">Select</string>
     <!-- Erreurs du lecteur -->
