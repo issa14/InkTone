@@ -190,7 +190,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 27 : polices intégrées au livre (`@font-face`) et passages qui les demandent.
          * 28 : marges verticales des conteneurs, fusionnées avec celles de leurs paragraphes.
          * 29 : tableaux à cellules fusionnées sur plusieurs rangées (`rowspan`) dessinés en grille.
+         * 30 : retrait de début d'un texte de droite à gauche tiré de sa marge de droite.
          */
-        const val PARSER_VERSION = 29
+        const val PARSER_VERSION = 30
     }
 }

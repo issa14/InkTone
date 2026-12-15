@@ -28,9 +28,17 @@ internal data class CssEffect(
     val monospace: Boolean? = null,
     val textTransform: CssTextTransform? = null,
     val fontSize: CssFontSize? = null,
-    /** `margin-left` et `padding-left` (ou leur côté de début), en em de l'élément ; négatifs permis. */
-    val marginStartEm: Float? = null,
-    val paddingStartEm: Float? = null,
+    /**
+     * Marges et retraits intérieurs de côté, en em de l'élément ; négatifs permis. Gauche et droite
+     * sont physiques ; `*-inline-start` suit le sens d'écriture. Le parseur en tire le retrait de
+     * début de l'élément selon son sens.
+     */
+    val marginLeftEm: Float? = null,
+    val marginRightEm: Float? = null,
+    val marginInlineStartEm: Float? = null,
+    val paddingLeftEm: Float? = null,
+    val paddingRightEm: Float? = null,
+    val paddingInlineStartEm: Float? = null,
     /** `direction` ; `null` = non précisé. */
     val direction: BlockDirection? = null,
     /** `margin-top` et `margin-bottom`, en em de l'élément. */
@@ -51,8 +59,12 @@ internal data class CssEffect(
         monospace = other.monospace ?: monospace,
         textTransform = other.textTransform ?: textTransform,
         fontSize = other.fontSize ?: fontSize,
-        marginStartEm = other.marginStartEm ?: marginStartEm,
-        paddingStartEm = other.paddingStartEm ?: paddingStartEm,
+        marginLeftEm = other.marginLeftEm ?: marginLeftEm,
+        marginRightEm = other.marginRightEm ?: marginRightEm,
+        marginInlineStartEm = other.marginInlineStartEm ?: marginInlineStartEm,
+        paddingLeftEm = other.paddingLeftEm ?: paddingLeftEm,
+        paddingRightEm = other.paddingRightEm ?: paddingRightEm,
+        paddingInlineStartEm = other.paddingInlineStartEm ?: paddingInlineStartEm,
         direction = other.direction ?: direction,
         marginTopEm = other.marginTopEm ?: marginTopEm,
         marginBottomEm = other.marginBottomEm ?: marginBottomEm,
@@ -332,16 +344,21 @@ internal fun parseDeclarations(block: String): CssEffect {
                 )
                 // Négatif : retrait suspendu des vers et des bibliographies, sous une marge de début.
                 "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(-MAX_INDENT_EM, MAX_INDENT_EM)) } ?: CssEffect()
-                "margin-left", "margin-inline-start" -> parseEmLength(value)?.let { CssEffect(marginStartEm = it) } ?: CssEffect()
-                "padding-left", "padding-inline-start" -> parseEmLength(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
+                "margin-left" -> CssEffect(marginLeftEm = parseEmLength(value))
+                "margin-right" -> CssEffect(marginRightEm = parseEmLength(value))
+                "margin-inline-start" -> CssEffect(marginInlineStartEm = parseEmLength(value))
+                "padding-left" -> CssEffect(paddingLeftEm = parseEmLength(value))
+                "padding-right" -> CssEffect(paddingRightEm = parseEmLength(value))
+                "padding-inline-start" -> CssEffect(paddingInlineStartEm = parseEmLength(value))
                 "margin" -> CssEffect(
-                    marginStartEm = startOfShorthand(value),
+                    marginLeftEm = sideOfShorthand(value, LEFT),
+                    marginRightEm = sideOfShorthand(value, RIGHT),
                     marginTopEm = sideOfShorthand(value, TOP),
                     marginBottomEm = sideOfShorthand(value, BOTTOM),
                 )
                 "margin-top" -> CssEffect(marginTopEm = parseEmLength(value))
                 "margin-bottom" -> CssEffect(marginBottomEm = parseEmLength(value))
-                "padding" -> startOfShorthand(value)?.let { CssEffect(paddingStartEm = it) } ?: CssEffect()
+                "padding" -> CssEffect(paddingLeftEm = sideOfShorthand(value, LEFT), paddingRightEm = sideOfShorthand(value, RIGHT))
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
                     "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)
@@ -374,10 +391,8 @@ internal fun parseDeclarations(block: String): CssEffect {
     return effect
 }
 
-/** Côté gauche d'un raccourci `margin` ou `padding` (une à quatre valeurs), en em ; `null` s'il n'est pas une longueur. */
-private fun startOfShorthand(value: String): Float? = sideOfShorthand(value, LEFT)
-
 private const val TOP = 0
+private const val RIGHT = 1
 private const val BOTTOM = 2
 private const val LEFT = 3
 

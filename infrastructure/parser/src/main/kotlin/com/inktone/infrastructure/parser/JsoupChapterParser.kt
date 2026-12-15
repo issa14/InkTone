@@ -212,8 +212,12 @@ class JsoupChapterParser {
             effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
             effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
             effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
-            effect.marginStartEm?.let { element.attr(MARGIN_START_ATTRIBUTE, it.toString()) }
-            effect.paddingStartEm?.let { element.attr(PADDING_START_ATTRIBUTE, it.toString()) }
+            effect.marginLeftEm?.let { element.attr(MARGIN_LEFT_ATTRIBUTE, it.toString()) }
+            effect.marginRightEm?.let { element.attr(MARGIN_RIGHT_ATTRIBUTE, it.toString()) }
+            effect.marginInlineStartEm?.let { element.attr(MARGIN_INLINE_START_ATTRIBUTE, it.toString()) }
+            effect.paddingLeftEm?.let { element.attr(PADDING_LEFT_ATTRIBUTE, it.toString()) }
+            effect.paddingRightEm?.let { element.attr(PADDING_RIGHT_ATTRIBUTE, it.toString()) }
+            effect.paddingInlineStartEm?.let { element.attr(PADDING_INLINE_START_ATTRIBUTE, it.toString()) }
             effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
             effect.marginTopEm?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.toString()) }
             effect.marginBottomEm?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.toString()) }
@@ -505,8 +509,12 @@ class JsoupChapterParser {
         var indent = 0f
         for (e in ancestorsFromTop(element)) {
             scale = scaleOf(e, scale)
-            val margin = e.attr(MARGIN_START_ATTRIBUTE).toFloatOrNull() ?: defaultMarginStart(e.normalName())
-            val padding = e.attr(PADDING_START_ATTRIBUTE).toFloatOrNull() ?: defaultPaddingStart(e.normalName())
+            // Le début d'une ligne écrite de droite à gauche est à droite : la marge de droite le retire.
+            val rtl = directionOf(e) == BlockDirection.RTL
+            fun side(inlineStart: String, left: String, right: String): Float? =
+                e.attr(inlineStart).toFloatOrNull() ?: e.attr(if (rtl) right else left).toFloatOrNull()
+            val margin = side(MARGIN_INLINE_START_ATTRIBUTE, MARGIN_LEFT_ATTRIBUTE, MARGIN_RIGHT_ATTRIBUTE) ?: defaultMarginStart(e.normalName())
+            val padding = side(PADDING_INLINE_START_ATTRIBUTE, PADDING_LEFT_ATTRIBUTE, PADDING_RIGHT_ATTRIBUTE) ?: defaultPaddingStart(e.normalName())
             indent += (margin + padding) * scale
         }
         // Au dixième d'em : un écart plus fin ne se voit pas, et ne doit pas couper le texte en paragraphes distincts.
@@ -1877,8 +1885,12 @@ class JsoupChapterParser {
         private const val MAX_START_INDENT_EM = 6f
 
         /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
-        private const val MARGIN_START_ATTRIBUTE = "data-inktone-margin-start"
-        private const val PADDING_START_ATTRIBUTE = "data-inktone-padding-start"
+        private const val MARGIN_LEFT_ATTRIBUTE = "data-inktone-margin-left"
+        private const val MARGIN_RIGHT_ATTRIBUTE = "data-inktone-margin-right"
+        private const val MARGIN_INLINE_START_ATTRIBUTE = "data-inktone-margin-inline-start"
+        private const val PADDING_LEFT_ATTRIBUTE = "data-inktone-padding-left"
+        private const val PADDING_RIGHT_ATTRIBUTE = "data-inktone-padding-right"
+        private const val PADDING_INLINE_START_ATTRIBUTE = "data-inktone-padding-inline-start"
 
         /**
          * Attribut posé par [applyStyles] : la police intégrée que `font-family` choisit, ou

@@ -357,6 +357,14 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `dans un texte de droite a gauche, la marge de droite est celle du debut`() {
+        val html = "<html><head><style>.cite { margin-right: 2em; margin-left: 5em }</style></head><body dir=\"rtl\">" +
+            "<p>Premier paragraphe assez long du chapitre.</p><p>Deuxieme paragraphe assez long du chapitre.</p>" +
+            "<p class=\"cite\">Citation.</p><p dir=\"ltr\" class=\"cite\">Quote.</p></body></html>"
+        assertEquals(listOf(0f, 0f, 2f, 5f), paragraphs(parseWithCss(html)).map { it.startIndentEm })
+    }
+
+    @Test
     fun `un saut de scene ecrit en marge garde son espace, au-dela de l'ecart courant`() {
         val html = "<html><head><style>p { margin: 0 } .scene { margin-top: 2em } .fin { margin-bottom: 3em }</style></head><body>" +
             "<p>Un long premier paragraphe.</p><p>Un deuxieme paragraphe courant.</p><p class=\"scene\">Ailleurs.</p>" +

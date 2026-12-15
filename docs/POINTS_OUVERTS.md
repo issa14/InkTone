@@ -74,9 +74,8 @@ découlent pour la plupart.
   d'une mise en page à deux dimensions : barre de fraction, bornes empilées
   d'une somme, matrices. Il faudrait un moteur de formules, ou leur rendu en
   image.
-- **Texte vertical et marges d'un livre de droite à gauche** : le sens d'un
-  paragraphe et l'ordre des pages (`page-progression-direction`) sont rendus,
-  mais `margin-left` y est lu comme la marge de début. Le texte vertical
+- **Texte vertical** : le sens d'un paragraphe, ses marges et l'ordre des
+  pages d'un livre de droite à gauche sont rendus, mais le texte vertical
   (`writing-mode`) n'a aucun rendu : Compose ne met pas de texte en colonnes
   verticales, il faudrait un moteur à part. Hors de la cible francophone.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
