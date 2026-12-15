@@ -76,6 +76,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +93,7 @@ import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -135,6 +137,7 @@ import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingTheme
@@ -158,6 +161,7 @@ import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -467,6 +471,30 @@ fun ReaderScreen(
         val scrollState = rememberLazyListState()
         // ADR-029 — paragraphes composés et leur mise en page, pour les poignées et le popup.
         val selectionRegistry = remember(state.currentChapterIndex) { VisibleTextRegistry() }
+        // Haut fenêtre de la zone de texte du défilement (marge comprise) : la ligne qui s'y
+        // trouve est la position, et l'ancrage y ramène la ligne de la position.
+        val scrollContentTopInWindow = remember { mutableFloatStateOf(0f) }
+        // L'effet d'ancrage vit plus longtemps qu'un registre, recréé à chaque chapitre.
+        val latestSelectionRegistry = rememberUpdatedState(selectionRegistry)
+
+        /**
+         * Met la ligne du caractère [offset] en haut de la zone de texte. Attend que le
+         * paragraphe [block] soit posé en tête (ou la fin atteinte) : mesurée sur la mise en
+         * page d'avant le saut, la ligne donnerait un écart faux.
+         */
+        suspend fun alignLineToTop(block: Int, offset: Int?) {
+            if (offset == null) return
+            withTimeoutOrNull(LINE_ALIGN_WAIT_MS) {
+                snapshotFlow { scrollState.firstVisibleItemIndex == block || !scrollState.canScrollForward }.first { it }
+                while (true) {
+                    withFrameNanos { }
+                    val lineTop = latestSelectionRegistry.value.lineTopInWindow(offset) ?: continue
+                    val delta = lineTop - scrollContentTopInWindow.floatValue
+                    if (abs(delta) >= 1f) scrollState.scrollBy(delta)
+                    break
+                }
+            }
+        }
         var isDraggingSelectionHandle by remember { mutableStateOf(false) }
 
         val freeSelectedRange = state.freeSelectionRange
@@ -528,6 +556,16 @@ fun ReaderScreen(
         var anchoredChapter by remember { mutableStateOf<ChapterAnchorKey?>(null) }
         // Chapitre à ouvrir par sa fin : on y revient en tirant au-dessus du début du suivant.
         var landAtEndOfChapter by remember { mutableStateOf<Int?>(null) }
+        // Position de la liste laissée par l'ancrage. Tant qu'elle n'a pas bougé, la position
+        // reste la cible : en fin de chapitre la liste bute avant d'y amener la ligne, et la
+        // ligne alors en haut ferait reculer d'une page au retour en mode paginé.
+        var anchoredListPosition by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+        LaunchedEffect(anchoredListPosition) {
+            val anchored = anchoredListPosition ?: return@LaunchedEffect
+            snapshotFlow { scrollState.firstVisibleItemIndex to scrollState.firstVisibleItemScrollOffset }
+                .first { it != anchored }
+            anchoredListPosition = null
+        }
         // Déclencheurs COLLECTÉS (`snapshotFlow`), jamais lus en clés
         // d'effet : une clé se lit pendant la composition et recomposait
         // tout l'écran à chaque phrase. `collectLatest` conserve la sémantique
@@ -538,9 +576,19 @@ fun ReaderScreen(
                 // Clé de contenu (pas seulement `sentences.size`) : un chapitre
                 // évincé puis rechargé garde ses phrases mais retrouve ses
                 // blocs — la liste change, il faut ré-ancrer.
-                Triple(live.currentChapterIndex, live.currentSentenceIndex, ChapterAnchorKey.of(live.currentChapter))
-            }.collectLatest { (chapterIndex, sentenceIndex, _) ->
+                Triple(live.currentChapterIndex, live.currentSentenceIndex, ChapterAnchorKey.of(live.currentChapter)) to
+                    live.readingMode
+            }.collectLatest { (key, readingMode) ->
+            val (chapterIndex, sentenceIndex, _) = key
             val live = uiState.value
+            // Hors défilement, la liste n'est pas affichée : rien à y caler, et la position
+            // qu'elle garde ne vaut plus rien au retour. La remontée reste fermée jusqu'à
+            // l'ancrage qui suivra ce retour, traité comme une arrivée dans le chapitre.
+            if (readingMode != ReadingMode.SCROLL) {
+                anchoredChapter = null
+                previousChapterIndexForAnchor = null
+                return@collectLatest
+            }
             // L'auto-scroll TTS (effet suivant, `animateScrollToItem`) est
             // seul responsable pendant la lecture — ne pas le contredire ici.
             // La remontée manuelle est de toute façon ignorée pendant le TTS
@@ -597,17 +645,37 @@ fun ReaderScreen(
                 if (live.currentChapter?.sentences?.isNotEmpty() == true) anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
                 return@collectLatest
             }
+            // Paragraphe, puis sa ligne : la position est un caractère, pas un début de paragraphe.
+            // Seul un paragraphe a des lignes au registre ; un titre ou une image est déjà en tête.
+            val lineOffset = live.viewportCharOffset.takeIf {
+                (live.currentChapter?.content as? ChapterContent.Rich)?.blocks
+                    ?.getOrNull(targetBlock) is BookBlock.ParagraphBlock
+            }
             if (scrollState.layoutInfo.shownChapter() == chapterIndex) {
                 isProgrammaticScroll = true
                 try {
                     scrollState.scrollToItem(targetBlock)
+                    alignLineToTop(targetBlock, lineOffset)
+                    anchoredListPosition = scrollState.firstVisibleItemIndex to scrollState.firstVisibleItemScrollOffset
                 } finally {
                     isProgrammaticScroll = false
                 }
             } else {
                 // La liste montre encore l'ancien chapitre : `scrollToItem` viserait ses
                 // paragraphes. Appliqué à la prochaine mise en page, celle du chapitre visé.
-                scrollState.requestScrollToItem(targetBlock)
+                isProgrammaticScroll = true
+                try {
+                    scrollState.requestScrollToItem(targetBlock)
+                    val shown = withTimeoutOrNull(LINE_ALIGN_WAIT_MS) {
+                        snapshotFlow { scrollState.layoutInfo.shownChapter() }.first { it == chapterIndex }
+                    }
+                    if (shown != null) {
+                        alignLineToTop(targetBlock, lineOffset)
+                        anchoredListPosition = scrollState.firstVisibleItemIndex to scrollState.firstVisibleItemScrollOffset
+                    }
+                } finally {
+                    isProgrammaticScroll = false
+                }
             }
             anchoredChapter = ChapterAnchorKey.of(live.currentChapter)
             }
@@ -650,24 +718,32 @@ fun ReaderScreen(
             }
         }
         val currentAnchorKey = ChapterAnchorKey.of(state.currentChapter)
-        val topmostVisibleSentenceIndex = remember(state.currentChapter) {
-            derivedStateOf {
+        // Phrase et caractère de la ligne en haut de l'écran.
+        val topmostVisiblePosition = remember(state.currentChapter) {
+            derivedStateOf<Pair<Int, Int?>?> {
                 if (isProgrammaticScroll) return@derivedStateOf null
                 // Liste pas encore ancrée sur CE chapitre : sa position
                 // visible n'est pas celle du lecteur, ne rien remonter.
                 if (anchoredChapter != currentAnchorKey) return@derivedStateOf null
+                if (anchoredListPosition != null) return@derivedStateOf null
                 val firstVisibleBlock = firstReadBlockIndex(scrollState.layoutInfo.visibleItemsInfo, uiState.value.currentChapterIndex)
                     ?: return@derivedStateOf null
-                // Le paragraphe en tête est déjà celui de la phrase courante
-                // (après un ancrage, une pause du TTS, un signet en milieu de
-                // paragraphe) : la position ne change pas. Remonter la
-                // PREMIÈRE phrase du paragraphe ramenait le lecteur quelques
-                // phrases en arrière — la progression reculait sans geste.
                 val live = uiState.value
-                val currentBlock = live.currentChapter?.sentences
-                    ?.getOrNull(live.currentSentenceIndex)?.blockIndex
-                if (currentBlock == firstVisibleBlock) live.currentSentenceIndex
-                else firstSentenceIndexByBlock[firstVisibleBlock]
+                val chapter = live.currentChapter ?: return@derivedStateOf null
+                selectionRegistry.version
+                // Un titre ou une image en tête n'est pas inscrit au registre : la ligne trouvée
+                // serait celle du paragraphe suivant, et l'ancrage masquerait ce qui le précède.
+                val topIsParagraph = (chapter.content as? ChapterContent.Rich)?.blocks
+                    ?.getOrNull(firstVisibleBlock) is BookBlock.ParagraphBlock
+                val atLine = selectionRegistry.lineStartBelow(scrollContentTopInWindow.floatValue)
+                    ?.let(chapter::sentenceAtOffset)
+                    ?.takeIf { (index, _) -> topIsParagraph || chapter.sentences[index].blockIndex == firstVisibleBlock }
+                if (atLine != null) return@derivedStateOf atLine
+                // Le paragraphe en tête est déjà celui de la phrase courante : la position ne
+                // change pas. Remonter sa PREMIÈRE phrase ramenait le lecteur en arrière.
+                val currentBlock = chapter.sentences.getOrNull(live.currentSentenceIndex)?.blockIndex
+                if (currentBlock == firstVisibleBlock) live.currentSentenceIndex to live.currentCharOffset
+                else firstSentenceIndexByBlock[firstVisibleBlock]?.let { it to null }
             }
         }
 
@@ -835,7 +911,7 @@ fun ReaderScreen(
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
         // règle d'adoption à 3 pages. `null` tant que le chapitre n'est pas entièrement mesuré.
-        val scrollPositionIntent: (Int) -> ReaderIntent = { sentenceIndex ->
+        val scrollPositionIntent: (Int, Int?) -> ReaderIntent = { sentenceIndex, charOffset ->
             val live = uiState.value
             val chapter = live.currentChapter
             val measured = chapter != null && pagination.isMeasurementComplete(chapter)
@@ -843,12 +919,13 @@ fun ReaderScreen(
                 ?.takeIf { it.chapterIndex == live.currentChapterIndex }
             ReaderIntent.UpdateScrollPosition(
                 sentenceIndex = sentenceIndex,
-                pageIndex = if (measured) pagination.pageIndexAt(live.currentChapterIndex, sentenceIndex) else null,
+                pageIndex = if (measured) pagination.pageIndexAt(live.currentChapterIndex, sentenceIndex, charOffset) else null,
                 detourTargetPageIndex = if (measured && detourTarget != null) {
                     pagination.pageIndexAt(live.currentChapterIndex, detourTarget.sentenceIndex)
                 } else {
                     null
                 },
+                charOffset = charOffset,
             )
         }
 
@@ -861,15 +938,19 @@ fun ReaderScreen(
         // Collecté, jamais lu en clé : le premier paragraphe visible change à
         // chaque paragraphe franchi, et sa lecture en clé d'effet recomposait
         // tout l'écran à ce rythme (cause mesurée, en plus de l'état).
-        LaunchedEffect(topmostVisibleSentenceIndex) {
-            snapshotFlow { topmostVisibleSentenceIndex.value to uiState.value.readingMode }
-                .collect { (index, readingMode) ->
-                    // Rien à remonter si la position ne change pas — et surtout
-                    // ne pas armer la garde anti-écho pour un écho qui ne
-                    // viendra jamais (elle avalerait la navigation suivante).
-                    if (index != null && readingMode == ReadingMode.SCROLL && index != uiState.value.currentSentenceIndex) {
+        LaunchedEffect(topmostVisiblePosition) {
+            snapshotFlow { topmostVisiblePosition.value to uiState.value.readingMode }
+                .collect { (position, readingMode) ->
+                    if (position == null || readingMode != ReadingMode.SCROLL) return@collect
+                    val (index, charOffset) = position
+                    val live = uiState.value
+                    // Garde anti-écho armée seulement si la phrase change : l'ancrage n'est
+                    // relancé que par elle, et une garde sans écho avalerait la navigation suivante.
+                    if (index != live.currentSentenceIndex) {
                         lastManuallyEmittedSentenceIndex = index
-                        viewModel.onIntent(scrollPositionIntent(index))
+                        viewModel.onIntent(scrollPositionIntent(index, charOffset))
+                    } else if (charOffset != live.currentCharOffset) {
+                        viewModel.onIntent(scrollPositionIntent(index, charOffset))
                     }
                 }
         }
@@ -882,7 +963,8 @@ fun ReaderScreen(
                 ?.takeIf { pagination.isMeasurementComplete(it) }
                 ?.let { chapter ->
                     pagination.sentenceRangeOf(
-                        chapter.index, pagination.pageIndexAt(chapter.index, uiState.value.currentSentenceIndex),
+                        chapter.index,
+                        pagination.pageIndexAt(chapter.index, uiState.value.currentSentenceIndex, uiState.value.viewportCharOffset),
                     )
                 }
         }
@@ -1410,6 +1492,9 @@ fun ReaderScreen(
                                 state = scrollState,
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .onGloballyPositioned {
+                                        scrollContentTopInWindow.floatValue = it.positionInWindow().y + paginationPaddingPx
+                                    }
                                     .graphicsLayer { translationY = visualPull.value }
                                     .nestedScroll(chapterTransitionConnection)
                                     // Lot 21, tâche 9 — arrêt de l'auto-scroll
@@ -1503,6 +1588,7 @@ fun ReaderScreen(
                         chapter = state.currentChapter,
                         pagination = pagination,
                         currentSentenceIndex = { uiState.value.currentSentenceIndex },
+                        currentCharOffset = { uiState.value.viewportCharOffset },
                         highlightedWordRange = highlightedWordRangeState,
                         annotations = state.annotations,
                         currentChapterIndex = state.currentChapterIndex,
@@ -1520,8 +1606,8 @@ fun ReaderScreen(
                         reduceMotion = state.reduceMotion,
                         onCurrentLineY = { y -> currentLineYDp = y },
                         onPageChanged = { pageIndex -> pagedLivePageIndex = pageIndex },
-                        onManualPageChange = { sentenceIndex ->
-                            viewModel.onIntent(scrollPositionIntent(sentenceIndex))
+                        onManualPageChange = { sentenceIndex, charOffset ->
+                            viewModel.onIntent(scrollPositionIntent(sentenceIndex, charOffset))
                         },
                         freeSelectedRange = freeSelectedRange,
                         onFreeSelectionChanged = { anchor, focus ->
@@ -1803,7 +1889,7 @@ SelectionActionPopup(
                         val pageIndexInChapter = if (complete) {
                             when (readingMode) {
                                 ReadingMode.PAGED -> pagedLivePageIndex
-                                ReadingMode.SCROLL -> pagination.pageIndexAt(chapter.index, live.currentSentenceIndex)
+                                ReadingMode.SCROLL -> pagination.pageIndexAt(chapter.index, live.currentSentenceIndex, live.viewportCharOffset)
                             }
                         } else {
                             0
@@ -2488,3 +2574,6 @@ internal fun scrollBlockKey(chapterIndex: Int, index: Int, block: com.inktone.do
 
 /** Chapitre d'une clé de [scrollBlockKey] ; null pour une clé d'une autre forme. */
 internal fun chapterOfScrollBlockKey(key: Any): Int? = (key as? String)?.substringBefore('-', "")?.toIntOrNull()
+
+/** Attente maximale de la liste, puis de la ligne visée, avant d'y caler la position. */
+private const val LINE_ALIGN_WAIT_MS = 1_000L

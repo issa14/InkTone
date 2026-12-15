@@ -84,6 +84,33 @@ internal class VisibleTextRegistry {
         return Rect(topLeft, entry.coordinates!!.localToWindow(Offset(x, layout.getLineBottom(line))))
     }
 
+    /**
+     * Premier caractère de la première ligne dont le milieu passe sous [windowY] : la ligne
+     * en haut de l'écran en défilement. Null si aucun paragraphe composé n'y descend.
+     */
+    fun lineStartBelow(windowY: Float): Int? {
+        val ready = entries.values.filter { it.isReady() }
+            .sortedBy { it.coordinates!!.localToWindow(Offset.Zero).y }
+        for (entry in ready) {
+            val layout = entry.layout!!
+            val localY = windowY - entry.coordinates!!.localToWindow(Offset.Zero).y
+            if (localY >= layout.size.height) continue
+            var line = if (localY <= 0f) 0 else layout.getLineForVerticalPosition(localY)
+            if ((layout.getLineTop(line) + layout.getLineBottom(line)) / 2f < localY) line++
+            if (line >= layout.lineCount) continue
+            return entry.range.first + layout.getLineStart(line)
+        }
+        return null
+    }
+
+    /** Haut fenêtre de la ligne qui porte [charOffset], ou null si son paragraphe n'est pas composé. */
+    fun lineTopInWindow(charOffset: Int): Float? {
+        val entry = entries.values.firstOrNull { charOffset in it.range && it.isReady() } ?: return null
+        val layout = entry.layout!!
+        val local = (charOffset - entry.range.first).coerceIn(0, (layout.layoutInput.text.length - 1).coerceAtLeast(0))
+        return entry.coordinates!!.localToWindow(Offset(0f, layout.getLineTop(layout.getLineForOffset(local)))).y
+    }
+
     /** Bornes fenêtre de la partie visible de [range] (union des blocs), ou null. */
     fun boundsInWindow(range: IntRange): Rect? =
         entries.values

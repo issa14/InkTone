@@ -35,6 +35,7 @@ import com.inktone.domain.model.ReadingOverrides
 import com.inktone.domain.service.PlaybackMetadata
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.model.ReadingState
+import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.ReadingTheme
@@ -281,7 +282,7 @@ class ReaderViewModel @Inject constructor(
                     if (position.sentenceIndex != _state.value.currentSentenceIndex) {
                         _highlightedWordRange.value = null
                     }
-                    _state.value = _state.value.copy(currentSentenceIndex = position.sentenceIndex)
+                    _state.value = _state.value.copy(currentSentenceIndex = position.sentenceIndex, currentCharOffset = null)
                 }
             }
         }
@@ -529,7 +530,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SkipToPreviousSentence -> skipSentence(-1)
             is ReaderIntent.SkipToNextSentence -> skipSentence(1)
             is ReaderIntent.UpdateScrollPosition ->
-                updateScrollPosition(intent.sentenceIndex, intent.pageIndex, intent.detourTargetPageIndex)
+                updateScrollPosition(intent.sentenceIndex, intent.pageIndex, intent.detourTargetPageIndex, intent.charOffset)
             is ReaderIntent.SetTtsSpeed -> setTtsSpeed(intent.speed)
             is ReaderIntent.SetLineHeight -> setLineHeight(intent.multiplier)
             is ReaderIntent.SetReaderMarginStep -> setReaderMarginStep(intent.step)
@@ -632,18 +633,15 @@ class ReaderViewModel @Inject constructor(
      * `onCleared()`, `viewModelScope` est déjà fermé et ses jobs avec lui —
      * `isActive` y vaut toujours faux, et la sauvegarde finale était sautée.
      */
-    private var pendingPosition: PendingPosition? = null
-
-    private data class PendingPosition(val chapterIndex: Int, val sentenceIndex: Int)
+    private var pendingPosition: ViewportPosition? = null
 
     /** Débounce de persistance commun au défilement et au panoramique PDF. */
-    private fun schedulePositionPersist(chapterIndex: Int, sentenceIndex: Int): Job {
-        val pending = PendingPosition(chapterIndex, sentenceIndex)
-        pendingPosition = pending
+    private fun schedulePositionPersist(position: ViewportPosition): Job {
+        pendingPosition = position
         return viewModelScope.launch {
             delay(SCROLL_PERSIST_DEBOUNCE_MS)
             pendingPosition = null
-            persistPosition(chapterIndex = pending.chapterIndex, sentenceIndex = pending.sentenceIndex)
+            persistPosition(position)
         }
     }
 
@@ -670,20 +668,20 @@ class ReaderViewModel @Inject constructor(
      * sa propre position, un second écrivain concurrent créerait la
      * divergence que K3 interdit.
      */
-    private fun updateScrollPosition(sentenceIndex: Int, pageIndex: Int?, detourTargetPageIndex: Int?) {
+    private fun updateScrollPosition(sentenceIndex: Int, pageIndex: Int?, detourTargetPageIndex: Int?, charOffset: Int?) {
         if (_state.value.isPlaying) return
-        if (sentenceIndex == _state.value.currentSentenceIndex) return
+        if (sentenceIndex == _state.value.currentSentenceIndex && charOffset == _state.value.currentCharOffset) return
         val chapterIndex = _state.value.currentChapterIndex
         // Avant la mise à jour de l'état : le crédit lit la phrase d'où l'on part.
         dispatchNavigation(
             NavigationEvent.ViewportMoved(
-                position = ViewportPosition(chapterIndex, sentenceIndex),
+                position = ViewportPosition(chapterIndex, sentenceIndex, charOffset),
                 pageIndex = pageIndex,
                 detourTargetPageIndex = detourTargetPageIndex,
                 isFixedPage = false,
             ),
         )
-        _state.value = _state.value.copy(currentSentenceIndex = sentenceIndex)
+        _state.value = _state.value.copy(currentSentenceIndex = sentenceIndex, currentCharOffset = charOffset)
     }
 
     /**
@@ -700,13 +698,13 @@ class ReaderViewModel @Inject constructor(
                 scrollPersistJob?.cancel()
                 pageOffsetPersistJob?.cancel()
                 pendingPosition = null
-                persistPosition(chapterIndex = position.chapterIndex, sentenceIndex = position.sentenceIndex)
+                persistPosition(position)
             } else if ((event as? NavigationEvent.ViewportMoved)?.isFixedPage == true) {
                 pageOffsetPersistJob?.cancel()
-                pageOffsetPersistJob = schedulePositionPersist(position.chapterIndex, position.sentenceIndex)
+                pageOffsetPersistJob = schedulePositionPersist(position)
             } else {
                 scrollPersistJob?.cancel()
-                scrollPersistJob = schedulePositionPersist(position.chapterIndex, position.sentenceIndex)
+                scrollPersistJob = schedulePositionPersist(position)
             }
         }
         transition.navigateTo?.let { anchor ->
@@ -741,7 +739,7 @@ class ReaderViewModel @Inject constructor(
      * a alors aucune position à protéger.
      */
     private fun detourEvent(): ((ViewportPosition) -> NavigationEvent)? {
-        val current = pendingPosition?.let { ViewportPosition(it.chapterIndex, it.sentenceIndex) }
+        val current = pendingPosition
         val anchor = (_state.value.navigationMode as? NavigationMode.Detour)?.returnAnchor
             ?: currentLocatorOrNull()
             ?: return null
@@ -1587,11 +1585,12 @@ class ReaderViewModel @Inject constructor(
         _highlightedWordRange.value = null
         _state.value = _state.value.copy(
             currentChapterIndex = targetIndex, currentSentenceIndex = sentenceIndex,
+            currentCharOffset = locator.charOffset,
             isTocVisible = false, isBookmarkListVisible = false,
             pageOffsetY = locator.pageOffsetY ?: 0f,
         )
         resetVisualProgress(targetIndex, sentenceIndex)
-        dispatchNavigation(event(ViewportPosition(targetIndex, sentenceIndex)))
+        dispatchNavigation(event(ViewportPosition(targetIndex, sentenceIndex, locator.charOffset)))
         preloadAdjacentChapters(targetIndex)
         if (wasPlaying && resumePlayback) playCurrentSentence()
         if (flashOnArrival) armPendingHighlight(PendingHighlightTarget(targetIndex, sentenceIndex))
@@ -1681,9 +1680,20 @@ class ReaderViewModel @Inject constructor(
         val chapterIndex = _state.value.currentChapterIndex
         val chapter = _state.value.chapters.getOrNull(chapterIndex) ?: return null
         val sentence = chapter.sentences.getOrNull(_state.value.currentSentenceIndex) ?: return null
-        return sentence.startLocator(
-            chapterIndex = chapterIndex, resourceHref = chapter.href,
+        return lineLocator(chapter, sentence, _state.value.currentCharOffset)
+    }
+
+    /** Position de [sentence], précisée par le caractère en haut de l'écran s'il y tombe. */
+    private fun lineLocator(chapter: Chapter, sentence: Sentence, charOffset: Int?): Locator {
+        val start = sentence.startLocator(
+            chapterIndex = chapter.index, resourceHref = chapter.href,
             chapterText = contextTextOf(chapter),
+        )
+        val offset = charOffset?.takeIf { it in sentence.startOffset..sentence.endOffset && it != sentence.startOffset }
+            ?: return start
+        return start.copy(
+            charOffset = offset,
+            text = contextTextOf(chapter)?.let { LocatorText.capture(it, offset) },
         )
     }
 
@@ -1711,7 +1721,7 @@ class ReaderViewModel @Inject constructor(
         // Une page quittée perd son zoom (FixedPageContent) : son défilement
         // ne vaut pas pour la suivante (D18).
         _state.value = _state.value.copy(
-            currentChapterIndex = targetIndex, currentSentenceIndex = 0,
+            currentChapterIndex = targetIndex, currentSentenceIndex = 0, currentCharOffset = null,
             isTocVisible = false, pageOffsetY = 0f,
         )
         dispatchNavigation(event(ViewportPosition(targetIndex, 0)))
@@ -1852,7 +1862,8 @@ class ReaderViewModel @Inject constructor(
      *   moment : la coroutine n'a ainsi plus besoin de relire l'état d'un
      *   ViewModel éventuellement détruit.
      */
-    private fun persistPosition(chapterIndex: Int, sentenceIndex: Int, scope: CoroutineScope = viewModelScope) {
+    private fun persistPosition(position: ViewportPosition, scope: CoroutineScope = viewModelScope) {
+        val (chapterIndex, sentenceIndex, charOffset) = position
         val publicationId = currentPublicationId ?: return
         // Une écriture plus récente rend caduque celle qui attendait encore son chapitre.
         deferredPersistJob?.cancel()
@@ -1868,7 +1879,7 @@ class ReaderViewModel @Inject constructor(
                     state.first { (it.chapters.getOrNull(chapterIndex)?.content as? ChapterContent.Rich)?.blocks?.isNotEmpty() != false }
                 } ?: return@launch
                 deferredPersistJob = null
-                persistPosition(chapterIndex, sentenceIndex, scope)
+                persistPosition(position, scope)
             }
             return
         }
@@ -1887,10 +1898,7 @@ class ReaderViewModel @Inject constructor(
         } else {
             val chapter = _state.value.chapters.getOrNull(chapterIndex) ?: return
             val sentence = chapter.sentences.getOrNull(sentenceIndex) ?: return
-            sentence.startLocator(
-                chapterIndex = chapterIndex, resourceHref = chapter.href,
-                chapterText = contextTextOf(chapter),
-            )
+            lineLocator(chapter, sentence, charOffset)
         }
         scope.launch {
             // Bug réel trouvé au diagnostic : reconstruire un ReadingState
@@ -1930,7 +1938,7 @@ class ReaderViewModel @Inject constructor(
             loadChapterContentIfNeeded(index)?.join()
             if (_state.value.chapters.getOrNull(index)?.sentences?.isNotEmpty() == true) {
                 if (index != start) {
-                    _state.value = _state.value.copy(currentChapterIndex = index, currentSentenceIndex = 0)
+                    _state.value = _state.value.copy(currentChapterIndex = index, currentSentenceIndex = 0, currentCharOffset = null)
                 }
                 // AUDIT_REACTIVITE_UX §5.2 — jusqu'à MAX_EMPTY_PAGE_LOOKAHEAD
                 // pages ont pu être chargées avant de trouver celle-ci ;
@@ -2164,6 +2172,7 @@ class ReaderViewModel @Inject constructor(
         _state.value = _state.value.copy(
             currentChapterIndex = targetIndex,
             currentSentenceIndex = sentenceIndex,
+            currentCharOffset = null,
         )
         loadChapterContentIfNeeded(targetIndex)
         preloadAdjacentChapters(targetIndex)
@@ -2201,7 +2210,7 @@ class ReaderViewModel @Inject constructor(
         val wasPlaying = _state.value.isPlaying
         pausePlayback()
         val newIndex = (_state.value.currentSentenceIndex + delta).coerceIn(0, sentences.lastIndex)
-        _state.value = _state.value.copy(currentSentenceIndex = newIndex)
+        _state.value = _state.value.copy(currentSentenceIndex = newIndex, currentCharOffset = null)
         dispatchNavigation(
             NavigationEvent.ExplicitNavigation(ViewportPosition(chapter.index, newIndex), ExplicitNavigationKind.SKIP_SENTENCE),
         )
@@ -2447,11 +2456,7 @@ class ReaderViewModel @Inject constructor(
         // repérée par `pendingPosition`, jamais par l'état du job (déjà annulé).
         pendingPosition?.let { pending ->
             pendingPosition = null
-            persistPosition(
-                chapterIndex = pending.chapterIndex,
-                sentenceIndex = pending.sentenceIndex,
-                scope = applicationScope,
-            )
+            persistPosition(pending, scope = applicationScope)
         }
 
         super.onCleared()

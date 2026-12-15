@@ -172,7 +172,8 @@ class ReaderViewModelNavigateToLocatorTest {
             assertTrue("le chapitre cible est chargé", content.blocks.isNotEmpty())
             val saved = readingStateRepository.get("pub")?.locator
             assertEquals("ch2.xhtml", saved?.resourceHref)
-            assertEquals(21, saved?.charOffset)
+            // Le caractère visé, pas le début de sa phrase : la reprise retombe sur sa ligne.
+            assertEquals(25, saved?.charOffset)
         } finally {
             stopTimers(viewModel)
         }

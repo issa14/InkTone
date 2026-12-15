@@ -2,8 +2,11 @@ package com.inktone.feature.reader.navigation
 
 import com.inktone.domain.valueobject.Locator
 
-/** Phrase affichée : chapitre et index de phrase dans ce chapitre. */
-data class ViewportPosition(val chapterIndex: Int, val sentenceIndex: Int)
+/**
+ * Phrase affichée : chapitre et index de phrase dans ce chapitre. [charOffset] précise le
+ * caractère en haut de l'écran, dans cette phrase ; `null` = son début.
+ */
+data class ViewportPosition(val chapterIndex: Int, val sentenceIndex: Int, val charOffset: Int? = null)
 
 /**
  * Mode de navigation du Lecteur (lot Détour). En [Detour], la position affichée n'est jamais

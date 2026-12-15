@@ -91,6 +91,21 @@ class VirtualPaginationEngineTest {
     }
 
     @Test
+    fun `le premier caractere d une page appartient a cette page, pas a la precedente`() {
+        val engine = VirtualPaginationEngine()
+        val (lines, offsets) = uniformLines(20)
+        engine.updateChapter(0, defaultStyleKey, lines, offsets)
+        assertTrue(engine.pageCount(0) > 2)
+
+        for (page in 0 until engine.pageCount(0)) {
+            val range = engine.pageOffsetRange(0, page)
+            assertEquals(page, engine.pageIndexAtOffset(0, range.first))
+            assertEquals(page, engine.pageIndexAtOffset(0, range.last - 1))
+        }
+        assertEquals(-1, engine.pageIndexAtOffset(0, lines.last().endOffset + 1))
+    }
+
+    @Test
     fun `aller-retour sentenceRangeOf de pageIndexAt contient toujours l index d origine`() {
         val engine = VirtualPaginationEngine()
         val (lines, offsets) = uniformLines(37)

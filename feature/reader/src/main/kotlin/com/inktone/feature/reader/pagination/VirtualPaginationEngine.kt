@@ -124,9 +124,16 @@ class VirtualPaginationEngine : VirtualPagination {
     fun pageOffsetRange(chapterIndex: Int, pageIndex: Int): IntRange =
         cache[chapterIndex]?.pageOffsetRanges?.getOrNull(pageIndex) ?: IntRange.EMPTY
 
-    /** Index de la page dont la fenêtre d'offsets contient [charOffset], ou -1 si aucune. */
-    fun pageIndexAtOffset(chapterIndex: Int, charOffset: Int): Int =
-        cache[chapterIndex]?.pageOffsetRanges?.indexOfFirst { charOffset in it } ?: -1
+    /**
+     * Index de la page dont la fenêtre d'offsets contient [charOffset], ou -1 si aucune. Une
+     * fenêtre finit sur la fin (exclusive) de sa dernière ligne, qui est aussi le début de la
+     * page suivante : à cette frontière, la page qui commence l'emporte.
+     */
+    fun pageIndexAtOffset(chapterIndex: Int, charOffset: Int): Int {
+        val ranges = cache[chapterIndex]?.pageOffsetRanges ?: return -1
+        val index = ranges.indexOfLast { !it.isEmpty() && it.first <= charOffset }
+        return index.takeIf { it >= 0 && charOffset <= ranges[it].last } ?: -1
+    }
 
     private data class ComputedPages(
         val sentenceRanges: List<IntRange>,

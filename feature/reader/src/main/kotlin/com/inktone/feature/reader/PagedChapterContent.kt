@@ -144,6 +144,8 @@ internal fun PagedChapterContent(
     chapter: Chapter?,
     pagination: ChapterPaginationState,
     currentSentenceIndex: () -> Int,
+    /** Caractère en haut de l'écran (`ReaderUiState.viewportCharOffset`) : la page à montrer. */
+    currentCharOffset: () -> Int? = { null },
     /**
      * Mot prononcé, relatif à la phrase courante. Un `State`, jamais une
      * valeur : il change 3 à 5 fois par seconde pendant le TTS, et n'est lu
@@ -174,7 +176,8 @@ internal fun PagedChapterContent(
     reduceMotion: Boolean = false,
     onCurrentLineY: (Dp) -> Unit,
     onPageChanged: (Int) -> Unit = {},
-    onManualPageChange: (sentenceIndex: Int) -> Unit = {},
+    /** Page posée à la main : phrase et caractère de son début, ou `null` (page d'image). */
+    onManualPageChange: (sentenceIndex: Int, charOffset: Int?) -> Unit = { _, _ -> },
     // Sélection libre au mot, offsets de caractère absolus dans le
     // chapitre.
     freeSelectedRange: IntRange? = null,
@@ -275,6 +278,22 @@ internal fun PagedChapterContent(
     // d'ancrage ne doit alors PAS re-scroller, il doit faire confiance au
     // pager plutôt que de le contredire.
     var lastManuallyEmittedSentenceIndex by remember { mutableStateOf<Int?>(null) }
+
+    /**
+     * Remonte le début de la page [page] : son premier caractère, pas la première phrase de sa
+     * plage, qui commence souvent sur la page d'avant et y ramenait à la bascule de mode. La
+     * garde anti-écho n'est armée que si la phrase change : sinon aucun ancrage ne suit.
+     */
+    fun emitPageStart(page: Int) {
+        val shown = chapter ?: return
+        val offsets = pagination.pageOffsetRange(shown.index, page)
+        val start = if (offsets.isEmpty()) null else shown.sentenceAtOffset(offsets.first)
+        val sentenceIndex = start?.first
+            ?: pagination.sentenceRangeOf(shown.index, page).takeUnless { it.isEmpty() }?.first
+            ?: return
+        if (sentenceIndex != currentSentenceIndex()) lastManuallyEmittedSentenceIndex = sentenceIndex
+        onManualPageChange(sentenceIndex, start?.second)
+    }
 
     // Bug réel trouvé sur appareil (chapitre sauté après un swipe en fin
     // de chapitre, ex. "Chapitre 2" → "Chapitre 4") : au swipe au-delà de
@@ -383,11 +402,7 @@ internal fun PagedChapterContent(
             // narration, qui feraient vibrer l'appareil en continu pendant
             // une écoute — précisément quand l'utilisateur ne le touche pas.
             haptics.tick()
-            val sentenceRange = pagination.sentenceRangeOf(chapter.index, page)
-            if (!sentenceRange.isEmpty()) {
-                lastManuallyEmittedSentenceIndex = sentenceRange.first
-                onManualPageChange(sentenceRange.first)
-            }
+            emitPageStart(page)
         }
     }
 
@@ -415,11 +430,7 @@ internal fun PagedChapterContent(
             pendingChapterLanding = null
             val lastPage = (pagination.pageCount(chapter.index) - 1).coerceAtLeast(0)
             if (pagerState.currentPage != lastPage + leading) scrollToPageProgrammatically(lastPage, animate = false)
-            val sentenceRange = pagination.sentenceRangeOf(chapter.index, lastPage)
-            if (!sentenceRange.isEmpty()) {
-                lastManuallyEmittedSentenceIndex = sentenceRange.first
-                onManualPageChange(sentenceRange.first)
-            }
+            emitPageStart(lastPage)
             return@ObservedEffect
         }
         if (currentSentenceIndex == lastManuallyEmittedSentenceIndex) {
@@ -431,7 +442,7 @@ internal fun PagedChapterContent(
         if (chapter != null && pagination.measurement != null && pageCount > 0 &&
             pagination.isMeasurementComplete(chapter)
         ) {
-            val targetPage = pagination.pageIndexAt(chapter.index, currentSentenceIndex)
+            val targetPage = pagination.pageIndexAt(chapter.index, currentSentenceIndex, currentCharOffset())
             if (pagerState.currentPage != targetPage + leading) {
                 scrollToPageProgrammatically(targetPage, animate = false)
             }

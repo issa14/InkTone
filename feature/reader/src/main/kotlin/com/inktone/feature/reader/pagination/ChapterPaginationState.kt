@@ -102,6 +102,11 @@ class ChapterPaginationState internal constructor(
         return engine.pageIndexAtOffset(chapterIndex, charOffset)
     }
 
+    /** Page du caractère [charOffset] s'il est mesuré, sinon celle de la phrase [sentenceIndex]. */
+    fun pageIndexAt(chapterIndex: Int, sentenceIndex: Int, charOffset: Int?): Int =
+        charOffset?.let { pageIndexAtOffset(chapterIndex, it) }?.takeIf { it >= 0 }
+            ?: pageIndexAt(chapterIndex, sentenceIndex)
+
     /** Image affichée par cette page du chapitre mesuré, `null` pour une page de texte (D48). */
     fun pageImage(chapterIndex: Int, pageIndex: Int): BookBlock.ImageBlock? {
         paginationVersion

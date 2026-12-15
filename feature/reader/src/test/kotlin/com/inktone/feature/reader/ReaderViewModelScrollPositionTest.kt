@@ -565,4 +565,123 @@ class ReaderViewModelScrollPositionTest {
             dispatcher.scheduler.runCurrent()
         }
     }
+    private suspend fun openedViewModel(readingStateRepository: FakeReadingStateRepository): ReaderViewModel {
+        val publicationRepository = FakePublicationRepository()
+        publicationRepository.insert(
+            Publication(
+                id = "pub-1", title = "Test", format = PublicationFormat.EPUB,
+                fileUri = "content://x", fileHash = "hash", fileSize = 10, chapterCount = 1,
+                importDate = 0L,
+            ),
+        )
+        val viewModel = buildViewModel(readingStateRepository, publicationRepository)
+        viewModel.onIntent(ReaderIntent.OpenPublication("pub-1"))
+        dispatcher.scheduler.runCurrent()
+        return viewModel
+    }
+
+    private fun settlePersistence() {
+        dispatcher.scheduler.advanceTimeBy(500L)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun la_position_enregistree_est_le_caractere_en_haut_de_l_ecran() = runTest {
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openedViewModel(readingStateRepository)
+        try {
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(2, charOffset = 30))
+            settlePersistence()
+
+            assertEquals(30, viewModel.state.value.viewportCharOffset)
+            assertEquals(30, readingStateRepository.get("pub-1")?.locator?.charOffset)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun une_page_tournee_dans_la_meme_phrase_deplace_quand_meme_la_position() = runTest {
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openedViewModel(readingStateRepository)
+        try {
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(1, charOffset = 14))
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(1, charOffset = 18))
+            settlePersistence()
+
+            assertEquals(1, viewModel.state.value.currentSentenceIndex)
+            assertEquals(18, readingStateRepository.get("pub-1")?.locator?.charOffset)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun un_caractere_hors_de_la_phrase_courante_est_ignore() = runTest {
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openedViewModel(readingStateRepository)
+        try {
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(1, charOffset = 30))
+            settlePersistence()
+
+            assertEquals(11, viewModel.state.value.viewportCharOffset)
+            assertEquals(11, readingStateRepository.get("pub-1")?.locator?.charOffset)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun la_bascule_de_mode_garde_le_caractere_en_haut_de_l_ecran() = runTest {
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openedViewModel(readingStateRepository)
+        try {
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(2, charOffset = 30))
+            viewModel.onIntent(ReaderIntent.ToggleReadingMode)
+            dispatcher.scheduler.runCurrent()
+
+            assertEquals(2, viewModel.state.value.currentSentenceIndex)
+            assertEquals(30, viewModel.state.value.viewportCharOffset)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun une_navigation_vise_le_caractere_du_locator() = runTest {
+        val readingStateRepository = FakeReadingStateRepository()
+        val viewModel = openedViewModel(readingStateRepository)
+        try {
+            viewModel.onIntent(ReaderIntent.UpdateScrollPosition(2, charOffset = 30))
+            viewModel.onIntent(
+                ReaderIntent.NavigateToLocator(
+                    com.inktone.domain.valueobject.Locator(resourceHref = "OEBPS/chapter1.xhtml", chapterIndex = 0, charOffset = 15),
+                ),
+            )
+            dispatcher.scheduler.runCurrent()
+
+            assertEquals(1, viewModel.state.value.currentSentenceIndex)
+            assertEquals(15, viewModel.state.value.viewportCharOffset)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun un_caractere_entre_deux_phrases_revient_a_la_suivante() {
+        val chapter = threeSentenceChapter().copy(
+            sentences = listOf(
+                Sentence(index = 0, text = "Phrase un.", startOffset = 0, endOffset = 10),
+                Sentence(index = 1, text = "Phrase deux.", startOffset = 12, endOffset = 24),
+            ),
+        )
+        assertEquals(0 to 4, chapter.sentenceAtOffset(4))
+        assertEquals(1 to 12, chapter.sentenceAtOffset(11))
+        assertEquals(null, chapter.sentenceAtOffset(40))
+    }
 }

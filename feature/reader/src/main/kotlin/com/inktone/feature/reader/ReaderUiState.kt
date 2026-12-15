@@ -47,6 +47,10 @@ data class ReaderUiState(
     val chapterLengths: ChapterLengths? = null,
     val tableOfContents: List<TableOfContentsEntry> = emptyList(),
     val currentSentenceIndex: Int = 0,
+    // Caractère en haut de l'écran, qui affine la phrase courante sans la doubler : la
+    // bascule défilement/pages et la reprise retombent sur la ligne, pas sur le début du
+    // paragraphe ou de la page. Ignoré hors de la phrase courante (voir `viewportCharOffset`).
+    val currentCharOffset: Int? = null,
     val isPlaying: Boolean = false,
     // Narration mise en pause par la lectrice : la phrase où elle reprendra reste
     // marquée, atténuée (audit UX 9). Faux dès que la lecture repart.
@@ -219,6 +223,16 @@ data class ReaderUiState(
     val currentChapter: Chapter? get() = chapters.getOrNull(currentChapterIndex)
     val hasNextChapter: Boolean get() = currentChapterIndex < chapters.lastIndex
     val hasPreviousChapter: Boolean get() = currentChapterIndex > 0
+
+    /**
+     * Caractère du chapitre en haut de l'écran : [currentCharOffset] s'il tombe dans la phrase
+     * courante, sinon le début de celle-ci ; `null` sans phrase.
+     */
+    val viewportCharOffset: Int?
+        get() {
+            val sentence = currentChapter?.sentences?.getOrNull(currentSentenceIndex) ?: return null
+            return currentCharOffset?.takeIf { it in sentence.startOffset..sentence.endOffset } ?: sentence.startOffset
+        }
 
     /**
      * ADR-017 volet 2, premier temps — le TTS est désormais disponible sur
@@ -624,6 +638,8 @@ sealed interface ReaderIntent {
         /** Page de [sentenceIndex] et de la cible du détour, mesurées (`pageIndexAt`) ; `null` si non mesurées. */
         val pageIndex: Int? = null,
         val detourTargetPageIndex: Int? = null,
+        /** Caractère en haut de l'écran, dans la phrase [sentenceIndex] ; `null` = son début. */
+        val charOffset: Int? = null,
     ) : ReaderIntent
 
     /**
@@ -731,4 +747,14 @@ sealed interface ReaderEffect {
 
     /** Annotation supprimée depuis le texte : le message propose de la rétablir. */
     data class AnnotationDeleted(val annotation: Annotation) : ReaderEffect
+}
+
+/**
+ * Position du caractère [offset] du chapitre : la phrase qui le contient, ou la suivante s'il
+ * tombe entre deux (séparateur de paragraphes), avec le caractère ramené dans celle-ci.
+ * `null` si le chapitre n'a aucune phrase à partir de là.
+ */
+internal fun Chapter.sentenceAtOffset(offset: Int): Pair<Int, Int>? {
+    val sentence = sentences.firstOrNull { offset <= it.endOffset } ?: return null
+    return sentence.index to maxOf(offset, sentence.startOffset)
 }
