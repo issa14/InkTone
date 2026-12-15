@@ -325,6 +325,30 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `une formule mathml s'ecrit en ligne, exposants en style`() {
+        val html = "<html><body><p>Soit <math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo>" +
+            "<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac></math>.</p></body></html>"
+        val paragraph = paragraphs(parse(html)).single()
+        assertEquals("Soit x2 + (a + b)/2.", paragraph.richText.plainText)
+        assertEquals(listOf(Span(SpanStyles.SUPERSCRIPT, 6, 7)), paragraph.richText.spans)
+    }
+
+    @Test
+    fun `une racine, une annotation et un espace vide de formule`() {
+        val html = "<html><body><p><math><semantics><mrow><msqrt><mi>y</mi></msqrt><mspace/><msub><mi>a</mi><mi>n</mi></msub></mrow>" +
+            "<annotation encoding=\"application/x-tex\">\\sqrt{y}\\, a_n</annotation></semantics></math> fin</p></body></html>"
+        val paragraph = paragraphs(parse(html)).single()
+        assertEquals("\u221Ay an fin", paragraph.richText.plainText)
+        assertEquals(listOf(Span(SpanStyles.SUBSCRIPT, 4, 5)), paragraph.richText.spans)
+    }
+
+    @Test
+    fun `une formule sans contenu rend son texte alternatif`() {
+        val html = "<html><body><p>Voir <math alttext=\"E = mc2\"></math>.</p></body></html>"
+        assertEquals("Voir E = mc2.", paragraphs(parse(html)).single().richText.plainText)
+    }
+
+    @Test
     fun `le sens d'ecriture vient de dir ou du css, au plus proche`() {
         val html = "<html dir=\"rtl\"><head><style>.latin { direction: ltr }</style></head><body>" +
             "<h1>عنوان</h1><p>نص</p><div class=\"latin\"><p>Texte</p><p dir=\"auto\">123 abc</p></div></body></html>"

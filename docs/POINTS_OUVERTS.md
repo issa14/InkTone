@@ -68,9 +68,11 @@ découlent pour la plupart.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
   imposer sa police, ses tailles et ses marges, comme le proposent Kindle
   (« police de l'éditeur ») ou Apple Books.
-- **MathML ignoré** : `<math>` n'a pas de traitement dans
-  `JsoupChapterParser.kt` ; il tombe dans la branche par défaut et seul son
-  texte brut est repris.
+- **Formules MathML sur une ligne** : `collectMath` les écrit comme un
+  lecteur d'écran (`x2 + (a + b)/2`, exposants et indices en styles). Rien
+  d'une mise en page à deux dimensions : barre de fraction, bornes empilées
+  d'une somme, matrices. Il faudrait un moteur de formules, ou leur rendu en
+  image.
 - **Livres de droite à gauche et texte vertical** : le sens d'un paragraphe
   (`dir`, `direction`) est rendu, mais l'ordre des pages ne l'est pas : la
   `page-progression-direction` du spine n'est pas lue, et les pages d'un livre

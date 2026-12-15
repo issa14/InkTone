@@ -1164,6 +1164,10 @@ class JsoupChapterParser {
                     // Éléments à ignorer entièrement
                     "script", "style", "head", "meta", "link" -> return
                 }
+                if (tagName.substringAfter(':') == "math") {
+                    collectMath(node, inherited, blockScale, textBuilder, rawSpans)
+                    return
+                }
                 // <br> → saut de ligne : vers, adresses et dialogues en ligne ne sont
                 // plus fondus en un paragraphe (audit UX D12). Un caractère comme
                 // avant (l'espace) : aucun offset ne se décale.
@@ -1180,6 +1184,136 @@ class JsoupChapterParser {
                     collectInlineContent(child, context, blockScale, textBuilder, rawSpans, onImage)
                 }
             }
+        }
+    }
+
+    /**
+     * Formule MathML écrite en ligne, comme la lit un lecteur d'écran : exposants et indices en
+     * styles, fraction en « a/b » (parenthèses autour d'un terme composé), racine en « √ ». Le
+     * texte reste lisible par la narration. Une formule sans contenu rend son `alttext`.
+     */
+    private fun collectMath(
+        math: Element,
+        inherited: InlineContext,
+        blockScale: Float,
+        textBuilder: StringBuilder,
+        rawSpans: MutableList<RawSpan>,
+    ) {
+        val context = InlineContext(cssStyles(math, inherited.styles), inherited.href, scaleOf(math, inherited.scale))
+        fun emit(text: String, extra: SpanStyles) {
+            var value = text
+            if (value.startsWith(' ') && (textBuilder.isEmpty() || textBuilder.last() == ' ' || textBuilder.last() == '\n')) {
+                value = value.trimStart(' ')
+            }
+            if (value.isEmpty()) return
+            val start = textBuilder.length
+            textBuilder.append(value)
+            val styles = context.styles + extra
+            val size = relativeSize(context.scale, blockScale)
+            if (!styles.isEmpty() || context.href != null || size != 1f) {
+                rawSpans.add(RawSpan(styles, start, start + value.length, context.href, size))
+            }
+        }
+        fun local(element: Element) = element.normalName().substringAfter(':')
+        fun isCompound(node: Element): Boolean {
+            val name = local(node)
+            if (name in MATH_TOKENS) return false
+            val parts = node.children().filter { local(it) !in MATH_IGNORED }
+            return parts.size > 1 || parts.singleOrNull()?.let(::isCompound) == true
+        }
+
+        fun walk(node: Node, extra: SpanStyles) {
+            if (node is TextNode) {
+                node.text().trim().takeIf { it.isNotEmpty() }?.let { emit(it, extra) }
+                return
+            }
+            val element = node as? Element ?: return
+            val children = element.children().filter { local(it) !in MATH_IGNORED }
+            fun grouped(child: Element?, style: SpanStyles = extra) {
+                if (child == null) return
+                if (isCompound(child)) {
+                    emit("(", style)
+                    walk(child, style)
+                    emit(")", style)
+                } else {
+                    walk(child, style)
+                }
+            }
+            when (local(element)) {
+                "mi", "mn", "ms" -> emit(element.text().trim(), extra)
+                "mtext" -> emit(element.text(), extra)
+                "mo" -> {
+                    val operator = element.text().trim()
+                    emit(if (operator in SPACED_OPERATORS) " $operator " else operator, extra)
+                }
+                "mspace" -> emit(" ", extra)
+                "msup" -> {
+                    walk(children.getOrNull(0) ?: return, extra)
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUPERSCRIPT)
+                }
+                "msub" -> {
+                    walk(children.getOrNull(0) ?: return, extra)
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUBSCRIPT)
+                }
+                "msubsup", "munderover" -> {
+                    walk(children.getOrNull(0) ?: return, extra)
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUBSCRIPT)
+                    grouped(children.getOrNull(2), extra + SpanStyles.SUPERSCRIPT)
+                }
+                "munder" -> {
+                    walk(children.getOrNull(0) ?: return, extra)
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUBSCRIPT)
+                }
+                "mover" -> {
+                    walk(children.getOrNull(0) ?: return, extra)
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUPERSCRIPT)
+                }
+                "mfrac" -> {
+                    grouped(children.getOrNull(0))
+                    emit("/", extra)
+                    grouped(children.getOrNull(1))
+                }
+                "msqrt" -> {
+                    emit("\u221A", extra)
+                    if (children.size == 1 && !isCompound(children[0])) {
+                        walk(children[0], extra)
+                    } else {
+                        emit("(", extra)
+                        children.forEach { walk(it, extra) }
+                        emit(")", extra)
+                    }
+                }
+                "mroot" -> {
+                    grouped(children.getOrNull(1), extra + SpanStyles.SUPERSCRIPT)
+                    emit("\u221A", extra)
+                    grouped(children.getOrNull(0))
+                }
+                "mfenced" -> {
+                    val separators = element.attr("separators").ifEmpty { "," }.filterNot { it.isWhitespace() }
+                    emit(element.attr("open").ifEmpty { "(" }, extra)
+                    children.forEachIndexed { index, child ->
+                        if (index > 0) emit(separators.getOrElse(index - 1) { separators.lastOrNull() ?: ',' }.toString() + " ", extra)
+                        walk(child, extra)
+                    }
+                    emit(element.attr("close").ifEmpty { ")" }, extra)
+                }
+                "mtable" -> children.forEachIndexed { rowIndex, row ->
+                    if (rowIndex > 0) emit("; ", extra)
+                    row.children().forEachIndexed { cellIndex, cell ->
+                        if (cellIndex > 0) emit(", ", extra)
+                        walk(cell, extra)
+                    }
+                }
+                "semantics" -> children.firstOrNull()?.let { walk(it, extra) }
+                "mphantom" -> Unit
+                else -> element.childNodes().forEach { walk(it, extra) }
+            }
+        }
+
+        val before = textBuilder.length
+        walk(math, SpanStyles.NONE)
+        if (textBuilder.length == before) {
+            math.attr("alttext").trim().takeIf { it.isNotEmpty() }?.let { emit(it, SpanStyles.NONE) }
         }
     }
 
@@ -1587,6 +1721,18 @@ class JsoupChapterParser {
 
         /** Retrait minimal d'un élément de liste marqué, sans quoi sa marque sortirait de la page. */
         private const val MIN_MARKER_GUTTER_EM = 1.5f
+
+        /** Jetons MathML : un terme simple, jamais mis entre parenthèses. */
+        private val MATH_TOKENS = setOf("mi", "mn", "mo", "mtext", "ms", "mspace")
+
+        /** Annotations d'une formule (LaTeX, contenu sémantique) : jamais lues avec elle. */
+        private val MATH_IGNORED = setOf("annotation", "annotation-xml", "none", "mprescripts")
+
+        /** Opérateurs entourés d'espaces, comme les écrit la typographie et les lit la narration. */
+        private val SPACED_OPERATORS = setOf(
+            "=", "+", "-", "\u2212", "\u00D7", "\u00F7", "<", ">", "\u2264", "\u2265", "\u2260",
+            "\u00B1", "\u2192", "\u21D2", "\u21D4", "\u2248", "\u2261", "\u2208", "\u2209", "\u2282", "\u222A", "\u2229",
+        )
 
         /** Fusion de colonnes la plus large retenue : au-delà, l'attribut `colspan` est aberrant. */
         private const val MAX_COLUMN_SPAN = 50
