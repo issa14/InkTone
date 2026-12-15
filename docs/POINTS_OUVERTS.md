@@ -15,9 +15,10 @@ bibliothèque ; **P3**, extensions non bloquantes.
 
 1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-2. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
-3. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
-   par application externe.
+2. **P2 — Choix du genre par le lecteur** : la plupart des livres sans genre
+   n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
+3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
+   livre sans genre.
 
 ## Défauts
 
@@ -29,12 +30,24 @@ bibliothèque ; **P3**, extensions non bloquantes.
 
 ## Manques
 
-- **Étiquettes** : aucun concept d'étiquette dans le modèle ni dans la base.
-  Lot à part, à brancher sur la sélection multiple (table, migration et son
-  test, filtre, gestion des étiquettes).
+- **Choix du genre par le lecteur** : le genre est seulement déduit des sujets
+  de l'EPUB (`domain/model/Genre.kt`) et l'édition des métadonnées ne touche
+  que titre et auteurs. Sur « My library » (587 EPUB, 2026-12-15), 231 livres
+  sortent sans genre, dont 214 sans aucun sujet ; enrichir la table n'en
+  récupère que 3 ou 4. Choisir un ou plusieurs genres depuis la fiche et depuis
+  la sélection multiple, le choix primant sur la déduction (colonne, migration
+  et son test). Environ 1 à 2 jours. Remplace les étiquettes, écartées : même
+  travail de classement, dans un second système.
+- **Genre repris d'un autre tome de la série** : un livre sans genre prendrait
+  celui des autres tomes de sa série (14 livres sur « My library »). Le genre
+  d'un autre livre du même auteur, écarté : peu fiable (« Huis clos » rangé en
+  roman).
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
-  affiché comme un livre recomposable ; il faudrait des pages fixes. Lot à
-  chiffrer.
+  affiché comme un livre recomposable ; il faudrait des pages fixes, soit un
+  second moteur de rendu (WebView par page ou navigateur Readium), sans
+  narration synchronisée ni annotations : 2 à 4 semaines au moins. Étape
+  intermédiaire d'environ un jour : détecter ces livres à l'import et prévenir
+  d'un rendu approximatif, comme pour les DRM (K7).
 
 ## Performances
 
@@ -52,8 +65,3 @@ bibliothèque ; **P3**, extensions non bloquantes.
   moyenne). Mesure : `dumpsys gfxinfo com.inktone.app` remis à zéro avant
   l'import. À l'usage, Issa juge le défilement propre pendant l'import
   (2026-12-11) : piste d'optimisation, pas un défaut ressenti.
-
-## Idées
-
-- **Dictionnaire hors ligne** (Wiktionnaire) : étape possible après « Définir »
-  par application externe. Non décidé.
