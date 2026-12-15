@@ -1529,6 +1529,7 @@ fun ReaderScreen(
                         },
                         onFreeSelectionCleared = { viewModel.onIntent(ReaderIntent.ClearFreeSelection) },
                         onSelectionStartedAwayFrom = { previous -> pagedExtendFrom = previous },
+                        onAnnotationTapped = { annotation, bounds -> if (bounds != null) chrome.showAnnotationMenu(annotation, bounds) },
                         selectionRegistry = selectionRegistry,
                         onSelectionGestureChanged = { isDraggingSelectionHandle = it },
                     )

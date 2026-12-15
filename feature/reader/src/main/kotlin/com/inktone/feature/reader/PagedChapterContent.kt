@@ -84,6 +84,7 @@ import com.inktone.feature.reader.pagination.ChapterTextMeasurer
 import com.inktone.feature.reader.pagination.PageContentSegment
 import com.inktone.feature.reader.rendering.EpubImageKey
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
+import com.inktone.feature.reader.rendering.annotationAtOffset
 import com.inktone.feature.reader.rendering.LINK_SLOP_X
 import com.inktone.feature.reader.rendering.LINK_SLOP_Y
 import com.inktone.feature.reader.rendering.LocalLinkColor
@@ -179,6 +180,8 @@ internal fun PagedChapterContent(
     freeSelectedRange: IntRange? = null,
     onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit = { _, _ -> },
     onFreeSelectionCleared: () -> Unit = {},
+    // Toucher sur une annotation posée : sa carte, comme en mode défilement.
+    onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
     // Moteur de sélection commun au défilement (ADR-029) : la page affichée s'y inscrit,
     // les poignées et les bornes du popup en sont tirées. Null : pas de sélection (tests).
     selectionRegistry: VisibleTextRegistry? = null,
@@ -519,6 +522,18 @@ internal fun PagedChapterContent(
             if (delta == null) latestOnClick.value() else pageTurns.trySend(delta)
         }
     }
+    // Les bords tournent la page même sur un surlignage : il couvre souvent des lignes entières.
+    val latestOnAnnotationTapped = rememberUpdatedState(onAnnotationTapped)
+    val onPageAnnotationTap: (Annotation, Rect?) -> Unit = remember {
+        { annotation, bounds ->
+            if (pageTurnDeltaAtTap(lastDownX[0], pagerWidthPx.toFloat()) != null) {
+                onPageTap()
+            } else {
+                lastDownX[0] = -1f
+                latestOnAnnotationTapped.value(annotation, bounds)
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -600,6 +615,7 @@ internal fun PagedChapterContent(
                             onFreeSelectionCleared = onFreeSelectionCleared,
                             onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                             onClick = onPageTap,
+                            onAnnotationTapped = onPageAnnotationTap,
                         )
                     }
                 } else if (pageImage != null) {
@@ -635,6 +651,9 @@ internal fun PagedChapterContent(
                         onFreeSelectionCleared = onFreeSelectionCleared,
                         onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                         onClick = onPageTap,
+                        annotations = annotations,
+                        chapterIndex = currentChapterIndex,
+                        onAnnotationTapped = onPageAnnotationTap,
                     )
                     }
                 }
@@ -791,6 +810,7 @@ private fun PagedMixedPage(
     onFreeSelectionCleared: () -> Unit,
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
+    onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
 ) {
     val density = LocalDensity.current
     Column(modifier = Modifier.fillMaxSize()) {
@@ -816,6 +836,7 @@ private fun PagedMixedPage(
                         onFreeSelectionCleared = onFreeSelectionCleared,
                         onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                         onClick = onClick,
+                        onAnnotationTapped = onAnnotationTapped,
                     )
                 }
 
@@ -845,6 +866,7 @@ private fun PagedMixedPage(
                                 onFreeSelectionCleared = onFreeSelectionCleared,
                                 onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                                 onClick = onClick,
+                                onAnnotationTapped = onAnnotationTapped,
                             )
                             if (segment.captionGapPx > 0f) {
                                 Spacer(Modifier.height(with(density) { segment.captionGapPx.toDp() }))
@@ -882,6 +904,7 @@ private fun PagedMixedPage(
                             onFreeSelectionCleared = onFreeSelectionCleared,
                             onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                             onClick = onClick,
+                            onAnnotationTapped = onAnnotationTapped,
                         )
                     }
                     if (segment.gapAfterPx > 0f) {
@@ -913,6 +936,7 @@ private fun PagedTextSegment(
     onFreeSelectionCleared: () -> Unit,
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
+    onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
 ) {
     val linkColor = LocalLinkColor.current
     val pageText = remember(measurement, offsetRange, annotations, linkColor) {
@@ -948,6 +972,9 @@ private fun PagedTextSegment(
             onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
             onClick = onClick,
             fillAvailableHeight = false,
+            annotations = annotations,
+            chapterIndex = chapterIndex,
+            onAnnotationTapped = onAnnotationTapped,
         )
     }
 }
@@ -980,6 +1007,10 @@ private fun PageBlock(
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
     fillAvailableHeight: Boolean = true,
+    // Pages d'aperçu (seuil de chapitre) : rien à toucher, d'où les valeurs par défaut.
+    annotations: List<Annotation> = emptyList(),
+    chapterIndex: Int = -1,
+    onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
 ) {
     val onLinkTapped = LocalLinkTapHandler.current
     // Keyé sur `pageOffsetRange`, comme `selection`/`pendingShowJob`
@@ -1085,9 +1116,24 @@ private fun PageBlock(
                             onFreeSelectionCleared()
                             return@detectTapGestures
                         }
-                        // Un tap sur un lien le suit ; ailleurs, il tourne la page ou bascule le HUD (D15, D75).
-                        val link = textLayoutResult?.let { pageText.linkNear(it, position, linkSlopX, linkSlopY) }
-                        if (link != null) onLinkTapped(link) else onClick()
+                        // Un tap sur un lien le suit, sur une annotation ouvre sa carte ; ailleurs, il
+                        // tourne la page ou bascule le HUD (D15, D75).
+                        val layout = textLayoutResult
+                        val link = layout?.let { pageText.linkNear(it, position, linkSlopX, linkSlopY) }
+                        if (link != null) {
+                            onLinkTapped(link)
+                            return@detectTapGestures
+                        }
+                        val tapped = layout?.let {
+                            annotationAtOffset(annotations, chapterIndex, pageOffsetRange.first + it.justifiedCharAt(position))
+                        }
+                        if (tapped == null) {
+                            onClick()
+                            return@detectTapGestures
+                        }
+                        val absolute = maxOf(tapped.startLocator.charOffset, pageOffsetRange.first)..
+                            (minOf(tapped.endLocator.charOffset, pageOffsetRange.last + 1) - 1)
+                        onAnnotationTapped(tapped, rangeBoundsInWindow(layout, textCoordinates, pageOffsetRange, absolute))
                     },
                     onLongPress = { position ->
                         val layout = textLayoutResult ?: return@detectTapGestures

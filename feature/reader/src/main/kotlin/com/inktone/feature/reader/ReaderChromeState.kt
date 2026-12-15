@@ -81,9 +81,8 @@ internal class ReaderChromeState {
     var annotationAwaitingNote by mutableStateOf<String?>(null)
     var editingAnnotationIsNew by mutableStateOf(false)
 
-    // Lot 23, tâche 12 — menu contextuel au tap sur une annotation déjà
-    // posée dans le texte (mode SCROLL). `tappedAnnotationBounds` porte
-    // les bornes fenêtre remontées par `BookBlockItem.onAnnotationTapped`.
+    // Carte d'une annotation touchée dans le texte, en défilement comme en paginé.
+    // `tappedAnnotationBounds` : bornes fenêtre du passage, pour placer la carte.
     var tappedAnnotation by mutableStateOf<Annotation?>(null)
         private set
     var tappedAnnotationBounds by mutableStateOf<Rect?>(null)
