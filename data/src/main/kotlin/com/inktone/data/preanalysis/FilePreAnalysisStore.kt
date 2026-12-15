@@ -173,7 +173,10 @@ class FilePreAnalysisStore @Inject constructor(
          * 15 : une rangée de tableau forme un paragraphe, cellules côte à côte ; les blocs et
          *     les offsets des tableaux changent.
          * 17 : puces, numéros et retrait des listes, texte et offsets inchangés.
+         * 18 : un conteneur mis en italique ou en gras par le CSS garde un bloc par paragraphe ;
+         *     les blocs et offsets de ces conteneurs changent, les positions sont ré-ancrées
+         *     par leur contexte (ADR-027).
          */
-        const val PARSER_VERSION = 17
+        const val PARSER_VERSION = 18
     }
 }

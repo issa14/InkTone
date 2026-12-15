@@ -136,8 +136,9 @@ class JsoupChapterParser {
 
     /**
      * Applique au DOM ce que le CSS (blocs `<style>`, feuilles liées, attribut `style`) dit de
-     * l'italique, du gras et du contenu masqué : l'italique et le gras deviennent des balises
-     * `<i>` et `<b>` autour du contenu, le contenu masqué est retiré (audit UX D16). Le centrage
+     * l'italique, du gras et du contenu masqué : l'italique et le gras déclarés sont notés sur
+     * l'élément ([ITALIC_ATTRIBUTE], [BOLD_ATTRIBUTE]) et lus à l'extraction du texte, qui les
+     * hérite ([cssStyles]) ; le contenu masqué est retiré (audit UX D16). Le centrage
      * (`text-align`, `<center>`, `align`) et le retrait de première ligne (`text-indent`) sont notés
      * sur l'élément ([ALIGN_ATTRIBUTE], [INDENT_ATTRIBUTE]) et hérités par ses descendants ; le reste
      * du CSS est ignoré : le modèle de texte ne le porte pas.
@@ -171,8 +172,8 @@ class JsoupChapterParser {
             if (align != null) element.attr(ALIGN_ATTRIBUTE, align.name)
             effect.indentEm?.let { element.attr(INDENT_ATTRIBUTE, it.toString()) }
             effect.listStyle?.let { element.attr(LIST_STYLE_ATTRIBUTE, it.style?.name ?: LIST_STYLE_NONE) }
-            if (effect.bold == true && name !in BOLD_TAGS) wrapContents(element, "b")
-            if (effect.italic == true && name !in ITALIC_TAGS) wrapContents(element, "i")
+            effect.italic?.let { element.attr(ITALIC_ATTRIBUTE, it.toString()) }
+            effect.bold?.let { element.attr(BOLD_ATTRIBUTE, it.toString()) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -194,12 +195,6 @@ class JsoupChapterParser {
                 value += if (reversed) -1 else 1
             }
         }
-    }
-
-    private fun wrapContents(element: Element, tag: String) {
-        val wrapper = Element(tag)
-        element.childNodes().toList().forEach { wrapper.appendChild(it) }
-        element.appendChild(wrapper)
     }
 
     /** Collecteur d'ancres de l'analyse en cours, propre au thread : le parseur est partagé. */
@@ -768,7 +763,7 @@ class JsoupChapterParser {
             inlineImages.clear()
         }
 
-        collectInlineContent(element, SpanStyles.NONE, null, textBuilder, rawSpans) { imageEl ->
+        collectInlineContent(element, inheritedStylesOf(element), null, textBuilder, rawSpans) { imageEl ->
             val src = imageEl.attr("src").takeIf { imageEl in withinText && it.isNotBlank() }
             if (src != null) {
                 inlineImages.add(InlineImage(textBuilder.length, resolveHref(chapterHref, src), imageEl.attr("alt").takeIf { it.isNotBlank() }))
@@ -847,8 +842,9 @@ class JsoupChapterParser {
         val rawSpans = mutableListOf<RawSpan>()
         val textBuilder = StringBuilder()
 
+        val inherited = nodes.firstOrNull()?.let { inheritedStylesOf(it) } ?: SpanStyles.NONE
         for (node in nodes) {
-            collectTextAndSpans(node, SpanStyles.NONE, null, textBuilder, rawSpans)
+            collectTextAndSpans(node, inherited, null, textBuilder, rawSpans)
         }
 
         trimTrailingWhitespace(textBuilder, rawSpans)
@@ -919,26 +915,15 @@ class JsoupChapterParser {
                     // Éléments à ignorer entièrement
                     "script", "style", "head", "meta", "link" -> return
                 }
-                val (newStyles, newHref) = when (tagName) {
-                    "b", "strong" -> inheritedStyles + SpanStyles.STRONG to inheritedHref
-                    "i", "em" -> inheritedStyles + SpanStyles.EMPHASIS to inheritedHref
-                    "u", "ins" -> inheritedStyles + SpanStyles.INSERTED to inheritedHref
-                    "s", "del", "strike" -> inheritedStyles + SpanStyles.DELETED to inheritedHref
-                    "sup" -> inheritedStyles + SpanStyles.SUPERSCRIPT to inheritedHref
-                    "sub" -> inheritedStyles + SpanStyles.SUBSCRIPT to inheritedHref
-                    "a" -> {
-                        val href = node.attr("href").takeIf { it.isNotBlank() }
-                        inheritedStyles + SpanStyles.REFERENCE to (href ?: inheritedHref)
-                    }
-                    // <br> → saut de ligne : vers, adresses et dialogues en ligne ne sont
-                    // plus fondus en un paragraphe (audit UX D12). Un caractère comme
-                    // avant (l'espace) : aucun offset ne se décale.
-                    "br" -> {
-                        textBuilder.append('\n')
-                        return
-                    }
-                    else -> inheritedStyles to inheritedHref
+                // <br> → saut de ligne : vers, adresses et dialogues en ligne ne sont
+                // plus fondus en un paragraphe (audit UX D12). Un caractère comme
+                // avant (l'espace) : aucun offset ne se décale.
+                if (tagName == "br") {
+                    textBuilder.append('\n')
+                    return
                 }
+                val newStyles = cssStyles(node, inheritedStyles + tagStyles(tagName))
+                val newHref = if (tagName == "a") node.attr("href").takeIf { it.isNotBlank() } ?: inheritedHref else inheritedHref
 
                 for (child in node.childNodes()) {
                     collectInlineContent(child, newStyles, newHref, textBuilder, rawSpans, onImage)
@@ -946,6 +931,45 @@ class JsoupChapterParser {
             }
         }
     }
+
+    /** Styles qu'une balise donne à son contenu. */
+    private fun tagStyles(tagName: String): SpanStyles = when (tagName) {
+        "b", "strong" -> SpanStyles.STRONG
+        "i", "em" -> SpanStyles.EMPHASIS
+        "u", "ins" -> SpanStyles.INSERTED
+        "s", "del", "strike" -> SpanStyles.DELETED
+        "sup" -> SpanStyles.SUPERSCRIPT
+        "sub" -> SpanStyles.SUBSCRIPT
+        "a" -> SpanStyles.REFERENCE
+        else -> SpanStyles.NONE
+    }
+
+    /** [styles] corrigés de ce que le CSS déclare sur [element] : ajout, ou retrait (`normal`). */
+    private fun cssStyles(element: Element, styles: SpanStyles): SpanStyles {
+        var result = styles
+        fun apply(attribute: String, style: SpanStyles) {
+            when (element.attr(attribute)) {
+                "true" -> result += style
+                "false" -> result -= style
+            }
+        }
+        apply(ITALIC_ATTRIBUTE, SpanStyles.EMPHASIS)
+        apply(BOLD_ATTRIBUTE, SpanStyles.STRONG)
+        return result
+    }
+
+    /**
+     * Styles que [node] hérite de ses ancêtres, balises et CSS, jusqu'au corps : l'extraction
+     * d'un bloc part de lui, pas de la racine. Le lien n'est pas hérité : il ne vaut que pour
+     * le texte d'un `<a>`.
+     */
+    private fun inheritedStylesOf(node: Node): SpanStyles =
+        generateSequence(node.parent()) { it.parent() }
+            .filterIsInstance<Element>()
+            .takeWhile { it.normalName() != "body" }
+            .toList()
+            .asReversed()
+            .fold(SpanStyles.NONE) { styles, ancestor -> cssStyles(ancestor, styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE }
 
     /**
      * Parcourt récursivement le DOM et accumule le texte + les spans bruts.
@@ -1211,8 +1235,9 @@ class JsoupChapterParser {
 
         private const val MAX_ANCHORS = 5000
 
-        private val BOLD_TAGS = setOf("b", "strong", "h1", "h2", "h3", "h4", "h5", "h6")
-        private val ITALIC_TAGS = setOf("i", "em")
+        /** Attributs posés par [applyStyles] : italique, gras déclarés par le CSS (`true`, ou `false` pour `normal`). */
+        private const val ITALIC_ATTRIBUTE = "data-inktone-italic"
+        private const val BOLD_ATTRIBUTE = "data-inktone-bold"
 
         /** Attribut posé par [applyStyles] : le nom d'un [BlockAlignment]. */
         private const val ALIGN_ATTRIBUTE = "data-inktone-align"

@@ -42,6 +42,9 @@ value class SpanStyles(val mask: Int) {
     /** Combine deux masques (OU binaire). */
     operator fun plus(other: SpanStyles): SpanStyles = SpanStyles(mask or other.mask)
 
+    /** Retire les styles de [other] : un style annulé par le CSS (`font-style: normal`). */
+    operator fun minus(other: SpanStyles): SpanStyles = SpanStyles(mask and other.mask.inv())
+
     /** Vérifie si ce masque contient [other]. */
     operator fun contains(other: SpanStyles): Boolean = (mask and other.mask) == other.mask
 

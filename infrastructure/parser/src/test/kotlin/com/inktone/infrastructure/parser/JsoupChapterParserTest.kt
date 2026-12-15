@@ -98,6 +98,22 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un conteneur en italique garde un bloc par paragraphe`() {
+        val html = "<html><head><style>.it { font-style: italic }</style></head><body><div class=\"it\"><p>Un.</p><p>Deux.</p></div></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf("Un.", "Deux."), blocks.map { it.richText.plainText })
+        assertEquals(listOf(Span(SpanStyles.EMPHASIS, 0, 3)), blocks[0].richText.spans)
+    }
+
+    @Test
+    fun `le css retire l'italique d'un passage d'un bloc en italique`() {
+        val html = "<html><head><style>.it { font-style: italic } .n { font-style: normal }</style></head>" +
+            "<body><p class=\"it\">Un <span class=\"n\">titre</span> net</p></body></html>"
+        val block = paragraphs(parseWithCss(html)).single()
+        assertEquals(listOf(Span(SpanStyles.EMPHASIS, 0, 3), Span(SpanStyles.EMPHASIS, 8, 12)), block.richText.spans)
+    }
+
+    @Test
     fun `une feuille liee met le texte en gras`() {
         val html = "<html><head><link rel=\"stylesheet\" href=\"style.css\"/></head><body><p class=\"b\">Titre</p></body></html>"
         val block = richBlocks(parseWithCss(html, css = ".b { font-weight: bold }")).single() as BookBlock.ParagraphBlock
