@@ -11,19 +11,14 @@ toujours ouvert dans le code.
 
 Ordre de traitement proposé : **P0**, prérequis de publication ; **P1**,
 fiabilité du parcours de lecture ; **P2**, capacités utiles du lecteur et de la
-bibliothèque ; **P3**, extensions non bloquantes. Les vérifications restent
-des incertitudes, pas des défauts confirmés.
+bibliothèque ; **P3**, extensions non bloquantes.
 
-1. **P0 — Accessibilité et adaptation** : vérifier TalkBack et les cibles de
-   la fenêtre de sélection avant publication. Rotation paysage et échelle de
-   texte 2,0 vérifiées sur V2206; les actions restent accessibles après
-   défilement.
-2. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
+1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-3. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
-4. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
+2. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
+3. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
    par application externe.
-5. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
+4. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
    remplacer la vue web existante.
 
 ## Défauts
@@ -59,15 +54,6 @@ des incertitudes, pas des défauts confirmés.
   moyenne). Mesure : `dumpsys gfxinfo com.inktone.app` remis à zéro avant
   l'import. À l'usage, Issa juge le défilement propre pendant l'import
   (2026-12-11) : piste d'optimisation, pas un défaut ressenti.
-
-## Vérifications UX
-
-Les observations restant à vérifier sur l'appareil ne sont pas nécessairement
-des défauts confirmés.
-
-- **Accessibilité et adaptation** : TalkBack et les cibles de la fenêtre de
-  sélection de texte restent à vérifier. Rotation paysage et échelle de texte
-  2,0 vérifiées sur V2206; après défilement, les actions restent accessibles.
 
 ## Idées
 
