@@ -263,17 +263,19 @@ private fun buildBlockAnnotatedString(
 }
 
 /**
- * Lot 23, tâche 11 — l'annotation dont la plage contient [globalOffset]
- * dans [chapterIndex], ou `null`. Bornes en demi-ouvert
- * `[startLocator, endLocator[`, même convention que
- * [buildBlockAnnotatedString].
+ * L'annotation dont la plage contient [globalOffset] dans [chapterIndex], ou `null`. Bornes
+ * en demi-ouvert `[startLocator, endLocator[`, même convention que [buildBlockAnnotatedString].
+ * Entre annotations qui se chevauchent, la plus courte : la plus longue reste touchable
+ * ailleurs, la plus courte n'aurait sinon aucun point d'accès.
  */
 internal fun annotationAtOffset(annotations: List<Annotation>, chapterIndex: Int, globalOffset: Int): Annotation? =
-    annotations.firstOrNull { annotation ->
-        annotation.startLocator.chapterIndex == chapterIndex &&
-            annotation.startLocator.charOffset <= globalOffset &&
-            annotation.endLocator.charOffset > globalOffset
-    }
+    annotations
+        .filter { annotation ->
+            annotation.startLocator.chapterIndex == chapterIndex &&
+                annotation.startLocator.charOffset <= globalOffset &&
+                annotation.endLocator.charOffset > globalOffset
+        }
+        .minByOrNull { it.endLocator.charOffset - it.startLocator.charOffset }
 
 /**
  * Rendu par `Text` d'un [BookBlock.ParagraphBlock] : surlignage mot-à-mot TTS,

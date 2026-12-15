@@ -150,13 +150,13 @@ internal class PdfPageTextMarks(private val pdfTextAreas: suspend (pageIndex: In
     }
 
     /** Annotation sous [point] et son étendue affichée. */
-    fun annotationAt(pageIndex: Int, frame: PageFrame, pageRect: Rect, point: Offset): Pair<Annotation, Rect>? {
-        for ((annotation, areas) in annotations[pageIndex].orEmpty()) {
-            val rects = areas.map { frame.place(it, pageRect) }
-            if (rects.any { it.contains(point) }) return annotation to rects.union()
-        }
-        return null
-    }
+    /** Entre annotations qui se chevauchent, la plus courte, comme dans un EPUB (`annotationAtOffset`). */
+    fun annotationAt(pageIndex: Int, frame: PageFrame, pageRect: Rect, point: Offset): Pair<Annotation, Rect>? =
+        annotations[pageIndex].orEmpty()
+            .map { (annotation, areas) -> annotation to areas.map { frame.place(it, pageRect) } }
+            .filter { (_, rects) -> rects.any { it.contains(point) } }
+            .minByOrNull { (annotation, _) -> annotation.endLocator.charOffset - annotation.startLocator.charOffset }
+            ?.let { (annotation, rects) -> annotation to rects.union() }
 
     /** Étendue affichée de la sélection de la page, ou `null`. */
     fun selectionRect(pageIndex: Int, frame: PageFrame, pageRect: Rect): Rect? =

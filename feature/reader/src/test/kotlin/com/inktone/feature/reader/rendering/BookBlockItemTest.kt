@@ -18,8 +18,8 @@ class BookBlockItemTest {
     private fun locator(chapterIndex: Int, offset: Int) =
         Locator(resourceHref = "ch$chapterIndex.xhtml", chapterIndex = chapterIndex, charOffset = offset)
 
-    private fun annotation(chapterIndex: Int, start: Int, end: Int) = Annotation(
-        id = "an-1", publicationId = "pub-1",
+    private fun annotation(chapterIndex: Int, start: Int, end: Int, id: String = "an-1") = Annotation(
+        id = id, publicationId = "pub-1",
         startLocator = locator(chapterIndex, start), endLocator = locator(chapterIndex, end),
         color = AnnotationColor.YELLOW, createdAt = 0L, updatedAt = 0L,
     )
@@ -52,5 +52,13 @@ class BookBlockItemTest {
     fun `un offset hors plage retourne null`() {
         val a = annotation(chapterIndex = 0, start = 10, end = 20)
         assertNull(annotationAtOffset(listOf(a), chapterIndex = 0, globalOffset = 25))
+    }
+
+    @Test
+    fun `entre deux annotations qui se chevauchent la plus courte l'emporte`() {
+        val longue = annotation(chapterIndex = 0, start = 0, end = 100, id = "longue")
+        val courte = annotation(chapterIndex = 0, start = 40, end = 50, id = "courte")
+        assertEquals(courte, annotationAtOffset(listOf(longue, courte), chapterIndex = 0, globalOffset = 45))
+        assertEquals(longue, annotationAtOffset(listOf(longue, courte), chapterIndex = 0, globalOffset = 60))
     }
 }
