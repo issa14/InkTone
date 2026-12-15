@@ -14,22 +14,16 @@ fiabilité du parcours de lecture ; **P2**, capacités utiles du lecteur et de l
 bibliothèque ; **P3**, extensions non bloquantes. Les vérifications restent
 des incertitudes, pas des défauts confirmés.
 
-1. **P0 — OAuth Google** : sortir du mode Test, qui expire les autorisations
-   après 7 jours, et vérifier la synchronisation.
-2. **P0 — Accessibilité et adaptation** : vérifier TalkBack et les cibles de
+1. **P0 — Accessibilité et adaptation** : vérifier TalkBack et les cibles de
    la fenêtre de sélection avant publication. Rotation paysage et échelle de
    texte 2,0 vérifiées sur V2206; les actions restent accessibles après
    défilement.
-3. **P1 — Synchronisation de la narration** : vérifier le suivi du temps audio
-   par le surlignage mot à mot.
-4. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
+2. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-5. **P2 — Démo audio de l'onboarding** : redéfinir le scénario avant de
-   réintroduire une démo réelle.
-6. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
-7. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
+3. **P3 — Étiquettes** : construire cette capacité après la sélection multiple.
+4. **P3 — Dictionnaire hors ligne** : extension facultative après la définition
    par application externe.
-8. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
+5. **P3 — Catalogue natif BEQ** : évaluer son coût et son modèle avant de
    remplacer la vue web existante.
 
 ## Défauts
@@ -71,23 +65,12 @@ des incertitudes, pas des défauts confirmés.
 Les observations restant à vérifier sur l'appareil ne sont pas nécessairement
 des défauts confirmés.
 
-- **Synchronisation de la narration** : confirmer que le surlignage suit
-  l'horloge audio et pas seulement des délais cumulés (`TtsHighlightRenderer`).
 - **Accessibilité et adaptation** : TalkBack et les cibles de la fenêtre de
   sélection de texte restent à vérifier. Rotation paysage et échelle de texte
   2,0 vérifiées sur V2206; après défilement, les actions restent accessibles.
 
-## Publication Play Store
-
-- **OAuth Google en mode Test** : les autorisations expirent au bout de 7 jours.
-  Définir le statut de l'écran de consentement et vérifier le parcours de
-  synchronisation avant publication.
-
 ## Idées
 
-- **Démo audio de l'onboarding** : la démo réelle a été révoquée (`fb1bb2a0`).
-  Redéfinir le scénario avant de la réimplémenter, en tenant compte du poids
-  embarqué et de la licence Siwis.
 - **Dictionnaire hors ligne** (Wiktionnaire) : étape possible après « Définir »
   par application externe. Non décidé.
 - **Connecteur natif de la BEQ** (`beq.ebooksgratuits.com`, plan Catalogues
