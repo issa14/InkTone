@@ -158,7 +158,7 @@ fun BookBlockItem(
         is BookBlock.HeadingBlock -> {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
             Text(
-                text = block.richText.plainText.withUnbreakableElisions(),
+                text = remember(block.richText) { BookBlockStyleMapper.buildAnnotatedString(block.richText) },
                 style = textStyle,
                 modifier = modifier
                     .fillMaxWidth()

@@ -174,6 +174,9 @@ class JsoupChapterParser {
             effect.listStyle?.let { element.attr(LIST_STYLE_ATTRIBUTE, it.style?.name ?: LIST_STYLE_NONE) }
             effect.italic?.let { element.attr(ITALIC_ATTRIBUTE, it.toString()) }
             effect.bold?.let { element.attr(BOLD_ATTRIBUTE, it.toString()) }
+            effect.smallCaps?.let { element.attr(SMALL_CAPS_ATTRIBUTE, it.toString()) }
+            effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
+            effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -941,6 +944,7 @@ class JsoupChapterParser {
         "sup" -> SpanStyles.SUPERSCRIPT
         "sub" -> SpanStyles.SUBSCRIPT
         "a" -> SpanStyles.REFERENCE
+        "code", "pre", "kbd", "samp", "tt" -> SpanStyles.MONOSPACE
         else -> SpanStyles.NONE
     }
 
@@ -955,6 +959,16 @@ class JsoupChapterParser {
         }
         apply(ITALIC_ATTRIBUTE, SpanStyles.EMPHASIS)
         apply(BOLD_ATTRIBUTE, SpanStyles.STRONG)
+        apply(SMALL_CAPS_ATTRIBUTE, SpanStyles.SMALL_CAPS)
+        apply(MONOSPACE_ATTRIBUTE, SpanStyles.MONOSPACE)
+        val transform = when (element.attr(TRANSFORM_ATTRIBUTE)) {
+            CssTextTransform.UPPERCASE.name -> SpanStyles.UPPERCASE
+            CssTextTransform.LOWERCASE.name -> SpanStyles.LOWERCASE
+            CssTextTransform.CAPITALIZE.name -> SpanStyles.CAPITALIZE
+            CssTextTransform.NONE.name -> SpanStyles.NONE
+            else -> null
+        }
+        if (transform != null) result = result - SpanStyles.CASE_TRANSFORMS + transform
         return result
     }
 
@@ -1238,6 +1252,11 @@ class JsoupChapterParser {
         /** Attributs posés par [applyStyles] : italique, gras déclarés par le CSS (`true`, ou `false` pour `normal`). */
         private const val ITALIC_ATTRIBUTE = "data-inktone-italic"
         private const val BOLD_ATTRIBUTE = "data-inktone-bold"
+        private const val SMALL_CAPS_ATTRIBUTE = "data-inktone-small-caps"
+        private const val MONOSPACE_ATTRIBUTE = "data-inktone-monospace"
+
+        /** Attribut posé par [applyStyles] : le nom d'un [CssTextTransform]. */
+        private const val TRANSFORM_ATTRIBUTE = "data-inktone-text-transform"
 
         /** Attribut posé par [applyStyles] : le nom d'un [BlockAlignment]. */
         private const val ALIGN_ATTRIBUTE = "data-inktone-align"

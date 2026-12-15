@@ -25,6 +25,12 @@ package com.inktone.domain.model
  * | SUPERSCRIPT | `<sup>`              |
  * | SUBSCRIPT   | `<sub>`              |
  * | REFERENCE   | `<a href>`           |
+ * | SMALL_CAPS  | CSS `font-variant: small-caps` |
+ * | MONOSPACE   | `<code>`, `<pre>`, `<kbd>`, `<samp>`, `<tt>`, CSS `font-family: monospace` |
+ * | UPPERCASE, LOWERCASE, CAPITALIZE | CSS `text-transform` |
+ *
+ * Petites capitales et casse ne changent que l'affichage : le texte, lu par la narration et la
+ * recherche, reste celui du livre.
  */
 @JvmInline
 value class SpanStyles(val mask: Int) {
@@ -37,6 +43,14 @@ value class SpanStyles(val mask: Int) {
         val SUPERSCRIPT = SpanStyles(1 shl 4)
         val SUBSCRIPT = SpanStyles(1 shl 5)
         val REFERENCE = SpanStyles(1 shl 6)
+        val SMALL_CAPS = SpanStyles(1 shl 7)
+        val MONOSPACE = SpanStyles(1 shl 8)
+        val UPPERCASE = SpanStyles(1 shl 9)
+        val LOWERCASE = SpanStyles(1 shl 10)
+        val CAPITALIZE = SpanStyles(1 shl 11)
+
+        /** Les trois casses exclusives de `text-transform`. */
+        val CASE_TRANSFORMS = UPPERCASE + LOWERCASE + CAPITALIZE
     }
 
     /** Combine deux masques (OU binaire). */
@@ -61,6 +75,11 @@ value class SpanStyles(val mask: Int) {
         if (SUPERSCRIPT in this@SpanStyles) parts += "SUPERSCRIPT"
         if (SUBSCRIPT in this@SpanStyles) parts += "SUBSCRIPT"
         if (REFERENCE in this@SpanStyles) parts += "REFERENCE"
+        if (SMALL_CAPS in this@SpanStyles) parts += "SMALL_CAPS"
+        if (MONOSPACE in this@SpanStyles) parts += "MONOSPACE"
+        if (UPPERCASE in this@SpanStyles) parts += "UPPERCASE"
+        if (LOWERCASE in this@SpanStyles) parts += "LOWERCASE"
+        if (CAPITALIZE in this@SpanStyles) parts += "CAPITALIZE"
         append(parts.joinToString("|"))
         append(")")
     }

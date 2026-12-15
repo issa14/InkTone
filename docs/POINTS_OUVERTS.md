@@ -19,18 +19,16 @@ bibliothèque ; **P3**, extensions non bloquantes.
    n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
-4. **P2 — Petites capitales et texte préformaté** : quelques heures, gain sur
-   de nombreux livres.
-5. **P2 — Temps restant dans la ligne de statut** : la vitesse de lecture est
+4. **P2 — Temps restant dans la ligne de statut** : la vitesse de lecture est
    déjà mesurée.
-6. **P2 — Thème de lecture qui suit le mode sombre du système.**
-7. **P2 — Export des surlignages d'un livre.**
-8. **P2 — Minuterie « fin du chapitre ».**
-9. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
-10. **P2 — Police importée et espacement des lettres.**
-11. **P2 — Dictionnaire hors ligne en fenêtre.**
-12. **P2 — Double page des EPUB en paysage.**
-13. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
+5. **P2 — Thème de lecture qui suit le mode sombre du système.**
+6. **P2 — Export des surlignages d'un livre.**
+7. **P2 — Minuterie « fin du chapitre ».**
+8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
+9. **P2 — Police importée et espacement des lettres.**
+10. **P2 — Dictionnaire hors ligne en fenêtre.**
+11. **P2 — Double page des EPUB en paysage.**
+12. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
     surveillé, gestes, intégration au système.
 
 ## Défauts
@@ -56,18 +54,12 @@ découlent pour la plupart.
   texte avec séparateur (`tableRowBlock`), une cellule à contenu de bloc
   devient une suite de paragraphes. Rien d'une grille : colonnes alignées,
   défilement horizontal d'un tableau large, ou rendu du tableau en image.
-- **CSS réduit à six propriétés** : `font-style`, `font-weight`, `display`,
-  `text-align`, `text-indent`, `visibility` (`parseDeclarations`,
-  `CssStyling.kt`). Ignorés : `font-size` (petits caractères, titres
-  relatifs), `font-variant: small-caps`, `text-transform`, `color`, `margin`
-  (citations et poèmes en retrait), `font-family`, et les `@font-face` sont
-  retirés : les polices intégrées au livre ne servent jamais.
-- **Petites capitales absentes** : ni `font-variant` ni `<span class="sc">`
-  usuel ; `SpanStyles` (`domain/model/SpanStyles.kt`) n'a pas de style pour
-  elles. Courantes en début de chapitre dans l'édition française.
-- **Texte préformaté sans chasse fixe** : les blancs de `<pre>` sont gardés
-  (`isInsidePre`), mais aucun style ne met `<pre>` ni `<code>` en police à
-  chasse fixe (`SpanStyles` sans style de code).
+- **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
+  `font-size` (petits caractères, titres relatifs), `color`, `margin` et
+  `padding` (citations et poèmes en retrait), et les `font-family` autres que
+  la chasse fixe ; les `@font-face` sont retirés : les polices intégrées au
+  livre ne servent jamais. Les sélecteurs se limitent à balise, classes et id
+  (`StyleSheet`) : une règle `ul.toc li` ou `p + p` ne s'applique pas.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
   imposer sa police, ses tailles et ses marges, comme le proposent Kindle
   (« police de l'éditeur ») ou Apple Books.

@@ -3,6 +3,7 @@ package com.inktone.feature.reader.rendering
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
@@ -48,6 +49,7 @@ object BookBlockStyleMapper {
             textDecoration = buildTextDecoration(styles),
             baselineShift = buildBaselineShift(styles),
             fontSize = buildFontSize(styles),
+            fontFamily = if (SpanStyles.MONOSPACE in styles) FontFamily.Monospace else null,
             // Lien : couleur du texte du thème, signalé par le soulignement. Un bleu
             // fixe sortait de la charte et perdait en contraste sur les thèmes sombres.
         )
@@ -152,7 +154,8 @@ object BookBlockStyleMapper {
 
     /** Ajoute [richText] avec ses spans et ses images en ligne ; partagé avec `ChapterTextMeasurer`. */
     internal fun androidx.compose.ui.text.AnnotatedString.Builder.appendStyledText(richText: StyledText) {
-        val plainText = richText.plainText.withUnbreakableElisions()
+        val base = length
+        val plainText = displayText(richText)
         val images = richText.inlineImages
         var lastEnd = 0
         for (span in richText.spans) {
@@ -169,5 +172,44 @@ object BookBlockStyleMapper {
         if (lastEnd < plainText.length) {
             appendWithInlineImages(plainText, lastEnd, plainText.length, images)
         }
+        // Petites capitales : les minuscules, déjà mises en capitales, prennent la taille d'une
+        // petite capitale, comme les synthétise un navigateur quand la police n'en a pas.
+        for (span in richText.spans) {
+            if (SpanStyles.SMALL_CAPS !in span.styles) continue
+            var i = span.start
+            while (i < span.end) {
+                if (!richText.plainText[i].isLowerCase()) { i++; continue }
+                val runStart = i
+                while (i < span.end && richText.plainText[i].isLowerCase()) i++
+                addStyle(SpanStyle(fontSize = SMALL_CAPS_SCALE.em), base + runStart, base + i)
+            }
+        }
     }
+
+    /**
+     * Texte tel qu'affiché : élisions insécables, casse du CSS et petites capitales. Chaque
+     * caractère est remplacé par un seul : les offsets restent ceux du livre, que lisent la
+     * narration, la sélection et la recherche.
+     */
+    internal fun displayText(richText: StyledText): String {
+        val text = richText.plainText.withUnbreakableElisions()
+        val cased = richText.spans.filter { (it.styles.mask and (SpanStyles.CASE_TRANSFORMS + SpanStyles.SMALL_CAPS).mask) != 0 }
+        if (cased.isEmpty()) return text
+        val chars = text.toCharArray()
+        for (span in cased) {
+            for (i in span.start until span.end) {
+                val c = chars[i]
+                chars[i] = when {
+                    SpanStyles.UPPERCASE in span.styles || SpanStyles.SMALL_CAPS in span.styles -> c.uppercaseChar()
+                    SpanStyles.LOWERCASE in span.styles -> c.lowercaseChar()
+                    SpanStyles.CAPITALIZE in span.styles && (i == 0 || !text[i - 1].isLetterOrDigit()) -> c.titlecaseChar()
+                    else -> c
+                }
+            }
+        }
+        return String(chars)
+    }
+
+    /** Taille d'une petite capitale synthétisée, en em : celle d'un navigateur. */
+    private const val SMALL_CAPS_SCALE = 0.8f
 }

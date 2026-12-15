@@ -18,6 +18,11 @@ internal data class CssEffect(
     val indentEm: Float? = null,
     /** `list-style-type`, ou le type de `list-style` ; `null` = non précisé. */
     val listStyle: CssListStyle? = null,
+    /** `font-variant` : petites capitales, ou `false` pour `normal`. */
+    val smallCaps: Boolean? = null,
+    /** `font-family` qui nomme une police à chasse fixe ; jamais `false` : une autre famille ne retire rien. */
+    val monospace: Boolean? = null,
+    val textTransform: CssTextTransform? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -27,10 +32,20 @@ internal data class CssEffect(
         align = other.align ?: align,
         indentEm = other.indentEm ?: indentEm,
         listStyle = other.listStyle ?: listStyle,
+        smallCaps = other.smallCaps ?: smallCaps,
+        monospace = other.monospace ?: monospace,
+        textTransform = other.textTransform ?: textTransform,
     )
 
-    val isEmpty get() = italic == null && bold == null && hidden == null && align == null && indentEm == null && listStyle == null
+    val isEmpty get() = this == EMPTY
+
+    private companion object {
+        val EMPTY = CssEffect()
+    }
 }
+
+/** `text-transform` que le lecteur sait rendre. */
+internal enum class CssTextTransform { NONE, UPPERCASE, LOWERCASE, CAPITALIZE }
 
 /** Type de marque de liste demandé par le CSS ; [style] `null` : `none`, aucune marque. */
 internal data class CssListStyle(val style: ListMarkerStyle?)
@@ -158,6 +173,23 @@ internal fun parseDeclarations(block: String): CssEffect {
                 )
                 "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(0f, MAX_INDENT_EM)) } ?: CssEffect()
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
+                "font-variant", "font-variant-caps" -> when (value) {
+                    "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)
+                    "normal" -> CssEffect(smallCaps = false)
+                    else -> CssEffect()
+                }
+                "font-family" -> if (value.split(',').any { it.trim().trim('"', '\'') in MONOSPACE_FAMILIES }) {
+                    CssEffect(monospace = true)
+                } else {
+                    CssEffect()
+                }
+                "text-transform" -> when (value) {
+                    "uppercase" -> CssEffect(textTransform = CssTextTransform.UPPERCASE)
+                    "lowercase" -> CssEffect(textTransform = CssTextTransform.LOWERCASE)
+                    "capitalize" -> CssEffect(textTransform = CssTextTransform.CAPITALIZE)
+                    "none" -> CssEffect(textTransform = CssTextTransform.NONE)
+                    else -> CssEffect()
+                }
                 "list-style-type" -> listStyleOf(value)?.let { CssEffect(listStyle = it) } ?: CssEffect()
                 // Raccourci : le premier mot qui nomme un type ; une image (`url(...)`) seule n'en change rien.
                 "list-style" -> value.split(' ').firstNotNullOfOrNull { listStyleOf(it) }?.let { CssEffect(listStyle = it) } ?: CssEffect()
@@ -167,6 +199,9 @@ internal fun parseDeclarations(block: String): CssEffect {
     }
     return effect
 }
+
+/** Familles à chasse fixe : le générique `monospace`, et les polices de code les plus citées sans lui. */
+private val MONOSPACE_FAMILIES = setOf("monospace", "courier", "courier new", "consolas", "menlo", "monaco", "lucida console")
 
 /** Type de liste nommé par [keyword] ; `null` pour un type que le lecteur ne dessine pas (grec, chaîne...). */
 private fun listStyleOf(keyword: String): CssListStyle? = when (keyword.trim()) {

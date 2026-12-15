@@ -114,6 +114,28 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `petites capitales et casse du css deviennent des styles, le texte reste celui du livre`() {
+        val html = "<html><head><style>.sc { font-variant: small-caps } h2 { text-transform: uppercase } .n { text-transform: none }</style></head>" +
+            "<body><h2>Titre <span class=\"n\">net</span></h2><p><span class=\"sc\">Il était</span> une fois</p></body></html>"
+        val blocks = richBlocks(parseWithCss(html))
+        val heading = blocks[0] as BookBlock.HeadingBlock
+        assertEquals("Titre net", heading.richText.plainText)
+        assertEquals(listOf(Span(SpanStyles.UPPERCASE, 0, 6)), heading.richText.spans)
+        val paragraph = blocks[1] as BookBlock.ParagraphBlock
+        assertEquals(listOf(Span(SpanStyles.SMALL_CAPS, 0, 8)), paragraph.richText.spans)
+    }
+
+    @Test
+    fun `le code et le texte preformate sont en chasse fixe`() {
+        val html = "<html><head><style>.mono { font-family: \"Fira Code\", monospace }</style></head>" +
+            "<body><p>Tapez <code>ls</code> ou <span class=\"mono\">pwd</span></p><pre>a  b</pre></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(Span(SpanStyles.MONOSPACE, 6, 8), Span(SpanStyles.MONOSPACE, 12, 15)), blocks[0].richText.spans)
+        assertEquals("a  b", blocks[1].richText.plainText)
+        assertEquals(listOf(Span(SpanStyles.MONOSPACE, 0, 4)), blocks[1].richText.spans)
+    }
+
+    @Test
     fun `une feuille liee met le texte en gras`() {
         val html = "<html><head><link rel=\"stylesheet\" href=\"style.css\"/></head><body><p class=\"b\">Titre</p></body></html>"
         val block = richBlocks(parseWithCss(html, css = ".b { font-weight: bold }")).single() as BookBlock.ParagraphBlock

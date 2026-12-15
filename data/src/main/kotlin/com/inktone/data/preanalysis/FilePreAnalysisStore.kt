@@ -176,7 +176,9 @@ class FilePreAnalysisStore @Inject constructor(
          * 18 : un conteneur mis en italique ou en gras par le CSS garde un bloc par paragraphe ;
          *     les blocs et offsets de ces conteneurs changent, les positions sont ré-ancrées
          *     par leur contexte (ADR-027).
+         * 19 : petites capitales, casse (`text-transform`) et chasse fixe en styles de texte,
+         *     texte et offsets inchangés.
          */
-        const val PARSER_VERSION = 18
+        const val PARSER_VERSION = 19
     }
 }
