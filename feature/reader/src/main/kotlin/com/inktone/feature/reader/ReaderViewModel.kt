@@ -498,7 +498,15 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.EditBookmarkNote -> viewModelScope.launch {
                 updateBookmarkNote(intent.id, intent.note.trim().ifBlank { null })
             }
-            is ReaderIntent.DeleteAnnotation -> viewModelScope.launch { deleteAnnotation(intent.id) }
+            is ReaderIntent.DeleteAnnotation -> removeAnnotation(intent.id, intent.offerUndo)
+            is ReaderIntent.RestoreAnnotation -> viewModelScope.launch { addAnnotation(intent.annotation) }
+            is ReaderIntent.UpdateAnnotationStyle -> updateAnnotationStyle(intent.id, intent.color, intent.kind)
+            is ReaderIntent.ReadAloudFrom -> navigateToLocator(
+                intent.locator,
+                resumePlayback = false,
+                event = explicit(ExplicitNavigationKind.READ_ALOUD_FROM),
+                afterArrival = ::requestNarration,
+            )
             is ReaderIntent.CopyAnnotationPassage -> deliverAnnotationPassage(intent.id, share = false)
             is ReaderIntent.ShareAnnotationPassage -> deliverAnnotationPassage(intent.id, share = true)
             is ReaderIntent.UpdateAnnotationNote -> updateAnnotationNote(intent.id, intent.content)
@@ -1495,6 +1503,23 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    private fun removeAnnotation(id: String, offerUndo: Boolean) {
+        val existing = _state.value.annotations.firstOrNull { it.id == id }
+        viewModelScope.launch {
+            deleteAnnotation(id)
+            if (offerUndo && existing != null) _effects.send(ReaderEffect.AnnotationDeleted(existing))
+        }
+    }
+
+    private fun updateAnnotationStyle(id: String, color: AnnotationColor, kind: AnnotationKind) {
+        val existing = _state.value.annotations.firstOrNull { it.id == id } ?: return
+        if (existing.color == color && existing.kind == kind) return
+        viewModelScope.launch {
+            updateAnnotation(existing.copy(color = color, kind = kind, updatedAt = System.currentTimeMillis()))
+            rememberRecentAnnotationColor(color)
+        }
+    }
+
     /**
      * Navigue vers un `Locator` de signet (Tâche 7.2) — change de chapitre
      * si besoin puis positionne sur la `Sentence` la plus proche de
@@ -1505,6 +1530,7 @@ class ReaderViewModel @Inject constructor(
         locator: Locator,
         flashOnArrival: Boolean = false,
         resumePlayback: Boolean = true,
+        afterArrival: (() -> Unit)? = null,
         event: (ViewportPosition) -> NavigationEvent,
     ) {
         val targetIndex = resolveChapterIndex(locator) ?: return
@@ -1514,11 +1540,11 @@ class ReaderViewModel @Inject constructor(
         // affiche une page vide au début du chapitre.
         val loadJob = loadChapterContentIfNeeded(targetIndex)
         if (loadJob == null) {
-            applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)
+            if (applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)) afterArrival?.invoke()
         } else {
             viewModelScope.launch {
                 loadJob.join()
-                applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)
+                if (applyNavigation(locator, targetIndex, flashOnArrival, resumePlayback, event)) afterArrival?.invoke()
             }
         }
     }
@@ -1542,8 +1568,8 @@ class ReaderViewModel @Inject constructor(
         flashOnArrival: Boolean,
         resumePlayback: Boolean,
         event: (ViewportPosition) -> NavigationEvent,
-    ) {
-        val sentences = _state.value.chapters.getOrNull(targetIndex)?.sentences ?: return
+    ): Boolean {
+        val sentences = _state.value.chapters.getOrNull(targetIndex)?.sentences ?: return false
         val sentenceIndex = sentences.indexOfFirst { locator.charOffset in it.startOffset..it.endOffset }.coerceAtLeast(0)
 
         // Bug réel trouvé à l'audit, même famille que Pause avant
@@ -1569,6 +1595,7 @@ class ReaderViewModel @Inject constructor(
         preloadAdjacentChapters(targetIndex)
         if (wasPlaying && resumePlayback) playCurrentSentence()
         if (flashOnArrival) armPendingHighlight(PendingHighlightTarget(targetIndex, sentenceIndex))
+        return true
     }
 
     /**

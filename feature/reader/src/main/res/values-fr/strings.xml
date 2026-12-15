@@ -110,8 +110,10 @@
     <string name="notes_delete_bookmark_title">Supprimer ce signet ?</string>
     <string name="notes_delete_message">Cette action est irréversible.</string>
     <string name="notes_delete">Supprimer</string>
-    <string name="annotation_delete_question">Supprimer ?</string>
-    <string name="annotation_edit">Modifier</string>
+    <string name="annotation_my_note">Ma note</string>
+    <string name="annotation_read_aloud_from">Lire d\'ici</string>
+    <string name="annotation_deleted">Annotation supprimée</string>
+    <string name="annotation_undo">Annuler</string>
     <string name="annotation_kind_highlight">Surlignage</string>
     <string name="annotation_kind_underline">Souligné</string>
     <string name="annotation_kind_strikethrough">Barré</string>

@@ -156,6 +156,7 @@ import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -314,6 +315,16 @@ fun ReaderScreen(
                     if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
                 }
                 ReaderEffect.PassageUnavailable -> snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
+                // Lancé à part : attendre la réponse ne doit pas retenir les effets suivants.
+                is ReaderEffect.AnnotationDeleted -> launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.annotation_deleted),
+                        actionLabel = resources.getString(R.string.annotation_undo),
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onIntent(ReaderIntent.RestoreAnnotation(effect.annotation))
+                    }
+                }
             }
         }
     }
@@ -2039,26 +2050,44 @@ SelectionActionPopup(
         }
         }
 
-        // Lot 23, tâche 12 — menu contextuel in-situ, tap sur une
-        // annotation déjà posée. `onEdit` réutilise `editingAnnotation`
-        // (même dialogue que depuis BookmarkPanel, Lot 22 tâche 11).
-        val currentTappedAnnotation = chrome.tappedAnnotation
+        // L'annotation suivie dans l'état : la carte reflète aussitôt couleur, type et note.
+        val currentTappedAnnotation = chrome.tappedAnnotation?.let { tapped -> state.annotations.firstOrNull { it.id == tapped.id } }
         val currentTappedBounds = chrome.tappedAnnotationBounds
         if (currentTappedAnnotation != null && currentTappedBounds != null) {
             ReadingThemeScope(state.resolvedTheme) {
-AnnotationTapPopup(
-                boundsInWindow = currentTappedBounds,
-                onEdit = {
-                    chrome.editingAnnotation = currentTappedAnnotation
-                    chrome.dismissAnnotationMenu()
-                },
-                onDelete = {
-                    viewModel.onIntent(ReaderIntent.DeleteAnnotation(currentTappedAnnotation.id))
-                    chrome.dismissAnnotationMenu()
-                },
-                onDismiss = { chrome.dismissAnnotationMenu() },
-            )
-}
+                AnnotationTapPopup(
+                    annotation = currentTappedAnnotation,
+                    boundsInWindow = currentTappedBounds,
+                    onEditNote = {
+                        chrome.editingAnnotation = currentTappedAnnotation
+                        chrome.dismissAnnotationMenu()
+                    },
+                    onSelectStyle = { color, kind ->
+                        viewModel.onIntent(ReaderIntent.UpdateAnnotationStyle(currentTappedAnnotation.id, color, kind))
+                    },
+                    onReadAloud = if (state.supportsTts) {
+                        {
+                            viewModel.onIntent(ReaderIntent.ReadAloudFrom(currentTappedAnnotation.startLocator))
+                            chrome.dismissAnnotationMenu()
+                        }
+                    } else {
+                        null
+                    },
+                    onCopy = {
+                        viewModel.onIntent(ReaderIntent.CopyAnnotationPassage(currentTappedAnnotation.id))
+                        chrome.dismissAnnotationMenu()
+                    },
+                    onShare = {
+                        viewModel.onIntent(ReaderIntent.ShareAnnotationPassage(currentTappedAnnotation.id))
+                        chrome.dismissAnnotationMenu()
+                    },
+                    onDelete = {
+                        viewModel.onIntent(ReaderIntent.DeleteAnnotation(currentTappedAnnotation.id, offerUndo = true))
+                        chrome.dismissAnnotationMenu()
+                    },
+                    onDismiss = { chrome.dismissAnnotationMenu() },
+                )
+            }
         }
 
         ReadingThemeScope(state.resolvedTheme) {

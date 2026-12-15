@@ -35,6 +35,9 @@ enum class ExplicitNavigationKind {
     TOC,
     SEARCH,
     SKIP_SENTENCE,
+
+    /** « Lire d'ici » sur une annotation : la narration part de son passage. */
+    READ_ALOUD_FROM,
 }
 
 sealed interface NavigationEvent {
@@ -131,6 +134,7 @@ object ReadingNavigationReducer {
             ExplicitNavigationKind.RESTORE, ExplicitNavigationKind.RETURN_TO_ANCHOR -> NavigationTransition(mode)
             ExplicitNavigationKind.PREVIOUS_CHAPTER, ExplicitNavigationKind.TOC,
             ExplicitNavigationKind.SEARCH, ExplicitNavigationKind.SKIP_SENTENCE,
+            ExplicitNavigationKind.READ_ALOUD_FROM,
             -> NavigationTransition(mode.copy(target = event.position))
         }
         NavigationEvent.ReturnToAnchor -> NavigationTransition(NavigationMode.Normal, navigateTo = mode.returnAnchor)

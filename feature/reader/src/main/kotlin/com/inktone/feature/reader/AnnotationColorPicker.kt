@@ -426,7 +426,7 @@ internal fun QuickHighlightRow(
  * arbitraire.
  */
 @StringRes
-private fun AnnotationColor.label(): Int = when (this) {
+internal fun AnnotationColor.label(): Int = when (this) {
     AnnotationColor.YELLOW -> R.string.annotation_color_yellow
     AnnotationColor.GREEN -> R.string.annotation_color_green
     AnnotationColor.BLUE -> R.string.annotation_color_blue

@@ -486,8 +486,20 @@ sealed interface ReaderIntent {
      */
     data class EditBookmarkNote(val id: String, val note: String) : ReaderIntent
 
-    /** Lot 22, tâche 11 — suppression depuis `BookmarkPanel` (onglets Notes/Surlignages). */
-    data class DeleteAnnotation(val id: String) : ReaderIntent
+    /**
+     * Suppression d'une annotation. [offerUndo] : le menu du texte supprime sans confirmer et
+     * propose de rétablir ([ReaderEffect.AnnotationDeleted]) ; `BookmarkPanel` confirme avant.
+     */
+    data class DeleteAnnotation(val id: String, val offerUndo: Boolean = false) : ReaderIntent
+
+    /** Rétablit une annotation supprimée, à l'identique (action « Annuler » du message). */
+    data class RestoreAnnotation(val annotation: Annotation) : ReaderIntent
+
+    /** Couleur et type d'une annotation posée, changés depuis son menu dans le texte. */
+    data class UpdateAnnotationStyle(val id: String, val color: AnnotationColor, val kind: AnnotationKind) : ReaderIntent
+
+    /** Lance la narration à la phrase qui contient [locator] (« Lire d'ici » d'une annotation). */
+    data class ReadAloudFrom(val locator: Locator) : ReaderIntent
 
     /** Copie le texte complet couvert par les Locators d'un surlignage ou d'une note. */
     data class CopyAnnotationPassage(val id: String) : ReaderIntent
@@ -716,4 +728,7 @@ sealed interface ReaderEffect {
     data class CopyPassage(val text: String, val isComplete: Boolean) : ReaderEffect
     data class SharePassage(val passage: AnnotationPassage, val note: String?) : ReaderEffect
     data object PassageUnavailable : ReaderEffect
+
+    /** Annotation supprimée depuis le texte : le message propose de la rétablir. */
+    data class AnnotationDeleted(val annotation: Annotation) : ReaderEffect
 }
