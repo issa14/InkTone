@@ -168,13 +168,17 @@ object BookBlockStyleMapper {
      * (taille, couleur) est appliqué au niveau du composable ou du
      * `TextMeasurer`, pas ici.
      */
-    internal fun buildAnnotatedString(richText: StyledText): androidx.compose.ui.text.AnnotatedString =
+    internal fun buildAnnotatedString(richText: StyledText, fonts: BookFonts = BookFonts.NONE): androidx.compose.ui.text.AnnotatedString =
         buildAnnotatedString {
-            appendStyledText(richText)
+            appendStyledText(richText, fonts)
         }
 
-    /** Ajoute [richText] avec ses spans et ses images en ligne ; partagé avec `ChapterTextMeasurer`. */
-    internal fun androidx.compose.ui.text.AnnotatedString.Builder.appendStyledText(richText: StyledText) {
+    /**
+     * Ajoute [richText] avec ses spans et ses images en ligne ; partagé avec `ChapterTextMeasurer`.
+     * Un passage écrit dans une police du livre la reçoit de [fonts] ; la chasse fixe l'emporte,
+     * comme le `monospace` qu'un navigateur donne au code.
+     */
+    internal fun androidx.compose.ui.text.AnnotatedString.Builder.appendStyledText(richText: StyledText, fonts: BookFonts = BookFonts.NONE) {
         val base = length
         val plainText = displayText(richText)
         val images = richText.inlineImages
@@ -184,7 +188,8 @@ object BookBlockStyleMapper {
                 appendWithInlineImages(plainText, lastEnd, span.start, images)
             }
             appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
-                withStyle(spanStyleFor(span.styles)) {
+                val bookFont = span.fontFamily?.takeIf { SpanStyles.MONOSPACE !in span.styles }?.let { fonts[it] }
+                withStyle(spanStyleFor(span.styles).let { if (bookFont != null) it.copy(fontFamily = bookFont) else it }) {
                     // Taille du passage dans son bloc : une taille relative de plus, qui se compose
                     // avec celle d'un exposant ou d'une petite capitale.
                     if (span.sizeEm == 1f) {

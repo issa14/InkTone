@@ -87,6 +87,7 @@
     <string name="brightness_system">Luminosité du système</string>
     <string name="brightness_maximum">Luminosité maximale</string>
     <string name="appearance_font_source_serif">Source Serif</string>
+    <string name="appearance_font_publisher">Police du livre</string>
     <!-- Signets, surlignages et notes -->
     <string name="notes_tab_bookmarks">Signets</string>
     <string name="notes_tab_highlights">Surlignages</string>

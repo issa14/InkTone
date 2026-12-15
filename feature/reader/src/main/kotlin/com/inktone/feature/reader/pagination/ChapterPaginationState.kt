@@ -1,5 +1,6 @@
 package com.inktone.feature.reader.pagination
 
+import com.inktone.feature.reader.rendering.BookFonts
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
@@ -220,9 +221,11 @@ fun paginationStyleKeyFrom(
     hyphenationLanguage: String = "fr",
     columns: Int = 1,
     columnGapPx: Int = 0,
+    bookFonts: BookFonts = BookFonts.NONE,
 ): PaginationStyleKey {
     val lineHeightSp = if (baseTextStyle.lineHeight.isSp) baseTextStyle.lineHeight.value.toInt() else fontSizeSp
-    val fontFamilyKey = baseTextStyle.fontFamily?.toString() ?: "default"
+    // Les polices du livre changent la largeur de ses passages, donc la pagination.
+    val fontFamilyKey = (baseTextStyle.fontFamily?.toString() ?: "default") + bookFonts.key.takeIf { it.isNotEmpty() }?.let { "|$it" }.orEmpty()
     return PaginationStyleKey(
         fontSizeSp = fontSizeSp,
         lineHeightSp = lineHeightSp,
@@ -278,6 +281,8 @@ fun rememberChapterPaginationState(
     // Double page : chaque page est faite de [columns] colonnes, séparées de [columnGapPx].
     columns: Int = 1,
     columnGapPx: Int = 0,
+    // Polices du livre (réglage « Police du livre ») : elles font partie de la mesure, comme fontFamily.
+    bookFonts: BookFonts = BookFonts.NONE,
 ): ChapterPaginationState {
     // Chaque mesure — y compris la première page depuis l'audit §4.3 —
     // s'exécute sur `Dispatchers.Default` avec un `TextMeasurer` dédié.
@@ -290,7 +295,7 @@ fun rememberChapterPaginationState(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val newBackgroundMeasurer = {
-        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection), density)
+        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection), density, bookFonts)
     }
     val engine = remember { VirtualPaginationEngine() }
     // Aucune couleur ici : elle ne déplace jamais le texte (3a.1), donc
@@ -321,7 +326,7 @@ fun rememberChapterPaginationState(
 
     val contentHeightPx = (viewportHeightPx - paddingPx * 2).coerceAtLeast(0)
 
-    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage, columns, columnGapPx) {
+    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage, columns, columnGapPx, bookFonts) {
         paginationStyleKeyFrom(
             baseTextStyle = baseTextStyle,
             fontSizeSp = fontSizeSp,
@@ -332,6 +337,7 @@ fun rememberChapterPaginationState(
             hyphenationLanguage = hyphenationLanguage,
             columns = columns,
             columnGapPx = columnGapPx,
+            bookFonts = bookFonts,
         )
     }
     // Le texte se mesure à la largeur d'une colonne : celle de la page entière hors double page.

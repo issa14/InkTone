@@ -36,6 +36,8 @@ internal data class CssEffect(
     /** `margin-top` et `margin-bottom`, en em de l'élément. */
     val marginTopEm: Float? = null,
     val marginBottomEm: Float? = null,
+    /** `font-family` : ses noms dans l'ordre, en minuscules et sans guillemets. */
+    val fontFamilies: List<String>? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -54,6 +56,7 @@ internal data class CssEffect(
         direction = other.direction ?: direction,
         marginTopEm = other.marginTopEm ?: marginTopEm,
         marginBottomEm = other.marginBottomEm ?: marginBottomEm,
+        fontFamilies = other.fontFamilies ?: fontFamilies,
     )
 
     val isEmpty get() = this == EMPTY
@@ -68,6 +71,12 @@ internal data class CssEffect(
  * le texte courant d'un navigateur, 16 px (`rem`, `px`, `pt`, mots-clés absolus).
  */
 internal data class CssFontSize(val relative: Boolean, val value: Float)
+
+/**
+ * Règle `@font-face` dont le fichier est lisible par Android (TrueType ou OpenType) : [src]
+ * tel qu'écrit, relatif à la feuille qui le déclare.
+ */
+internal data class CssFontFace(val family: String, val src: String, val weight: Int, val italic: Boolean)
 
 /** `text-transform` que le lecteur sait rendre. */
 internal enum class CssTextTransform { NONE, UPPERCASE, LOWERCASE, CAPITALIZE }
@@ -98,7 +107,11 @@ private sealed interface RuleKey {
  * Les règles sont indexées par le dernier maillon de leur sélecteur (id, classe, balise) : un
  * élément n'évalue que celles qui peuvent le viser, quelle que soit la taille de la feuille.
  */
-internal class StyleSheet private constructor(private val rules: List<CssRule>) {
+internal class StyleSheet private constructor(
+    private val rules: List<CssRule>,
+    /** Polices déclarées par `@font-face`, dans l'ordre de la feuille. */
+    val fontFaces: List<CssFontFace> = emptyList(),
+) {
 
     private val byId = HashMap<String, MutableList<CssRule>>()
     private val byClass = HashMap<String, MutableList<CssRule>>()
@@ -133,9 +146,12 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
 
     /** Règles de [this] puis de [other], dans cet ordre : à spécificité égale, la dernière l'emporte. */
     operator fun plus(other: StyleSheet): StyleSheet = when {
-        other.rules.isEmpty() -> this
-        rules.isEmpty() -> other
-        else -> StyleSheet(rules + other.rules.map { CssRule(it.evaluator, it.key, it.specificity, it.order + rules.size, it.effect) })
+        other.rules.isEmpty() && other.fontFaces.isEmpty() -> this
+        rules.isEmpty() && fontFaces.isEmpty() -> other
+        else -> StyleSheet(
+            rules + other.rules.map { CssRule(it.evaluator, it.key, it.specificity, it.order + rules.size, it.effect) },
+            fontFaces + other.fontFaces,
+        )
     }
 
     companion object {
@@ -143,7 +159,9 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
 
         fun parse(css: String): StyleSheet {
             val rules = mutableListOf<CssRule>()
-            val text = stripAtRules(css.replace(COMMENT, ""))
+            val uncommented = css.replace(COMMENT, "")
+            val fontFaces = FONT_FACE.findAll(uncommented).mapNotNull { fontFaceOf(it.groupValues[1]) }.toList()
+            val text = stripAtRules(uncommented)
             // Parcours par position, sans recopier le reste de la feuille à chaque règle.
             var start = 0
             while (true) {
@@ -159,10 +177,49 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
                 }
                 start = close + 1
             }
-            return StyleSheet(rules)
+            return StyleSheet(rules, fontFaces)
         }
 
         private val COMMENT = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
+
+        private val FONT_FACE = Regex("@font-face\\s*\\{([^}]*)}", RegexOption.IGNORE_CASE)
+
+        /** `url(...)` d'un `src`, suivie de son éventuel `format(...)`. */
+        private val FONT_SOURCE = Regex("url\\(\\s*['\"]?([^'\")]+?)['\"]?\\s*\\)\\s*(?:format\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\))?", RegexOption.IGNORE_CASE)
+
+        /** Formats que charge `Typeface` : un `.woff` serait illisible, la police du lecteur le remplace. */
+        private val READABLE_FONT_FORMATS = setOf("truetype", "opentype")
+        private val READABLE_FONT_EXTENSIONS = setOf("ttf", "otf")
+
+        private fun fontFaceOf(body: String): CssFontFace? {
+            var family: String? = null
+            var src: String? = null
+            var weight = 400
+            var italic = false
+            for (declaration in body.split(';')) {
+                val name = declaration.substringBefore(':', "").trim().lowercase()
+                val value = declaration.substringAfter(':', "").trim()
+                when (name) {
+                    "font-family" -> family = fontFamilyNames(value).firstOrNull()
+                    "src" -> src = FONT_SOURCE.findAll(value).firstOrNull { source ->
+                        val format = source.groupValues[2].lowercase()
+                        if (format.isNotEmpty()) {
+                            format in READABLE_FONT_FORMATS
+                        } else {
+                            source.groupValues[1].substringBefore('?').substringAfterLast('.').lowercase() in READABLE_FONT_EXTENSIONS
+                        }
+                    }?.groupValues?.get(1)?.trim()
+                    "font-weight" -> weight = when (val w = value.lowercase()) {
+                        "bold", "bolder" -> 700
+                        "normal" -> 400
+                        else -> w.toIntOrNull()?.coerceIn(1, 1000) ?: 400
+                    }
+                    "font-style" -> italic = value.lowercase().let { it.startsWith("italic") || it.startsWith("oblique") }
+                }
+            }
+            if (family.isNullOrBlank() || src.isNullOrBlank() || src.startsWith("data:")) return null
+            return CssFontFace(family, src, weight, italic)
+        }
 
         /** Pseudo-éléments et états : ils ne visent pas le contenu d'un livre affiché. */
         private val NON_CONTENT = Regex(
@@ -291,10 +348,8 @@ internal fun parseDeclarations(block: String): CssEffect {
                     "normal" -> CssEffect(smallCaps = false)
                     else -> CssEffect()
                 }
-                "font-family" -> if (value.split(',').any { it.trim().trim('"', '\'') in MONOSPACE_FAMILIES }) {
-                    CssEffect(monospace = true)
-                } else {
-                    CssEffect()
+                "font-family" -> fontFamilyNames(value).let { names ->
+                    CssEffect(monospace = if (names.any { it in MONOSPACE_FAMILIES }) true else null, fontFamilies = names)
                 }
                 "font-size" -> fontSizeOf(value)?.let { CssEffect(fontSize = it) } ?: CssEffect()
                 "direction" -> when (value) {
@@ -369,6 +424,10 @@ private val FONT_SIZE_KEYWORDS = mapOf(
     "inherit" to CssFontSize(relative = true, 1f),
     "initial" to CssFontSize(relative = false, 1f),
 )
+
+/** Noms d'une liste `font-family`, dans l'ordre, en minuscules et sans guillemets. */
+internal fun fontFamilyNames(value: String): List<String> =
+    value.split(',').map { it.trim().trim('"', '\'').trim().lowercase() }.filter { it.isNotEmpty() }
 
 /** Familles à chasse fixe : le générique `monospace`, et les polices de code les plus citées sans lui. */
 private val MONOSPACE_FAMILIES = setOf("monospace", "courier", "courier new", "consolas", "menlo", "monaco", "lucida console")

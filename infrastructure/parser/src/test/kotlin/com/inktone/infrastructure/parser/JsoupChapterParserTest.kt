@@ -5,6 +5,7 @@ import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.EmbeddedFont
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
@@ -322,6 +323,37 @@ class JsoupChapterParserTest {
         assertEquals(3, row.columnCount)
         assertEquals(listOf(TableCell(0, 9, 0, 2, BlockAlignment.END), TableCell(10, 15, 2)), row.cells)
         assertEquals(listOf(Span(SpanStyles.STRONG, 4, 9)), blocks[1].richText.spans)
+    }
+
+    @Test
+    fun `la police integree du corps couvre le texte, une famille du lecteur la retire`() {
+        val css = """
+            @font-face { font-family: "Garamond Livre"; font-style: italic; src: url(../Fonts/garamond-it.woff) format("woff"), url("../Fonts/garamond-it.ttf") format("truetype") }
+            @font-face { font-family: 'Garamond Livre'; src: url(../Fonts/garamond.otf) }
+            @font-face { font-family: Web; src: url(../Fonts/web.woff2) }
+            body { font-family: "Garamond Livre", serif }
+            .sans { font-family: Web, sans-serif }
+        """.trimIndent()
+        val html = "<html><head><link rel=\"stylesheet\" href=\"style.css\"/></head><body>" +
+            "<p>Le <span class=\"sans\">Petit</span> Prince.</p></body></html>"
+        val chapter = parseWithCss(html, css)
+        assertEquals(
+            listOf(
+                EmbeddedFont("garamond livre", "Fonts/garamond-it.ttf", 400, italic = true),
+                EmbeddedFont("garamond livre", "Fonts/garamond.otf"),
+            ),
+            chapter.fonts,
+        )
+        val spans = paragraphs(chapter).single().richText.spans
+        assertEquals(listOf("garamond livre" to "Le ", "garamond livre" to " Prince."), spans.map { it.fontFamily to "Le Petit Prince.".substring(it.start, it.end) })
+    }
+
+    @Test
+    fun `une famille sans police integree ne pose rien`() {
+        val html = "<html><head><style>body { font-family: Georgia, serif }</style></head><body><p>Texte.</p></body></html>"
+        val chapter = parseWithCss(html)
+        assertTrue(chapter.fonts.isEmpty())
+        assertTrue(paragraphs(chapter).single().richText.spans.isEmpty())
     }
 
     @Test

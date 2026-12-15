@@ -6,6 +6,7 @@ import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.EmbeddedFont
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
@@ -65,6 +66,20 @@ class FilePreAnalysisStoreTest {
         store.save("pub-1", "hash-abc", listOf(withAnchors))
 
         assertEquals(mapOf("note1" to 0, "partie2" to 8), store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.anchors)
+    }
+
+    @Test
+    fun `les polices integrees et leurs passages survivent au round-trip`() = runTest {
+        val store = tempStore()
+        val base = chapter(0, "chap1.xhtml", "Bonjour monde.")
+        val block = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
+        val styled = block.copy(richText = StyledText(block.richText.plainText, listOf(Span(SpanStyles.NONE, 0, 7, fontFamily = "garamond"))))
+        val fonts = listOf(EmbeddedFont("garamond", "Fonts/g.ttf"), EmbeddedFont("garamond", "Fonts/g-b.ttf", weight = 700, italic = true))
+        store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(styled)), fonts = fonts)))
+
+        val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")!!
+        assertEquals(fonts, reloaded.fonts)
+        assertEquals(styled, (reloaded.content as ChapterContent.Rich).blocks.single())
     }
 
     @Test

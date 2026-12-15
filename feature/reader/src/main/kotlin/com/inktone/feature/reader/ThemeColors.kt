@@ -182,7 +182,11 @@ object ThemeColors {
      * ce soit.
      */
     fun effectiveFontFamily(effectiveSettings: EffectiveReadingSettings, theme: ReadingTheme): DomainFontFamily =
-        if (effectiveSettings.fontFamily != DomainFontFamily.DEFAULT) effectiveSettings.fontFamily else theme.fontFamily
+        when (effectiveSettings.fontFamily) {
+            // Police du livre : le texte qu'il n'écrit dans aucune de ses polices garde celle du thème.
+            DomainFontFamily.DEFAULT, DomainFontFamily.PUBLISHER -> theme.fontFamily
+            else -> effectiveSettings.fontFamily
+        }
 
     fun toComposeFontFamily(fontFamily: DomainFontFamily): ComposeFontFamily = when (fontFamily) {
         DomainFontFamily.DEFAULT -> ComposeFontFamily.Default
@@ -194,6 +198,8 @@ object ThemeColors {
         // Lot 21, tâche 10 — Source Serif 4 (OFL), police de lecture
         // française à empattements.
         DomainFontFamily.SOURCE_SERIF -> SourceSerifFamily
+        // Jamais la police de base (effectiveFontFamily) : celles du livre vont à ses passages.
+        DomainFontFamily.PUBLISHER -> ComposeFontFamily.Default
     }
 }
 

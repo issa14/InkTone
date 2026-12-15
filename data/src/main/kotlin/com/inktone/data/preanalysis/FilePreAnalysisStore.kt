@@ -187,7 +187,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 24 : sens d'écriture (`dir`, `direction`) ; texte et offsets inchangés.
          * 25 : formules MathML écrites en ligne au lieu de leurs jetons collés.
          * 26 : espaces verticaux propres du livre (marges) ; texte et offsets inchangés.
+         * 27 : polices intégrées au livre (`@font-face`) et passages qui les demandent.
          */
-        const val PARSER_VERSION = 26
+        const val PARSER_VERSION = 27
     }
 }

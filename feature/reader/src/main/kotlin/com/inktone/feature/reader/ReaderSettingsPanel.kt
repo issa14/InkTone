@@ -283,7 +283,7 @@ fun ReaderSettingsPanel(
                     current = currentFontFamily,
                     optionLabel = { fontLabels.getValue(it) },
                     // Chaque police s'affiche en elle-même : la comparaison se fait à l'œil.
-                    optionFontFamily = { if (it == DomainFontFamily.DEFAULT) null else ThemeColors.toComposeFontFamily(it) },
+                    optionFontFamily = { if (it == DomainFontFamily.DEFAULT || it == DomainFontFamily.PUBLISHER) null else ThemeColors.toComposeFontFamily(it) },
                     options = FONT_FAMILY_CHOICES,
                     onSelect = onFontFamilyChange,
                 )
@@ -364,10 +364,9 @@ fun ReaderSettingsPanel(
 }
 
 /**
- * Correctif Lot 21 — options du sélecteur de police. `DomainFontFamily`
- * ne comporte que 5 valeurs au total (Blueprint : une valeur ajoutée ne
- * se retire jamais) — toutes exposées ici, aucun `when` à maintenir en
- * double.
+ * Correctif Lot 21 — options du sélecteur de police : toutes les valeurs de
+ * `DomainFontFamily` (une valeur ajoutée ne se retire jamais), aucun `when`
+ * à maintenir en double.
  */
 private val FONT_FAMILY_CHOICES = DomainFontFamily.entries.toList()
 
@@ -381,6 +380,7 @@ private fun fontFamilyLabel(family: DomainFontFamily): Int = when (family) {
     DomainFontFamily.SANS_SERIF -> R.string.appearance_font_sans
     DomainFontFamily.OPEN_DYSLEXIC -> R.string.appearance_font_dyslexic
     DomainFontFamily.SOURCE_SERIF -> R.string.appearance_font_source_serif
+    DomainFontFamily.PUBLISHER -> R.string.appearance_font_publisher
 }
 
 /**

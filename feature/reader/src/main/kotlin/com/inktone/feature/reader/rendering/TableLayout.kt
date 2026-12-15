@@ -154,6 +154,7 @@ class TableLayouts(
     private val blocks: List<BookBlock>,
     private val measurer: TextMeasurer,
     private val density: Density,
+    private val fonts: BookFonts = BookFonts.NONE,
 ) {
     private val rowsByTable: Map<Int, List<BookBlock.ParagraphBlock>> by lazy {
         blocks.filterIsInstance<BookBlock.ParagraphBlock>().filter { it.tableRow != null }.groupBy { it.tableRow!!.tableId }
@@ -167,7 +168,7 @@ class TableLayouts(
         return cache.getOrPut(Triple(tableId, availableWidthPx, baseStyle)) {
             measureTableColumns(
                 rows = rowsByTable[tableId] ?: listOf(row),
-                cellText = { block, cell -> scrollCellText(block, cell) },
+                cellText = { block, cell -> scrollCellText(block, cell, fonts) },
                 styleOf = { block, cell -> BookBlockStyleMapper.textStyleFor(block, baseStyle).forTableCell(cell) },
                 measurer = measurer,
                 availableWidth = availableWidthPx.toFloat(),
@@ -178,8 +179,8 @@ class TableLayouts(
 }
 
 /** Texte d'une cellule en défilement, tiré de celui de sa rangée. */
-internal fun scrollCellText(row: BookBlock.ParagraphBlock, cell: TableCell): AnnotatedString =
-    BookBlockStyleMapper.buildAnnotatedString(row.richText).subSequence(cell.start, cell.end)
+internal fun scrollCellText(row: BookBlock.ParagraphBlock, cell: TableCell, fonts: BookFonts = BookFonts.NONE): AnnotatedString =
+    BookBlockStyleMapper.buildAnnotatedString(row.richText, fonts).subSequence(cell.start, cell.end)
 
 /** Colonnes des tableaux du chapitre affiché en défilement ; absent ailleurs (PDF). */
 val LocalTableLayouts = staticCompositionLocalOf<TableLayouts?> { null }

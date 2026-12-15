@@ -23,4 +23,6 @@ internal fun DomainFontFamily.toComposeFontFamily(): ComposeFontFamily = when (t
     DomainFontFamily.OPEN_DYSLEXIC -> OpenDyslexicFamily
     // Lot 21, tâche 10 — Source Serif 4 (OFL), même famille que le Lecteur.
     DomainFontFamily.SOURCE_SERIF -> SourceSerifFamily
+    // Réglage du lecteur, jamais police d'un thème : un aperçu de thème ne le rencontre pas.
+    DomainFontFamily.PUBLISHER -> ComposeFontFamily.Default
 }

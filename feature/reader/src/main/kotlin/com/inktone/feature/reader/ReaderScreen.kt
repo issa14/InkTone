@@ -1,5 +1,11 @@
 package com.inktone.feature.reader
 
+import java.io.File
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
+import com.inktone.feature.reader.rendering.LocalBookFonts
+import com.inktone.feature.reader.rendering.BookFonts
 import com.inktone.feature.reader.rendering.LocalTableLayouts
 import com.inktone.feature.reader.rendering.TableLayouts
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -892,6 +898,20 @@ fun ReaderScreen(
         val effectiveFontFamily = remember(state.effectiveSettings.fontFamily, state.resolvedTheme.fontFamily) {
             ThemeColors.toComposeFontFamily(ThemeColors.effectiveFontFamily(state.effectiveSettings, state.resolvedTheme))
         }
+        // « Police du livre » : celles que déclare le CSS des chapitres chargés, extraites une fois.
+        val bookFontsWanted = state.effectiveSettings.fontFamily == com.inktone.domain.model.FontFamily.PUBLISHER
+        val declaredBookFonts = remember(state.chapters) { state.chapters.flatMap { it.fonts }.distinct() }
+        val fontCacheDirectory = LocalContext.current.cacheDir
+        val bookFonts by produceState(BookFonts.NONE, bookFontsWanted, declaredBookFonts, state.epubResourceResolver, state.publicationId) {
+            val resolver = state.epubResourceResolver
+            value = if (!bookFontsWanted || resolver == null || declaredBookFonts.isEmpty()) {
+                BookFonts.NONE
+            } else {
+                withContext(Dispatchers.IO) {
+                    BookFonts.load(state.publicationId, declaredBookFonts, resolver, File(fontCacheDirectory, BOOK_FONTS_DIRECTORY))
+                }
+            }
+        }
         // Lot 12, tache 12.9 — jamais de mesure de pagination texte pour
         // un PDF (chapter = null neutralise rememberChapterPaginationState,
         // deja nullable) : ce format est rendu par FixedPageContent
@@ -915,6 +935,7 @@ fun ReaderScreen(
             hyphenationLanguage = state.contentLanguage.code,
             columns = spreadColumnsFor(state.readingMode, readingAreaSize.width, readingAreaSize.height, density),
             columnGapPx = paginationPaddingPx * 2,
+            bookFonts = bookFonts,
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -1512,10 +1533,11 @@ fun ReaderScreen(
                     Box(modifier = Modifier.fillMaxSize()) {
                         val tableMeasurer = rememberTextMeasurer()
                         val tableDensity = LocalDensity.current
-                        val tableLayouts = remember(blocks, tableMeasurer, tableDensity) { TableLayouts(blocks, tableMeasurer, tableDensity) }
+                        val tableLayouts = remember(blocks, tableMeasurer, tableDensity, bookFonts) { TableLayouts(blocks, tableMeasurer, tableDensity, bookFonts) }
                         CompositionLocalProvider(
                             LocalVisibleTextRegistry provides selectionRegistry,
                             LocalTableLayouts provides tableLayouts,
+                            LocalBookFonts provides bookFonts,
                         ) {
                         LazyColumn(
                                 state = scrollState,
@@ -2618,3 +2640,6 @@ internal fun spreadColumnsFor(readingMode: ReadingMode, widthPx: Int, heightPx: 
 
 /** Largeur d'une demi-page en dessous de laquelle la double page ne s'ouvre pas. */
 private val MIN_SPREAD_COLUMN_WIDTH = 300.dp
+
+/** Dossier du cache où les polices des livres sont extraites, une fois par fichier. */
+private const val BOOK_FONTS_DIRECTORY = "book-fonts"

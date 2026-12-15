@@ -6,6 +6,7 @@ import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.EmbeddedFont
 import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
@@ -98,7 +99,7 @@ class JsoupChapterParser {
     ): Chapter {
         val document = Jsoup.parse(inputStream, "UTF-8", baseUrl)
         val body = document.body()
-        applyStyles(document, chapterHref, loadStyleSheet)
+        val fonts = applyStyles(document, chapterHref, loadStyleSheet)
 
         // Ancres collectées seulement pour un chapitre entier : un fragment fait repartir les offsets de 0.
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
@@ -122,6 +123,7 @@ class JsoupChapterParser {
             content = ChapterContent.Rich(blocks = blocks),
             sentences = sentences,
             anchors = anchors.orEmpty(),
+            fonts = fonts,
         )
     }
 
@@ -149,25 +151,47 @@ class JsoupChapterParser {
      * sur l'élément ([ALIGN_ATTRIBUTE], [INDENT_ATTRIBUTE]) et hérités par ses descendants ; le reste
      * du CSS est ignoré : le modèle de texte ne le porte pas.
      */
-    private fun applyStyles(document: org.jsoup.nodes.Document, chapterHref: String, loadStyleSheet: ((String) -> String?)?) {
+    private fun applyStyles(
+        document: org.jsoup.nodes.Document,
+        chapterHref: String,
+        loadStyleSheet: ((String) -> String?)?,
+    ): List<EmbeddedFont> {
         var sheet = StyleSheet.EMPTY
-        document.select("style").forEach { sheet += styleSheetOf(it.data()) }
+        val fonts = mutableListOf<EmbeddedFont>()
+        // Le fichier d'une police est relatif à la feuille qui la déclare.
+        fun add(added: StyleSheet, sheetHref: String) {
+            sheet += added
+            added.fontFaces.mapNotNullTo(fonts) { face ->
+                val href = resolveHref(sheetHref, face.src).takeUnless { it.contains("://") } ?: return@mapNotNullTo null
+                EmbeddedFont(face.family, href, face.weight, face.italic)
+            }
+        }
+        document.select("style").forEach { add(styleSheetOf(it.data()), chapterHref) }
         if (loadStyleSheet != null) {
             document.select("link[href]").filter { it.attr("rel").contains("stylesheet", ignoreCase = true) }.forEach { link ->
-                runCatching { loadStyleSheet(resolveHref(chapterHref, link.attr("href"))) }.getOrNull()
-                    ?.let { sheet += styleSheetOf(it) }
+                val href = resolveHref(chapterHref, link.attr("href"))
+                runCatching { loadStyleSheet(href) }.getOrNull()?.let { add(styleSheetOf(it), href) }
             }
+        }
+        val families = fonts.mapTo(HashSet()) { it.family }
+        fun applyFontFamily(element: Element, effect: CssEffect) {
+            val names = effect.fontFamilies ?: return
+            element.attr(FONT_FAMILY_ATTRIBUTE, names.firstOrNull { it in families } ?: NO_EMBEDDED_FONT)
         }
         val body = document.body()
         val hidden = mutableListOf<Element>()
         for (element in body.allElements) {
             if (element === body) {
-                // Le sens d'écriture d'un livre se pose souvent sur le corps : lui seul y est lu.
-                sheet.effectFor(element).direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
+                // Le sens d'écriture et la police d'un livre se posent souvent sur le corps : eux seuls y sont lus.
+                var bodyEffect = sheet.effectFor(element)
+                element.attr("style").takeIf { it.isNotBlank() }?.let { bodyEffect = bodyEffect.overriddenBy(parseDeclarations(it)) }
+                bodyEffect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
+                applyFontFamily(element, bodyEffect)
                 continue
             }
             var effect = sheet.effectFor(element)
             element.attr("style").takeIf { it.isNotBlank() }?.let { effect = effect.overriddenBy(parseDeclarations(it)) }
+            applyFontFamily(element, effect)
             if (effect.hidden == true) {
                 hidden += element
                 continue
@@ -196,6 +220,7 @@ class JsoupChapterParser {
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
+        return fonts.distinct()
     }
 
     /**
@@ -1151,16 +1176,24 @@ class JsoupChapterParser {
         val end: Int,
         val href: String? = null,
         val sizeEm: Float = 1f,
+        val fontFamily: String? = null,
     )
 
     /**
-     * Ce qu'un nœud hérite pendant l'extraction : styles, lien, et taille de police absolue
-     * ([computedScale], texte courant du navigateur = 1).
+     * Ce qu'un nœud hérite pendant l'extraction : styles, lien, taille de police absolue
+     * ([computedScale], texte courant du navigateur = 1) et police intégrée au livre.
      */
-    private data class InlineContext(val styles: SpanStyles, val href: String?, val scale: Float) {
+    private data class InlineContext(val styles: SpanStyles, val href: String?, val scale: Float, val fontFamily: String? = null) {
         companion object {
             val ROOT = InlineContext(SpanStyles.NONE, null, 1f)
         }
+    }
+
+    /** Police intégrée que [element] demande à son contenu, ou celle qu'il hérite ([inherited]). */
+    private fun fontFamilyOf(element: Element, inherited: String?): String? = when (val family = element.attr(FONT_FAMILY_ATTRIBUTE)) {
+        "" -> inherited
+        NO_EMBEDDED_FONT -> null
+        else -> family
     }
 
     /**
@@ -1189,7 +1222,7 @@ class JsoupChapterParser {
                     val start = textBuilder.length
                     textBuilder.append(text)
                     val size = relativeSize(inherited.scale, blockScale)
-                    if (!inherited.styles.isEmpty() || inherited.href != null || size != 1f) {
+                    if (!inherited.styles.isEmpty() || inherited.href != null || size != 1f || inherited.fontFamily != null) {
                         rawSpans.add(
                             RawSpan(
                                 styles = inherited.styles,
@@ -1197,6 +1230,7 @@ class JsoupChapterParser {
                                 end = start + text.length,
                                 href = inherited.href,
                                 sizeEm = size,
+                                fontFamily = inherited.fontFamily,
                             ),
                         )
                     }
@@ -1229,6 +1263,7 @@ class JsoupChapterParser {
                     styles = cssStyles(node, inherited.styles + tagStyles(tagName)),
                     href = if (tagName == "a") node.attr("href").takeIf { it.isNotBlank() } ?: inherited.href else inherited.href,
                     scale = scaleOf(node, inherited.scale),
+                    fontFamily = fontFamilyOf(node, inherited.fontFamily),
                 )
                 for (child in node.childNodes()) {
                     collectInlineContent(child, context, blockScale, textBuilder, rawSpans, onImage)
@@ -1249,7 +1284,7 @@ class JsoupChapterParser {
         textBuilder: StringBuilder,
         rawSpans: MutableList<RawSpan>,
     ) {
-        val context = InlineContext(cssStyles(math, inherited.styles), inherited.href, scaleOf(math, inherited.scale))
+        val context = InlineContext(cssStyles(math, inherited.styles), inherited.href, scaleOf(math, inherited.scale), fontFamilyOf(math, inherited.fontFamily))
         fun emit(text: String, extra: SpanStyles) {
             var value = text
             if (value.startsWith(' ') && (textBuilder.isEmpty() || textBuilder.last() == ' ' || textBuilder.last() == '\n')) {
@@ -1260,8 +1295,8 @@ class JsoupChapterParser {
             textBuilder.append(value)
             val styles = context.styles + extra
             val size = relativeSize(context.scale, blockScale)
-            if (!styles.isEmpty() || context.href != null || size != 1f) {
-                rawSpans.add(RawSpan(styles, start, start + value.length, context.href, size))
+            if (!styles.isEmpty() || context.href != null || size != 1f || context.fontFamily != null) {
+                rawSpans.add(RawSpan(styles, start, start + value.length, context.href, size, context.fontFamily))
             }
         }
         fun local(element: Element) = element.normalName().substringAfter(':')
@@ -1410,14 +1445,18 @@ class JsoupChapterParser {
      * bloc part de lui, pas de la racine. Le lien n'est pas hérité : il ne vaut que pour le
      * texte d'un `<a>`.
      */
-    private fun inheritedContextOf(node: Node): InlineContext =
-        ancestorsFromTop(node.parent()).fold(InlineContext.ROOT) { context, ancestor ->
+    private fun inheritedContextOf(node: Node): InlineContext {
+        // Le corps n'est pas un ancêtre parcouru : sa police, la plus souvent posée, est lue à part.
+        val root = node.ownerDocument()?.body()?.let { InlineContext.ROOT.copy(fontFamily = fontFamilyOf(it, null)) } ?: InlineContext.ROOT
+        return ancestorsFromTop(node.parent()).fold(root) { context, ancestor ->
             InlineContext(
                 styles = cssStyles(ancestor, context.styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE,
                 href = null,
                 scale = scaleOf(ancestor, context.scale),
+                fontFamily = fontFamilyOf(ancestor, context.fontFamily),
             )
         }
+    }
 
     /** [element] et ses ancêtres sous le corps, du plus haut au plus proche ; vide pour le corps. */
     private fun ancestorsFromTop(element: Node?): List<Element> =
@@ -1515,15 +1554,17 @@ class JsoupChapterParser {
             var mask = SpanStyles.NONE
             var href: String? = null
             var size = 1f
+            var family: String? = null
             for (raw in rawSpans) {
                 if (raw.start <= segStart && raw.end >= segEnd) {
                     mask = mask + raw.styles
                     if (raw.href != null) href = raw.href
                     if (raw.sizeEm != 1f) size = raw.sizeEm
+                    if (raw.fontFamily != null) family = raw.fontFamily
                 }
             }
 
-            if (!mask.isEmpty() || size != 1f) {
+            if (!mask.isEmpty() || size != 1f || family != null) {
                 result.add(
                     Span(
                         styles = mask,
@@ -1531,6 +1572,7 @@ class JsoupChapterParser {
                         end = segEnd,
                         href = href,
                         sizeEm = size,
+                        fontFamily = family,
                     ),
                 )
             }
@@ -1555,6 +1597,7 @@ class JsoupChapterParser {
             if (current.styles == next.styles &&
                 current.href == next.href &&
                 current.sizeEm == next.sizeEm &&
+                current.fontFamily == next.fontFamily &&
                 current.end == next.start
             ) {
                 // Fusionner
@@ -1793,6 +1836,13 @@ class JsoupChapterParser {
         /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
         private const val MARGIN_START_ATTRIBUTE = "data-inktone-margin-start"
         private const val PADDING_START_ATTRIBUTE = "data-inktone-padding-start"
+
+        /**
+         * Attribut posé par [applyStyles] : la police intégrée que `font-family` choisit, ou
+         * [NO_EMBEDDED_FONT] quand elle n'en nomme aucune (celle du lecteur reprend alors).
+         */
+        private const val FONT_FAMILY_ATTRIBUTE = "data-inktone-font-family"
+        private const val NO_EMBEDDED_FONT = "-"
 
         /** Attributs posés par [applyStyles] : marges du haut et du bas, en em. */
         private const val MARGIN_TOP_ATTRIBUTE = "data-inktone-margin-top"

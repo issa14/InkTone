@@ -59,15 +59,16 @@ découlent pour la plupart.
   (`gridTableBlocks`). Un tableau trop large pour l'écran réduit ses colonnes
   au lieu de défiler horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
-  `color`, les `font-family` autres que la chasse fixe (les `@font-face` sont
-  retirés : les polices intégrées au livre ne servent jamais), les marges de
+  `color`, les polices intégrées en WOFF (Android ne charge que TrueType et
+  OpenType ; aucune dans la bibliothèque Calibre), les marges de
   fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe), les
   marges verticales d'un conteneur (seules celles d'un paragraphe comptent)
   et les longueurs en pourcentage, rapportées à une largeur que le parseur ne
   connaît pas.
-- **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
-  imposer sa police, ses tailles et ses marges, comme le proposent Kindle
-  (« police de l'éditeur ») ou Apple Books.
+- **Couleurs du livre ignorées** : tailles, marges et retraits du livre sont
+  toujours rendus, et ses polices intégrées avec le choix « Police du livre » ;
+  ses couleurs (`color`) jamais. Les rendre exigerait de garantir leur
+  contraste sur chaque thème, sombre compris.
 - **Formules MathML sur une ligne** : `collectMath` les écrit comme un
   lecteur d'écran (`x2 + (a + b)/2`, exposants et indices en styles). Rien
   d'une mise en page à deux dimensions : barre de fraction, bornes empilées

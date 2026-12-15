@@ -227,8 +227,11 @@ data class UserPreferences(
  *
  * `SOURCE_SERIF` = Source Serif 4 (OFL), police de lecture française à
  * empattements (Lot 21, tâche 10).
+ *
+ * `PUBLISHER` = les polices intégrées au livre, là où son CSS les demande ; le reste du texte
+ * garde la police du thème. Réglage du lecteur, jamais police d'un thème.
  */
-enum class FontFamily { DEFAULT, OPEN_DYSLEXIC, SERIF, SANS_SERIF, SOURCE_SERIF }
+enum class FontFamily { DEFAULT, OPEN_DYSLEXIC, SERIF, SANS_SERIF, SOURCE_SERIF, PUBLISHER }
 
 /** Profil vocal enregistré pour lire un livre en [language] ; `null` : profil par défaut de cette langue. */
 fun UserPreferences.voiceProfileIdFor(language: ContentLanguage): String? =

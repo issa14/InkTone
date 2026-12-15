@@ -21,6 +21,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
+import com.inktone.feature.reader.rendering.BookFonts
 import com.inktone.feature.reader.rendering.addListMarker
 import com.inktone.feature.reader.rendering.measureTableRowHeight
 import com.inktone.feature.reader.rendering.measureTableColumns
@@ -97,7 +98,12 @@ internal fun sentencesByBlockIndex(sentences: List<Sentence>): Map<Int, List<Sen
  * (Robolectric) — voir son KDoc pour un écart d'environnement distinct
  * (métriques de police dégénérées dans le sandbox de développement).
  */
-class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val density: Density) {
+class ChapterTextMeasurer(
+    private val textMeasurer: TextMeasurer,
+    private val density: Density,
+    /** Polices du livre appliquées aux passages qui les demandent ; aucune hors du réglage. */
+    private val bookFonts: BookFonts = BookFonts.NONE,
+) {
 
     /** Mesure le chapitre entier. Coût proportionnel à sa longueur. */
     fun measure(chapter: Chapter, baseStyle: TextStyle, maxWidthPx: Int): ChapterMeasurement {
@@ -343,7 +349,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
         val columnsByTable = allRows.groupBy { it.tableRow!!.tableId }.mapValues { (_, tableRows) ->
             measureTableColumns(
                 rows = tableRows,
-                cellText = { row, cell -> BookBlockStyleMapper.buildAnnotatedString(row.richText).subSequence(cell.start, cell.end) },
+                cellText = { row, cell -> BookBlockStyleMapper.buildAnnotatedString(row.richText, bookFonts).subSequence(cell.start, cell.end) },
                 styleOf = { row, cell -> BookBlockStyleMapper.textStyleFor(row, baseStyle).forTableCell(cell) },
                 measurer = textMeasurer,
                 availableWidth = maxWidthPx.toFloat(),
@@ -544,7 +550,7 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
                     sentenceStartOffsets.add(blockStartInBatch)
                 }
 
-                val appendRichText = { with(BookBlockStyleMapper) { appendStyledText(richText) } }
+                val appendRichText = { with(BookBlockStyleMapper) { appendStyledText(richText, bookFonts) } }
                 if (block is BookBlock.HeadingBlock) {
                     // Titre mis en forme comme en défilement (D48), par des
                     // styles qui ne changent aucun offset ; l'interligne suit

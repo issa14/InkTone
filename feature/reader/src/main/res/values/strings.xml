@@ -87,6 +87,7 @@
     <string name="brightness_system">Automatic brightness</string>
     <string name="brightness_maximum">Maximum brightness</string>
     <string name="appearance_font_source_serif">Source Serif</string>
+    <string name="appearance_font_publisher">Book fonts</string>
     <!-- Signets, surlignages et notes -->
     <string name="notes_tab_bookmarks">Bookmarks</string>
     <string name="notes_tab_highlights">Highlights</string>

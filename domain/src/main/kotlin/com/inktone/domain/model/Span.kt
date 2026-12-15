@@ -16,6 +16,8 @@ package com.inktone.domain.model
  * @param end Offset de fin (exclusif) dans le [StyledText.plainText].
  * @param href URL cible si [styles] contient [SpanStyles.REFERENCE], null sinon.
  * @param sizeEm taille du segment rapportée à celle de son bloc (CSS `font-size`, `<small>`).
+ * @param fontFamily famille d'une police intégrée au livre ([EmbeddedFont.family]) que le CSS
+ *   demande pour ce segment ; `null` : la police du lecteur.
  */
 data class Span(
     val styles: SpanStyles,
@@ -23,6 +25,7 @@ data class Span(
     val end: Int,
     val href: String? = null,
     val sizeEm: Float = 1f,
+    val fontFamily: String? = null,
 ) {
     init {
         require(end > start) {

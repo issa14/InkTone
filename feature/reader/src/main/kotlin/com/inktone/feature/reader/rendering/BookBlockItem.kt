@@ -170,8 +170,9 @@ fun BookBlockItem(
         } else {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
             val linkColor = LocalLinkColor.current
-            val blockText = remember(block.richText, annotations, chapterIndex, linkColor) {
-                buildBlockAnnotatedString(block, chapterIndex, annotations).withLinkColor(linkColor)
+            val bookFonts = LocalBookFonts.current
+            val blockText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
+                buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withLinkColor(linkColor)
             }
             ParagraphBlockText(
                 blockText = blockText,
@@ -199,7 +200,7 @@ fun BookBlockItem(
         is BookBlock.HeadingBlock -> {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
             Text(
-                text = remember(block.richText) { BookBlockStyleMapper.buildAnnotatedString(block.richText) },
+                text = LocalBookFonts.current.let { fonts -> remember(block.richText, fonts) { BookBlockStyleMapper.buildAnnotatedString(block.richText, fonts) } },
                 style = textStyle,
                 modifier = modifier
                     .fillMaxWidth()
@@ -298,8 +299,9 @@ private fun TableRowBlock(
     modifier: Modifier,
 ) {
     val linkColor = LocalLinkColor.current
-    val rowText = remember(block.richText, annotations, chapterIndex, linkColor) {
-        buildBlockAnnotatedString(block, chapterIndex, annotations).withLinkColor(linkColor)
+    val bookFonts = LocalBookFonts.current
+    val rowText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
+        buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withLinkColor(linkColor)
     }
     val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
     val ruleColor = textStyle.color.takeOrElse { Color.Gray }.copy(alpha = TABLE_RULE_ALPHA)
@@ -356,8 +358,9 @@ private fun buildBlockAnnotatedString(
     block: BookBlock.ParagraphBlock,
     chapterIndex: Int,
     annotations: List<Annotation>,
+    fonts: BookFonts,
 ): AnnotatedString {
-    val base = BookBlockStyleMapper.buildAnnotatedString(block.richText).let { text ->
+    val base = BookBlockStyleMapper.buildAnnotatedString(block.richText, fonts).let { text ->
         if (block.listMarker == null) text else buildAnnotatedString {
             append(text)
             addListMarker(block, 0)

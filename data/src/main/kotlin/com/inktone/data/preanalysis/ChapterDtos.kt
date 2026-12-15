@@ -5,6 +5,7 @@ import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.EmbeddedFont
 import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
@@ -44,6 +45,15 @@ internal data class ChapterDto(
     val sentences: List<SentenceDto>,
     /** Ancres du chapitre (audit UX B5) ; absent d'une pré-analyse plus ancienne. */
     val anchors: Map<String, Int> = emptyMap(),
+    val fonts: List<EmbeddedFontDto> = emptyList(),
+)
+
+@Serializable
+internal data class EmbeddedFontDto(
+    val family: String,
+    val href: String,
+    val weight: Int = 400,
+    val italic: Boolean = false,
 )
 
 @Serializable
@@ -118,6 +128,7 @@ internal data class SpanDto(
     val end: Int,
     val href: String? = null,
     val sizeEm: Float = 1f,
+    val fontFamily: String? = null,
 )
 
 // ── Chapter ↔ ChapterDto ──────────────────────────────────────────────
@@ -131,6 +142,7 @@ internal fun Chapter.toDto(): ChapterDto {
         blocks = blocks.map { it.toDto() },
         sentences = sentences.map { it.toDto() },
         anchors = anchors,
+        fonts = fonts.map { EmbeddedFontDto(it.family, it.href, it.weight, it.italic) },
     )
 }
 
@@ -141,6 +153,8 @@ internal fun ChapterDto.toDomain(): Chapter = Chapter(
     content = ChapterContent.Rich(blocks = blocks.map { it.toDomain() }),
     sentences = sentences.map { it.toDomain() },
     anchors = anchors,
+    // Une face illisible est écartée seule : le texte se rend alors dans la police du lecteur.
+    fonts = fonts.mapNotNull { runCatching { EmbeddedFont(it.family, it.href, it.weight, it.italic) }.getOrNull() },
 )
 
 internal fun Sentence.toDto(): SentenceDto =
@@ -242,13 +256,13 @@ private fun BookBlockDto.range(): IntRange {
 
 private fun StyledText.toDto(): StyledTextDto = StyledTextDto(
     plainText = plainText,
-    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href, it.sizeEm) },
+    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href, it.sizeEm, it.fontFamily) },
     inlineImages = inlineImages.map { InlineImageDto(it.offset, it.href, it.alt) },
 )
 
 private fun StyledTextDto.toDomain(): StyledText = StyledText(
     plainText = plainText,
-    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href, it.sizeEm.takeIf { size -> size > 0f } ?: 1f) },
+    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href, it.sizeEm.takeIf { size -> size > 0f } ?: 1f, it.fontFamily) },
     inlineImages = inlineImages.map { InlineImage(it.offset, it.href, it.alt) },
 )
 

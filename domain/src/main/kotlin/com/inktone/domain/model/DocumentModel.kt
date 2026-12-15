@@ -32,6 +32,8 @@ data class Chapter(
     val sentences: List<Sentence> = emptyList(),
     /** Ancres du chapitre (`id`, `a[name]`) vers leur offset de caractère dans le chapitre (audit UX B5). */
     val anchors: Map<String, Int> = emptyMap(),
+    /** Polices intégrées au livre que le CSS du chapitre déclare (`@font-face`). */
+    val fonts: List<EmbeddedFont> = emptyList(),
 )
 
 /**
