@@ -1,5 +1,16 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.pagination.pageParts
+import com.inktone.feature.reader.pagination.PagePart
+import com.inktone.feature.reader.rendering.forTableCell
+import com.inktone.feature.reader.rendering.drawTableRules
+import com.inktone.feature.reader.rendering.TABLE_RULE_ALPHA
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.CircularProgressIndicator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -639,6 +650,32 @@ internal fun PagedChapterContent(
                     }
                 } else if (pageImage != null) {
                     PagedImage(image = pageImage, publicationId = publicationId, onClick = onPageTap)
+                } else if (currentMeasurement.hasTableRowIn(pageOffsetRange)) {
+                    CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
+                        Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onPageTap() } }) {
+                            PagedTextFlow(
+                                measurement = currentMeasurement,
+                                offsetRange = pageOffsetRange,
+                                chapterIndex = currentChapterIndex,
+                                annotations = annotations,
+                                publicationId = publicationId,
+                                textStyle = renderTextStyle,
+                                highlightedRange = highlightedRangeState,
+                                narratedSentenceRange = narratedSentenceRange,
+                                narrationColors = narrationColors,
+                                reduceMotion = reduceMotion,
+                                isDisplayedPage = isDisplayedPage,
+                                isReadingRulerEnabled = isReadingRulerEnabled,
+                                onCurrentLineY = onCurrentLineY,
+                                freeSelectedRange = freeSelectedRangeState,
+                                onFreeSelectionChanged = onFreeSelectionChanged,
+                                onFreeSelectionCleared = onFreeSelectionCleared,
+                                onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                onClick = onPageTap,
+                                onAnnotationTapped = onPageAnnotationTap,
+                            )
+                        }
+                    }
                 } else if (!pageOffsetRange.isEmpty()) {
                     val linkColor = LocalLinkColor.current
                     val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor) {
@@ -749,6 +786,30 @@ private fun ThresholdPage(
     }
     val pageOffsetRange = pagination.pageOffsetRange(chapterIndex, pageIndex)
     if (pageOffsetRange.isEmpty()) return
+    if (measurement.hasTableRowIn(pageOffsetRange)) {
+        val none = remember { mutableStateOf<IntRange?>(null) }
+        PagedTextFlow(
+            measurement = measurement,
+            offsetRange = pageOffsetRange,
+            chapterIndex = chapterIndex,
+            annotations = annotations,
+            publicationId = publicationId,
+            textStyle = textStyle,
+            highlightedRange = none,
+            narratedSentenceRange = none,
+            narrationColors = NarrationColors.None,
+            reduceMotion = true,
+            isDisplayedPage = false,
+            isReadingRulerEnabled = false,
+            onCurrentLineY = {},
+            freeSelectedRange = none,
+            onFreeSelectionChanged = { _, _ -> },
+            onFreeSelectionCleared = {},
+            onSelectionStartedAwayFrom = {},
+            onClick = {},
+        )
+        return
+    }
     val linkColor = LocalLinkColor.current
     val pageText = remember(measurement, pageOffsetRange, annotations, linkColor) {
         buildPageAnnotatedString(
@@ -836,7 +897,7 @@ private fun PagedMixedPage(
         segments.forEach { segment ->
             when (segment) {
                 is PageContentSegment.Text -> {
-                    PagedTextSegment(
+                    PagedTextFlow(
                         measurement = measurement,
                         offsetRange = segment.offsetRange,
                         chapterIndex = chapterIndex,
@@ -935,6 +996,107 @@ private fun PagedMixedPage(
     }
 }
 
+private fun ChapterMeasurement.hasTableRowIn(range: IntRange): Boolean =
+    !range.isEmpty() && tableRows.any { it.offsetRange.first <= range.last && it.offsetRange.last >= range.first }
+
+/**
+ * Texte d'une plage de page, ses rangées de tableau dessinées en grille : chaque partie garde la
+ * hauteur que la mesure lui a donnée ([ChapterMeasurement.tableRows]).
+ */
+@Composable
+private fun PagedTextFlow(
+    measurement: ChapterMeasurement,
+    offsetRange: IntRange,
+    chapterIndex: Int,
+    annotations: List<Annotation>,
+    publicationId: String?,
+    textStyle: TextStyle,
+    highlightedRange: State<IntRange?>,
+    narratedSentenceRange: State<IntRange?>,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
+    isDisplayedPage: Boolean,
+    isReadingRulerEnabled: Boolean,
+    onCurrentLineY: (Dp) -> Unit,
+    freeSelectedRange: State<IntRange?>,
+    onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
+    onFreeSelectionCleared: () -> Unit,
+    onSelectionStartedAwayFrom: (IntRange) -> Unit,
+    onClick: () -> Unit,
+    onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
+) {
+    val parts = remember(measurement, offsetRange) { pageParts(offsetRange, measurement.tableRows, measurement.annotatedString) }
+    val density = LocalDensity.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        parts.forEach { part ->
+            when (part) {
+                is PagePart.Text -> PagedTextSegment(
+                    measurement = measurement,
+                    offsetRange = part.range,
+                    chapterIndex = chapterIndex,
+                    annotations = annotations,
+                    publicationId = publicationId,
+                    textStyle = textStyle,
+                    highlightedRange = highlightedRange,
+                    narratedSentenceRange = narratedSentenceRange,
+                    narrationColors = narrationColors,
+                    reduceMotion = reduceMotion,
+                    isDisplayedPage = isDisplayedPage,
+                    isReadingRulerEnabled = isReadingRulerEnabled,
+                    onCurrentLineY = onCurrentLineY,
+                    freeSelectedRange = freeSelectedRange,
+                    onFreeSelectionChanged = onFreeSelectionChanged,
+                    onFreeSelectionCleared = onFreeSelectionCleared,
+                    onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                    onClick = onClick,
+                    onAnnotationTapped = onAnnotationTapped,
+                )
+
+                is PagePart.Row -> {
+                    val row = part.row
+                    val ruleColor = textStyle.color.takeOrElse { Color.Gray }.copy(alpha = TABLE_RULE_ALPHA)
+                    var rowTopPx by remember(row) { mutableStateOf(0f) }
+                    Box(
+                        modifier = Modifier
+                            .width(with(density) { row.widthPx.toDp() })
+                            .height(with(density) { row.heightPx.toDp() })
+                            .onGloballyPositioned { rowTopPx = it.positionInParent().y }
+                            .drawBehind { drawTableRules(ruleColor, row.isFirstRow) }
+                            .padding(vertical = with(density) { row.paddingPx.toDp() }),
+                    ) {
+                        row.cells.forEach { placed ->
+                            PagedTextSegment(
+                                measurement = measurement,
+                                offsetRange = placed.offsetRange,
+                                chapterIndex = chapterIndex,
+                                annotations = annotations,
+                                publicationId = publicationId,
+                                textStyle = textStyle.forTableCell(placed.cell),
+                                highlightedRange = highlightedRange,
+                                narratedSentenceRange = narratedSentenceRange,
+                                narrationColors = narrationColors,
+                                reduceMotion = reduceMotion,
+                                isDisplayedPage = isDisplayedPage,
+                                isReadingRulerEnabled = isReadingRulerEnabled,
+                                onCurrentLineY = { y -> onCurrentLineY(with(density) { rowTopPx.toDp() } + y) },
+                                freeSelectedRange = freeSelectedRange,
+                                onFreeSelectionChanged = onFreeSelectionChanged,
+                                onFreeSelectionCleared = onFreeSelectionCleared,
+                                onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
+                                onClick = onClick,
+                                onAnnotationTapped = onAnnotationTapped,
+                                modifier = Modifier
+                                    .offset { IntOffset(placed.xPx.roundToInt(), 0) }
+                                    .width(with(density) { placed.widthPx.toDp() }),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PagedTextSegment(
     measurement: ChapterMeasurement,
@@ -956,6 +1118,7 @@ private fun PagedTextSegment(
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
     onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val linkColor = LocalLinkColor.current
     val pageText = remember(measurement, offsetRange, annotations, linkColor) {
@@ -969,8 +1132,7 @@ private fun PagedTextSegment(
     val density = LocalDensity.current
     var segmentTopPx by remember(offsetRange) { mutableStateOf(0f) }
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .onGloballyPositioned { segmentTopPx = it.positionInParent().y },
     ) {
         PageBlock(

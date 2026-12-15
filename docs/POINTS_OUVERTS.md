@@ -54,10 +54,11 @@ Le moteur de rendu ne connaît que quatre sortes de blocs : paragraphe, titre,
 image, séparateur (`domain/model/BookBlock.kt`). Les manques ci-dessous en
 découlent pour la plupart.
 
-- **Tableaux aplatis** : une rangée de cellules simples devient une ligne de
-  texte avec séparateur (`tableRowBlock`), une cellule à contenu de bloc
-  devient une suite de paragraphes. Rien d'une grille : colonnes alignées,
-  défilement horizontal d'un tableau large, ou rendu du tableau en image.
+- **Tableaux hors grille** : un tableau dont une cellule s'étend sur
+  plusieurs rangées (`rowspan`) ou porte une liste, un tableau ou une
+  illustration reste aplati, une rangée par ligne de texte
+  (`gridTableBlocks`). Un tableau trop large pour l'écran réduit ses colonnes
+  au lieu de défiler horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les `font-family` autres que la chasse fixe (les `@font-face` sont
   retirés : les polices intégrées au livre ne servent jamais), les marges de

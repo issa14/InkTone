@@ -276,7 +276,7 @@ fun rememberChapterPaginationState(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val newBackgroundMeasurer = {
-        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection))
+        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection), density)
     }
     val engine = remember { VirtualPaginationEngine() }
     // Aucune couleur ici : elle ne déplace jamais le texte (3a.1), donc

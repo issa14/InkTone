@@ -14,6 +14,8 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.TableCell
+import com.inktone.domain.model.TableRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,7 +47,7 @@ class ChapterTextMeasurerTest {
             defaultDensity = Density(density = 1f),
             defaultLayoutDirection = LayoutDirection.Ltr,
         )
-        measurer = ChapterTextMeasurer(textMeasurer)
+        measurer = ChapterTextMeasurer(textMeasurer, Density(density = 1f))
     }
 
     private fun sentence(index: Int, text: String, startOffset: Int, blockIndex: Int = 0): Sentence =
@@ -106,6 +108,45 @@ class ChapterTextMeasurerTest {
         // Chaque ligne s'arrête sur son séparateur, comme sur un « \n » : une page bornée par
         // cette fin ne déborde pas sur le paragraphe suivant.
         assertEquals(listOf('\u200B', '\u200B'), result.lines.dropLast(1).map { result.annotatedString[it.endOffset] })
+    }
+
+    @Test
+    fun `une rangee de tableau est une seule ligne, haute de sa cellule la plus haute`() {
+        val before = "Avant le tableau."
+        val rowText = "Court\u2003Une cellule bien plus longue qui passe sur plusieurs lignes dans sa colonne."
+        val after = "Après."
+        val cells = listOf(TableCell(0, 5, 0), TableCell(6, rowText.length, 1))
+        val row = BookBlock.ParagraphBlock(
+            richText = StyledText.plain(rowText),
+            globalOffsetRange = (before.length + 1) until (before.length + 1 + rowText.length),
+            tableRow = TableRow(tableId = 1, columnCount = 2, cells = cells),
+        )
+        val afterStart = row.globalOffsetRange.last + 2
+        val chapter = Chapter(
+            index = 0, href = "t.xhtml", title = null,
+            content = ChapterContent.Rich(
+                listOf(
+                    BookBlock.ParagraphBlock(StyledText.plain(before), 0 until before.length),
+                    row,
+                    BookBlock.ParagraphBlock(StyledText.plain(after), afterStart until afterStart + after.length),
+                ),
+            ),
+        )
+
+        val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 400)
+
+        assertEquals("le texte reste celui du parseur", "$before\n$rowText\n$after", result.annotatedString.text)
+        val measured = result.tableRows.single()
+        assertEquals(row.globalOffsetRange, measured.offsetRange)
+        val rowLine = result.lines.single { it.startOffset == measured.offsetRange.first }
+        assertEquals(measured.heightPx, rowLine.bottom - rowLine.top, 0.01f)
+        assertTrue("la longue cellule passe sur plusieurs lignes", measured.heightPx > 2 * (result.lines.first().bottom - result.lines.first().top))
+        assertEquals(3, result.lines.size)
+        assertEquals("les lignes qui suivent se décalent", rowLine.bottom, result.lines.last().top, 0.01f)
+        val (short, long) = measured.cells
+        assertEquals(0f, short.xPx)
+        assertTrue("les colonnes ne se chevauchent pas", long.xPx >= short.xPx + short.widthPx)
+        assertTrue("le tableau tient dans la largeur", long.xPx + long.widthPx <= 400.5f)
     }
 
     /**

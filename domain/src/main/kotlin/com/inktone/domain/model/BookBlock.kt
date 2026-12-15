@@ -57,6 +57,8 @@ sealed class BookBlock {
      * @param listMarker puce ou numéro d'un élément de liste, dessiné dans le retrait : il ne fait
      *   pas partie du texte, dont les offsets restent ceux du livre.
      * @param fontScale taille posée par le CSS du livre, rapportée au texte courant du chapitre.
+     * @param tableRow rangée d'un tableau dessinée en grille : ses cellules sont des plages de
+     *   [richText], le texte et ses offsets restant ceux d'une rangée lue d'un trait.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -68,9 +70,10 @@ sealed class BookBlock {
         override val startIndentEm: Float = 0f,
         val listMarker: ListMarker? = null,
         override val fontScale: Float = 1f,
+        val tableRow: TableRow? = null,
     ) : BookBlock() {
         override val approxByteSize: Int
-            get() = richText.approxByteSize + 16
+            get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
 
         init {
             require(!globalOffsetRange.isEmpty()) {
@@ -84,6 +87,10 @@ sealed class BookBlock {
             require(listMarker == null || startIndentEm > 0f) {
                 "un élément de liste a besoin d'un retrait où dessiner sa marque"
             }
+            require(tableRow == null || tableRow.cells.all { it.end <= richText.plainText.length }) {
+                "une cellule de tableau sort du texte de sa rangée"
+            }
+            require(tableRow == null || listMarker == null) { "une rangée de tableau ne porte pas de marque de liste" }
         }
     }
 
@@ -150,6 +157,43 @@ enum class BlockAlignment { START, CENTER, END }
  * (`start`, `value`, `reversed`), sans effet pour une puce ; il peut être nul ou négatif, comme
  * en HTML.
  */
+/**
+ * Rangée d'un tableau dessiné en grille. Les rangées d'un même tableau partagent [tableId] et
+ * [columnCount] : le rendu en déduit des colonnes communes.
+ *
+ * @param tableId identifiant du tableau dans son chapitre.
+ * @param columnCount nombre de colonnes du tableau, fusions comprises.
+ * @param cells cellules de la rangée, de gauche à droite, sans chevauchement.
+ */
+data class TableRow(val tableId: Int, val columnCount: Int, val cells: List<TableCell>) {
+    init {
+        require(cells.isNotEmpty()) { "une rangée de tableau a au moins une cellule" }
+        require(cells.zipWithNext().all { (a, b) -> a.end <= b.start && a.column + a.columnSpan <= b.column }) {
+            "les cellules d'une rangée se suivent sans se chevaucher"
+        }
+        require(cells.last().column + cells.last().columnSpan <= columnCount) {
+            "une cellule dépasse les $columnCount colonnes du tableau"
+        }
+    }
+}
+
+/**
+ * Cellule d'une [TableRow] : la plage `[start, end[` du texte de la rangée, vide pour une cellule
+ * vide, posée à partir de la colonne [column] sur [columnSpan] colonnes.
+ */
+data class TableCell(
+    val start: Int,
+    val end: Int,
+    val column: Int,
+    val columnSpan: Int = 1,
+    val alignment: BlockAlignment = BlockAlignment.START,
+) {
+    init {
+        require(start in 0..end) { "plage de cellule invalide : [$start, $end[" }
+        require(column >= 0 && columnSpan >= 1) { "colonne invalide : $column sur $columnSpan" }
+    }
+}
+
 data class ListMarker(val style: ListMarkerStyle, val ordinal: Int = 1)
 
 /** Styles de `list-style-type` que le lecteur sait dessiner. */

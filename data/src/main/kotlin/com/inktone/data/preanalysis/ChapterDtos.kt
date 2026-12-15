@@ -11,6 +11,8 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.TableCell
+import com.inktone.domain.model.TableRow
 import kotlinx.serialization.Serializable
 
 /**
@@ -68,11 +70,28 @@ internal data class BookBlockDto(
     val listMarkerStyle: String? = null,
     val listOrdinal: Int = 1,
     val fontScale: Float = 1f,
+    val tableRow: TableRowDto? = null,
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
     val intrinsicWidth: Int? = null,
     val intrinsicHeight: Int? = null,
+)
+
+@Serializable
+internal data class TableRowDto(
+    val tableId: Int,
+    val columnCount: Int,
+    val cells: List<TableCellDto>,
+)
+
+@Serializable
+internal data class TableCellDto(
+    val start: Int,
+    val end: Int,
+    val column: Int,
+    val columnSpan: Int = 1,
+    val alignment: String = "START",
 )
 
 @Serializable
@@ -143,6 +162,9 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         listMarkerStyle = listMarker?.style?.name,
         listOrdinal = listMarker?.ordinal ?: 1,
         fontScale = fontScale,
+        tableRow = tableRow?.let { row ->
+            TableRowDto(row.tableId, row.columnCount, row.cells.map { TableCellDto(it.start, it.end, it.column, it.columnSpan, it.alignment.name) })
+        },
     )
     is BookBlock.HeadingBlock -> BookBlockDto(
         type = "heading",
@@ -173,6 +195,18 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         startIndentEm = startIndentEm,
         listMarker = listMarker(),
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
+        tableRow = tableRow?.let { row ->
+            TableRow(
+                row.tableId,
+                row.columnCount,
+                row.cells.map { cell ->
+                    TableCell(
+                        cell.start, cell.end, cell.column, cell.columnSpan,
+                        BlockAlignment.entries.firstOrNull { it.name == cell.alignment } ?: BlockAlignment.START,
+                    )
+                },
+            )
+        },
     )
     "heading" -> BookBlock.HeadingBlock(
         level = requireNotNull(level) { "heading sans level" },

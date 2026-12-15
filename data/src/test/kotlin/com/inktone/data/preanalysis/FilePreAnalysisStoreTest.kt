@@ -12,6 +12,8 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.TableCell
+import com.inktone.domain.model.TableRow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,6 +95,24 @@ class FilePreAnalysisStoreTest {
 
         val reloaded = (store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich).blocks.single()
         assertEquals(item, reloaded)
+    }
+
+    @Test
+    fun `une rangee de tableau survit au round-trip`() = runTest {
+        val store = tempStore()
+        val base = chapter(0, "chap1.xhtml", "Bonjour monde.")
+        val block = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
+        val row = block.copy(
+            tableRow = TableRow(
+                tableId = 3,
+                columnCount = 3,
+                cells = listOf(TableCell(0, 7, column = 0), TableCell(9, 9, column = 1), TableCell(9, 14, column = 1 + 1, alignment = BlockAlignment.END)),
+            ),
+        )
+        store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(row)))))
+
+        val reloaded = (store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich).blocks.single()
+        assertEquals(row, reloaded)
     }
 
     @Test

@@ -12,6 +12,8 @@ import com.inktone.domain.model.Sentence
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.TableRow
+import com.inktone.domain.model.TableCell
 import com.inktone.domain.service.SentenceSplitter
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -575,10 +577,12 @@ class JsoupChapterParser {
                 )
             }
             "figure" -> extractContainerBlocks(element, runningOffset, chapterHref)
+            "table" -> gridTableBlocks(element, runningOffset, chapterHref)
+                ?: extractContainerBlocks(element, runningOffset, chapterHref)
             "tr" -> listOfNotNull(tableRowBlock(element, runningOffset))
                 .ifEmpty { extractContainerBlocks(element, runningOffset, chapterHref) }
-            // Listes, tableaux : chaque élément devient son propre bloc (audit UX D13).
-            "ul", "ol", "dl", "table", "thead", "tbody", "tfoot" ->
+            // Listes, tableaux hors grille : chaque élément devient son propre bloc (audit UX D13).
+            "ul", "ol", "dl", "thead", "tbody", "tfoot" ->
                 extractContainerBlocks(element, runningOffset, chapterHref)
             "p", "blockquote", "li", "td", "th" -> {
                 if (tagName != "p" && hasBlockLevelChild(element)) {
@@ -723,7 +727,148 @@ class JsoupChapterParser {
             cell.spans.mapTo(spans) { it.copy(start = it.start + base, end = it.end + base) }
         }
         val richText = StyledText(text.toString(), spans)
-        return BookBlock.ParagraphBlock(richText = richText, globalOffsetRange = offset until (offset + richText.plainText.length))
+        return BookBlock.ParagraphBlock(
+            richText = richText,
+            globalOffsetRange = offset until (offset + richText.plainText.length),
+            fontScale = computedScale(row),
+        )
+    }
+
+    /**
+     * Un tableau en grille : sa légende, puis une rangée par `<tr>`, chacune un paragraphe dont les
+     * cellules sont des plages ([TableRow]). `null` pour ce qu'une grille rendrait mal : une seule
+     * colonne (tableau de mise en page), une cellule fusionnée sur plusieurs rangées, ou une cellule
+     * qui porte un tableau, une liste ou une illustration.
+     */
+    private fun gridTableBlocks(table: Element, startOffset: Int, chapterHref: String): List<BookBlock>? {
+        val rows = table.children().flatMap { child ->
+            when (child.normalName()) {
+                "tr" -> listOf(child)
+                "thead", "tbody", "tfoot" -> child.children().filter { it.normalName() == "tr" }
+                else -> emptyList()
+            }
+        }
+        val cellsByRow = rows.map { row -> row.children().filter { it.normalName() in TABLE_CELL_TAGS } }
+        if (cellsByRow.any { cells -> cells.any { (it.attr("rowspan").toIntOrNull() ?: 1) > 1 } }) return null
+        val columnCount = cellsByRow.maxOfOrNull { cells -> cells.sumOf(::columnSpanOf) } ?: return null
+        if (columnCount < 2) return null
+        val cellTexts = cellsByRow.mapIndexed { index, cells ->
+            val scale = computedScale(rows[index])
+            cells.map { cellRichText(it, scale, chapterHref) ?: return null }
+        }
+
+        val blocks = mutableListOf<BookBlock>()
+        var offset = startOffset
+        table.children().firstOrNull { it.normalName() == "caption" }?.let { caption ->
+            val text = extractRichText(caption)
+            if (text.plainText.isNotBlank()) {
+                blocks += BookBlock.ParagraphBlock(
+                    richText = text,
+                    globalOffsetRange = offset until (offset + text.plainText.length),
+                    alignment = BlockAlignment.CENTER,
+                    fontScale = computedScale(caption),
+                )
+                offset += text.plainText.length + BLOCK_SEPARATOR.length
+            }
+        }
+        rows.forEachIndexed { rowIndex, row ->
+            val text = StringBuilder()
+            val spans = mutableListOf<Span>()
+            val images = mutableListOf<InlineImage>()
+            val cells = mutableListOf<TableCell>()
+            var column = 0
+            cellsByRow[rowIndex].forEachIndexed { cellIndex, cell ->
+                val content = cellTexts[rowIndex][cellIndex]
+                if (content.plainText.isNotEmpty() && text.isNotEmpty()) text.append(TABLE_CELL_SEPARATOR)
+                val start = text.length
+                text.append(content.plainText)
+                content.spans.mapTo(spans) { it.copy(start = it.start + start, end = it.end + start) }
+                content.inlineImages.mapTo(images) { it.copy(offset = it.offset + start) }
+                val span = columnSpanOf(cell)
+                cells += TableCell(start, text.length, column, span, cellAlignmentOf(cell))
+                column += span
+            }
+            if (text.isBlank()) return@forEachIndexed
+            val richText = StyledText(text.toString(), spans, images)
+            blocks += BookBlock.ParagraphBlock(
+                richText = richText,
+                globalOffsetRange = offset until (offset + richText.plainText.length),
+                fontScale = computedScale(row),
+                tableRow = TableRow(tableId = startOffset, columnCount = columnCount, cells = cells),
+            )
+            offset += richText.plainText.length + BLOCK_SEPARATOR.length
+        }
+        return blocks
+    }
+
+    private fun columnSpanOf(cell: Element): Int = (cell.attr("colspan").toIntOrNull() ?: 1).coerceIn(1, MAX_COLUMN_SPAN)
+
+    /** Alignement d'une cellule : son CSS, puis l'attribut `align` des anciens tableaux, puis la rangée. */
+    private fun cellAlignmentOf(cell: Element): BlockAlignment {
+        if (cell.hasAttr(ALIGN_ATTRIBUTE)) return alignmentOf(cell)
+        return when (cell.attr("align").lowercase()) {
+            "center" -> BlockAlignment.CENTER
+            "right" -> BlockAlignment.END
+            else -> alignmentOf(cell)
+        }
+    }
+
+    /**
+     * Texte d'une cellule, ses paragraphes séparés par un saut de ligne ; `null` si elle porte ce
+     * qu'une cellule de grille ne sait pas dessiner (voir [gridTableBlocks]). Ses images de la
+     * taille d'une lettre restent dans le texte.
+     */
+    private fun cellRichText(cell: Element, rowScale: Float, chapterHref: String): StyledText? {
+        if (cell.selectFirst("table, ul, ol, dl, svg, figure, math, pre") != null) return null
+        val glyphs = imagesWithinText(cell, chapterHref)
+        if (cell.select("img").any { it !in glyphs }) return null
+
+        val parts = mutableListOf<StyledText>()
+        val inline = mutableListOf<Node>()
+        fun flush() {
+            if (inline.isEmpty()) return
+            val text = StringBuilder()
+            val rawSpans = mutableListOf<RawSpan>()
+            val images = mutableListOf<InlineImage>()
+            val inherited = inheritedContextOf(inline.first())
+            for (node in inline) {
+                collectInlineContent(node, inherited, rowScale, text, rawSpans) { image ->
+                    val src = image.attr("src")
+                    if (src.isNotBlank()) {
+                        images += InlineImage(text.length, resolveHref(chapterHref, src), image.attr("alt").takeIf { it.isNotBlank() })
+                        text.append(StyledText.IMAGE_PLACEHOLDER)
+                    }
+                }
+            }
+            inline.clear()
+            trimTrailingWhitespace(text, rawSpans)
+            if (text.isNotBlank()) parts += StyledText(text.toString(), normalizeSpans(text.toString(), rawSpans), images)
+        }
+        fun walk(parent: Element) {
+            for (child in parent.childNodes()) {
+                if (child is Element && child.normalName() in BLOCK_LEVEL_TAGS) {
+                    flush()
+                    walk(child)
+                    flush()
+                } else {
+                    inline += child
+                }
+            }
+        }
+        walk(cell)
+        flush()
+
+        val text = StringBuilder()
+        val spans = mutableListOf<Span>()
+        val images = mutableListOf<InlineImage>()
+        parts.forEach { part ->
+            if (text.isNotEmpty()) text.append('\n')
+            val start = text.length
+            text.append(part.plainText)
+            part.spans.mapTo(spans) { it.copy(start = it.start + start, end = it.end + start) }
+            part.inlineImages.mapTo(images) { it.copy(offset = it.offset + start) }
+        }
+        return if (text.isEmpty()) StyledText.plain("") else StyledText(text.toString(), spans, images)
     }
 
     /**
@@ -1021,6 +1166,7 @@ class JsoupChapterParser {
         "sub" -> SpanStyles.SUBSCRIPT
         "a" -> SpanStyles.REFERENCE
         "code", "pre", "kbd", "samp", "tt" -> SpanStyles.MONOSPACE
+        "th" -> SpanStyles.STRONG
         else -> SpanStyles.NONE
     }
 
@@ -1414,6 +1560,9 @@ class JsoupChapterParser {
 
         /** Retrait minimal d'un élément de liste marqué, sans quoi sa marque sortirait de la page. */
         private const val MIN_MARKER_GUTTER_EM = 1.5f
+
+        /** Fusion de colonnes la plus large retenue : au-delà, l'attribut `colspan` est aberrant. */
+        private const val MAX_COLUMN_SPAN = 50
 
         /** Retrait de début le plus grand : au-delà, la ligne d'un téléphone n'a plus de place. */
         private const val MAX_START_INDENT_EM = 6f

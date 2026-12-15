@@ -5,6 +5,15 @@ import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -125,8 +134,31 @@ fun BookBlockItem(
     modifier: Modifier = Modifier,
 ) {
     val imageLabel = stringResource(R.string.block_image)
+    val tableLayouts = LocalTableLayouts.current
     when (block) {
-        is BookBlock.ParagraphBlock -> {
+        is BookBlock.ParagraphBlock -> if (block.tableRow != null && tableLayouts != null) {
+            TableRowBlock(
+                block = block,
+                tableLayouts = tableLayouts,
+                baseTextStyle = baseTextStyle,
+                resolver = resolver,
+                publicationId = publicationId,
+                chapterIndex = chapterIndex,
+                annotations = annotations,
+                highlightedRange = highlightedRange,
+                narratedSentenceRange = narratedSentenceRange,
+                narrationColors = narrationColors,
+                reduceMotion = reduceMotion,
+                freeSelectedRange = freeSelectedRange,
+                onFreeSelectionChanged = onFreeSelectionChanged,
+                onFreeSelectionCleared = onFreeSelectionCleared,
+                onClick = onClick,
+                onAnnotationTapped = onAnnotationTapped,
+                isReadingRulerEnabled = isReadingRulerEnabled,
+                onCurrentLineY = onCurrentLineY,
+                modifier = modifier,
+            )
+        } else {
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
             val linkColor = LocalLinkColor.current
             val blockText = remember(block.richText, annotations, chapterIndex, linkColor) {
@@ -226,6 +258,81 @@ fun BookBlockItem(
                     .semantics { invisibleToUser() },
                 color = Color.Gray.copy(alpha = 0.3f),
             )
+        }
+    }
+}
+
+/**
+ * Rangée d'un tableau en défilement : chaque cellule est un paragraphe à sa colonne, avec son
+ * propre surlignage et sa propre sélection sur sa plage d'offsets ; un filet sépare les rangées.
+ */
+@Composable
+private fun TableRowBlock(
+    block: BookBlock.ParagraphBlock,
+    tableLayouts: TableLayouts,
+    baseTextStyle: TextStyle,
+    resolver: EpubResourceResolver?,
+    publicationId: String,
+    chapterIndex: Int,
+    annotations: List<Annotation>,
+    highlightedRange: State<IntRange?>,
+    narratedSentenceRange: State<IntRange?>,
+    narrationColors: NarrationColors,
+    reduceMotion: Boolean,
+    freeSelectedRange: State<IntRange?>,
+    onFreeSelectionChanged: (anchorOffset: Int, focusOffset: Int) -> Unit,
+    onFreeSelectionCleared: () -> Unit,
+    onClick: () -> Unit,
+    onAnnotationTapped: (Annotation, Rect?) -> Unit,
+    isReadingRulerEnabled: Boolean,
+    onCurrentLineY: (Dp) -> Unit,
+    modifier: Modifier,
+) {
+    val linkColor = LocalLinkColor.current
+    val rowText = remember(block.richText, annotations, chapterIndex, linkColor) {
+        buildBlockAnnotatedString(block, chapterIndex, annotations).withLinkColor(linkColor)
+    }
+    val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
+    val ruleColor = textStyle.color.takeOrElse { Color.Gray }.copy(alpha = TABLE_RULE_ALPHA)
+    val isFirstRow = tableLayouts.isFirstRow(block)
+    val density = LocalDensity.current
+    val paddingDp = with(density) { (emPx(baseTextStyle, density) * TABLE_ROW_PADDING_EM).toDp() }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = tableLayouts.columns(block, constraints.maxWidth, baseTextStyle)
+        val rowStart = block.globalOffsetRange.first
+        Box(
+            modifier = Modifier
+                .width(with(density) { columns.totalWidth.toDp() })
+                .drawBehind { drawTableRules(ruleColor, isFirstRow) }
+                .padding(vertical = paddingDp),
+        ) {
+            for (cell in block.tableRow!!.cells) {
+                if (cell.start == cell.end) continue
+                val cellText = remember(rowText, cell) { rowText.subSequence(cell.start, cell.end) }
+                ParagraphBlockText(
+                    blockText = cellText,
+                    publicationId = publicationId.takeIf { resolver != null },
+                    blockOffsetRange = (rowStart + cell.start) until (rowStart + cell.end),
+                    plainText = cellText.text,
+                    textStyle = textStyle.forTableCell(cell),
+                    annotations = annotations,
+                    chapterIndex = chapterIndex,
+                    highlightedRange = highlightedRange,
+                    narratedSentenceRange = narratedSentenceRange,
+                    narrationColors = narrationColors,
+                    reduceMotion = reduceMotion,
+                    freeSelectedRange = freeSelectedRange,
+                    onFreeSelectionChanged = onFreeSelectionChanged,
+                    onFreeSelectionCleared = onFreeSelectionCleared,
+                    onClick = onClick,
+                    onAnnotationTapped = onAnnotationTapped,
+                    isReadingRulerEnabled = isReadingRulerEnabled,
+                    onCurrentLineY = onCurrentLineY,
+                    modifier = Modifier
+                        .offset { IntOffset(columns.cellStart(cell).roundToInt(), 0) }
+                        .width(with(density) { columns.cellWidth(cell).toDp() }),
+                )
+            }
         }
     }
 }
@@ -455,3 +562,13 @@ private fun ParagraphBlockText(
 }
 
 internal val NoteMarkSize = 12.dp
+
+/** Opacité des filets entre les rangées d'un tableau, sur la couleur du texte. */
+internal const val TABLE_RULE_ALPHA = 0.25f
+
+/** Filet sous une rangée de tableau, et au-dessus de la première. */
+internal fun DrawScope.drawTableRules(color: Color, isFirstRow: Boolean) {
+    val stroke = 1.dp.toPx()
+    if (isFirstRow) drawLine(color, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
+    drawLine(color, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), stroke)
+}

@@ -10,6 +10,7 @@ import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
+import com.inktone.domain.model.TableCell
 import com.inktone.domain.model.plainText
 import com.inktone.domain.valueobject.ContentLanguage
 import org.junit.Assert.assertEquals
@@ -290,12 +291,17 @@ class JsoupChapterParserTest {
     }
 
     @Test
-    fun `chaque rangee d'un tableau est un bloc, cellules cote a cote`() {
+    fun `chaque rangee d'un tableau est un bloc, cellules en colonnes`() {
         val html = "<html><body><table><thead><tr><th>Nom</th><th>Age</th></tr></thead>" +
             "<tbody><tr><td>Anne</td><td> </td><td>12</td></tr></tbody></table></body></html>"
         val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>()
         assertEquals(listOf("Nom\u2003Age", "Anne\u200312"), blocks.map { it.richText.plainText })
         assertEquals(blocks[0].globalOffsetRange!!.last + 2, blocks[1].globalOffsetRange!!.first)
+        val rows = blocks.map { it.tableRow!! }
+        assertEquals(listOf(3, 3), rows.map { it.columnCount })
+        assertEquals(1, rows.map { it.tableId }.distinct().size)
+        assertEquals(listOf(TableCell(0, 4, 0), TableCell(4, 4, 1), TableCell(5, 7, 2)), rows[1].cells)
+        assertEquals("un en-tete est en gras", listOf(Span(SpanStyles.STRONG, 0, 3), Span(SpanStyles.STRONG, 4, 7)), blocks[0].richText.spans)
     }
 
     @Test
@@ -306,10 +312,25 @@ class JsoupChapterParserTest {
     }
 
     @Test
-    fun `une rangee dont une cellule porte des paragraphes se decoupe par cellule`() {
-        val html = "<html><body><table><tr><td><p>Un.</p><p>Deux.</p></td><td>Trois</td></tr></table></body></html>"
+    fun `une cellule a plusieurs paragraphes les garde sur des lignes distinctes`() {
+        val html = "<html><body><table><caption>Bilan</caption><tr><td colspan=\"2\" align=\"right\"><p>Un.</p><p><b>Deux.</b></p></td><td>Trois</td></tr></table></body></html>"
         val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>()
-        assertEquals(listOf("Un.", "Deux.", "Trois"), blocks.map { it.richText.plainText })
+        assertEquals(listOf("Bilan", "Un.\nDeux.\u2003Trois"), blocks.map { it.richText.plainText })
+        assertEquals(BlockAlignment.CENTER, blocks[0].alignment)
+        val row = blocks[1].tableRow!!
+        assertEquals(3, row.columnCount)
+        assertEquals(listOf(TableCell(0, 9, 0, 2, BlockAlignment.END), TableCell(10, 15, 2)), row.cells)
+        assertEquals(listOf(Span(SpanStyles.STRONG, 4, 9)), blocks[1].richText.spans)
+    }
+
+    @Test
+    fun `un tableau que la grille rendrait mal garde ses rangees en paragraphes`() {
+        val oneColumn = "<html><body><table><tr><td>Seul</td></tr><tr><td>Encore</td></tr></table></body></html>"
+        assertTrue(paragraphs(parse(oneColumn)).all { it.tableRow == null })
+        val rowSpan = "<html><body><table><tr><td rowspan=\"2\">A</td><td>B</td></tr><tr><td>C</td></tr></table></body></html>"
+        assertTrue(paragraphs(parse(rowSpan)).all { it.tableRow == null })
+        val nested = "<html><body><table><tr><td><ul><li>Un</li></ul></td><td>B</td></tr></table></body></html>"
+        assertTrue(paragraphs(parse(nested)).all { it.tableRow == null })
     }
 
     @Test

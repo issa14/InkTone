@@ -19,6 +19,14 @@ import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
 import com.inktone.feature.reader.rendering.addListMarker
+import com.inktone.feature.reader.rendering.measureTableRowHeight
+import com.inktone.feature.reader.rendering.measureTableColumns
+import com.inktone.feature.reader.rendering.forTableCell
+import com.inktone.feature.reader.rendering.emPx
+import com.inktone.feature.reader.rendering.TABLE_ROW_PADDING_EM
+import com.inktone.feature.reader.rendering.TABLE_COLUMN_GAP_EM
+import com.inktone.domain.model.TableCell
+import androidx.compose.ui.unit.Density
 
 /**
  * Résultat de la mesure d'un chapitre — entier ou d'un préfixe borné
@@ -39,7 +47,27 @@ data class ChapterMeasurement(
     /** Images du chapitre couvertes par cette mesure, désignées par [ImageAnchor.imageIndex]. */
     val images: List<BookBlock.ImageBlock> = emptyList(),
     val imageAnchors: List<ImageAnchor> = emptyList(),
+    /** Rangées de tableau, chacune mesurée comme une seule ligne de [lines], dans l'ordre du texte. */
+    val tableRows: List<MeasuredTableRow> = emptyList(),
 )
+
+/**
+ * Rangée de tableau en mode Pages : une ligne du moteur de pagination, haute de sa cellule la plus
+ * haute, dessinée en grille. Son texte reste dans [ChapterMeasurement.annotatedString].
+ *
+ * @param offsetRange texte de la rangée dans le repère de la mesure.
+ */
+data class MeasuredTableRow(
+    val offsetRange: IntRange,
+    val cells: List<PlacedTableCell>,
+    val heightPx: Float,
+    val paddingPx: Float,
+    val widthPx: Float,
+    val isFirstRow: Boolean,
+)
+
+/** Cellule non vide d'une [MeasuredTableRow], à [xPx] du bord de début du tableau. */
+data class PlacedTableCell(val offsetRange: IntRange, val xPx: Float, val widthPx: Float, val cell: TableCell)
 
 /**
  * Indexe les phrases par [Sentence.blockIndex], en un seul passage (O(n)).
@@ -66,7 +94,7 @@ internal fun sentencesByBlockIndex(sentences: List<Sentence>): Map<Int, List<Sen
  * (Robolectric) — voir son KDoc pour un écart d'environnement distinct
  * (métriques de police dégénérées dans le sandbox de développement).
  */
-class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
+class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val density: Density) {
 
     /** Mesure le chapitre entier. Coût proportionnel à sa longueur. */
     fun measure(chapter: Chapter, baseStyle: TextStyle, maxWidthPx: Int): ChapterMeasurement {
@@ -282,8 +310,86 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer) {
             coversAllText = boundedBlocks.size == textBlocks.size,
             textLength = fullAnnotatedString.length,
         )
-        return ChapterMeasurement(fullAnnotatedString, allLines, allSentenceOffsets, images, anchors)
+        val (lines, tableRows) = layoutTableRows(content.blocks, textBlockStarts, fullAnnotatedString, allLines, baseStyle, maxWidthPx)
+        return ChapterMeasurement(fullAnnotatedString, lines, allSentenceOffsets, images, anchors, tableRows)
     }
+
+    /**
+     * Remplace les lignes de chaque rangée de tableau par une ligne unique, haute de sa cellule la
+     * plus haute à sa largeur de colonne, et décale d'autant les lignes qui suivent. Les colonnes
+     * viennent de toutes les rangées du tableau, mesurées ou non : un préfixe les a déjà justes.
+     */
+    private fun layoutTableRows(
+        blocks: List<BookBlock>,
+        textBlockStarts: Map<Int, Int>,
+        text: AnnotatedString,
+        lines: List<LineGeometry>,
+        baseStyle: TextStyle,
+        maxWidthPx: Int,
+    ): Pair<List<LineGeometry>, List<MeasuredTableRow>> {
+        val rows = blocks.withIndex().mapNotNull { (index, block) ->
+            val start = textBlockStarts[index] ?: return@mapNotNull null
+            (block as? BookBlock.ParagraphBlock)?.takeIf { it.tableRow != null }?.let { start to it }
+        }
+        if (rows.isEmpty()) return lines to emptyList()
+
+        val em = emPx(baseStyle, density)
+        val padding = em * TABLE_ROW_PADDING_EM
+        val allRows = blocks.filterIsInstance<BookBlock.ParagraphBlock>().filter { it.tableRow != null }
+        val firstRows = allRows.distinctBy { it.tableRow!!.tableId }.toSet()
+        val columnsByTable = allRows.groupBy { it.tableRow!!.tableId }.mapValues { (_, tableRows) ->
+            measureTableColumns(
+                rows = tableRows,
+                cellText = { row, cell -> BookBlockStyleMapper.buildAnnotatedString(row.richText).subSequence(cell.start, cell.end) },
+                styleOf = { row, cell -> BookBlockStyleMapper.textStyleFor(row, baseStyle).forTableCell(cell) },
+                measurer = textMeasurer,
+                availableWidth = maxWidthPx.toFloat(),
+                gapPx = em * TABLE_COLUMN_GAP_EM,
+            )
+        }
+
+        val result = ArrayList<LineGeometry>(lines.size)
+        val measuredRows = mutableListOf<MeasuredTableRow>()
+        var shift = 0f
+        var cursor = 0
+        for ((rowStart, row) in rows) {
+            val rowEnd = rowStart + row.richText.plainText.length
+            while (cursor < lines.size && lines[cursor].startOffset < rowStart) {
+                result += lines[cursor].shiftedBy(shift)
+                cursor++
+            }
+            val first = cursor
+            while (cursor < lines.size && lines[cursor].startOffset < rowEnd) cursor++
+            if (cursor == first) continue
+            val columns = columnsByTable.getValue(row.tableRow!!.tableId)
+            val height = measureTableRowHeight(
+                row = row,
+                columns = columns,
+                cellText = { cell -> text.subSequence(rowStart + cell.start, rowStart + cell.end) },
+                style = baseStyle,
+                measurer = textMeasurer,
+                paddingPx = padding,
+            )
+            val top = lines[first].top + shift
+            result += LineGeometry(top = top, bottom = top + height, startOffset = rowStart, endOffset = lines[cursor - 1].endOffset)
+            shift += height - (lines[cursor - 1].bottom - lines[first].top)
+            measuredRows += MeasuredTableRow(
+                offsetRange = rowStart until rowEnd,
+                cells = row.tableRow!!.cells.filter { it.start < it.end }.map { cell ->
+                    PlacedTableCell((rowStart + cell.start) until (rowStart + cell.end), columns.cellStart(cell), columns.cellWidth(cell), cell)
+                },
+                heightPx = height,
+                paddingPx = padding,
+                widthPx = columns.totalWidth,
+                isFirstRow = row in firstRows,
+            )
+        }
+        while (cursor < lines.size) result += lines[cursor++].shiftedBy(shift)
+        return result to measuredRows
+    }
+
+    private fun LineGeometry.shiftedBy(dy: Float): LineGeometry = if (dy == 0f) this else copy(top = top + dy, bottom = bottom + dy)
+
 
     /**
      * Ancre chaque image au début du premier bloc de texte mesuré qui la suit.

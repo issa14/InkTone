@@ -1,5 +1,8 @@
 package com.inktone.feature.reader
 
+import com.inktone.feature.reader.rendering.LocalTableLayouts
+import com.inktone.feature.reader.rendering.TableLayouts
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.inktone.domain.model.progressionPercent
 import com.inktone.feature.reader.rendering.ImageViewer
 import com.inktone.feature.reader.rendering.LocalImageViewer
@@ -1505,7 +1508,13 @@ fun ReaderScreen(
                     }
 
                     Box(modifier = Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry) {
+                        val tableMeasurer = rememberTextMeasurer()
+                        val tableDensity = LocalDensity.current
+                        val tableLayouts = remember(blocks, tableMeasurer, tableDensity) { TableLayouts(blocks, tableMeasurer, tableDensity) }
+                        CompositionLocalProvider(
+                            LocalVisibleTextRegistry provides selectionRegistry,
+                            LocalTableLayouts provides tableLayouts,
+                        ) {
                         LazyColumn(
                                 state = scrollState,
                                 modifier = Modifier
