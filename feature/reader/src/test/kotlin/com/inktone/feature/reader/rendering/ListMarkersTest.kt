@@ -30,4 +30,10 @@ class ListMarkersTest {
         assertEquals("-2.", listMarkerLabel(ListMarker(ListMarkerStyle.UPPER_ROMAN, -2)))
         assertEquals("4000.", listMarkerLabel(ListMarker(ListMarkerStyle.LOWER_ROMAN, 4000)))
     }
+
+    @Test
+    fun `la marque precede le debut du texte, a sa droite de droite a gauche`() {
+        assertEquals(20f, listMarkerLeft(edge = 40f, gap = 8f, width = 12f, rtl = false))
+        assertEquals(48f, listMarkerLeft(edge = 40f, gap = 8f, width = 12f, rtl = true))
+    }
 }

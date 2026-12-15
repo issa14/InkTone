@@ -71,9 +71,13 @@ découlent pour la plupart.
 - **MathML ignoré** : `<math>` n'a pas de traitement dans
   `JsoupChapterParser.kt` ; il tombe dans la branche par défaut et seul son
   texte brut est repris.
-- **Écriture de droite à gauche et texte vertical** : aucune lecture de `dir`
-  ni de `writing-mode`. Hors de la cible francophone : à garder en tête si une
-  langue de lecture s'ajoute.
+- **Livres de droite à gauche et texte vertical** : le sens d'un paragraphe
+  (`dir`, `direction`) est rendu, mais l'ordre des pages ne l'est pas : la
+  `page-progression-direction` du spine n'est pas lue, et les pages d'un livre
+  arabe ou d'un manga tournent de gauche à droite. `margin-left` y est lu
+  comme la marge de début. Le texte vertical (`writing-mode`) n'a aucun rendu :
+  Compose ne met pas de texte en colonnes verticales, il faudrait un moteur
+  à part. Hors de la cible francophone.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
   affiché comme un livre recomposable ; il faudrait des pages fixes, soit un
   second moteur de rendu (WebView par page ou navigateur Readium), sans

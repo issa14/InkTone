@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.parser
 
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.ListMarkerStyle
 import org.jsoup.nodes.Element
 import org.jsoup.select.Evaluator
@@ -30,6 +31,8 @@ internal data class CssEffect(
     /** `margin-left` et `padding-left` (ou leur côté de début), en em de l'élément ; négatifs permis. */
     val marginStartEm: Float? = null,
     val paddingStartEm: Float? = null,
+    /** `direction` ; `null` = non précisé. */
+    val direction: BlockDirection? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -45,6 +48,7 @@ internal data class CssEffect(
         fontSize = other.fontSize ?: fontSize,
         marginStartEm = other.marginStartEm ?: marginStartEm,
         paddingStartEm = other.paddingStartEm ?: paddingStartEm,
+        direction = other.direction ?: direction,
     )
 
     val isEmpty get() = this == EMPTY
@@ -282,6 +286,11 @@ internal fun parseDeclarations(block: String): CssEffect {
                     CssEffect()
                 }
                 "font-size" -> fontSizeOf(value)?.let { CssEffect(fontSize = it) } ?: CssEffect()
+                "direction" -> when (value) {
+                    "rtl" -> CssEffect(direction = BlockDirection.RTL)
+                    "ltr" -> CssEffect(direction = BlockDirection.LTR)
+                    else -> CssEffect()
+                }
                 "text-transform" -> when (value) {
                     "uppercase" -> CssEffect(textTransform = CssTextTransform.UPPERCASE)
                     "lowercase" -> CssEffect(textTransform = CssTextTransform.LOWERCASE)

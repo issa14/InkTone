@@ -1,5 +1,7 @@
 package com.inktone.feature.reader.pagination
 
+import com.inktone.domain.model.BlockDirection
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
@@ -376,7 +378,12 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
             measuredRows += MeasuredTableRow(
                 offsetRange = rowStart until rowEnd,
                 cells = row.tableRow!!.cells.filter { it.start < it.end }.map { cell ->
-                    PlacedTableCell((rowStart + cell.start) until (rowStart + cell.end), columns.cellStart(cell), columns.cellWidth(cell), cell)
+                    PlacedTableCell(
+                        (rowStart + cell.start) until (rowStart + cell.end),
+                        columns.cellX(cell, rtl = row.direction == BlockDirection.RTL),
+                        columns.cellWidth(cell),
+                        cell,
+                    )
                 },
                 heightPx = height,
                 paddingPx = padding,
@@ -541,7 +548,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
                     // chevauchent pas.
                     val scale = BookBlockStyleMapper.headingScale(block.level)
                     val lineHeight = if (baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
-                    withStyle(ParagraphStyle(lineHeight = lineHeight, textAlign = block.alignment.toTextAlign())) {
+                    val direction = BookBlockStyleMapper.textDirectionFor(block) ?: TextDirection.Unspecified
+                    withStyle(ParagraphStyle(lineHeight = lineHeight, textAlign = block.alignment.toTextAlign(), textDirection = direction)) {
                         withStyle(SpanStyle(fontSize = scale.em, fontWeight = FontWeight.Bold)) { appendRichText() }
                         appendSeparator()
                     }
@@ -551,7 +559,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
                     val scale = block.fontScale
                     val indent = BookBlockStyleMapper.textIndentFor(block, emScale = scale)
                     val lineHeight = if (scale != 1f && baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
-                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textIndent = indent, lineHeight = lineHeight)) {
+                    val direction = BookBlockStyleMapper.textDirectionFor(block) ?: TextDirection.Unspecified
+                    withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textDirection = direction, textIndent = indent, lineHeight = lineHeight)) {
                         addListMarker(block, length)
                         if (scale == 1f) {
                             appendRichText()
@@ -571,7 +580,8 @@ class ChapterTextMeasurer(private val textMeasurer: TextMeasurer, private val de
 
     private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
         block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START ||
-            block.firstLineIndentEm != 0f || block.startIndentEm > 0f || block.fontScale != 1f
+            block.firstLineIndentEm != 0f || block.startIndentEm > 0f || block.fontScale != 1f ||
+            block.direction != BlockDirection.AUTO
 
     /**
      * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`

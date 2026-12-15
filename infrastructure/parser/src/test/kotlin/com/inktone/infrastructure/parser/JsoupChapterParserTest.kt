@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.parser
 
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -321,6 +322,18 @@ class JsoupChapterParserTest {
         assertEquals(3, row.columnCount)
         assertEquals(listOf(TableCell(0, 9, 0, 2, BlockAlignment.END), TableCell(10, 15, 2)), row.cells)
         assertEquals(listOf(Span(SpanStyles.STRONG, 4, 9)), blocks[1].richText.spans)
+    }
+
+    @Test
+    fun `le sens d'ecriture vient de dir ou du css, au plus proche`() {
+        val html = "<html dir=\"rtl\"><head><style>.latin { direction: ltr }</style></head><body>" +
+            "<h1>عنوان</h1><p>نص</p><div class=\"latin\"><p>Texte</p><p dir=\"auto\">123 abc</p></div></body></html>"
+        val blocks = richBlocks(parseWithCss(html))
+        assertEquals(
+            listOf(BlockDirection.RTL, BlockDirection.RTL, BlockDirection.LTR, BlockDirection.AUTO),
+            blocks.map { it.direction },
+        )
+        assertEquals("sans attribut, le texte décide", BlockDirection.AUTO, paragraphs(parse("<html><body><p>Un.</p></body></html>")).single().direction)
     }
 
     @Test

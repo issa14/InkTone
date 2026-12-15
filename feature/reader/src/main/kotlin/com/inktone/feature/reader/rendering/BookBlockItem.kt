@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.inktone.domain.model.Annotation
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.feature.reader.justifiedCharAt
@@ -300,6 +301,7 @@ private fun TableRowBlock(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val columns = tableLayouts.columns(block, constraints.maxWidth, baseTextStyle)
         val rowStart = block.globalOffsetRange.first
+        val rtl = block.direction == BlockDirection.RTL
         Box(
             modifier = Modifier
                 .width(with(density) { columns.totalWidth.toDp() })
@@ -329,7 +331,7 @@ private fun TableRowBlock(
                     isReadingRulerEnabled = isReadingRulerEnabled,
                     onCurrentLineY = onCurrentLineY,
                     modifier = Modifier
-                        .offset { IntOffset(columns.cellStart(cell).roundToInt(), 0) }
+                        .offset { IntOffset(columns.cellX(cell, rtl).roundToInt(), 0) }
                         .width(with(density) { columns.cellWidth(cell).toDp() }),
                 )
             }

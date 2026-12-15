@@ -2,6 +2,7 @@ package com.inktone.infrastructure.parser
 
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -157,7 +158,11 @@ class JsoupChapterParser {
         val body = document.body()
         val hidden = mutableListOf<Element>()
         for (element in body.allElements) {
-            if (element === body) continue
+            if (element === body) {
+                // Le sens d'écriture d'un livre se pose souvent sur le corps : lui seul y est lu.
+                sheet.effectFor(element).direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
+                continue
+            }
             var effect = sheet.effectFor(element)
             element.attr("style").takeIf { it.isNotBlank() }?.let { effect = effect.overriddenBy(parseDeclarations(it)) }
             if (effect.hidden == true) {
@@ -182,6 +187,7 @@ class JsoupChapterParser {
             effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
             effect.marginStartEm?.let { element.attr(MARGIN_START_ATTRIBUTE, it.toString()) }
             effect.paddingStartEm?.let { element.attr(PADDING_START_ATTRIBUTE, it.toString()) }
+            effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -298,6 +304,7 @@ class JsoupChapterParser {
                 globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
                 startIndentEm = startIndentOf(container),
                 fontScale = containerScale,
+                direction = directionOf(container),
             )
             blocks.add(block)
             // +1 pour la fin exclusive de la plage, +BLOCK_SEPARATOR.length
@@ -412,16 +419,18 @@ class JsoupChapterParser {
         // Taille du bloc : celle dont l'extraction de son texte est partie ([extractRichText]).
         val scale = computedScale(element)
         val startIndent = startIndentOf(element)
+        val direction = directionOf(element)
         return withListLayout(element, blocks.map {
             when (it) {
                 is BookBlock.ParagraphBlock -> it.copy(
                     alignment = alignment,
+                    direction = direction,
                     startIndentEm = startIndent,
                     // Un retrait suspendu ne remonte pas au-delà du bord de début.
                     firstLineIndentEm = indent.coerceAtLeast(-startIndent),
                     fontScale = scale,
                 )
-                is BookBlock.HeadingBlock -> it.copy(alignment = alignment)
+                is BookBlock.HeadingBlock -> it.copy(alignment = alignment, direction = direction)
                 else -> it
             }
         })
@@ -543,6 +552,22 @@ class JsoupChapterParser {
         generateSequence(element) { it.parent() }.firstOrNull { it.hasAttr(ALIGN_ATTRIBUTE) }
             ?.let { node -> BlockAlignment.entries.firstOrNull { it.name == node.attr(ALIGN_ATTRIBUTE) } }
             ?: BlockAlignment.START
+
+    /**
+     * Sens d'écriture de [element] : celui que pose le CSS ou l'attribut `dir` de lui-même ou de
+     * l'ancêtre le plus proche qui en déclare un, jusqu'à `<html>` ; `dir="auto"` rend la main au texte.
+     */
+    private fun directionOf(element: Element): BlockDirection {
+        for (node in generateSequence(element) { it.parent() }) {
+            BlockDirection.entries.firstOrNull { it.name == node.attr(DIRECTION_ATTRIBUTE) }?.let { return it }
+            when (node.attr("dir").lowercase()) {
+                "rtl" -> return BlockDirection.RTL
+                "ltr" -> return BlockDirection.LTR
+                "auto" -> return BlockDirection.AUTO
+            }
+        }
+        return BlockDirection.AUTO
+    }
 
     /** Retrait de première ligne de [element], en em : le sien, ou celui de l'ancêtre le plus proche. */
     private fun indentOf(element: Element): Float =
@@ -767,6 +792,7 @@ class JsoupChapterParser {
                     globalOffsetRange = offset until (offset + text.plainText.length),
                     alignment = BlockAlignment.CENTER,
                     fontScale = computedScale(caption),
+                    direction = directionOf(caption),
                 )
                 offset += text.plainText.length + BLOCK_SEPARATOR.length
             }
@@ -795,6 +821,7 @@ class JsoupChapterParser {
                 globalOffsetRange = offset until (offset + richText.plainText.length),
                 fontScale = computedScale(row),
                 tableRow = TableRow(tableId = startOffset, columnCount = columnCount, cells = cells),
+                direction = directionOf(row),
             )
             offset += richText.plainText.length + BLOCK_SEPARATOR.length
         }
@@ -1570,6 +1597,9 @@ class JsoupChapterParser {
         /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
         private const val MARGIN_START_ATTRIBUTE = "data-inktone-margin-start"
         private const val PADDING_START_ATTRIBUTE = "data-inktone-padding-start"
+
+        /** Attribut posé par [applyStyles] : `direction` du CSS, nom d'un [BlockDirection]. */
+        private const val DIRECTION_ATTRIBUTE = "data-inktone-direction"
 
         /** Conteneurs dont les enfants deviennent des blocs distincts : ils lisent leur centrage eux-mêmes. */
         private val STRUCTURAL_TAGS = setOf("ul", "ol", "dl", "table", "thead", "tbody", "tfoot", "tr")

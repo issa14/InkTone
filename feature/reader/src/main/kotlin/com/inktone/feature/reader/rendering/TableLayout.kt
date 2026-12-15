@@ -32,6 +32,10 @@ data class TableColumns(val starts: List<Float>, val widths: List<Float>) {
     }
 
     val totalWidth: Float get() = starts.last() + widths.last()
+
+    /** Bord gauche de [cell] : les colonnes d'un tableau écrit de droite à gauche partent de la droite. */
+    fun cellX(cell: TableCell, rtl: Boolean): Float =
+        if (rtl) totalWidth - cellStart(cell) - cellWidth(cell) else cellStart(cell)
 }
 
 /**

@@ -2,6 +2,7 @@ package com.inktone.data.preanalysis
 
 import org.junit.Assert.assertNotNull
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -108,6 +109,7 @@ class FilePreAnalysisStoreTest {
                 columnCount = 3,
                 cells = listOf(TableCell(0, 7, column = 0), TableCell(9, 9, column = 1), TableCell(9, 14, column = 1 + 1, alignment = BlockAlignment.END)),
             ),
+            direction = BlockDirection.RTL,
         )
         store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(row)))))
 

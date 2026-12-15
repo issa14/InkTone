@@ -184,7 +184,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 21 : tailles de police du CSS, par paragraphe et par passage ; texte et offsets inchangés.
          * 22 : marges de début du CSS et retraits suspendus ; texte et offsets inchangés.
          * 23 : tableaux en grille ; une cellule à plusieurs paragraphes devient une seule plage.
+         * 24 : sens d'écriture (`dir`, `direction`) ; texte et offsets inchangés.
          */
-        const val PARSER_VERSION = 23
+        const val PARSER_VERSION = 24
     }
 }

@@ -1,5 +1,7 @@
 package com.inktone.feature.reader.rendering
 
+import com.inktone.domain.model.BlockDirection
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -75,7 +77,15 @@ object BookBlockStyleMapper {
             BlockAlignment.END -> styled.copy(textAlign = TextAlign.End)
             BlockAlignment.START -> styled
         }
-        return textIndentFor(block)?.let { aligned.copy(textIndent = it) } ?: aligned
+        val directed = textDirectionFor(block)?.let { aligned.copy(textDirection = it) } ?: aligned
+        return textIndentFor(block)?.let { directed.copy(textIndent = it) } ?: directed
+    }
+
+    /** Sens imposé par le livre ; `null` quand le texte en décide. Partagé avec la mesure des pages. */
+    fun textDirectionFor(block: BookBlock): TextDirection? = when (block.direction) {
+        BlockDirection.LTR -> TextDirection.Ltr
+        BlockDirection.RTL -> TextDirection.Rtl
+        BlockDirection.AUTO -> null
     }
 
     /**

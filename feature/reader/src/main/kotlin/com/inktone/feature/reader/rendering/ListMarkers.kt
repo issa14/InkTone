@@ -1,5 +1,6 @@
 package com.inktone.feature.reader.rendering
 
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.AnnotatedString
@@ -77,11 +78,12 @@ private val ROMAN = listOf(
 )
 
 /** Marque mesurée, à dessiner avec son bord droit en [right] et sa ligne de base en [baseline]. */
-internal class ListMarkerSlot(val layout: TextLayoutResult, val right: Float, val baseline: Float)
+internal class ListMarkerSlot(val layout: TextLayoutResult, val left: Float, val baseline: Float)
 
 /**
  * Marques de [text] dans [layout], mesurées dans [style] sans son alignement ni son retrait :
- * chacune finit un demi-em avant le premier caractère de son élément, sur sa ligne de base.
+ * chacune finit un demi-em avant le premier caractère de son élément, sur sa ligne de base, à sa
+ * droite dans un paragraphe écrit de droite à gauche.
  * À calculer une fois par mise en page (`drawWithCache`).
  */
 internal fun listMarkerSlots(text: AnnotatedString, layout: TextLayoutResult, measurer: TextMeasurer, style: TextStyle): List<ListMarkerSlot> {
@@ -91,18 +93,25 @@ internal fun listMarkerSlots(text: AnnotatedString, layout: TextLayoutResult, me
     val gap = with(layout.layoutInput.density) { style.fontSize.takeIf { it.isSp }?.toPx() ?: 0f } * MARKER_GAP_EM
     return annotations.filter { it.start < layout.layoutInput.text.length }.map { annotation ->
         val line = layout.getLineForOffset(annotation.start)
+        val marker = measurer.measure(annotation.item, markerStyle)
+        val edge = layout.justifiedHorizontal(annotation.start, line)
+        val rtl = layout.getParagraphDirection(annotation.start) == ResolvedTextDirection.Rtl
         ListMarkerSlot(
-            layout = measurer.measure(annotation.item, markerStyle),
-            right = layout.justifiedHorizontal(annotation.start, line) - gap,
+            layout = marker,
+            left = listMarkerLeft(edge, gap, marker.size.width.toFloat(), rtl),
             baseline = layout.getLineBaseline(line),
         )
     }
 }
 
+/** Bord gauche d'une marque large de [width] : avant [edge], le début du texte, ou après lui de droite à gauche. */
+internal fun listMarkerLeft(edge: Float, gap: Float, width: Float, rtl: Boolean): Float =
+    if (rtl) edge + gap else edge - gap - width
+
 /** Dessine chaque marque à sa place, dans la couleur de son texte. */
 internal fun DrawScope.drawListMarkers(slots: List<ListMarkerSlot>) {
     for (slot in slots) {
-        drawText(slot.layout, topLeft = Offset(slot.right - slot.layout.size.width, slot.baseline - slot.layout.firstBaseline))
+        drawText(slot.layout, topLeft = Offset(slot.left, slot.baseline - slot.layout.firstBaseline))
     }
 }
 

@@ -38,6 +38,9 @@ sealed class BookBlock {
     /** Taille du texte du bloc rapportée au texte courant, réglé par le lecteur ; 1 = la même. */
     open val fontScale: Float get() = 1f
 
+    /** Sens d'écriture posé par le livre (`dir`, `direction`) ; sinon son texte en décide. */
+    open val direction: BlockDirection get() = BlockDirection.AUTO
+
     /**
      * Paragraphe de texte avec styles inline.
      *
@@ -59,6 +62,7 @@ sealed class BookBlock {
      * @param fontScale taille posée par le CSS du livre, rapportée au texte courant du chapitre.
      * @param tableRow rangée d'un tableau dessinée en grille : ses cellules sont des plages de
      *   [richText], le texte et ses offsets restant ceux d'une rangée lue d'un trait.
+     * @param direction sens d'écriture posé par le livre.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -71,6 +75,7 @@ sealed class BookBlock {
         val listMarker: ListMarker? = null,
         override val fontScale: Float = 1f,
         val tableRow: TableRow? = null,
+        override val direction: BlockDirection = BlockDirection.AUTO,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
@@ -107,6 +112,7 @@ sealed class BookBlock {
         val richText: StyledText,
         override val globalOffsetRange: IntRange,
         override val alignment: BlockAlignment = BlockAlignment.START,
+        override val direction: BlockDirection = BlockDirection.AUTO,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 20
@@ -151,6 +157,12 @@ sealed class BookBlock {
  * « Texte justifié » du lecteur, qui s'applique à tout le texte courant ([START]).
  */
 enum class BlockAlignment { START, CENTER, END }
+
+/**
+ * Sens d'écriture d'un bloc. [AUTO] : celui de son premier caractère fort, comme un texte sans
+ * attribut `dir` ; [LTR] et [RTL] l'imposent, y compris au début et à la fin de ses lignes.
+ */
+enum class BlockDirection { AUTO, LTR, RTL }
 
 /**
  * Marque d'un élément de liste : puce ou numéro. [ordinal] est le rang que le livre lui donne

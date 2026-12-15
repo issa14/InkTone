@@ -1,6 +1,7 @@
 package com.inktone.data.preanalysis
 
 import com.inktone.domain.model.BlockAlignment
+import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
@@ -71,6 +72,7 @@ internal data class BookBlockDto(
     val listOrdinal: Int = 1,
     val fontScale: Float = 1f,
     val tableRow: TableRowDto? = null,
+    val direction: String = "AUTO",
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
@@ -162,6 +164,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         listMarkerStyle = listMarker?.style?.name,
         listOrdinal = listMarker?.ordinal ?: 1,
         fontScale = fontScale,
+        direction = direction.name,
         tableRow = tableRow?.let { row ->
             TableRowDto(row.tableId, row.columnCount, row.cells.map { TableCellDto(it.start, it.end, it.column, it.columnSpan, it.alignment.name) })
         },
@@ -172,6 +175,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         globalOffsetStart = globalOffsetRange.first,
         globalOffsetEnd = globalOffsetRange.last,
         alignment = alignment.name,
+        direction = direction.name,
         level = level,
     )
     is BookBlock.ImageBlock -> BookBlockDto(
@@ -195,6 +199,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         startIndentEm = startIndentEm,
         listMarker = listMarker(),
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
+        direction = directionOrAuto(),
         tableRow = tableRow?.let { row ->
             TableRow(
                 row.tableId,
@@ -213,6 +218,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         richText = requireNotNull(richText) { "heading sans richText" }.toDomain(),
         globalOffsetRange = range(),
         alignment = alignmentOrStart(),
+        direction = directionOrAuto(),
     )
     "image" -> BookBlock.ImageBlock(
         href = requireNotNull(href) { "image sans href" },
@@ -246,6 +252,10 @@ private fun StyledTextDto.toDomain(): StyledText = StyledText(
 /** Alignement relu ; une valeur inconnue (fichier d'une version plus récente) se lit comme le début. */
 private fun BookBlockDto.alignmentOrStart(): BlockAlignment =
     BlockAlignment.entries.firstOrNull { it.name == alignment } ?: BlockAlignment.START
+
+/** Sens relu ; une valeur inconnue se lit comme celui du texte. */
+private fun BookBlockDto.directionOrAuto(): BlockDirection =
+    BlockDirection.entries.firstOrNull { it.name == direction } ?: BlockDirection.AUTO
 
 /** Marque relue ; un style inconnu (fichier d'une version plus récente) ou sans retrait se lit sans marque. */
 private fun BookBlockDto.listMarker(): ListMarker? {
