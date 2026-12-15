@@ -3,6 +3,9 @@ package com.inktone.infrastructure.parser
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.ListMarkerStyle
 import org.jsoup.nodes.Element
+import org.jsoup.select.Evaluator
+import org.jsoup.select.QueryParser
+import org.jsoup.select.Selector
 
 /**
  * Effet du CSS sur un élément, limité à ce que le modèle de texte sait rendre : italique, gras,
@@ -50,32 +53,67 @@ internal enum class CssTextTransform { NONE, UPPERCASE, LOWERCASE, CAPITALIZE }
 /** Type de marque de liste demandé par le CSS ; [style] `null` : `none`, aucune marque. */
 internal data class CssListStyle(val style: ListMarkerStyle?)
 
-private data class CssRule(val tag: String?, val classes: Set<String>, val id: String?, val effect: CssEffect)
+/**
+ * Règle compilée : son sélecteur évalué par Jsoup, sa spécificité et son rang dans la feuille,
+ * qui départagent deux règles qui s'appliquent au même élément.
+ */
+private class CssRule(val evaluator: Evaluator, val key: RuleKey, val specificity: Int, val order: Int, val effect: CssEffect)
 
-/** Feuille de style réduite aux sélecteurs simples ; tout autre sélecteur est ignoré. */
+/** Dernier maillon qu'un élément doit porter pour qu'une règle puisse le viser. */
+private sealed interface RuleKey {
+    data class Id(val id: String) : RuleKey
+    data class Class(val name: String) : RuleKey
+    data class Tag(val name: String) : RuleKey
+    data object Any : RuleKey
+}
+
+/**
+ * Feuille de style : sélecteurs de Jsoup (descendant, enfant, frères, attributs, pseudo-classes
+ * structurelles), cascade par spécificité puis par ordre. Une règle qui vise un pseudo-élément
+ * (`::first-letter`, `:before`…) ou un état (`:hover`) ne s'applique pas au contenu ; un sélecteur
+ * que Jsoup ne sait pas lire est ignoré.
+ *
+ * Les règles sont indexées par le dernier maillon de leur sélecteur (id, classe, balise) : un
+ * élément n'évalue que celles qui peuvent le viser, quelle que soit la taille de la feuille.
+ */
 internal class StyleSheet private constructor(private val rules: List<CssRule>) {
+
+    private val byId = HashMap<String, MutableList<CssRule>>()
+    private val byClass = HashMap<String, MutableList<CssRule>>()
+    private val byTag = HashMap<String, MutableList<CssRule>>()
+    private val universal = mutableListOf<CssRule>()
+
+    init {
+        for (rule in rules) {
+            when (val key = rule.key) {
+                is RuleKey.Id -> byId.getOrPut(key.id) { mutableListOf() }.add(rule)
+                is RuleKey.Class -> byClass.getOrPut(key.name) { mutableListOf() }.add(rule)
+                is RuleKey.Tag -> byTag.getOrPut(key.name) { mutableListOf() }.add(rule)
+                RuleKey.Any -> universal.add(rule)
+            }
+        }
+    }
 
     fun effectFor(element: Element): CssEffect {
         if (rules.isEmpty()) return CssEffect()
-        // Lus une fois par élément : classNames() recrée un ensemble à chaque appel.
-        val name = element.normalName()
-        val id = element.id()
-        val classes = element.classNames()
-        var result = CssEffect()
-        for (rule in rules) {
-            if (rule.tag != null && rule.tag != name) continue
-            if (rule.id != null && rule.id != id) continue
-            if (!classes.containsAll(rule.classes)) continue
-            result = result.overriddenBy(rule.effect)
-        }
-        return result
+        val candidates = ArrayList<CssRule>()
+        element.id().takeIf { it.isNotEmpty() }?.let { byId[it] }?.let(candidates::addAll)
+        // Lues une fois par élément : classNames() recrée un ensemble à chaque appel.
+        for (name in element.classNames()) byClass[name]?.let(candidates::addAll)
+        byTag[element.normalName()]?.let(candidates::addAll)
+        candidates.addAll(universal)
+        if (candidates.isEmpty()) return CssEffect()
+        return candidates
+            .filter { element.`is`(it.evaluator) }
+            .sortedWith(compareBy<CssRule>({ it.specificity }, { it.order }))
+            .fold(CssEffect()) { result, rule -> result.overriddenBy(rule.effect) }
     }
 
-    /** Règles de [this] puis de [other], dans cet ordre : la dernière qui s'applique l'emporte. */
+    /** Règles de [this] puis de [other], dans cet ordre : à spécificité égale, la dernière l'emporte. */
     operator fun plus(other: StyleSheet): StyleSheet = when {
         other.rules.isEmpty() -> this
         rules.isEmpty() -> other
-        else -> StyleSheet(rules + other.rules)
+        else -> StyleSheet(rules + other.rules.map { CssRule(it.evaluator, it.key, it.specificity, it.order + rules.size, it.effect) })
     }
 
     companion object {
@@ -94,7 +132,7 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
                 val effect = parseDeclarations(text.substring(open + 1, close))
                 if (!effect.isEmpty) {
                     for (selector in text.substring(start, open).split(',')) {
-                        simpleRule(selector.trim(), effect)?.let(rules::add)
+                        compile(selector.trim(), rules.size, effect)?.let(rules::add)
                     }
                 }
                 start = close + 1
@@ -103,16 +141,58 @@ internal class StyleSheet private constructor(private val rules: List<CssRule>) 
         }
 
         private val COMMENT = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
-        private val SIMPLE = Regex("^([a-zA-Z][a-zA-Z0-9]*)?((?:\\.[\\w-]+)*)(?:#([\\w-]+))?$")
 
-        private fun simpleRule(selector: String, effect: CssEffect): CssRule? {
-            if (selector.isEmpty()) return null
-            val match = SIMPLE.matchEntire(selector) ?: return null
-            val tag = match.groupValues[1].lowercase().ifEmpty { null }
-            val classes = match.groupValues[2].split('.').filter { it.isNotEmpty() }.toSet()
-            val id = match.groupValues[3].ifEmpty { null }
-            if (tag == null && classes.isEmpty() && id == null) return null
-            return CssRule(tag, classes, id, effect)
+        /** Pseudo-éléments et états : ils ne visent pas le contenu d'un livre affiché. */
+        private val NON_CONTENT = Regex(
+            "::|:(before|after|first-letter|first-line|marker|selection|hover|active|focus|visited|link)\\b",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private fun compile(selector: String, order: Int, effect: CssEffect): CssRule? {
+            if (selector.isEmpty() || NON_CONTENT.containsMatchIn(selector)) return null
+            val evaluator = try {
+                QueryParser.parse(selector)
+            } catch (_: Selector.SelectorParseException) {
+                return null
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+            return CssRule(evaluator, keyOf(selector), specificityOf(selector), order, effect)
+        }
+
+        /** Dernier maillon d'un sélecteur, après le dernier combinateur hors crochets et parenthèses. */
+        private fun lastCompound(selector: String): String {
+            var depth = 0
+            var cut = 0
+            for ((i, c) in selector.withIndex()) {
+                when (c) {
+                    '[', '(' -> depth++
+                    ']', ')' -> depth--
+                    ' ', '>', '+', '~' -> if (depth == 0) cut = i + 1
+                }
+            }
+            return selector.substring(cut)
+        }
+
+        /** Sans parenthèses ni crochets : `p:not(.a)` ne doit pas indexer la règle sous `a`. */
+        private fun withoutArguments(compound: String): String =
+            compound.replace(Regex("\\([^)]*\\)|\\[[^]]*]"), "")
+
+        private fun keyOf(selector: String): RuleKey {
+            val compound = withoutArguments(lastCompound(selector))
+            Regex("#([\\w-]+)").find(compound)?.let { return RuleKey.Id(it.groupValues[1]) }
+            Regex("\\.([\\w-]+)").find(compound)?.let { return RuleKey.Class(it.groupValues[1]) }
+            Regex("^([a-zA-Z][\\w-]*)").find(compound)?.let { return RuleKey.Tag(it.groupValues[1].lowercase()) }
+            return RuleKey.Any
+        }
+
+        /** Spécificité CSS (a, b, c) ramenée à un entier : ids, puis classes, attributs et pseudo-classes, puis balises. */
+        private fun specificityOf(selector: String): Int {
+            val bare = selector.replace(Regex(":not\\(([^)]*)\\)"), " $1")
+            val ids = Regex("#[\\w-]+").findAll(bare).count()
+            val classes = Regex("\\.[\\w-]+|\\[[^]]*]|:[\\w-]+").findAll(bare).count()
+            val tags = Regex("(?:^|[\\s>+~])([a-zA-Z][\\w-]*)").findAll(bare).count()
+            return ids * 10_000 + classes * 100 + tags
         }
 
         /** Retire les règles `@...` (`@media`, `@font-face`, `@page`), accolades imbriquées comprises. */

@@ -178,7 +178,10 @@ class FilePreAnalysisStore @Inject constructor(
          *     par leur contexte (ADR-027).
          * 19 : petites capitales, casse (`text-transform`) et chasse fixe en styles de texte,
          *     texte et offsets inchangés.
+         * 20 : sélecteurs CSS composés et cascade par spécificité ; le contenu masqué par un
+         *     sélecteur composé est retiré, les offsets de ces livres changent et les positions
+         *     sont ré-ancrées par leur contexte (ADR-027).
          */
-        const val PARSER_VERSION = 19
+        const val PARSER_VERSION = 20
     }
 }

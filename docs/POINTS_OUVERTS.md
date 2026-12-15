@@ -58,8 +58,7 @@ découlent pour la plupart.
   `font-size` (petits caractères, titres relatifs), `color`, `margin` et
   `padding` (citations et poèmes en retrait), et les `font-family` autres que
   la chasse fixe ; les `@font-face` sont retirés : les polices intégrées au
-  livre ne servent jamais. Les sélecteurs se limitent à balise, classes et id
-  (`StyleSheet`) : une règle `ul.toc li` ou `p + p` ne s'applique pas.
+  livre ne servent jamais.
 - **Pas de mode « styles de l'éditeur »** : aucun réglage ne laisse le livre
   imposer sa police, ses tailles et ses marges, comme le proposent Kindle
   (« police de l'éditeur ») ou Apple Books.

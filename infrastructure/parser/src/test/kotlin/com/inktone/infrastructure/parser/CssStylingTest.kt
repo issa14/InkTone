@@ -31,9 +31,29 @@ class CssStylingTest {
     }
 
     @Test
-    fun les_selecteurs_composes_et_les_regles_arobase_sont_ignores() {
-        val css = "div p { font-style: italic } p > em { font-weight: bold } @media print { p { font-style: italic } } p:first-child { font-style: italic }"
+    fun les_regles_arobase_les_pseudo_elements_et_les_etats_sont_ignores() {
+        val css = "@media print { p { font-style: italic } } p::first-letter { font-weight: bold } p:first-line { font-weight: bold } " +
+            "p:hover { font-style: italic } p:unknown-pseudo(x { font-style: italic }"
         assertEquals(CssEffect(), effect(css, "<p>x</p>"))
+    }
+
+    @Test
+    fun les_selecteurs_composes_visent_les_elements_de_leur_contexte() {
+        val html = "<div class=\"toc\"><ul><li id=\"a\">x</li></ul></div><p>un</p><p>deux</p><blockquote><p>trois</p></blockquote>"
+        val body = Jsoup.parse(html).body()
+        val sheet = StyleSheet.parse(".toc li { font-style: italic } p + p { font-weight: bold } blockquote > p:first-child { text-align: center }")
+        assertEquals(true, sheet.effectFor(body.getElementById("a")!!).italic)
+        val paragraphs = body.select("p")
+        assertEquals(null, sheet.effectFor(paragraphs[0]).bold)
+        assertEquals(true, sheet.effectFor(paragraphs[1]).bold)
+        assertEquals(BlockAlignment.CENTER, sheet.effectFor(paragraphs[2]).align)
+    }
+
+    @Test
+    fun la_regle_la_plus_specifique_l_emporte_quel_que_soit_son_rang() {
+        val css = "#x { font-style: normal } p.a { font-style: italic } .a { font-weight: bold } p { font-weight: normal }"
+        assertEquals(CssEffect(italic = false, bold = true), effect(css, "<p id=\"x\" class=\"a\">x</p>"))
+        assertEquals("une négation compte comme son argument", true, effect("p:not(#z) { font-style: italic } p.a { font-style: normal }", "<p class=\"a\">x</p>").italic)
     }
 
     @Test
@@ -61,10 +81,10 @@ class CssStylingTest {
     }
 
     @Test
-    fun la_feuille_ajoutee_apres_l_emporte_sur_la_precedente() {
+    fun la_feuille_ajoutee_apres_l_emporte_sur_la_precedente_a_specificite_egale() {
         val element = Jsoup.parse("<p class=\"a\">x</p>").body().child(0)
         val first = StyleSheet.parse(".a { font-style: italic; font-weight: bold }")
-        val second = StyleSheet.parse("p { font-style: normal }")
+        val second = StyleSheet.parse(".a { font-style: normal }")
         assertEquals(CssEffect(italic = false, bold = true), (first + second).effectFor(element))
         assertEquals(CssEffect(italic = true, bold = true), (second + first).effectFor(element))
     }
