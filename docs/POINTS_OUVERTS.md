@@ -37,10 +37,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
   jamais et la cible en attente expire (`armPendingHighlight`). Constaté le
   2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
   « Page 27 / 682 »).
-- **Citations en italique en défilement seulement** : `textStyleFor`
-  (`BookBlockStyleMapper.kt`) met tout `<blockquote>` en italique, la mesure
-  des pages (`ChapterTextMeasurer`) non. Un navigateur ne l'impose pas : c'est
-  au CSS du livre d'en décider. Constaté le 2026-12-16 sur un EPUB de test.
 
 - **Espacement des paragraphes sans effet** : `paragraphSpacingStep`
   (`UserPreferences.kt`) est enregistré et sauvegardé, mais ni le Lecteur ni

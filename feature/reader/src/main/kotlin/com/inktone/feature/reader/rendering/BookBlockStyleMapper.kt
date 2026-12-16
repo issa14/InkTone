@@ -71,7 +71,6 @@ object BookBlockStyleMapper {
     fun textStyleFor(block: BookBlock, baseStyle: TextStyle, columnWidthEm: Float = 0f): TextStyle {
         val styled = when {
             block is BookBlock.HeadingBlock -> headingStyle(block.level, baseStyle)
-            block is BookBlock.ParagraphBlock && block.isBlockquote -> scaled(baseStyle, block.fontScale).copy(fontStyle = FontStyle.Italic)
             else -> scaled(baseStyle, block.fontScale)
         }
         val aligned = when (block.alignment) {

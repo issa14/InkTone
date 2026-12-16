@@ -748,9 +748,7 @@ class JsoupChapterParser {
                 if (tagName != "p" && hasBlockLevelChild(element)) {
                     // Citation à plusieurs paragraphes, élément de liste ou cellule contenant
                     // des paragraphes ou une sous-liste : un bloc par enfant.
-                    extractContainerBlocks(element, runningOffset, chapterHref).map { block ->
-                        if (tagName == "blockquote" && block is BookBlock.ParagraphBlock) block.copy(isBlockquote = true) else block
-                    }
+                    extractContainerBlocks(element, runningOffset, chapterHref)
                 } else if (element.selectFirst("img, svg") != null) {
                     // Image inline (ou conteneur d'image) : scinder le flux
                     // en segments texte/image/texte.
@@ -762,7 +760,6 @@ class JsoupChapterParser {
                         BookBlock.ParagraphBlock(
                             richText = richText,
                             globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
-                            isBlockquote = tagName == "blockquote",
                         ),
                     )
                 }
@@ -1162,7 +1159,6 @@ class JsoupChapterParser {
                     BookBlock.ParagraphBlock(
                         richText = StyledText(plainText, normalizeSpans(plainText, rawSpans), inlineImages.toList()),
                         globalOffsetRange = runningOffset until (runningOffset + plainText.length),
-                        isBlockquote = element.normalName() == "blockquote",
                     ),
                 )
                 runningOffset = runningOffset + plainText.length + BLOCK_SEPARATOR.length

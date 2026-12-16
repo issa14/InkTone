@@ -53,9 +53,6 @@ sealed class BookBlock {
      * @param richText Texte enrichi du paragraphe.
      * @param globalOffsetRange Offsets [début, fin[ dans le texte concaténé
      *   du chapitre. Jamais null pour un bloc de texte.
-     * @param isBlockquote `true` pour un `<blockquote>` — seule distinction
-     *   sémantique de bloc conservée face à un `<p>`/`<div>` ordinaire
-     *   (mise en italique par [com.inktone.feature.reader.rendering.BookBlockStyleMapper]).
      * @param isFigureCaption `true` pour le texte d'un `<figcaption>`, associé à l'image voisine en mode Pages.
      * @param alignment centrage ou alignement à droite posé par le livre (CSS `text-align`,
      *   `<center>`, `align`) ; le reste suit le réglage « Texte justifié » du Lecteur (audit UX D16).
@@ -77,7 +74,6 @@ sealed class BookBlock {
     data class ParagraphBlock(
         val richText: StyledText,
         override val globalOffsetRange: IntRange,
-        val isBlockquote: Boolean = false,
         val isFigureCaption: Boolean = false,
         override val alignment: BlockAlignment = BlockAlignment.START,
         override val firstLineIndentEm: Float = 0f,

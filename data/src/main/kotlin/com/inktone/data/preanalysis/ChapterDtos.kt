@@ -72,7 +72,6 @@ internal data class BookBlockDto(
     val richText: StyledTextDto? = null,
     val globalOffsetStart: Int? = null,
     val globalOffsetEnd: Int? = null,
-    val isBlockquote: Boolean = false,
     val isFigureCaption: Boolean = false,
     val alignment: String = "START",
     val firstLineIndentEm: Float = 0f,
@@ -175,7 +174,6 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         richText = richText.toDto(),
         globalOffsetStart = globalOffsetRange.first,
         globalOffsetEnd = globalOffsetRange.last,
-        isBlockquote = isBlockquote,
         isFigureCaption = isFigureCaption,
         alignment = alignment.name,
         firstLineIndentEm = firstLineIndentEm,
@@ -219,7 +217,6 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
     "paragraph" -> BookBlock.ParagraphBlock(
         richText = requireNotNull(richText) { "paragraph sans richText" }.toDomain(),
         globalOffsetRange = range(),
-        isBlockquote = isBlockquote,
         isFigureCaption = isFigureCaption,
         alignment = alignmentOrStart(),
         firstLineIndentEm = firstLineIndentEm,

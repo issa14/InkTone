@@ -477,11 +477,18 @@ class JsoupChapterParserTest {
     }
 
     @Test
-    fun `une citation a plusieurs paragraphes garde un bloc par paragraphe, tous en citation`() {
-        val html = "<html><body><blockquote><p>Premier.</p><p>Second.</p></blockquote></body></html>"
-        val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>()
+    fun `une citation a plusieurs paragraphes garde un bloc par paragraphe, sans italique imposee`() {
+        val html = "<html><body><p>Un long paragraphe de texte courant.</p><blockquote><p>Premier.</p><p>Second.</p></blockquote></body></html>"
+        val blocks = richBlocks(parse(html)).filterIsInstance<BookBlock.ParagraphBlock>().drop(1)
         assertEquals(listOf("Premier.", "Second."), blocks.map { it.richText.plainText })
-        assertTrue(blocks.all { it.isBlockquote })
+        assertTrue(blocks.all { it.richText.spans.isEmpty() })
+    }
+
+    @Test
+    fun `une citation en italique par le css du livre le reste`() {
+        val html = "<html><head><style>blockquote { font-style: italic }</style></head><body><blockquote><p>Cite.</p></blockquote></body></html>"
+        val block = paragraphs(parseWithCss(html)).single()
+        assertTrue(block.richText.spans.any { SpanStyles.EMPHASIS in it.styles && it.start == 0 && it.end == 5 })
     }
 
     @Test
