@@ -114,6 +114,21 @@ class BookBlockTest {
         BookBlock.ParagraphBlock(richText = StyledText.plain("Un"), globalOffsetRange = 0..1, startIndentEm = -1f)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun `un retrait en pourcentage au-dela de la largeur leve une exception`() {
+        BookBlock.ParagraphBlock(richText = StyledText.plain("Un"), globalOffsetRange = 0..1, startIndentFraction = 1.5f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `un retrait suspendu en pourcentage ne remonte pas au-dela du bord de debut`() {
+        BookBlock.ParagraphBlock(
+            richText = StyledText.plain("Un"),
+            globalOffsetRange = 0..1,
+            startIndentFraction = 0.05f,
+            firstLineIndentFraction = -0.1f,
+        )
+    }
+
     @Test
     fun `seuls les styles numerotes sont ordonnes`() {
         assertEquals(

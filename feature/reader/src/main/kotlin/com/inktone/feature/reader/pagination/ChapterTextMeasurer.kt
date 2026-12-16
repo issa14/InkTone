@@ -250,6 +250,7 @@ class ChapterTextMeasurer(
                 sentencesByBlock = sentencesByBlock,
                 onBlockStart = { originalIndex, start -> textBlockStarts[originalIndex] = start + globalOffset },
                 baseStyle = baseStyle,
+                columnWidthEm = maxWidthPx / emPx(baseStyle, density),
                 // Un séparateur d'un caractère doit suivre TOUT bloc de texte
                 // suivi d'un autre, y compris à une frontière de lot — sinon
                 // l'espace d'offsets global dérive de 1 caractère par
@@ -526,6 +527,7 @@ class ChapterTextMeasurer(
         nextBlockAfterBatch: BookBlock?,
         onBlockStart: (originalIndex: Int, startInBatch: Int) -> Unit,
         baseStyle: TextStyle,
+        columnWidthEm: Float,
     ): Pair<AnnotatedString, List<Int>> {
         val sentenceStartOffsets = mutableListOf<Int>()
         val annotatedString = buildAnnotatedString {
@@ -570,7 +572,7 @@ class ChapterTextMeasurer(
                     // Taille posée par le livre : comme un titre, l'interligne la suit (D48). Le retrait,
                     // en em du paragraphe, se convertit en em du style de base qui le porte.
                     val scale = block.fontScale
-                    val indent = BookBlockStyleMapper.textIndentFor(block, emScale = scale)
+                    val indent = BookBlockStyleMapper.textIndentFor(block, emScale = scale, columnWidthEm = columnWidthEm)
                     val lineHeight = if (scale != 1f && baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
                     val direction = BookBlockStyleMapper.textDirectionFor(block) ?: TextDirection.Unspecified
                     withStyle(ParagraphStyle(textAlign = block.alignment.toTextAlign(), textDirection = direction, textIndent = indent, lineHeight = lineHeight)) {
@@ -598,6 +600,7 @@ class ChapterTextMeasurer(
     private fun hasOwnParagraphStyle(block: BookBlock): Boolean =
         block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START ||
             block.firstLineIndentEm != 0f || block.startIndentEm > 0f || block.fontScale != 1f ||
+            block.firstLineIndentFraction != 0f || block.startIndentFraction > 0f ||
             block.direction != BlockDirection.AUTO
 
     /**

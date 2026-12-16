@@ -204,7 +204,7 @@ class JsoupChapterParser {
                 else -> null
             }
             if (align != null) element.attr(ALIGN_ATTRIBUTE, align.name)
-            effect.indentEm?.let { element.attr(INDENT_ATTRIBUTE, it.toString()) }
+            effect.indent?.let { element.attr(INDENT_ATTRIBUTE, it.encode()) }
             effect.listStyle?.let { element.attr(LIST_STYLE_ATTRIBUTE, it.style?.name ?: LIST_STYLE_NONE) }
             effect.italic?.let { element.attr(ITALIC_ATTRIBUTE, it.toString()) }
             effect.bold?.let { element.attr(BOLD_ATTRIBUTE, it.toString()) }
@@ -212,12 +212,12 @@ class JsoupChapterParser {
             effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
             effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
             effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
-            effect.marginLeftEm?.let { element.attr(MARGIN_LEFT_ATTRIBUTE, it.toString()) }
-            effect.marginRightEm?.let { element.attr(MARGIN_RIGHT_ATTRIBUTE, it.toString()) }
-            effect.marginInlineStartEm?.let { element.attr(MARGIN_INLINE_START_ATTRIBUTE, it.toString()) }
-            effect.paddingLeftEm?.let { element.attr(PADDING_LEFT_ATTRIBUTE, it.toString()) }
-            effect.paddingRightEm?.let { element.attr(PADDING_RIGHT_ATTRIBUTE, it.toString()) }
-            effect.paddingInlineStartEm?.let { element.attr(PADDING_INLINE_START_ATTRIBUTE, it.toString()) }
+            effect.marginLeft?.let { element.attr(MARGIN_LEFT_ATTRIBUTE, it.encode()) }
+            effect.marginRight?.let { element.attr(MARGIN_RIGHT_ATTRIBUTE, it.encode()) }
+            effect.marginInlineStart?.let { element.attr(MARGIN_INLINE_START_ATTRIBUTE, it.encode()) }
+            effect.paddingLeft?.let { element.attr(PADDING_LEFT_ATTRIBUTE, it.encode()) }
+            effect.paddingRight?.let { element.attr(PADDING_RIGHT_ATTRIBUTE, it.encode()) }
+            effect.paddingInlineStart?.let { element.attr(PADDING_INLINE_START_ATTRIBUTE, it.encode()) }
             effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
             effect.marginTopEm?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.toString()) }
             effect.marginBottomEm?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.toString()) }
@@ -336,10 +336,12 @@ class JsoupChapterParser {
             val richText = extractRichTextFromNodes(inlineBuffer, containerScale)
             inlineBuffer.clear()
             if (richText.plainText.isBlank()) return
+            val startIndent = startIndentOf(container)
             val block = BookBlock.ParagraphBlock(
                 richText = richText,
                 globalOffsetRange = runningOffset until (runningOffset + richText.plainText.length),
-                startIndentEm = startIndentOf(container),
+                startIndentEm = startIndent.em,
+                startIndentFraction = startIndent.fraction,
                 fontScale = containerScale,
                 direction = directionOf(container),
             )
@@ -466,9 +468,11 @@ class JsoupChapterParser {
                 is BookBlock.ParagraphBlock -> it.copy(
                     alignment = alignment,
                     direction = direction,
-                    startIndentEm = startIndent,
+                    startIndentEm = startIndent.em,
+                    startIndentFraction = startIndent.fraction,
                     // Un retrait suspendu ne remonte pas au-delà du bord de début.
-                    firstLineIndentEm = indent.coerceAtLeast(-startIndent),
+                    firstLineIndentEm = indent.em.coerceAtLeast(-startIndent.em),
+                    firstLineIndentFraction = indent.fraction.coerceAtLeast(-startIndent.fraction),
                     fontScale = scale,
                 )
                 is BookBlock.HeadingBlock -> it.copy(alignment = alignment, direction = direction)
@@ -499,30 +503,60 @@ class JsoupChapterParser {
     }
 
     /**
-     * Retrait de début de [element] en em de sa propre taille : marges et marges intérieures de
-     * gauche de lui-même et de ses ancêtres sous le corps, chacune dans la taille de son élément.
-     * Sans CSS, celles d'un navigateur : listes, définitions, citations. Les pourcentages, rapportés
-     * à une largeur inconnue ici, ne comptent pas.
+     * Retrait de début de [element] : marges et marges intérieures de début de lui-même et de ses
+     * ancêtres sous le corps. Sans CSS, celles d'un navigateur : listes, définitions, citations.
+     * Part en em de sa propre taille, part en fraction de la largeur du texte.
      */
-    private fun startIndentOf(element: Element): Float {
+    private fun startIndentOf(element: Element): CssLength {
+        val (start, _, scale) = horizontalBoxOf(element)
+        // Au dixième d'em et au millième de largeur : un écart plus fin ne se voit pas, et ne doit
+        // pas couper le texte en paragraphes distincts.
+        return CssLength(
+            (Math.round(start.em / scale * 10f) / 10f).coerceIn(0f, MAX_START_INDENT_EM),
+            round3(start.fraction).coerceIn(0f, MAX_START_INDENT_FRACTION),
+        )
+    }
+
+    /**
+     * Boîte horizontale de [element] : son retrait de début et la largeur de son contenu, en em
+     * du texte courant et en fraction de la largeur du texte, et sa taille. Un pourcentage se
+     * rapporte, comme dans un navigateur, à la largeur que lui laissent ses ancêtres : chaque
+     * longueur reste ainsi exacte, une somme d'em et de fraction de largeur.
+     */
+    private fun horizontalBoxOf(element: Element): Triple<CssLength, CssLength, Float> {
         var scale = 1f
-        var indent = 0f
+        var start = CssLength.ZERO
+        var width = CssLength(0f, 1f)
         for (e in ancestorsFromTop(element)) {
             scale = scaleOf(e, scale)
             // Le début d'une ligne écrite de droite à gauche est à droite : la marge de droite le retire.
             val rtl = directionOf(e) == BlockDirection.RTL
-            fun side(inlineStart: String, left: String, right: String): Float? =
-                e.attr(inlineStart).toFloatOrNull() ?: e.attr(if (rtl) right else left).toFloatOrNull()
-            val margin = side(MARGIN_INLINE_START_ATTRIBUTE, MARGIN_LEFT_ATTRIBUTE, MARGIN_RIGHT_ATTRIBUTE) ?: defaultMarginStart(e.normalName())
-            val padding = side(PADDING_INLINE_START_ATTRIBUTE, PADDING_LEFT_ATTRIBUTE, PADDING_RIGHT_ATTRIBUTE) ?: defaultPaddingStart(e.normalName())
-            indent += (margin + padding) * scale
+            fun length(attribute: String): CssLength? = e.attr(attribute).takeIf { it.isNotEmpty() }?.let { CssLength.decode(it) }
+            fun side(inlineStart: String, left: String, right: String, start: Boolean): CssLength? =
+                (if (start) length(inlineStart) else null) ?: length(if (rtl == start) right else left)
+            fun resolved(length: CssLength) = CssLength(length.em * scale) + width * length.fraction
+            val name = e.normalName()
+            val startSide = resolved(
+                (side(MARGIN_INLINE_START_ATTRIBUTE, MARGIN_LEFT_ATTRIBUTE, MARGIN_RIGHT_ATTRIBUTE, start = true) ?: CssLength(defaultMarginStart(name))) +
+                    (side(PADDING_INLINE_START_ATTRIBUTE, PADDING_LEFT_ATTRIBUTE, PADDING_RIGHT_ATTRIBUTE, start = true) ?: CssLength(defaultPaddingStart(name))),
+            )
+            val endSide = resolved(
+                (side(MARGIN_INLINE_START_ATTRIBUTE, MARGIN_LEFT_ATTRIBUTE, MARGIN_RIGHT_ATTRIBUTE, start = false) ?: CssLength(defaultMarginEnd(name))) +
+                    (side(PADDING_INLINE_START_ATTRIBUTE, PADDING_LEFT_ATTRIBUTE, PADDING_RIGHT_ATTRIBUTE, start = false) ?: CssLength.ZERO),
+            )
+            start += startSide
+            width = width - startSide - endSide
         }
-        // Au dixième d'em : un écart plus fin ne se voit pas, et ne doit pas couper le texte en paragraphes distincts.
-        return (Math.round(indent / scale * 10f) / 10f).coerceIn(0f, MAX_START_INDENT_EM)
+        return Triple(start, width, scale)
     }
 
     private fun defaultMarginStart(tagName: String): Float = when (tagName) {
         "blockquote", "dd" -> LIST_INDENT_EM
+        else -> 0f
+    }
+
+    private fun defaultMarginEnd(tagName: String): Float = when (tagName) {
+        "blockquote" -> LIST_INDENT_EM
         else -> 0f
     }
 
@@ -581,14 +615,20 @@ class JsoupChapterParser {
     private fun normalizeStartIndents(blocks: List<BookBlock>): List<BookBlock> {
         val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
         if (paragraphs.isEmpty()) return blocks
-        val body = paragraphs.groupBy { round2(it.startIndentEm) }
+        val body = paragraphs.groupBy { round2(it.startIndentEm) to round3(it.startIndentFraction) }
             .maxBy { (_, group) -> group.sumOf { it.richText.plainText.length } }.key
-        if (body == 0f) return blocks
+        if (body == 0f to 0f) return blocks
         return blocks.map { block ->
             if (block !is BookBlock.ParagraphBlock) return@map block
-            val indent = round2((round2(block.startIndentEm) - body).coerceAtLeast(0f))
+            val indent = round2((round2(block.startIndentEm) - body.first).coerceAtLeast(0f))
+            val fraction = round3((round3(block.startIndentFraction) - body.second).coerceAtLeast(0f))
             val gutter = if (block.listMarker != null) maxOf(indent, MIN_MARKER_GUTTER_EM) else indent
-            block.copy(startIndentEm = gutter, firstLineIndentEm = block.firstLineIndentEm.coerceAtLeast(-gutter))
+            block.copy(
+                startIndentEm = gutter,
+                firstLineIndentEm = block.firstLineIndentEm.coerceAtLeast(-gutter),
+                startIndentFraction = fraction,
+                firstLineIndentFraction = block.firstLineIndentFraction.coerceAtLeast(-fraction),
+            )
         }
     }
 
@@ -657,9 +697,17 @@ class JsoupChapterParser {
     }
 
     /** Retrait de première ligne de [element], en em : le sien, ou celui de l'ancêtre le plus proche. */
-    private fun indentOf(element: Element): Float =
-        generateSequence(element) { it.parent() }.firstOrNull { it.hasAttr(INDENT_ATTRIBUTE) }
-            ?.attr(INDENT_ATTRIBUTE)?.toFloatOrNull() ?: 0f
+    /**
+     * Retrait de première ligne de [element], hérité de l'ancêtre qui le pose ; un pourcentage se
+     * rapporte à la largeur du contenu de [element].
+     */
+    private fun indentOf(element: Element): CssLength {
+        val indent = generateSequence(element) { it.parent() }.firstOrNull { it.hasAttr(INDENT_ATTRIBUTE) }
+            ?.attr(INDENT_ATTRIBUTE)?.let { CssLength.decode(it) } ?: return CssLength.ZERO
+        if (indent.fraction == 0f) return indent
+        val (_, width, scale) = horizontalBoxOf(element)
+        return CssLength(round2(indent.em + width.em * indent.fraction / scale), round3(width.fraction * indent.fraction))
+    }
 
     private fun extractBlocksFromElementUnaligned(element: Element, runningOffset: Int, chapterHref: String): List<BookBlock> {
         val tagName = element.normalName()
@@ -1565,6 +1613,8 @@ class JsoupChapterParser {
 
     private fun round2(value: Float): Float = Math.round(value * 100f) / 100f
 
+    private fun round3(value: Float): Float = Math.round(value * 1000f) / 1000f
+
     /**
      * Normalise les spans bruts en spans non-chevauchants avec bitmask.
      *
@@ -1883,6 +1933,7 @@ class JsoupChapterParser {
 
         /** Retrait de début le plus grand : au-delà, la ligne d'un téléphone n'a plus de place. */
         private const val MAX_START_INDENT_EM = 6f
+        private const val MAX_START_INDENT_FRACTION = 0.5f
 
         /** Attributs posés par [applyStyles] : marge et marge intérieure de début, en em. */
         private const val MARGIN_LEFT_ATTRIBUTE = "data-inktone-margin-left"

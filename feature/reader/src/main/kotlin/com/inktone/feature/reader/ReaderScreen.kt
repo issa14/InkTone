@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.produceState
 import com.inktone.feature.reader.rendering.LocalBookFonts
+import com.inktone.feature.reader.rendering.LocalTextColumnWidthPx
 import com.inktone.feature.reader.rendering.BookFonts
 import com.inktone.feature.reader.rendering.LocalTableLayouts
 import com.inktone.feature.reader.rendering.TableLayouts
@@ -50,6 +51,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -1530,14 +1532,17 @@ fun ReaderScreen(
                         }
                     }
 
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val tableMeasurer = rememberTextMeasurer()
                         val tableDensity = LocalDensity.current
                         val tableLayouts = remember(blocks, tableMeasurer, tableDensity, bookFonts) { TableLayouts(blocks, tableMeasurer, tableDensity, bookFonts) }
+                        // Largeur du texte : celle de la liste moins ses marges, où se résolvent les retraits en pourcentage.
+                        val textColumnWidthPx = (constraints.maxWidth - 2 * paginationPaddingPx).coerceAtLeast(0).toFloat()
                         CompositionLocalProvider(
                             LocalVisibleTextRegistry provides selectionRegistry,
                             LocalTableLayouts provides tableLayouts,
                             LocalBookFonts provides bookFonts,
+                            LocalTextColumnWidthPx provides textColumnWidthPx,
                         ) {
                         LazyColumn(
                                 state = scrollState,

@@ -35,6 +35,12 @@ sealed class BookBlock {
     /** Retrait de tout le bloc depuis le bord de début, en em ; 0 = aucun. */
     open val startIndentEm: Float get() = 0f
 
+    /** Part du retrait de première ligne posée en pourcentage, en fraction de la largeur du texte ; s'ajoute à [firstLineIndentEm]. */
+    open val firstLineIndentFraction: Float get() = 0f
+
+    /** Part du retrait de début posée en pourcentage, en fraction de la largeur du texte ; s'ajoute à [startIndentEm]. */
+    open val startIndentFraction: Float get() = 0f
+
     /** Taille du texte du bloc rapportée au texte courant, réglé par le lecteur ; 1 = la même. */
     open val fontScale: Float get() = 1f
 
@@ -65,6 +71,8 @@ sealed class BookBlock {
      * @param direction sens d'écriture posé par le livre.
      * @param spaceBeforeEm espace au-dessus du paragraphe, en em, au-delà de l'écart courant entre
      *   deux paragraphes du chapitre : saut de scène, début de section.
+     * @param firstLineIndentFraction et [startIndentFraction] : parts des deux retraits posées en
+     *   pourcentage par le livre, en fraction de la largeur du texte, que seul le rendu connaît.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -79,6 +87,8 @@ sealed class BookBlock {
         val tableRow: TableRow? = null,
         override val direction: BlockDirection = BlockDirection.AUTO,
         val spaceBeforeEm: Float = 0f,
+        override val firstLineIndentFraction: Float = 0f,
+        override val startIndentFraction: Float = 0f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
@@ -100,6 +110,10 @@ sealed class BookBlock {
             }
             require(tableRow == null || listMarker == null) { "une rangée de tableau ne porte pas de marque de liste" }
             require(spaceBeforeEm >= 0f) { "spaceBeforeEm ne peut pas être négatif, reçu: $spaceBeforeEm" }
+            require(startIndentFraction in 0f..1f) { "startIndentFraction hors de [0, 1], reçu: $startIndentFraction" }
+            require(startIndentFraction + firstLineIndentFraction >= 0f) {
+                "un retrait suspendu ne remonte pas au-delà du bord de début : $firstLineIndentFraction sous $startIndentFraction"
+            }
         }
     }
 

@@ -18,8 +18,8 @@ internal data class CssEffect(
     val hidden: Boolean? = null,
     /** `text-align` : centre, fin (droite), début pour tout autre valeur (le justifié relève du réglage du lecteur). */
     val align: BlockAlignment? = null,
-    /** `text-indent` en em ; `null` = non précisé, 0 = aucun retrait. */
-    val indentEm: Float? = null,
+    /** `text-indent` ; `null` = non précisé, 0 = aucun retrait. */
+    val indent: CssLength? = null,
     /** `list-style-type`, ou le type de `list-style` ; `null` = non précisé. */
     val listStyle: CssListStyle? = null,
     /** `font-variant` : petites capitales, ou `false` pour `normal`. */
@@ -29,16 +29,16 @@ internal data class CssEffect(
     val textTransform: CssTextTransform? = null,
     val fontSize: CssFontSize? = null,
     /**
-     * Marges et retraits intérieurs de côté, en em de l'élément ; négatifs permis. Gauche et droite
+     * Marges et retraits intérieurs de côté ; négatifs permis. Gauche et droite
      * sont physiques ; `*-inline-start` suit le sens d'écriture. Le parseur en tire le retrait de
      * début de l'élément selon son sens.
      */
-    val marginLeftEm: Float? = null,
-    val marginRightEm: Float? = null,
-    val marginInlineStartEm: Float? = null,
-    val paddingLeftEm: Float? = null,
-    val paddingRightEm: Float? = null,
-    val paddingInlineStartEm: Float? = null,
+    val marginLeft: CssLength? = null,
+    val marginRight: CssLength? = null,
+    val marginInlineStart: CssLength? = null,
+    val paddingLeft: CssLength? = null,
+    val paddingRight: CssLength? = null,
+    val paddingInlineStart: CssLength? = null,
     /** `direction` ; `null` = non précisé. */
     val direction: BlockDirection? = null,
     /** `margin-top` et `margin-bottom`, en em de l'élément. */
@@ -53,18 +53,18 @@ internal data class CssEffect(
         bold = other.bold ?: bold,
         hidden = other.hidden ?: hidden,
         align = other.align ?: align,
-        indentEm = other.indentEm ?: indentEm,
+        indent = other.indent ?: indent,
         listStyle = other.listStyle ?: listStyle,
         smallCaps = other.smallCaps ?: smallCaps,
         monospace = other.monospace ?: monospace,
         textTransform = other.textTransform ?: textTransform,
         fontSize = other.fontSize ?: fontSize,
-        marginLeftEm = other.marginLeftEm ?: marginLeftEm,
-        marginRightEm = other.marginRightEm ?: marginRightEm,
-        marginInlineStartEm = other.marginInlineStartEm ?: marginInlineStartEm,
-        paddingLeftEm = other.paddingLeftEm ?: paddingLeftEm,
-        paddingRightEm = other.paddingRightEm ?: paddingRightEm,
-        paddingInlineStartEm = other.paddingInlineStartEm ?: paddingInlineStartEm,
+        marginLeft = other.marginLeft ?: marginLeft,
+        marginRight = other.marginRight ?: marginRight,
+        marginInlineStart = other.marginInlineStart ?: marginInlineStart,
+        paddingLeft = other.paddingLeft ?: paddingLeft,
+        paddingRight = other.paddingRight ?: paddingRight,
+        paddingInlineStart = other.paddingInlineStart ?: paddingInlineStart,
         direction = other.direction ?: direction,
         marginTopEm = other.marginTopEm ?: marginTopEm,
         marginBottomEm = other.marginBottomEm ?: marginBottomEm,
@@ -346,22 +346,24 @@ internal fun parseDeclarations(block: String): CssEffect {
                     },
                 )
                 // Négatif : retrait suspendu des vers et des bibliographies, sous une marge de début.
-                "text-indent" -> parseEmLength(value)?.let { CssEffect(indentEm = it.coerceIn(-MAX_INDENT_EM, MAX_INDENT_EM)) } ?: CssEffect()
-                "margin-left" -> CssEffect(marginLeftEm = parseEmLength(value))
-                "margin-right" -> CssEffect(marginRightEm = parseEmLength(value))
-                "margin-inline-start" -> CssEffect(marginInlineStartEm = parseEmLength(value))
-                "padding-left" -> CssEffect(paddingLeftEm = parseEmLength(value))
-                "padding-right" -> CssEffect(paddingRightEm = parseEmLength(value))
-                "padding-inline-start" -> CssEffect(paddingInlineStartEm = parseEmLength(value))
+                "text-indent" -> CssEffect(indent = parseLength(value)?.let {
+                    CssLength(it.em.coerceIn(-MAX_INDENT_EM, MAX_INDENT_EM), it.fraction.coerceIn(-MAX_INDENT_FRACTION, MAX_INDENT_FRACTION))
+                })
+                "margin-left" -> CssEffect(marginLeft = parseLength(value))
+                "margin-right" -> CssEffect(marginRight = parseLength(value))
+                "margin-inline-start" -> CssEffect(marginInlineStart = parseLength(value))
+                "padding-left" -> CssEffect(paddingLeft = parseLength(value))
+                "padding-right" -> CssEffect(paddingRight = parseLength(value))
+                "padding-inline-start" -> CssEffect(paddingInlineStart = parseLength(value))
                 "margin" -> CssEffect(
-                    marginLeftEm = sideOfShorthand(value, LEFT),
-                    marginRightEm = sideOfShorthand(value, RIGHT),
-                    marginTopEm = sideOfShorthand(value, TOP),
-                    marginBottomEm = sideOfShorthand(value, BOTTOM),
+                    marginLeft = sideOfShorthand(value, LEFT),
+                    marginRight = sideOfShorthand(value, RIGHT),
+                    marginTopEm = sideOfShorthand(value, TOP)?.emOnly(),
+                    marginBottomEm = sideOfShorthand(value, BOTTOM)?.emOnly(),
                 )
                 "margin-top" -> CssEffect(marginTopEm = parseEmLength(value))
                 "margin-bottom" -> CssEffect(marginBottomEm = parseEmLength(value))
-                "padding" -> CssEffect(paddingLeftEm = sideOfShorthand(value, LEFT), paddingRightEm = sideOfShorthand(value, RIGHT))
+                "padding" -> CssEffect(paddingLeft = sideOfShorthand(value, LEFT), paddingRight = sideOfShorthand(value, RIGHT))
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
                     "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)
@@ -399,8 +401,8 @@ private const val RIGHT = 1
 private const val BOTTOM = 2
 private const val LEFT = 3
 
-/** Côté [side] (haut, droite, bas, gauche) d'un raccourci de une à quatre valeurs, en em. */
-private fun sideOfShorthand(value: String, side: Int): Float? {
+/** Côté [side] (haut, droite, bas, gauche) d'un raccourci de une à quatre valeurs. */
+private fun sideOfShorthand(value: String, side: Int): CssLength? {
     val parts = value.split(Regex("\\s+")).filter { it.isNotEmpty() }
     val index = when (parts.size) {
         1 -> 0
@@ -409,7 +411,7 @@ private fun sideOfShorthand(value: String, side: Int): Float? {
         4 -> side
         else -> return null
     }
-    return parseEmLength(parts[index])
+    return parseLength(parts[index])
 }
 
 /** Taille nommée par [value] ; `null` pour une valeur que le lecteur ne rend pas (`calc`, `vw`...). */
@@ -466,6 +468,45 @@ private fun listStyleOf(keyword: String): CssListStyle? = when (keyword.trim()) 
 
 /** Plus grand retrait de première ligne retenu : au-delà, c'est une mise en page, pas un retrait de paragraphe. */
 private const val MAX_INDENT_EM = 3f
+
+/** Même borne pour un retrait de première ligne en pourcentage, en fraction de la largeur. */
+private const val MAX_INDENT_FRACTION = 0.2f
+
+/**
+ * Longueur horizontale : [em] de l'élément plus [fraction] de la largeur de son bloc conteneur
+ * (`5%` donne 0,05), que seul le rendu connaît.
+ */
+internal data class CssLength(val em: Float, val fraction: Float = 0f) {
+    operator fun plus(other: CssLength) = CssLength(em + other.em, fraction + other.fraction)
+    operator fun minus(other: CssLength) = CssLength(em - other.em, fraction - other.fraction)
+    operator fun times(factor: Float) = CssLength(em * factor, fraction * factor)
+
+    /** Part en em seule, pour une marge verticale : un pourcentage s'y rapporterait à la largeur. */
+    fun emOnly(): Float? = em.takeIf { fraction == 0f }
+
+    /** Forme écrite dans un attribut de l'élément, relue par [decode]. */
+    fun encode(): String = "$em;$fraction"
+
+    companion object {
+        val ZERO = CssLength(0f)
+
+        fun decode(value: String): CssLength? {
+            val parts = value.split(';')
+            val em = parts.getOrNull(0)?.toFloatOrNull() ?: return null
+            return CssLength(em, parts.getOrNull(1)?.toFloatOrNull() ?: 0f)
+        }
+    }
+}
+
+/** Longueur CSS (`1.5em`, `16px`, `5%`) ; `null` pour un mot-clé ou un format inconnu. */
+internal fun parseLength(value: String): CssLength? {
+    val trimmed = value.trim()
+    if (trimmed.endsWith('%')) {
+        val percent = trimmed.dropLast(1).trim().toFloatOrNull() ?: return null
+        return CssLength(0f, percent / 100f)
+    }
+    return parseEmLength(trimmed)?.let { CssLength(it) }
+}
 
 /** Longueur CSS en em (`1.5em`, `1rem`, `16px`, `12pt`) ; `null` pour un pourcentage, un mot-clé ou un format inconnu. */
 internal fun parseEmLength(value: String): Float? {

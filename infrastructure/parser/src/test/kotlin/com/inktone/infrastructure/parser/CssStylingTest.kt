@@ -73,11 +73,12 @@ class CssStylingTest {
 
     @Test
     fun le_retrait_de_premiere_ligne_est_converti_en_em() {
-        assertEquals(1.5f, parseDeclarations("text-indent: 1.5em").indentEm)
-        assertEquals(1f, parseDeclarations("text-indent: 16px").indentEm)
-        assertEquals(0f, parseDeclarations("text-indent: 0").indentEm)
-        assertEquals("un pourcentage n'est pas un retrait de paragraphe", null, parseDeclarations("text-indent: 5%").indentEm)
-        assertEquals(3f, parseDeclarations("text-indent: 40em").indentEm)
+        assertEquals(CssLength(1.5f), parseDeclarations("text-indent: 1.5em").indent)
+        assertEquals(CssLength(1f), parseDeclarations("text-indent: 16px").indent)
+        assertEquals(CssLength(0f), parseDeclarations("text-indent: 0").indent)
+        assertEquals("un pourcentage se rapporte à la largeur", CssLength(0f, 0.05f), parseDeclarations("text-indent: 5%").indent)
+        assertEquals("borné comme un retrait en em", CssLength(0f, 0.2f), parseDeclarations("text-indent: 50%").indent)
+        assertEquals(CssLength(3f), parseDeclarations("text-indent: 40em").indent)
     }
 
     @Test
@@ -93,8 +94,8 @@ class CssStylingTest {
     fun chaque_regle_d_une_longue_feuille_garde_son_selecteur() {
         val css = (0 until 500).joinToString("\n") { ".c$it { text-indent: ${it % 3}em }" }
         val sheet = StyleSheet.parse(css)
-        assertEquals(CssEffect(indentEm = 1f), sheet.effectFor(Jsoup.parse("<p class=\"c499\">x</p>").body().child(0)))
-        assertEquals(CssEffect(indentEm = 0f), sheet.effectFor(Jsoup.parse("<p class=\"c0\">x</p>").body().child(0)))
+        assertEquals(CssEffect(indent = CssLength(1f)), sheet.effectFor(Jsoup.parse("<p class=\"c499\">x</p>").body().child(0)))
+        assertEquals(CssEffect(indent = CssLength(0f)), sheet.effectFor(Jsoup.parse("<p class=\"c0\">x</p>").body().child(0)))
         assertEquals(CssEffect(), sheet.effectFor(Jsoup.parse("<p class=\"c500\">x</p>").body().child(0)))
     }
 
@@ -113,15 +114,17 @@ class CssStylingTest {
 
     @Test
     fun la_marge_de_debut_vient_de_la_propriete_ou_du_raccourci() {
-        assertEquals(1f, parseDeclarations("margin-left: 16px").marginLeftEm)
-        assertEquals(2f, parseDeclarations("margin: 0 2em").marginLeftEm)
-        assertEquals(3f, parseDeclarations("padding: 0 1em 0 3em").paddingLeftEm)
-        assertEquals(0.5f, parseDeclarations("padding: 0.5em").paddingLeftEm)
-        assertEquals("un pourcentage dépend d'une largeur inconnue", null, parseDeclarations("margin-left: 10%").marginLeftEm)
-        assertEquals(null, parseDeclarations("margin: 0 auto").marginLeftEm)
-        assertEquals(1f, parseDeclarations("padding: 0 1em 0 3em").paddingRightEm)
-        assertEquals(2f, parseDeclarations("margin-inline-start: 2em").marginInlineStartEm)
-        assertEquals(-1f, parseDeclarations("text-indent: -1em").indentEm)
+        assertEquals(CssLength(1f), parseDeclarations("margin-left: 16px").marginLeft)
+        assertEquals(CssLength(2f), parseDeclarations("margin: 0 2em").marginLeft)
+        assertEquals(CssLength(3f), parseDeclarations("padding: 0 1em 0 3em").paddingLeft)
+        assertEquals(CssLength(0.5f), parseDeclarations("padding: 0.5em").paddingLeft)
+        assertEquals(CssLength(0f, 0.1f), parseDeclarations("margin-left: 10%").marginLeft)
+        assertEquals(CssLength(0f, 0.05f), parseDeclarations("margin: 0% 5% 0% 5%").marginRight)
+        assertEquals("une marge verticale en pourcentage n'est pas rendue", null, parseDeclarations("margin: 2% 0").marginTopEm)
+        assertEquals(null, parseDeclarations("margin: 0 auto").marginLeft)
+        assertEquals(CssLength(1f), parseDeclarations("padding: 0 1em 0 3em").paddingRight)
+        assertEquals(CssLength(2f), parseDeclarations("margin-inline-start: 2em").marginInlineStart)
+        assertEquals(CssLength(-1f), parseDeclarations("text-indent: -1em").indent)
     }
 
     @Test

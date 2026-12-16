@@ -65,8 +65,10 @@ object BookBlockStyleMapper {
      * @param block Le bloc à styler.
      * @param baseStyle Le style de base (taille de police, police, couleur
      *   du thème de lecture).
+     * @param columnWidthEm largeur du texte en em du style rendu, où se résolvent les retraits
+     *   posés en pourcentage ; sans effet sur un bloc qui n'en a pas.
      */
-    fun textStyleFor(block: BookBlock, baseStyle: TextStyle): TextStyle {
+    fun textStyleFor(block: BookBlock, baseStyle: TextStyle, columnWidthEm: Float = 0f): TextStyle {
         val styled = when {
             block is BookBlock.HeadingBlock -> headingStyle(block.level, baseStyle)
             block is BookBlock.ParagraphBlock && block.isBlockquote -> scaled(baseStyle, block.fontScale).copy(fontStyle = FontStyle.Italic)
@@ -78,7 +80,7 @@ object BookBlockStyleMapper {
             BlockAlignment.START -> styled
         }
         val directed = textDirectionFor(block)?.let { aligned.copy(textDirection = it) } ?: aligned
-        return textIndentFor(block)?.let { directed.copy(textIndent = it) } ?: directed
+        return textIndentFor(block, columnWidthEm = columnWidthEm)?.let { directed.copy(textIndent = it) } ?: directed
     }
 
     /** Sens imposé par le livre ; `null` quand le texte en décide. Partagé avec la mesure des pages. */
@@ -92,13 +94,14 @@ object BookBlockStyleMapper {
      * Retrait de [block] : celui du bloc entier sur toutes ses lignes (liste, définition), plus
      * celui de première ligne ; `null` sans aucun des deux. Partagé par le défilement et la mesure
      * des pages, qui doivent couper les lignes au même endroit. [emScale] convertit les em du bloc
-     * en em du style qui porte le paragraphe, quand sa taille est posée par un span (mode Pages).
+     * en em du style qui porte le paragraphe, quand sa taille est posée par un span (mode Pages) ;
+     * [columnWidthEm], largeur du texte en em de ce style, résout les parts en pourcentage.
      */
-    fun textIndentFor(block: BookBlock, emScale: Float = 1f): TextIndent? {
-        val start = block.startIndentEm
-        val first = block.firstLineIndentEm
+    fun textIndentFor(block: BookBlock, emScale: Float = 1f, columnWidthEm: Float = 0f): TextIndent? {
+        val start = block.startIndentEm * emScale + block.startIndentFraction * columnWidthEm
+        val first = block.firstLineIndentEm * emScale + block.firstLineIndentFraction * columnWidthEm
         if (start == 0f && first == 0f) return null
-        return TextIndent(firstLine = ((start + first) * emScale).em, restLine = (start * emScale).em)
+        return TextIndent(firstLine = (start + first).em, restLine = start.em)
     }
 
     /** Agrandissement d'un titre de niveau [level] ; partagé avec le mode paginé. */

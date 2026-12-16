@@ -359,6 +359,29 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un retrait en pourcentage reste une fraction de la largeur du texte`() {
+        val html = "<html><head><style>.courant { text-indent: 5% } .dedi { margin-left: 20% } .centre { margin: 0% 5% 0% 5% }</style></head><body>" +
+            "<p class=\"courant\">Un long paragraphe de texte courant, le plus long du chapitre.</p>" +
+            "<p class=\"dedi\">Dédicace.</p><div class=\"centre\"><p class=\"dedi\">Imbriquée.</p></div></body></html>"
+        val blocks = paragraphs(parseWithCss(html)).associateBy { it.richText.plainText.take(9) }
+        val courant = blocks.getValue("Un long p")
+        assertEquals(0.05f, courant.firstLineIndentFraction)
+        assertEquals(0f, courant.firstLineIndentEm)
+        assertEquals(0.2f, blocks.getValue("Dédicace.").startIndentFraction)
+        // 5 % de la page, puis 20 % des 90 % qui restent.
+        assertEquals(0.23f, blocks.getValue("Imbriquée").startIndentFraction, 0.0005f)
+    }
+
+    @Test
+    fun `une marge commune en pourcentage releve de la page`() {
+        val html = "<html><head><style>.page { margin: 0 5% }</style></head><body><div class=\"page\">" +
+            "<p>Un long paragraphe de texte courant.</p><blockquote><p>Citation</p></blockquote></div></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(0f, 0f), blocks.map { it.startIndentFraction })
+        assertEquals(listOf(0f, 2f), blocks.map { it.startIndentEm })
+    }
+
+    @Test
     fun `dans un texte de droite a gauche, la marge de droite est celle du debut`() {
         val html = "<html><head><style>.cite { margin-right: 2em; margin-left: 5em }</style></head><body dir=\"rtl\">" +
             "<p>Premier paragraphe assez long du chapitre.</p><p>Deuxieme paragraphe assez long du chapitre.</p>" +

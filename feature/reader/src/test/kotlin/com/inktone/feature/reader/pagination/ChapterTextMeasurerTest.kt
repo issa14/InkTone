@@ -252,6 +252,34 @@ class ChapterTextMeasurerTest {
     }
 
     @Test
+    fun `un retrait en pourcentage se rapporte a la largeur de la page`() {
+        val chapter = Chapter(
+            index = 0,
+            href = "c.xhtml",
+            title = null,
+            content = ChapterContent.Rich(
+                listOf(
+                    BookBlock.ParagraphBlock(
+                        richText = StyledText.plain("Texte courant."),
+                        globalOffsetRange = 0 until 14,
+                        startIndentEm = 1f,
+                        startIndentFraction = 0.1f,
+                        firstLineIndentFraction = 0.05f,
+                    ),
+                ),
+            ),
+        )
+
+        // 1800 px à 18 px l'em : une page de 100 em.
+        val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 1800)
+
+        val indent = result.annotatedString.paragraphStyles.single().item.textIndent!!
+        assertEquals(11f, indent.restLine.value, 0.01f)
+        assertEquals(16f, indent.firstLine.value, 0.01f)
+        assertTrue(indent.firstLine.isEm)
+    }
+
+    @Test
     fun `un chapitre sans texte garde ses images`() {
         val couverture = BookBlock.ImageBlock(href = "cover.jpg")
         val chapter = Chapter(

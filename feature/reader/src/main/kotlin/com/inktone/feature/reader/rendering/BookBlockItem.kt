@@ -27,6 +27,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -168,7 +169,12 @@ fun BookBlockItem(
                 modifier = modifier,
             )
         } else {
-            val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
+            val columnWidthPx = LocalTextColumnWidthPx.current
+            val textStyle = BookBlockStyleMapper.textStyleFor(
+                block,
+                baseTextStyle,
+                columnWidthEm = columnWidthPx / (emPx(baseTextStyle, density) * block.fontScale),
+            )
             val linkColor = LocalLinkColor.current
             val bookFonts = LocalBookFonts.current
             val blockText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
@@ -595,3 +601,6 @@ internal fun DrawScope.drawTableRules(color: Color, isFirstRow: Boolean, gaps: L
     }
     if (x < size.width) drawLine(color, Offset(x, y), Offset(size.width, y), stroke)
 }
+
+/** Largeur du texte en défilement, en px, où se résolvent les retraits posés en pourcentage ; 0 = inconnue. */
+val LocalTextColumnWidthPx = staticCompositionLocalOf { 0f }

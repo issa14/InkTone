@@ -127,6 +127,8 @@ class FilePreAnalysisStoreTest {
             ),
             direction = BlockDirection.RTL,
             spaceBeforeEm = 2.5f,
+            startIndentFraction = 0.1f,
+            firstLineIndentFraction = 0.05f,
         )
         store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(row)))))
 

@@ -84,6 +84,8 @@ internal data class BookBlockDto(
     val tableRow: TableRowDto? = null,
     val direction: String = "AUTO",
     val spaceBeforeEm: Float = 0f,
+    val firstLineIndentFraction: Float = 0f,
+    val startIndentFraction: Float = 0f,
     val level: Int? = null,
     val href: String? = null,
     val alt: String? = null,
@@ -183,6 +185,8 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         fontScale = fontScale,
         direction = direction.name,
         spaceBeforeEm = spaceBeforeEm,
+        firstLineIndentFraction = firstLineIndentFraction,
+        startIndentFraction = startIndentFraction,
         tableRow = tableRow?.let { row ->
             TableRowDto(
                 row.tableId,
@@ -224,6 +228,8 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
         direction = directionOrAuto(),
         spaceBeforeEm = spaceBeforeEm.coerceAtLeast(0f),
+        startIndentFraction = startIndentFraction.coerceIn(0f, 1f),
+        firstLineIndentFraction = firstLineIndentFraction.coerceAtLeast(-startIndentFraction.coerceIn(0f, 1f)),
         tableRow = tableRow?.let { row ->
             TableRow(
                 row.tableId,
