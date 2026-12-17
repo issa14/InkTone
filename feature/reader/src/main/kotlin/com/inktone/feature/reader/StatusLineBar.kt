@@ -41,6 +41,10 @@ import com.inktone.core.ui.percentText
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 import kotlinx.coroutines.delay
+import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -170,7 +174,7 @@ internal fun chapterCounterText(
 }
 
 /**
- * Heure locale, format 24 h, cadencée à la minute pleine (pas un délai
+ * Heure locale au format 12 ou 24 h choisi dans le téléphone, cadencée à la minute pleine (pas un délai
  * de 60 s depuis l'ouverture de l'écran, qui afficherait une heure en
  * retard de 0 à 59 s). Se réaligne au retour de veille
  * (`Lifecycle.Event.ON_RESUME`) : sans ça, un lecteur laissé en
@@ -180,6 +184,8 @@ internal fun chapterCounterText(
  */
 @Composable
 private fun rememberAlignedClockText(): State<String> {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumeTick by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -190,21 +196,25 @@ private fun rememberAlignedClockText(): State<String> {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val text = remember { mutableStateOf(formatClock24h(System.currentTimeMillis())) }
-    LaunchedEffect(resumeTick) {
-        text.value = formatClock24h(System.currentTimeMillis())
+    val text = remember { mutableStateOf(clockFormatter(context, locale).format(System.currentTimeMillis())) }
+    // Le format se relit au retour dans l'app : c'est là qu'arrive un changement fait dans les réglages du téléphone.
+    LaunchedEffect(resumeTick, locale) {
+        val formatter = clockFormatter(context, locale)
+        text.value = formatter.format(System.currentTimeMillis())
         delay(alignedDelayToNextMinuteMillis(System.currentTimeMillis()))
         while (true) {
-            text.value = formatClock24h(System.currentTimeMillis())
+            text.value = formatter.format(System.currentTimeMillis())
             delay(60_000)
         }
     }
     return text
 }
 
-private val clockFormatter = SimpleDateFormat("HH:mm", Locale.FRANCE)
-
-private fun formatClock24h(epochMillis: Long): String = clockFormatter.format(epochMillis)
+/** « 15:07 » ou « 3:07 PM », selon le réglage 12/24 h du téléphone et les usages de [locale]. */
+private fun clockFormatter(context: Context, locale: Locale): SimpleDateFormat {
+    val skeleton = if (DateFormat.is24HourFormat(context)) "Hm" else "hma"
+    return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+}
 
 /**
  * Délai jusqu'à la prochaine minute pleine — extrait en fonction pure
