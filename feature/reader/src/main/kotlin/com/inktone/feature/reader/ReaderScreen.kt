@@ -28,6 +28,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.snapshotFlow
@@ -265,6 +266,11 @@ fun ReaderScreen(
     // sont lus qu'aux endroits précis qui les affichent ou y réagissent —
     // effets en `snapshotFlow`, `WithLiveValue` —, jamais dans le corps de
     // l'écran.
+    val isSystemDark = isSystemInDarkTheme()
+    LaunchedEffect(isSystemDark) {
+        viewModel.onIntent(ReaderIntent.SetSystemDarkMode(isSystemDark))
+    }
+
     val uiState = viewModel.state.collectAsStateWithLifecycle()
     // Vue STRUCTURELLE de ce même état : ne change pas quand seul un champ
     // vivant change (voir `ReaderUiState.isStructurallyEquivalentTo`). C'est
@@ -2053,6 +2059,10 @@ SelectionActionPopup(
                 themes = (ReadingTheme.CYCLE + state.resolvedTheme).distinctBy { it.id },
                 currentThemeId = state.resolvedTheme.id,
                 onThemeSelected = { id -> viewModel.onIntent(ReaderIntent.SetReadingTheme(id)) },
+                readingThemeFollowsSystem = state.readingThemeFollowsSystem,
+                onReadingThemeFollowsSystemChange = { enabled ->
+                    viewModel.onIntent(ReaderIntent.SetReadingThemeFollowsSystem(enabled))
+                },
                 isBookSpecific = state.currentOverrides != null,
                 onBookSpecificChange = { enabled -> viewModel.onIntent(ReaderIntent.SetBookSpecificSettings(enabled)) },
                 onLineHeightChange = { multiplier -> viewModel.onIntent(ReaderIntent.SetLineHeight(multiplier)) },

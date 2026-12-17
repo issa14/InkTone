@@ -66,6 +66,8 @@ data class ReaderUiState(
     // unique de rendu couleur/police du lecteur — ThemeColors.kt en
     // dérive, jamais un `when` sur un enum fermé.
     val resolvedTheme: ReadingTheme = ReadingTheme.DEFAULT,
+    /** Bascule automatiquement sur le thème sombre choisi quand le système est en mode sombre. */
+    val readingThemeFollowsSystem: Boolean = false,
     // Palier 3f.1/3f.3 — sélection libre au mot (appui long + glissement,
     // PAGED et SCROLL), seul modèle de sélection de texte du lecteur
     // depuis le retrait de l'ancien modèle par phrase (palier 3f.5 —
@@ -582,6 +584,8 @@ sealed interface ReaderIntent {
 
     /** Thème choisi dans le Lecteur — même règle que [SetFontSize]. */
     data class SetReadingTheme(val themeId: String) : ReaderIntent
+    data class SetReadingThemeFollowsSystem(val enabled: Boolean) : ReaderIntent
+    data class SetSystemDarkMode(val isDark: Boolean) : ReaderIntent
 
     /**
      * « Pour ce livre uniquement ». Activé : la taille et le thème affichés

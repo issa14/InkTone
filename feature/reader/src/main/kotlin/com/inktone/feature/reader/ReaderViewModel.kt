@@ -194,7 +194,9 @@ class ReaderViewModel @Inject constructor(
         // dans LibraryViewModel).
         viewModelScope.launch {
             preferencesRepository.observe().collect { preferences ->
-                _state.value = _state.value.withGlobalPreferences(preferences)
+                val current = _state.value
+                val resolved = resolveActiveTheme(current.effectiveSettings.theme, preferences, current.currentOverrides != null)
+                _state.value = current.withGlobalPreferences(preferences).copy(resolvedTheme = resolved)
             }
         }
 
@@ -524,6 +526,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetOverrides -> setOverrides(intent.overrides)
             is ReaderIntent.SetFontSize -> setFontSize(intent.fontSize)
             is ReaderIntent.SetReadingTheme -> setReadingTheme(intent.themeId)
+            is ReaderIntent.SetReadingThemeFollowsSystem -> setReadingThemeFollowsSystem(intent.enabled)
+            is ReaderIntent.SetSystemDarkMode -> setSystemDarkMode(intent.isDark)
             is ReaderIntent.SetBookSpecificSettings -> setBookSpecificSettings(intent.enabled)
             ReaderIntent.DismissNarrationError -> _state.value = _state.value.copy(narrationError = null)
             is ReaderIntent.SetSleepTimer -> setSleepTimer(intent.minutes)
@@ -872,11 +876,12 @@ class ReaderViewModel @Inject constructor(
                 // que la position locale a bougé (SyncNowManager), d'où un faux conflit.
                 baseState.copy(overrides = overrides)
             }
-            val effectiveSettings = EffectiveReadingSettings.resolve(overrides, preferencesRepository.get())
+            val prefs = preferencesRepository.get()
+            val effectiveSettings = EffectiveReadingSettings.resolve(overrides, prefs)
             _state.value = _state.value.copy(
                 currentOverrides = overrides,
                 effectiveSettings = effectiveSettings,
-                resolvedTheme = themeRepository.getById(effectiveSettings.theme) ?: ReadingTheme.DEFAULT,
+                resolvedTheme = resolveActiveTheme(effectiveSettings.theme, prefs, overrides != null),
             )
         }
     }
@@ -894,11 +899,37 @@ class ReaderViewModel @Inject constructor(
         else updateGlobalReadingSettings { it.copy(fontSize = fontSize) }
     }
 
-    /** Même règle que [setFontSize]. */
+    /** Même règle que [setFontSize], en ciblant le thème sombre si le suivi système est actif. */
     private fun setReadingTheme(themeId: String) {
         val overrides = _state.value.currentOverrides
-        if (overrides != null) setOverrides(overrides.copy(theme = themeId))
-        else updateGlobalReadingSettings { it.copy(theme = themeId) }
+        if (overrides != null) {
+            setOverrides(overrides.copy(theme = themeId))
+        } else {
+            updateGlobalReadingSettings { prefs ->
+                if (prefs.readingThemeFollowsSystem && isSystemDark) {
+                    prefs.copy(darkReadingTheme = themeId)
+                } else {
+                    prefs.copy(theme = themeId)
+                }
+            }
+        }
+    }
+
+    private fun setReadingThemeFollowsSystem(enabled: Boolean) {
+        updateGlobalReadingSettings { it.copy(readingThemeFollowsSystem = enabled) }
+    }
+
+    private fun setSystemDarkMode(isDark: Boolean) {
+        if (isSystemDark == isDark) return
+        isSystemDark = isDark
+        viewModelScope.launch {
+            val prefs = preferencesRepository.get()
+            if (prefs.readingThemeFollowsSystem && _state.value.currentOverrides == null) {
+                _state.value = _state.value.copy(
+                    resolvedTheme = resolveActiveTheme(_state.value.effectiveSettings.theme, prefs, hasBookOverride = false),
+                )
+            }
+        }
     }
 
     /**
@@ -919,7 +950,7 @@ class ReaderViewModel @Inject constructor(
             val effectiveSettings = EffectiveReadingSettings.resolve(_state.value.currentOverrides, preferences)
             _state.value = _state.value.copy(
                 effectiveSettings = effectiveSettings,
-                resolvedTheme = themeRepository.getById(effectiveSettings.theme) ?: ReadingTheme.DEFAULT,
+                resolvedTheme = resolveActiveTheme(effectiveSettings.theme, preferences, _state.value.currentOverrides != null),
             )
         }
     }
@@ -932,6 +963,21 @@ class ReaderViewModel @Inject constructor(
      * ligne dans `playCurrentSentence` uniquement, aucune autre fonction
      * n'avait besoin de connaître le profil actif.
      */
+    private var isSystemDark: Boolean = false
+
+    private suspend fun resolveActiveTheme(
+        effectiveThemeId: String,
+        preferences: UserPreferences,
+        hasBookOverride: Boolean,
+    ): ReadingTheme {
+        val themeId = if (!hasBookOverride && preferences.readingThemeFollowsSystem && isSystemDark) {
+            preferences.darkReadingTheme
+        } else {
+            effectiveThemeId
+        }
+        return themeRepository.getById(themeId) ?: ReadingTheme.DEFAULT
+    }
+
     private var contextTextCache: Pair<Chapter, String>? = null
 
     /**
@@ -1021,7 +1067,7 @@ class ReaderViewModel @Inject constructor(
                 overrides = restored?.overrides,
                 global = prefs,
             )
-            val resolvedTheme = themeRepository.getById(effectiveSettings.theme) ?: ReadingTheme.DEFAULT
+            val resolvedTheme = resolveActiveTheme(effectiveSettings.theme, prefs, restored?.overrides != null)
             _state.value = _state.value.copy(
                 title = publication.title.cleanedForDisplay(),
                 author = publication.authors.cleanedAuthorsForDisplay().ifBlank { null },
@@ -2688,6 +2734,7 @@ class ReaderViewModel @Inject constructor(
         paragraphSpacingStep = preferences.paragraphSpacingStep,
         letterSpacingEm = preferences.letterSpacingEm,
         fontWeightStep = preferences.fontWeightStep,
+        readingThemeFollowsSystem = preferences.readingThemeFollowsSystem,
         isTextJustified = preferences.textJustified,
         keepScreenOn = preferences.keepScreenOn,
         readerBrightness = preferences.readerBrightness,

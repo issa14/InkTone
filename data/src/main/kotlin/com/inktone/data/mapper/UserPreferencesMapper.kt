@@ -51,6 +51,8 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     assistantApp = assistantApp,
     letterSpacingEm = letterSpacingEm,
     fontWeightStep = fontWeightStep,
+    readingThemeFollowsSystem = readingThemeFollowsSystem,
+    darkReadingTheme = darkReadingTheme,
 )
 
 fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
@@ -101,6 +103,8 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },
     letterSpacingEm = letterSpacingEm,
     fontWeightStep = fontWeightStep,
+    readingThemeFollowsSystem = readingThemeFollowsSystem,
+    darkReadingTheme = darkReadingTheme,
 )
 
 // `fr=paquet/classe;en=paquet/classe` : un nom de composant Android ne contient ni `=` ni `;`.

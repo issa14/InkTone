@@ -144,6 +144,8 @@ fun ReaderSettingsPanel(
     themes: List<ReadingTheme> = emptyList(),
     currentThemeId: String? = null,
     onThemeSelected: (String) -> Unit = {},
+    readingThemeFollowsSystem: Boolean = false,
+    onReadingThemeFollowsSystemChange: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -264,7 +266,14 @@ fun ReaderSettingsPanel(
                         ThemeSwatch(theme, selected = theme.id == currentThemeId, onClick = { onThemeSelected(theme.id) })
                     }
                 }
-                Spacer(Modifier.height(InkToneSpacing.lg))
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                SettingSwitchRow(
+                    label = stringResource(R.string.appearance_theme_follow_system),
+                    supporting = stringResource(R.string.appearance_theme_follow_system_supporting),
+                    checked = readingThemeFollowsSystem,
+                    onCheckedChange = onReadingThemeFollowsSystemChange,
+                )
+                Spacer(Modifier.height(InkToneSpacing.sm))
             }
             Text(stringResource(R.string.appearance_brightness), style = MaterialTheme.typography.bodyLarge)
             ReaderBrightnessControl(value = brightness, onValueChange = onBrightnessChange)

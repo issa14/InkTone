@@ -69,4 +69,7 @@ data class UserPreferencesEntity(
     // MIGRATION_66_67 — espacement des lettres (en em) et graisse du texte (0..2).
     val letterSpacingEm: Float = 0f,
     val fontWeightStep: Int = 0,
+    // MIGRATION_67_68 — thème de lecture suivant le mode sombre du système.
+    val readingThemeFollowsSystem: Boolean = false,
+    val darkReadingTheme: String = "obsidienne",
 )

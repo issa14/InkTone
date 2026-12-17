@@ -2525,6 +2525,28 @@ class DatabaseMigrationTest {
         v67.close()
     }
 
+    /** Les préférences existantes gardent le thème fixe et Obsidienne comme thème sombre par défaut. */
+    @Test
+    fun migration_67_vers_68_ajoute_theme_mode_sombre_systeme() {
+        val v67 = helper.createDatabase(TEST_DB_NAME, 67)
+        v67.execSQL(
+            """
+            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
+            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
+            """.trimIndent(),
+        )
+        v67.close()
+
+        val v68 = helper.runMigrationsAndValidate(TEST_DB_NAME, 68, true, MIGRATION_67_68)
+
+        v68.query("SELECT readingThemeFollowsSystem, darkReadingTheme FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+            assertEquals("obsidienne", cursor.getString(1))
+        }
+        v68.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

@@ -11,6 +11,10 @@ data class UserPreferences(
     // Lot 9 — id d'un ReadingTheme (intégré ou personnalisé), plus un enum
     // fermé. Défaut : Papier Clair (voir ReadingTheme.DEFAULT).
     val theme: String = ReadingTheme.DEFAULT.id,
+    /** Bascule automatiquement sur [darkReadingTheme] quand le mode sombre du système est actif. */
+    val readingThemeFollowsSystem: Boolean = false,
+    /** Thème utilisé en mode sombre lorsque [readingThemeFollowsSystem] est activé. */
+    val darkReadingTheme: String = ReadingTheme.OBSIDIENNE.id,
     val fontSize: Int = 18,
     // Moteur neuronal par défaut ; les voix Sherpa-ONNX et leur modèle
     // d'alignement sont téléchargés à la demande. Le repli sur la voix du
@@ -153,6 +157,8 @@ data class UserPreferences(
     val assistantApp: String? = null,
 ) {
     init {
+        require(theme.isNotBlank()) { "theme ne peut pas être vide" }
+        require(darkReadingTheme.isNotBlank()) { "darkReadingTheme ne peut pas être vide" }
         require(fontSize > 0) { "fontSize doit être strictement positif" }
         require(lineHeightMultiplier > 0f) { "lineHeightMultiplier doit être strictement positif" }
         require(readerMarginStep in MARGIN_STEP_RANGE) {

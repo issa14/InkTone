@@ -1095,3 +1095,11 @@ val MIGRATION_66_67 = object : Migration(66, 67) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `fontWeightStep` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Suivi du mode sombre du système par le thème de lecture. */
+val MIGRATION_67_68 = object : Migration(67, 68) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `readingThemeFollowsSystem` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `darkReadingTheme` TEXT NOT NULL DEFAULT 'obsidienne'")
+    }
+}

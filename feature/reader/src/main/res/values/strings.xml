@@ -94,6 +94,8 @@
     <string name="appearance_font_weight_normal">Normal</string>
     <string name="appearance_font_weight_medium">Medium</string>
     <string name="appearance_font_weight_semibold">Semi-bold</string>
+    <string name="appearance_theme_follow_system">Follow system dark mode</string>
+    <string name="appearance_theme_follow_system_supporting">Automatically switches between your light and dark reading themes</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Automatic brightness</string>
     <string name="brightness_maximum">Maximum brightness</string>

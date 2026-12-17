@@ -21,8 +21,7 @@ bibliothèque ; **P3**, extensions non bloquantes.
    livre sans genre.
 4. **P2 — Temps restant dans la ligne de statut** : la vitesse de lecture est
    déjà mesurée.
-5. **P2 — Thème de lecture qui suit le mode sombre du système.**
-6. **P2 — Export des surlignages d'un livre.**
+5. **P2 — Export des surlignages d'un livre.**
 7. **P2 — Minuterie « fin du chapitre ».**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
 9. **P2 — Police importée.**
@@ -87,10 +86,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 - **Police importée par le lecteur** : `FontFamily`
   (`domain/model/UserPreferences.kt`) est une liste fermée de six valeurs ;
   aucun import de fichier TTF ou OTF.
-- **Thème de lecture qui suit le mode sombre** : le thème de lecture
-  (`UserPreferences.theme`) ne bascule ni avec le mode sombre du système ni à
-  heure fixe ; seul le thème de l'app suit le système (`appTheme`). Le soir, il
-  faut changer de thème à la main.
 - **Marges et espacement des paragraphes en trois crans** : choix motivé
   (commentaire de `readerMarginStep`), mais plus grossier que Kindle ou
   KOReader. À rediscuter si un livre précis le réclame.
