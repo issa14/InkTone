@@ -969,7 +969,7 @@ fun ReaderScreen(
             bookFonts = bookFonts,
             paragraphSpacingEm = paragraphSpacingEm,
             letterSpacingEm = state.letterSpacingEm,
-            fontWeight = readerFontWeightFor(state.fontWeightStep),
+            fontWeight = readerFontWeightFor(state.fontWeightStep), // texte du livre
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -2652,7 +2652,7 @@ internal fun scrollTextStyle(
     lineHeight = lineHeightSp.sp,
     color = ThemeColors.text(state.resolvedTheme),
     fontFamily = effectiveFontFamily,
-    fontWeight = readerFontWeightFor(state.fontWeightStep),
+    fontWeight = readerFontWeightFor(state.fontWeightStep), // texte du livre
     letterSpacing = if (state.letterSpacingEm > 0f) state.letterSpacingEm.em else TextUnit.Unspecified,
     // P4 — mêmes règles qu'en mode paginé (où elles
     // viennent de `pagination.baseTextStyle`) : un réglage

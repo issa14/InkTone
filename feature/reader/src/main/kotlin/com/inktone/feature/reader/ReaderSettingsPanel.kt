@@ -253,7 +253,7 @@ fun ReaderSettingsPanel(
                     .padding(InkToneSpacing.lg),
                 color = previewTextColor,
                 fontFamily = previewFontFamily,
-                fontWeight = readerFontWeightFor(currentFontWeightStep),
+                fontWeight = readerFontWeightFor(currentFontWeightStep), // texte du livre
                 letterSpacing = if (letterSpacingDraft > 0f) letterSpacingDraft.em else TextUnit.Unspecified,
                 fontSize = fontSizeDraft.sp,
                 lineHeight = (fontSizeDraft * lineHeightDraft).sp,
