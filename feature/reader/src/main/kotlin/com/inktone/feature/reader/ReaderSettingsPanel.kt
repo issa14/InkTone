@@ -150,6 +150,8 @@ fun ReaderSettingsPanel(
     onPageTapZonesChange: (PageTapZones) -> Unit = {},
     // Faux en défilement : aucun appui n'y tourne de page.
     pageTapZonesApply: Boolean = true,
+    brightnessSwipeEnabled: Boolean = false,
+    onBrightnessSwipeChange: (Boolean) -> Unit = {},
     // Audit UI P2-4 — l'heure système est masquée par le mode immersif ; la doubler est un choix.
     statusLineShowsClock: Boolean = true,
     onStatusLineShowsClockChange: (Boolean) -> Unit = {},
@@ -437,6 +439,12 @@ fun ReaderSettingsPanel(
                 } else {
                     stringResource(R.string.appearance_tap_zones_paged_only)
                 },
+            )
+            SettingSwitchRow(
+                label = stringResource(R.string.appearance_brightness_swipe),
+                supporting = stringResource(R.string.appearance_brightness_swipe_supporting),
+                checked = brightnessSwipeEnabled,
+                onCheckedChange = onBrightnessSwipeChange,
             )
             SettingSwitchRow(
                 label = stringResource(R.string.appearance_volume_keys),

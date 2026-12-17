@@ -73,6 +73,9 @@
     <string name="appearance_tap_zones_wide_supporting">A third on each side turns the page</string>
     <string name="appearance_tap_zones_one_handed_supporting">The left edge goes back, the rest goes forward; the top opens the menu</string>
     <string name="appearance_tap_zones_paged_only">In page mode only</string>
+    <string name="appearance_brightness_swipe">Brightness on left edge</string>
+    <string name="appearance_brightness_swipe_supporting">Slide along the left edge to adjust brightness</string>
+    <string name="brightness_swipe_level">Brightness %1$d%%</string>
     <string name="appearance_volume_keys">Volume keys</string>
     <string name="appearance_volume_keys_supporting">Turn the page or scroll the text</string>
     <string name="appearance_show_clock">Show the time</string>

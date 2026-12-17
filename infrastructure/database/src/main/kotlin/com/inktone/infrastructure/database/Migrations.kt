@@ -1117,3 +1117,10 @@ val MIGRATION_69_70 = object : Migration(69, 70) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `pageTapZones` TEXT NOT NULL DEFAULT 'EDGES'")
     }
 }
+
+/** Luminosité réglée par glissement au bord de l'écran. */
+val MIGRATION_70_71 = object : Migration(70, 71) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `brightnessSwipeEnabled` INTEGER NOT NULL DEFAULT 0")
+    }
+}

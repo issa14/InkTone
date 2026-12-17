@@ -162,7 +162,7 @@ fun ReaderBrightnessControl(value: Float?, onValueChange: (Float?) -> Unit, modi
 }
 
 /** Luminosité courante du système (0 à 1), lecture seule, sans permission ; repli à mi-course. */
-private fun readSystemBrightness(view: View): Float =
+internal fun readSystemBrightness(view: View): Float =
     runCatching {
         android.provider.Settings.System.getInt(view.context.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f
     }.getOrDefault(0.5f).coerceIn(MIN_BRIGHTNESS, 1f)
@@ -170,7 +170,7 @@ private fun readSystemBrightness(view: View): Float =
 /** Délai sans geste avant d'écrire la luminosité en base. */
 private const val BRIGHTNESS_PERSIST_DELAY_MS = 250L
 
-private fun applyWindowBrightness(view: View, value: Float?) {
+internal fun applyWindowBrightness(view: View, value: Float?) {
     val window = (view.context as? Activity)?.window ?: return
     window.attributes = window.attributes.apply {
         screenBrightness = value ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE

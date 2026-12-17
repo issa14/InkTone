@@ -50,6 +50,7 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     accessibilityPresetBackup = accessibilityPresetBackup?.encode(),
     volumeKeysTurnPages = volumeKeysTurnPages,
     pageTapZones = pageTapZones.name,
+    brightnessSwipeEnabled = brightnessSwipeEnabled,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = encodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp,
@@ -106,6 +107,7 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     volumeKeysTurnPages = volumeKeysTurnPages,
     // Une valeur inconnue (base restaurée depuis une version future) revient aux bords.
     pageTapZones = PageTapZones.entries.firstOrNull { it.name == pageTapZones } ?: PageTapZones.EDGES,
+    brightnessSwipeEnabled = brightnessSwipeEnabled,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = decodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },

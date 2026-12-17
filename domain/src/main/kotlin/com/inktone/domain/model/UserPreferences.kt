@@ -148,6 +148,11 @@ data class UserPreferences(
     val volumeKeysTurnPages: Boolean = false,
     /** Disposition des zones d'appui qui tournent la page en mode pages. */
     val pageTapZones: PageTapZones = PageTapZones.EDGES,
+    /**
+     * Un glissement vertical au bord gauche règle la luminosité. Désactivé par défaut : en
+     * défilement, il prend ce bord au défilement du texte.
+     */
+    val brightnessSwipeEnabled: Boolean = false,
     /** État d'avant le préréglage Accessibilité ; `null` quand il n'est pas actif (audit UX A11). */
     val accessibilityPresetBackup: AccessibilityPresetBackup? = null,
     /** L'heure s'affiche dans la ligne de statut du Lecteur ; activé par défaut (audit UI P2-4). */

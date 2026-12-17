@@ -73,6 +73,9 @@
     <string name="appearance_tap_zones_wide_supporting">Un tiers de chaque côté tourne la page</string>
     <string name="appearance_tap_zones_one_handed_supporting">Le bord gauche recule, le reste avance ; le haut ouvre le menu</string>
     <string name="appearance_tap_zones_paged_only">En mode pages uniquement</string>
+    <string name="appearance_brightness_swipe">Luminosité au bord gauche</string>
+    <string name="appearance_brightness_swipe_supporting">Glisser le long du bord gauche règle la luminosité</string>
+    <string name="brightness_swipe_level">Luminosité %1$d %%</string>
     <string name="appearance_volume_keys">Touches de volume</string>
     <string name="appearance_volume_keys_supporting">Tournent la page ou font défiler le texte</string>
     <string name="appearance_show_clock">Afficher l\'heure</string>

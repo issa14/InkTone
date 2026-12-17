@@ -118,6 +118,8 @@ data class ReaderUiState(
     val volumeKeysTurnPages: Boolean = false,
     /** Zones d'appui qui tournent la page en mode pages. */
     val pageTapZones: PageTapZones = PageTapZones.EDGES,
+    /** Un glissement vertical au bord gauche règle la luminosité. */
+    val brightnessSwipeEnabled: Boolean = false,
     /** L'heure s'affiche dans la ligne de statut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
     // A.3 — Message d'erreur surfacé quand le parsing ou l'ouverture
@@ -704,6 +706,7 @@ sealed interface ReaderIntent {
     data class SetVolumeKeysTurnPages(val enabled: Boolean) : ReaderIntent
     data class SetStatusLineShowsClock(val enabled: Boolean) : ReaderIntent
     data class SetPageTapZones(val zones: PageTapZones) : ReaderIntent
+    data class SetBrightnessSwipeEnabled(val enabled: Boolean) : ReaderIntent
 
     /** Application dictionnaire retenue pour les livres en [language] (menu de sélection). */
     data class ChooseDictionaryApp(val language: ContentLanguage, val component: String) : ReaderIntent

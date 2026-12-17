@@ -76,4 +76,6 @@ data class UserPreferencesEntity(
     val customFontId: String? = null,
     // MIGRATION_69_70 — zones d'appui du mode pages (nom d'un `PageTapZones`).
     val pageTapZones: String = "EDGES",
+    // MIGRATION_70_71 — luminosité réglée par glissement au bord gauche, opt-in.
+    val brightnessSwipeEnabled: Boolean = false,
 )

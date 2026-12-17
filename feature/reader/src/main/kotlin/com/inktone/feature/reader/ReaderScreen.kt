@@ -134,6 +134,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
@@ -1243,6 +1244,25 @@ fun ReaderScreen(
         // s'applique à la zone mesurée elle-même : pagination et rendu en
         // déduisent la même largeur. Une page PDF garde toute la largeur.
         val isPdfImage = isPdf && state.pdfLayout != PdfLayout.TEXT
+        // Luminosité au bord gauche : appliquée à la fenêtre pendant le geste, enregistrée à sa fin.
+        val brightnessView = LocalView.current
+        var swipeBrightness by remember { mutableStateOf<Float?>(null) }
+        val latestReaderBrightness = rememberUpdatedState(state.readerBrightness)
+        val brightnessSwipeStart: () -> Float = remember(brightnessView) {
+            { latestReaderBrightness.value ?: readSystemBrightness(brightnessView) }
+        }
+        val onBrightnessSwipe: (Float) -> Unit = remember(brightnessView) {
+            { level ->
+                swipeBrightness = level
+                applyWindowBrightness(brightnessView, level)
+            }
+        }
+        val onBrightnessSwipeEnd: (Float) -> Unit = remember(viewModel) {
+            { level ->
+                swipeBrightness = null
+                viewModel.onIntent(ReaderIntent.SetReaderBrightness(level))
+            }
+        }
         val maxAreaWidth = if (isPdfImage) Dp.Unspecified else ReaderMaxMeasure + readerMargin * 2
         Box(
             modifier = Modifier
@@ -1257,7 +1277,13 @@ fun ReaderScreen(
                     WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 )
                 .padding(bottom = with(density) { statusLineHeightPx.toDp() })
-                .onGloballyPositioned { coordinates -> measuredAreaSize = coordinates.size },
+                .onGloballyPositioned { coordinates -> measuredAreaSize = coordinates.size }
+                .brightnessSwipe(
+                    enabled = state.brightnessSwipeEnabled,
+                    startValue = brightnessSwipeStart,
+                    onChange = onBrightnessSwipe,
+                    onEnd = onBrightnessSwipeEnd,
+                ),
         ) {
             if (!isPdf) {
                 ReaderPaperEffects(
@@ -1723,6 +1749,12 @@ fun ReaderScreen(
             // perdre l'accessibilité, a été retirée après vérification sur
             // appareil (lot 1, point 11) : elle fait doublon avec la voix
             // TTS déjà active et les deux se chevauchent à l'oreille.
+            swipeBrightness?.let { level ->
+                BrightnessSwipeIndicator(
+                    level,
+                    Modifier.align(Alignment.TopCenter).padding(top = InkToneSpacing.xl),
+                )
+            }
         }
         }
 
@@ -2116,6 +2148,8 @@ SelectionActionPopup(
                 onVolumeKeysChange = { enabled -> viewModel.onIntent(ReaderIntent.SetVolumeKeysTurnPages(enabled)) },
                 pageTapZones = state.pageTapZones,
                 onPageTapZonesChange = { zones -> viewModel.onIntent(ReaderIntent.SetPageTapZones(zones)) },
+                brightnessSwipeEnabled = state.brightnessSwipeEnabled,
+                onBrightnessSwipeChange = { enabled -> viewModel.onIntent(ReaderIntent.SetBrightnessSwipeEnabled(enabled)) },
                 pageTapZonesApply = if (isPdf) state.pdfLayout == PdfLayout.PAGED else state.readingMode == ReadingMode.PAGED,
                 statusLineShowsClock = state.statusLineShowsClock,
                 onStatusLineShowsClockChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsClock(enabled)) },

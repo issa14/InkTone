@@ -49,7 +49,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 70, // Zones d'appui du mode pages (MIGRATION_69_70)
+    version = 71, // Luminosité par glissement (MIGRATION_70_71)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

@@ -2570,6 +2570,22 @@ class DatabaseMigrationTest {
         v70.close()
     }
 
+    /** Les préférences existantes laissent le glissement de luminosité désactivé. */
+    @Test
+    fun migration_70_vers_71_ajoute_glissement_luminosite() {
+        val v70 = helper.createDatabase(TEST_DB_NAME, 70)
+        insertMinimalPreferences(v70)
+        v70.close()
+
+        val v71 = helper.runMigrationsAndValidate(TEST_DB_NAME, 71, true, MIGRATION_70_71)
+
+        v71.query("SELECT brightnessSwipeEnabled FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        v71.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.

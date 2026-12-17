@@ -559,6 +559,9 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetPageTapZones -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(pageTapZones = intent.zones) }
             }
+            is ReaderIntent.SetBrightnessSwipeEnabled -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(brightnessSwipeEnabled = intent.enabled) }
+            }
             is ReaderIntent.SetStatusLineShowsClock -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(statusLineShowsClock = intent.enabled) }
             }
@@ -2774,6 +2777,7 @@ class ReaderViewModel @Inject constructor(
         isReadingRulerEnabled = preferences.readingRulerEnabled,
         volumeKeysTurnPages = preferences.volumeKeysTurnPages,
         pageTapZones = preferences.pageTapZones,
+        brightnessSwipeEnabled = preferences.brightnessSwipeEnabled,
         statusLineShowsClock = preferences.statusLineShowsClock,
         lineHeightMultiplier = preferences.lineHeightMultiplier,
         readerMarginStep = preferences.readerMarginStep,

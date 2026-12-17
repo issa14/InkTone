@@ -88,9 +88,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Pages et gestes
 
-- **Luminosité par glissement** : la luminosité se règle seulement depuis le
-  panneau (`ReaderBrightnessBar.kt`), pas par un glissement vertical au bord
-  de l'écran.
 - **Verrouillage de l'orientation** : aucun `requestedOrientation` dans l'app ;
   lire couché impose de verrouiller la rotation du téléphone entier.
 
