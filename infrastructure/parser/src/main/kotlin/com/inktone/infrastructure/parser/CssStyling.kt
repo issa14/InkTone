@@ -41,9 +41,9 @@ internal data class CssEffect(
     val paddingInlineStart: CssLength? = null,
     /** `direction` ; `null` = non précisé. */
     val direction: BlockDirection? = null,
-    /** `margin-top` et `margin-bottom`, en em de l'élément. */
-    val marginTopEm: Float? = null,
-    val marginBottomEm: Float? = null,
+    /** `margin-top` et `margin-bottom` : un pourcentage s'y rapporte aussi à la largeur. */
+    val marginTop: CssLength? = null,
+    val marginBottom: CssLength? = null,
     /** `font-family` : ses noms dans l'ordre, en minuscules et sans guillemets. */
     val fontFamilies: List<String>? = null,
 ) {
@@ -66,8 +66,8 @@ internal data class CssEffect(
         paddingRight = other.paddingRight ?: paddingRight,
         paddingInlineStart = other.paddingInlineStart ?: paddingInlineStart,
         direction = other.direction ?: direction,
-        marginTopEm = other.marginTopEm ?: marginTopEm,
-        marginBottomEm = other.marginBottomEm ?: marginBottomEm,
+        marginTop = other.marginTop ?: marginTop,
+        marginBottom = other.marginBottom ?: marginBottom,
         fontFamilies = other.fontFamilies ?: fontFamilies,
     )
 
@@ -358,11 +358,11 @@ internal fun parseDeclarations(block: String): CssEffect {
                 "margin" -> CssEffect(
                     marginLeft = sideOfShorthand(value, LEFT),
                     marginRight = sideOfShorthand(value, RIGHT),
-                    marginTopEm = sideOfShorthand(value, TOP)?.emOnly(),
-                    marginBottomEm = sideOfShorthand(value, BOTTOM)?.emOnly(),
+                    marginTop = sideOfShorthand(value, TOP),
+                    marginBottom = sideOfShorthand(value, BOTTOM),
                 )
-                "margin-top" -> CssEffect(marginTopEm = parseEmLength(value))
-                "margin-bottom" -> CssEffect(marginBottomEm = parseEmLength(value))
+                "margin-top" -> CssEffect(marginTop = parseLength(value))
+                "margin-bottom" -> CssEffect(marginBottom = parseLength(value))
                 "padding" -> CssEffect(paddingLeft = sideOfShorthand(value, LEFT), paddingRight = sideOfShorthand(value, RIGHT))
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
@@ -480,9 +480,6 @@ internal data class CssLength(val em: Float, val fraction: Float = 0f) {
     operator fun plus(other: CssLength) = CssLength(em + other.em, fraction + other.fraction)
     operator fun minus(other: CssLength) = CssLength(em - other.em, fraction - other.fraction)
     operator fun times(factor: Float) = CssLength(em * factor, fraction * factor)
-
-    /** Part en em seule, pour une marge verticale : un pourcentage s'y rapporterait à la largeur. */
-    fun emOnly(): Float? = em.takeIf { fraction == 0f }
 
     /** Forme écrite dans un attribut de l'élément, relue par [decode]. */
     fun encode(): String = "$em;$fraction"

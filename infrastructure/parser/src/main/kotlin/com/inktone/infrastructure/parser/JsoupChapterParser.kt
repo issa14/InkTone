@@ -4,6 +4,7 @@ import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.BookLength
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.EmbeddedFont
@@ -11,6 +12,7 @@ import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.model.SpaceBefore
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
@@ -105,7 +107,7 @@ class JsoupChapterParser {
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
         anchorSink.set(anchors)
         imageSizeSource.set(loadImageSize)
-        val margins = mutableMapOf<Int, FloatArray>()
+        val margins = mutableMapOf<Int, BlockMargins>()
         marginSink.set(margins)
         val blocks = try {
             normalizeSpacing(normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref))), margins)
@@ -219,8 +221,8 @@ class JsoupChapterParser {
             effect.paddingRight?.let { element.attr(PADDING_RIGHT_ATTRIBUTE, it.encode()) }
             effect.paddingInlineStart?.let { element.attr(PADDING_INLINE_START_ATTRIBUTE, it.encode()) }
             effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
-            effect.marginTopEm?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.toString()) }
-            effect.marginBottomEm?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.toString()) }
+            effect.marginTop?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.encode()) }
+            effect.marginBottom?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.encode()) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -249,7 +251,7 @@ class JsoupChapterParser {
     private val anchorSink = ThreadLocal<MutableMap<String, Int>?>()
 
     /** Marges verticales des paragraphes pendant [parse], en em du texte courant, par offset de début. */
-    private val marginSink = ThreadLocal<MutableMap<Int, FloatArray>?>()
+    private val marginSink = ThreadLocal<MutableMap<Int, BlockMargins>?>()
 
     /** Lecteur de taille d'image du chapitre en cours, par fil comme [anchorSink]. */
     private val imageSizeSource = ThreadLocal<((String) -> ImageSize?)?>()
@@ -565,21 +567,43 @@ class JsoupChapterParser {
         else -> 0f
     }
 
+    /** Marges verticales notées sur un paragraphe : celles qui le touchent en haut et en bas. */
+    private class BlockMargins {
+        val top = mutableListOf<CssLength>()
+        val bottom = mutableListOf<CssLength>()
+    }
+
     /**
      * Note les marges verticales de [element], dans la taille du texte courant : celle du haut sur
      * son premier paragraphe, celle du bas sur le dernier. Sans CSS, celles d'un navigateur. Celles
-     * d'un conteneur fusionnent avec celles de son premier et de son dernier enfant : la plus grande.
+     * d'un conteneur fusionnent avec celles de son premier et de son dernier enfant. Un pourcentage
+     * se rapporte, comme dans un navigateur, à la largeur du bloc conteneur.
      */
     private fun recordVerticalMargins(element: Element, blocks: List<BookBlock>) {
         val sink = marginSink.get() ?: return
         val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
         if (paragraphs.isEmpty()) return
-        val default = if (element.normalName() in DEFAULT_VERTICAL_MARGIN_TAGS) 1f else 0f
+        val default = CssLength(if (element.normalName() in DEFAULT_VERTICAL_MARGIN_TAGS) 1f else 0f)
         val scale = computedScale(element)
-        val top = (element.attr(MARGIN_TOP_ATTRIBUTE).toFloatOrNull() ?: default) * scale
-        val bottom = (element.attr(MARGIN_BOTTOM_ATTRIBUTE).toFloatOrNull() ?: default) * scale
-        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { FloatArray(2) }.let { it[0] = maxOf(it[0], top) }
-        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { FloatArray(2) }.let { it[1] = maxOf(it[1], bottom) }
+        val containerWidth = element.parent()?.let { horizontalBoxOf(it).second } ?: CssLength(0f, 1f)
+        fun margin(attribute: String): CssLength {
+            val declared = CssLength.decode(element.attr(attribute)) ?: default
+            val resolved = CssLength(declared.em * scale) + containerWidth * declared.fraction
+            return CssLength(Math.round(resolved.em * 10f) / 10f, round3(resolved.fraction))
+        }
+        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { BlockMargins() }.top.collapse(margin(MARGIN_TOP_ATTRIBUTE))
+        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { BlockMargins() }.bottom.collapse(margin(MARGIN_BOTTOM_ATTRIBUTE))
+    }
+
+    /**
+     * Ajoute [margin] aux marges qui se touchent : la plus grande l'emporte. Une marge en em et une en
+     * pourcentage ne se départagent qu'à une largeur donnée : elles restent alors toutes deux.
+     */
+    private fun MutableList<CssLength>.collapse(margin: CssLength) {
+        if (any { it.em >= margin.em && it.fraction >= margin.fraction }) return
+        removeAll { margin.em >= it.em && margin.fraction >= it.fraction }
+        add(margin)
+        sortWith(compareBy({ it.em }, { it.fraction }))
     }
 
     /**
@@ -587,22 +611,26 @@ class JsoupChapterParser {
      * dans un navigateur, moins l'écart le plus courant du chapitre, qui relève du lecteur. Reste
      * ce que le livre marque d'un écart propre : saut de scène, début de section.
      */
-    private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Int, FloatArray>): List<BookBlock> {
+    private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Int, BlockMargins>): List<BookBlock> {
         if (margins.isEmpty()) return blocks
         fun marginsOf(block: BookBlock) = margins[block.globalOffsetRange?.first ?: -1]
         val gaps = blocks.indices.drop(1).mapNotNull { index ->
             val previous = blocks[index - 1] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
             val current = blocks[index] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
-            val gap = maxOf(marginsOf(previous)?.get(1) ?: 0f, marginsOf(current)?.get(0) ?: 0f)
-            index to Math.round(gap * 10f) / 10f
+            val gap = mutableListOf(CssLength.ZERO)
+            (marginsOf(previous)?.bottom.orEmpty() + marginsOf(current)?.top.orEmpty()).forEach { gap.collapse(it) }
+            index to gap.toList()
         }
         if (gaps.isEmpty()) return blocks
         val usual = gaps.groupBy({ it.second }, { (blocks[it.first] as BookBlock.ParagraphBlock).richText.plainText.length })
             .maxBy { (_, lengths) -> lengths.sum() }.key
         val result = blocks.toMutableList()
         for ((index, gap) in gaps) {
-            val space = (Math.round((gap - usual) * 10f) / 10f).coerceAtMost(MAX_SPACE_BEFORE_EM)
-            if (space >= MIN_SPACE_BEFORE_EM) result[index] = (result[index] as BookBlock.ParagraphBlock).copy(spaceBeforeEm = space)
+            if (gap == usual) continue
+            val space = SpaceBefore(gap.map { BookLength(it.em, it.fraction) }, usual.map { BookLength(it.em, it.fraction) })
+            // Sans pourcentage, l'espace ne dépend pas de la largeur : inutile de garder ce qui ne se verra pas.
+            val widthDependent = (gap + usual).any { it.fraction != 0f }
+            if (widthDependent || space.inEm(0f) > 0f) result[index] = (result[index] as BookBlock.ParagraphBlock).copy(spaceBefore = space)
         }
         return result
     }
@@ -1946,18 +1974,12 @@ class JsoupChapterParser {
         private const val FONT_FAMILY_ATTRIBUTE = "data-inktone-font-family"
         private const val NO_EMBEDDED_FONT = "-"
 
-        /** Attributs posés par [applyStyles] : marges du haut et du bas, en em. */
+        /** Attributs posés par [applyStyles] : marges du haut et du bas, en [CssLength.encode]. */
         private const val MARGIN_TOP_ATTRIBUTE = "data-inktone-margin-top"
         private const val MARGIN_BOTTOM_ATTRIBUTE = "data-inktone-margin-bottom"
 
         /** Éléments qu'un navigateur sépare d'une ligne vide (1 em) quand le CSS n'en dit rien. */
         private val DEFAULT_VERTICAL_MARGIN_TAGS = setOf("p", "blockquote", "pre", "figure")
-
-        /** Écart en dessous duquel un espace propre ne se distingue pas de l'écart courant. */
-        private const val MIN_SPACE_BEFORE_EM = 0.5f
-
-        /** Espace le plus grand : au-delà, une page de téléphone se viderait. */
-        private const val MAX_SPACE_BEFORE_EM = 4f
 
         /** Attribut posé par [applyStyles] : `direction` du CSS, nom d'un [BlockDirection]. */
         private const val DIRECTION_ATTRIBUTE = "data-inktone-direction"

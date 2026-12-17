@@ -541,7 +541,7 @@ class ChapterTextMeasurer(
                 val nextBlock = blocks.getOrNull(position + 1)?.value ?: nextBlockAfterBatch
                 // Espace propre au-dessus du bloc suivant : le séparateur devient un paragraphe vide
                 // de cette hauteur, hors du style de ce bloc ; il garde son seul caractère.
-                val spaceAfter = (nextBlock as? BookBlock.ParagraphBlock)?.spaceBeforeEm?.takeIf { it > 0f }
+                val spaceAfter = (nextBlock as? BookBlock.ParagraphBlock)?.spaceBefore?.inEm(columnWidthEm)?.takeIf { it > 0f }
                 val appendSeparator = { if (nextBlock != null && spaceAfter == null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)

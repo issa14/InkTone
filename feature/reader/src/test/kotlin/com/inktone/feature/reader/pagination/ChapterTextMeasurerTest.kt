@@ -10,9 +10,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.test.core.app.ApplicationProvider
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.BookLength
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.model.SpaceBefore
 import com.inktone.domain.model.StyledText
 import com.inktone.domain.model.TableCell
 import com.inktone.domain.model.TableRow
@@ -117,7 +119,7 @@ class ChapterTextMeasurerTest {
             val second = "Apres la scene."
             val blocks = listOf(
                 BookBlock.ParagraphBlock(StyledText.plain(first), 0 until first.length),
-                BookBlock.ParagraphBlock(StyledText.plain(second), (first.length + 1) until (first.length + 1 + second.length), spaceBeforeEm = space),
+                BookBlock.ParagraphBlock(StyledText.plain(second), (first.length + 1) until (first.length + 1 + second.length), spaceBefore = SpaceBefore(listOf(BookLength(space)))),
             )
             val chapter = Chapter(index = 0, href = "s.xhtml", title = null, content = ChapterContent.Rich(blocks))
             return measurer.measure(chapter, TextStyle(fontSize = 20.sp, lineHeight = 30.sp), maxWidthPx = 2000)

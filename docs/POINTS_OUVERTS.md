@@ -64,8 +64,13 @@ découlent pour la plupart.
   ne décode pas ; aucune dans la bibliothèque Calibre), les marges de
   fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe ;
   elles comptent seulement dans la largeur où se résout un pourcentage
-  imbriqué) et les marges verticales en pourcentage (rapportées à la
-  largeur, elles ne fusionnent pas avec une marge en em sans la connaître).
+  imbriqué) et les marges intérieures du haut et du bas (`padding-top`,
+  `padding-bottom` ; `.div-dedi { padding-top: 40% }` dans 13 livres).
+- **Espaces verticaux seulement entre deux paragraphes** : `normalizeSpacing`
+  (`JsoupChapterParser.kt`) ne pose d'espace qu'entre deux `ParagraphBlock`.
+  La marge d'un début de fichier (`.div-chap { margin-top: 30% }`, qui
+  descend un titre de chapitre) et celles qui touchent un titre ou une image
+  sont perdues.
 - **Couleurs du livre ignorées** : tailles, marges et retraits du livre sont
   toujours rendus, et ses polices intégrées avec le choix « Police du livre » ;
   ses couleurs (`color`) jamais. Les rendre exigerait de garantir leur

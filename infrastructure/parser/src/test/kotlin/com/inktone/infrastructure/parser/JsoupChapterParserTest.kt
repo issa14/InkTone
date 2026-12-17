@@ -3,12 +3,14 @@ package com.inktone.infrastructure.parser
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.BookLength
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.EmbeddedFont
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
+import com.inktone.domain.model.SpaceBefore
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
@@ -402,7 +404,7 @@ class JsoupChapterParserTest {
         val html = "<html><head><style>p { margin: 0 } .scene { margin-top: 2em } .fin { margin-bottom: 3em }</style></head><body>" +
             "<p>Un long premier paragraphe.</p><p>Un deuxieme paragraphe courant.</p><p class=\"scene\">Ailleurs.</p>" +
             "<p class=\"fin\">Dernier mot.</p><p>Encore un paragraphe courant.</p></body></html>"
-        assertEquals(listOf(0f, 0f, 2f, 0f, 3f), paragraphs(parseWithCss(html)).map { it.spaceBeforeEm })
+        assertEquals(listOf(0f, 0f, 2f, 0f, 3f), paragraphs(parseWithCss(html)).map { it.spaceBefore?.inEm(PHONE_WIDTH_EM) ?: 0f })
     }
 
     @Test
@@ -410,13 +412,37 @@ class JsoupChapterParserTest {
         val html = "<html><head><style>p { margin: 0 } .section { margin-top: 3em } .bas { margin-bottom: 2em }</style></head><body>" +
             "<p>Un long premier paragraphe.</p><div class=\"bas\"><p>Un deuxieme paragraphe.</p></div>" +
             "<div class=\"section\"><p>Nouvelle section.</p><p>Suite de la section.</p></div></body></html>"
-        assertEquals(listOf(0f, 0f, 3f, 0f), paragraphs(parseWithCss(html)).map { it.spaceBeforeEm })
+        assertEquals(listOf(0f, 0f, 3f, 0f), paragraphs(parseWithCss(html)).map { it.spaceBefore?.inEm(PHONE_WIDTH_EM) ?: 0f })
     }
 
     @Test
     fun `l'ecart d'un livre sans css releve du lecteur`() {
         val html = "<html><body><p>Un.</p><p>Deux.</p><p>Trois.</p></body></html>"
-        assertTrue(paragraphs(parse(html)).all { it.spaceBeforeEm == 0f })
+        assertTrue(paragraphs(parse(html)).all { it.spaceBefore == null })
+    }
+
+    @Test
+    fun `une marge verticale en pourcentage se rapporte a la largeur du texte`() {
+        val html = "<html><head><style>p { margin: 0 } .scene { margin-top: 10% } .cadre { margin: 0 25% }</style></head><body>" +
+            "<p>Un long premier paragraphe.</p><p>Un deuxieme paragraphe courant.</p><p class=\"scene\">Ailleurs.</p>" +
+            "<div class=\"cadre\"><p>Encore un paragraphe.</p><p class=\"scene\">Plus loin.</p></div></body></html>"
+        val spaces = paragraphs(parseWithCss(html)).map { it.spaceBefore }
+        assertEquals(listOf(null, null, SpaceBefore(listOf(BookLength(0f, 0.1f)), listOf(BookLength(0f))), null), spaces.take(4))
+        // Dans un bloc large de la moitié du texte, 10 % de sa largeur : 5 % de celle du texte.
+        assertEquals(SpaceBefore(listOf(BookLength(0f, 0.05f)), listOf(BookLength(0f))), spaces[4])
+        assertEquals(2f, spaces[2]!!.inEm(20f))
+        assertEquals(0f, spaces[4]!!.inEm(8f))
+    }
+
+    @Test
+    fun `une marge en em et une en pourcentage qui se touchent se departagent a la largeur`() {
+        val html = "<html><head><style>p { margin: 0 } .haut { margin-bottom: 1em } .bas { margin-top: 10% }</style></head><body>" +
+            "<p>Un long premier paragraphe.</p><p>Un deuxieme paragraphe courant.</p><p class=\"haut\">Avant.</p>" +
+            "<p class=\"bas\">Apres.</p></body></html>"
+        val space = paragraphs(parseWithCss(html))[3].spaceBefore!!
+        assertEquals(listOf(BookLength(0f, 0.1f), BookLength(1f)), space.gap)
+        assertEquals("colonne de 30 em : 10 % l'emporte", 3f, space.inEm(30f))
+        assertEquals("colonne de 8 em : 1 em l'emporte", 1f, space.inEm(8f))
     }
 
     @Test
@@ -1212,3 +1238,6 @@ class JsoupChapterParserTest {
         return (chapter.content as ChapterContent.Rich).blocks
     }
 }
+
+/** Largeur de texte d'un téléphone, en em : sans pourcentage, l'espace n'en dépend pas. */
+private const val PHONE_WIDTH_EM = 20f

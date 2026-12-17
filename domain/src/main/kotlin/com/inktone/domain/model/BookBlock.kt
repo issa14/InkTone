@@ -66,8 +66,8 @@ sealed class BookBlock {
      * @param tableRow rangée d'un tableau dessinée en grille : ses cellules sont des plages de
      *   [richText], le texte et ses offsets restant ceux d'une rangée lue d'un trait.
      * @param direction sens d'écriture posé par le livre.
-     * @param spaceBeforeEm espace au-dessus du paragraphe, en em, au-delà de l'écart courant entre
-     *   deux paragraphes du chapitre : saut de scène, début de section.
+     * @param spaceBefore espace au-dessus du paragraphe, au-delà de l'écart courant entre deux
+     *   paragraphes du chapitre : saut de scène, début de section.
      * @param firstLineIndentFraction et [startIndentFraction] : parts des deux retraits posées en
      *   pourcentage par le livre, en fraction de la largeur du texte, que seul le rendu connaît.
      */
@@ -82,7 +82,7 @@ sealed class BookBlock {
         override val fontScale: Float = 1f,
         val tableRow: TableRow? = null,
         override val direction: BlockDirection = BlockDirection.AUTO,
-        val spaceBeforeEm: Float = 0f,
+        val spaceBefore: SpaceBefore? = null,
         override val firstLineIndentFraction: Float = 0f,
         override val startIndentFraction: Float = 0f,
     ) : BookBlock() {
@@ -105,7 +105,6 @@ sealed class BookBlock {
                 "une cellule de tableau sort du texte de sa rangée"
             }
             require(tableRow == null || listMarker == null) { "une rangée de tableau ne porte pas de marque de liste" }
-            require(spaceBeforeEm >= 0f) { "spaceBeforeEm ne peut pas être négatif, reçu: $spaceBeforeEm" }
             require(startIndentFraction in 0f..1f) { "startIndentFraction hors de [0, 1], reçu: $startIndentFraction" }
             require(startIndentFraction + firstLineIndentFraction >= 0f) {
                 "un retrait suspendu ne remonte pas au-delà du bord de début : $firstLineIndentFraction sous $startIndentFraction"
@@ -177,6 +176,41 @@ enum class BlockAlignment { START, CENTER, END }
  * attribut `dir` ; [LTR] et [RTL] l'imposent, y compris au début et à la fin de ses lignes.
  */
 enum class BlockDirection { AUTO, LTR, RTL }
+
+/**
+ * Longueur posée par le livre : [em] du texte courant plus [fraction] de la largeur du texte, que
+ * seul le rendu connaît (un pourcentage CSS).
+ */
+data class BookLength(val em: Float, val fraction: Float = 0f) {
+    fun inEm(columnWidthEm: Float): Float = em + fraction * columnWidthEm
+}
+
+/**
+ * Espace propre au-dessus d'un paragraphe : l'écart que le livre y pose, moins l'écart courant
+ * entre deux paragraphes du chapitre, qui relève du lecteur. Chacun est la plus grande de ses
+ * marges, fusionnées comme dans un navigateur : une marge en em et une en pourcentage ne se
+ * départagent qu'à une largeur donnée.
+ */
+data class SpaceBefore(val gap: List<BookLength>, val usual: List<BookLength> = listOf(BookLength(0f))) {
+    init {
+        require(gap.isNotEmpty()) { "un écart a au moins une marge" }
+        require(usual.isNotEmpty()) { "l'écart courant a au moins une marge" }
+    }
+
+    /** Espace en em du texte courant dans une colonne de [columnWidthEm] em ; `0` quand il ne se distingue pas de l'écart courant. */
+    fun inEm(columnWidthEm: Float): Float {
+        val space = Math.round((gap.maxOf { it.inEm(columnWidthEm) } - usual.maxOf { it.inEm(columnWidthEm) }) * 10f) / 10f
+        return if (space < MIN_EM) 0f else minOf(space, MAX_EM)
+    }
+
+    companion object {
+        /** Écart en dessous duquel un espace propre ne se distingue pas de l'écart courant. */
+        const val MIN_EM = 0.5f
+
+        /** Espace le plus grand : au-delà, une page de téléphone se viderait. */
+        const val MAX_EM = 4f
+    }
+}
 
 /**
  * Rangée d'un tableau dessiné en grille. Les rangées d'un même tableau partagent [tableId] et

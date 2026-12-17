@@ -4,6 +4,7 @@ import org.junit.Assert.assertNotNull
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.BookLength
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.EmbeddedFont
@@ -11,6 +12,7 @@ import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.model.SpaceBefore
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
@@ -126,7 +128,7 @@ class FilePreAnalysisStoreTest {
                 continuedColumns = listOf(0..1),
             ),
             direction = BlockDirection.RTL,
-            spaceBeforeEm = 2.5f,
+            spaceBefore = SpaceBefore(listOf(BookLength(1f), BookLength(0f, 0.05f)), listOf(BookLength(0.5f))),
             startIndentFraction = 0.1f,
             firstLineIndentFraction = 0.05f,
         )

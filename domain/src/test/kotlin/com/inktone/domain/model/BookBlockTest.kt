@@ -130,6 +130,20 @@ class BookBlockTest {
     }
 
     @Test
+    fun `un espace propre se resout a la largeur du texte, borne`() {
+        val space = SpaceBefore(listOf(BookLength(1f), BookLength(0f, 0.1f)), listOf(BookLength(0.5f)))
+        assertEquals("1 em l'emporte sur 10 % de 8 em", 0.5f, space.inEm(8f))
+        assertEquals("10 % de 25 em l'emporte sur 1 em", 2f, space.inEm(25f))
+        assertEquals("plafonne", SpaceBefore.MAX_EM, space.inEm(100f))
+        assertEquals("indiscernable de l'ecart courant", 0f, SpaceBefore(listOf(BookLength(0.8f)), listOf(BookLength(0.5f))).inEm(20f))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `un espace propre a au moins une marge`() {
+        SpaceBefore(emptyList())
+    }
+
+    @Test
     fun `seuls les styles numerotes sont ordonnes`() {
         assertEquals(
             listOf(ListMarkerStyle.DECIMAL, ListMarkerStyle.LOWER_ALPHA, ListMarkerStyle.UPPER_ALPHA, ListMarkerStyle.LOWER_ROMAN, ListMarkerStyle.UPPER_ROMAN),

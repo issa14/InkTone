@@ -3,6 +3,7 @@ package com.inktone.data.preanalysis
 import com.inktone.domain.model.BlockAlignment
 import com.inktone.domain.model.BlockDirection
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.BookLength
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.EmbeddedFont
@@ -10,6 +11,7 @@ import com.inktone.domain.model.InlineImage
 import com.inktone.domain.model.ListMarker
 import com.inktone.domain.model.ListMarkerStyle
 import com.inktone.domain.model.Sentence
+import com.inktone.domain.model.SpaceBefore
 import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
@@ -65,6 +67,17 @@ internal data class SentenceDto(
     val blockIndex: Int = -1,
 )
 
+/** Espace propre au-dessus d'un paragraphe ([SpaceBefore]). */
+@Serializable
+internal data class SpaceBeforeDto(val gap: List<BookLengthDto>, val usual: List<BookLengthDto>)
+
+@Serializable
+internal data class BookLengthDto(val em: Float, val fraction: Float = 0f)
+
+private fun BookLength.toDto() = BookLengthDto(em, fraction)
+
+private fun BookLengthDto.toDomain() = BookLength(em, fraction)
+
 /** `type` discrimine les variants de [BookBlock] (sealed class). */
 @Serializable
 internal data class BookBlockDto(
@@ -82,7 +95,7 @@ internal data class BookBlockDto(
     val fontScale: Float = 1f,
     val tableRow: TableRowDto? = null,
     val direction: String = "AUTO",
-    val spaceBeforeEm: Float = 0f,
+    val spaceBefore: SpaceBeforeDto? = null,
     val firstLineIndentFraction: Float = 0f,
     val startIndentFraction: Float = 0f,
     val level: Int? = null,
@@ -182,7 +195,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         listOrdinal = listMarker?.ordinal ?: 1,
         fontScale = fontScale,
         direction = direction.name,
-        spaceBeforeEm = spaceBeforeEm,
+        spaceBefore = spaceBefore?.let { space -> SpaceBeforeDto(space.gap.map { it.toDto() }, space.usual.map { it.toDto() }) },
         firstLineIndentFraction = firstLineIndentFraction,
         startIndentFraction = startIndentFraction,
         tableRow = tableRow?.let { row ->
@@ -224,7 +237,8 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         listMarker = listMarker(),
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
         direction = directionOrAuto(),
-        spaceBeforeEm = spaceBeforeEm.coerceAtLeast(0f),
+        spaceBefore = spaceBefore?.takeIf { it.gap.isNotEmpty() && it.usual.isNotEmpty() }
+            ?.let { space -> SpaceBefore(space.gap.map { it.toDomain() }, space.usual.map { it.toDomain() }) },
         startIndentFraction = startIndentFraction.coerceIn(0f, 1f),
         firstLineIndentFraction = firstLineIndentFraction.coerceAtLeast(-startIndentFraction.coerceIn(0f, 1f)),
         tableRow = tableRow?.let { row ->
