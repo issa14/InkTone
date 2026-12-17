@@ -51,7 +51,7 @@ class BookFonts(private val families: Map<String, FontFamily>) {
                 val file = File(bookDirectory, sha1(font.href) + ".font")
                 if (!file.exists()) {
                     val raw = resolver.openStream(publicationId, font.href)?.use { it.readBytes() } ?: return@mapNotNull null
-                    val bytes = if (font.href.substringBefore('?').endsWith(".woff", ignoreCase = true)) woffToSfnt(raw) ?: return@mapNotNull null else raw
+                    val bytes = sfntOf(raw) ?: return@mapNotNull null
                     bookDirectory.mkdirs()
                     val partial = File(bookDirectory, file.name + ".part")
                     partial.writeBytes(bytes)
@@ -63,6 +63,13 @@ class BookFonts(private val families: Map<String, FontFamily>) {
             }
             if (faces.isEmpty()) return NONE
             return BookFonts(faces.groupBy({ it.first }, { it.second }).mapValues { (_, list) -> FontFamily(list) })
+        }
+
+        /** Police lisible par Typeface : un WOFF, reconnu à sa signature, est décompressé. */
+        private fun sfntOf(raw: ByteArray): ByteArray? = when (raw.take(4).map { it.toInt().toChar() }.joinToString("")) {
+            "wOFF" -> woffToSfnt(raw)
+            "wOF2" -> woff2ToSfnt(raw)
+            else -> raw
         }
 
         private fun sha1(text: String): String =

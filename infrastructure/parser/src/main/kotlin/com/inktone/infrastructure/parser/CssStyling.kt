@@ -208,12 +208,9 @@ internal class StyleSheet private constructor(
         /** `url(...)` d'un `src`, suivie de son éventuel `format(...)`. */
         private val FONT_SOURCE = Regex("url\\(\\s*['\"]?([^'\")]+?)['\"]?\\s*\\)\\s*(?:format\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\))?", RegexOption.IGNORE_CASE)
 
-        /**
-         * Formats que le Lecteur sait charger : TrueType et OpenType, et WOFF 1 qu'il décompresse.
-         * WOFF 2 (Brotli) ne l'est pas : la source suivante, ou la police du lecteur, le remplace.
-         */
-        private val READABLE_FONT_FORMATS = setOf("truetype", "opentype", "woff")
-        private val READABLE_FONT_EXTENSIONS = setOf("ttf", "otf", "woff")
+        /** Formats que le Lecteur sait charger : TrueType et OpenType, et WOFF 1 et 2 qu'il décompresse. */
+        private val READABLE_FONT_FORMATS = setOf("truetype", "opentype", "woff", "woff2")
+        private val READABLE_FONT_EXTENSIONS = setOf("ttf", "otf", "woff", "woff2")
 
         private fun fontFaceOf(body: String): CssFontFace? {
             var family: String? = null

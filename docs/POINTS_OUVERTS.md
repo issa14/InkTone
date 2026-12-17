@@ -59,8 +59,6 @@ découlent pour la plupart.
   (`rowspan`) se pose dans la première, sans centrage vertical. Un tableau
   trop large pour l'écran réduit ses colonnes au lieu de défiler
   horizontalement.
-- **CSS partiel** : les polices intégrées en WOFF 2 (compressées en Brotli,
-  qu'Android ne décode pas ; aucune dans la bibliothèque Calibre) sont ignorées.
 - **Formules MathML sur une ligne** : `collectMath` les écrit comme un
   lecteur d'écran (`x2 + (a + b)/2`, exposants et indices en styles). Rien
   d'une mise en page à deux dimensions : barre de fraction, bornes empilées

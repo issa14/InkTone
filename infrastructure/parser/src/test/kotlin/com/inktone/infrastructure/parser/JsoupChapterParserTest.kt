@@ -332,7 +332,7 @@ class JsoupChapterParserTest {
         val css = """
             @font-face { font-family: "Garamond Livre"; font-style: italic; src: url(../Fonts/garamond-it.woff2) format("woff2"), url("../Fonts/garamond-it.ttf") format("truetype") }
             @font-face { font-family: 'Garamond Livre'; src: url(../Fonts/garamond.otf) }
-            @font-face { font-family: Web; src: url(../Fonts/web.woff2) }
+            @font-face { font-family: Web; src: url(../Fonts/web.eot) format("embedded-opentype") }
             @font-face { font-family: Ancienne; font-weight: bold; src: url(../Fonts/ancienne.woff) format("woff") }
             body { font-family: "Garamond Livre", serif }
             .sans { font-family: Web, sans-serif }
@@ -342,7 +342,7 @@ class JsoupChapterParserTest {
         val chapter = parseWithCss(html, css)
         assertEquals(
             listOf(
-                EmbeddedFont("garamond livre", "Fonts/garamond-it.ttf", 400, italic = true),
+                EmbeddedFont("garamond livre", "Fonts/garamond-it.woff2", 400, italic = true),
                 EmbeddedFont("garamond livre", "Fonts/garamond.otf"),
                 EmbeddedFont("ancienne", "Fonts/ancienne.woff", weight = 700),
             ),

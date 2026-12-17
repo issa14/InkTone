@@ -61,6 +61,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.coil.compose)
+    // Polices WOFF 2 des livres : décompression Brotli.
+    implementation(libs.brotli.dec)
     // Tache 7.0 : SelectionContainer (androidx.compose.foundation.text.selection)
     implementation("androidx.compose.foundation:foundation")
     // Tache 9bis.3.1 : WindowInsetsControllerCompat (mode immersif)

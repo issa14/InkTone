@@ -26,6 +26,10 @@ SIL Open Font License 1.1 — la licence MIT d'InkTone ne s'y applique pas.
 | OpenDyslexic | `core/designsystem/src/main/res/font/opendyslexic_regular.otf` | [opendyslexic.org](https://opendyslexic.org/) | SIL OFL 1.1 |
 | Source Serif 4 (variable, Lot 21) | `core/designsystem/src/main/res/font/source_serif4_variable.ttf` | [adobe-fonts/source-serif](https://github.com/adobe-fonts/source-serif) | SIL OFL 1.1 |
 
+Les polices d'essai de `feature/reader/src/test/resources/woff2/`, réduites de
+[DejaVu Serif](https://dejavu-fonts.github.io/) (licence Bitstream Vera, libre),
+ne servent qu'aux tests et ne sont pas livrées dans l'application.
+
 ## Icônes
 
 Les glyphes de `core/designsystem/src/main/res/drawable/ic_symbol_*.xml` ne
@@ -80,6 +84,7 @@ amont, **à revérifier à la source avant toute distribution** :
 | AppAuth (OpenID Foundation) | flux OAuth de la synchronisation Drive | Apache-2.0 |
 | Coil (`io.coil-kt`) | chargement des couvertures | Apache-2.0 |
 | jsoup (`org.jsoup`) | analyse du HTML des chapitres EPUB | MIT |
+| Brotli (`org.brotli:dec`, Google) | décompression des polices WOFF 2 des livres | MIT |
 | Apache Commons Compress | extraction des archives `.tar.bz2` des modèles de voix | Apache-2.0 |
 | `desugar_jdk_libs` (Google) | rétroportage des API Java 8+ sur minSdk 26 | **GPL-2.0 avec exception Classpath** (dérivé d'OpenJDK) — l'exception couvre la liaison, aucune contamination du code applicatif |
 | Firebase Crashlytics (Google) | rapports de plantage, **opt-in** | SDK Apache-2.0 ; le service relève des conditions Firebase |

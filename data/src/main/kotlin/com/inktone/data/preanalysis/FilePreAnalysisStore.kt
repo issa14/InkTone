@@ -198,7 +198,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 35 : espaces au-dessus des titres et des images, en tête de chapitre, marges intérieures verticales.
          * 36 : retraits de début et de fin des titres.
          * 37 : couleurs du texte.
+         * 38 : polices intégrées en WOFF 2.
          */
-        const val PARSER_VERSION = 37
+        const val PARSER_VERSION = 38
     }
 }
