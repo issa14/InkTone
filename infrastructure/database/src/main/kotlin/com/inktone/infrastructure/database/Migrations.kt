@@ -1103,3 +1103,10 @@ val MIGRATION_67_68 = object : Migration(67, 68) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `darkReadingTheme` TEXT NOT NULL DEFAULT 'obsidienne'")
     }
 }
+
+/** Police importée sélectionnée par le lecteur. */
+val MIGRATION_68_69 = object : Migration(68, 69) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `customFontId` TEXT DEFAULT NULL")
+    }
+}

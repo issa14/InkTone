@@ -13,6 +13,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.EffectiveReadingSettings
 import com.inktone.domain.model.FontFamily
+import com.inktone.domain.model.ImportedFont
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.model.ReadingOverrides
@@ -68,6 +69,10 @@ data class ReaderUiState(
     val resolvedTheme: ReadingTheme = ReadingTheme.DEFAULT,
     /** Bascule automatiquement sur le thème sombre choisi quand le système est en mode sombre. */
     val readingThemeFollowsSystem: Boolean = false,
+    /** Identifiant de la police importée sélectionnée (`null` = police intégrée). */
+    val customFontId: String? = null,
+    /** Polices TTF/OTF importées par le lecteur. */
+    val importedFonts: List<ImportedFont> = emptyList(),
     // Palier 3f.1/3f.3 — sélection libre au mot (appui long + glissement,
     // PAGED et SCROLL), seul modèle de sélection de texte du lecteur
     // depuis le retrait de l'ancien modèle par phrase (palier 3f.5 —
@@ -710,6 +715,9 @@ sealed interface ReaderIntent {
      * inatteignables malgré leur rendu réel (Lot 21, tâches 1 et 10).
      */
     data class SetFontFamily(val fontFamily: FontFamily) : ReaderIntent
+    data class SelectCustomFont(val fontId: String) : ReaderIntent
+    data class ImportFont(val uri: String) : ReaderIntent
+    data class DeleteImportedFont(val fontId: String) : ReaderIntent
 
     /** P4 — maintien de l'écran allumé pendant la lecture visuelle. */
     data class SetKeepScreenOn(val enabled: Boolean) : ReaderIntent
@@ -768,6 +776,9 @@ sealed interface ReaderEffect {
 
     /** Annotation supprimée depuis le texte : le message propose de la rétablir. */
     data class AnnotationDeleted(val annotation: Annotation) : ReaderEffect
+
+    /** Retour d'import d'une police TTF/OTF. */
+    data class FontImportMessage(val message: UiText) : ReaderEffect
 }
 
 /**

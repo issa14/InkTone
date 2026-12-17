@@ -1,7 +1,14 @@
 package com.inktone.feature.reader
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import com.inktone.core.designsystem.AppIcon
+import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.domain.model.ImportedFont
+import java.io.File
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,6 +96,8 @@ fun ReaderSettingsPanel(
     // inatteignables. Valeurs par défaut pour ne pas casser les appelants
     // existants (tests inclus).
     currentFontFamily: DomainFontFamily = DomainFontFamily.DEFAULT,
+    currentCustomFontId: String? = null,
+    importedFonts: List<ImportedFont> = emptyList(),
     // Lot 21, tâche 9 — auto-scroll visuel (vitesse réglable, 0 = off).
     autoScrollSpeed: Int,
     reduceMotion: Boolean,
@@ -108,6 +117,9 @@ fun ReaderSettingsPanel(
     onKeepScreenOnChange: (Boolean) -> Unit,
     onAutoScrollSpeedChange: (Int) -> Unit,
     onFontFamilyChange: (DomainFontFamily) -> Unit = {},
+    onCustomFontSelect: (String) -> Unit = {},
+    onImportFont: (String) -> Unit = {},
+    onDeleteImportedFont: (String) -> Unit = {},
     // Audit UX A8 — taille et thème propres à ce livre, ou réglages généraux.
     isBookSpecific: Boolean = false,
     onBookSpecificChange: (Boolean) -> Unit = {},
@@ -150,6 +162,9 @@ fun ReaderSettingsPanel(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val resources = LocalContext.current.resources
+    val fontPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.toString()?.let(onImportFont)
+    }
     // Libellés des menus déroulants, résolus ici : leur lambda n'est pas composable.
     val fontLabels = FONT_FAMILY_CHOICES.associateWith { stringResource(fontFamilyLabel(it)) }
     val autoScrollLabels = UserPreferences.AUTO_SCROLL_SPEED_RANGE.associateWith { speed ->
@@ -323,14 +338,26 @@ fun ReaderSettingsPanel(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(InkToneSpacing.sm))
-                SettingsDropdown(
+                FontDropdown(
                     label = stringResource(R.string.appearance_font),
-                    current = currentFontFamily,
-                    optionLabel = { fontLabels.getValue(it) },
-                    // Chaque police s'affiche en elle-même : la comparaison se fait à l'œil.
-                    optionFontFamily = { if (it == DomainFontFamily.DEFAULT || it == DomainFontFamily.PUBLISHER) null else ThemeColors.toComposeFontFamily(it) },
-                    options = FONT_FAMILY_CHOICES,
-                    onSelect = onFontFamilyChange,
+                    currentFontFamily = currentFontFamily,
+                    currentCustomFontId = currentCustomFontId,
+                    importedFonts = importedFonts,
+                    fontLabels = fontLabels,
+                    onSelectBuiltIn = onFontFamilyChange,
+                    onSelectCustom = onCustomFontSelect,
+                    onDeleteCustom = onDeleteImportedFont,
+                    onImportClick = {
+                        fontPickerLauncher.launch(
+                            arrayOf(
+                                "font/ttf",
+                                "font/otf",
+                                "application/x-font-ttf",
+                                "application/x-font-otf",
+                                "application/octet-stream",
+                            ),
+                        )
+                    },
                 )
                 // Le segment choisi dit déjà la valeur : le libellé ne la répète pas.
                 Spacer(Modifier.height(InkToneSpacing.sm))
@@ -449,6 +476,89 @@ private fun autoScrollSpeedLabel(speed: Int): Int? = when (speed) {
     2 -> R.string.appearance_auto_scroll_medium
     3 -> R.string.appearance_auto_scroll_fast
     else -> null
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FontDropdown(
+    label: String,
+    currentFontFamily: DomainFontFamily,
+    currentCustomFontId: String?,
+    importedFonts: List<ImportedFont>,
+    fontLabels: Map<DomainFontFamily, String>,
+    onSelectBuiltIn: (DomainFontFamily) -> Unit,
+    onSelectCustom: (String) -> Unit,
+    onDeleteCustom: (String) -> Unit,
+    onImportClick: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedCustom = currentCustomFontId?.let { id -> importedFonts.firstOrNull { it.id == id } }
+    val currentLabel = selectedCustom?.displayName ?: fontLabels.getValue(currentFontFamily)
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor()
+                .clickable { expanded = true }
+                .padding(vertical = InkToneSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                currentLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(InkToneSpacing.xs))
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+        }
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            FONT_FAMILY_CHOICES.forEach { option ->
+                val optionFont = if (option == DomainFontFamily.DEFAULT || option == DomainFontFamily.PUBLISHER) {
+                    null
+                } else {
+                    ThemeColors.toComposeFontFamily(option)
+                }
+                DropdownMenuItem(
+                    text = { Text(fontLabels.getValue(option), fontFamily = optionFont) },
+                    onClick = {
+                        expanded = false
+                        onSelectBuiltIn(option)
+                    },
+                )
+            }
+            importedFonts.forEach { custom ->
+                val composeFont = remember(custom.filePath) {
+                    val file = File(custom.filePath)
+                    if (file.isFile) androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(file)) else null
+                }
+                DropdownMenuItem(
+                    text = { Text(custom.displayName, fontFamily = composeFont) },
+                    trailingIcon = {
+                        AppIcon(
+                            AppSymbol.Delete,
+                            contentDescription = stringResource(R.string.appearance_font_delete),
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { onDeleteCustom(custom.id) },
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectCustom(custom.id)
+                    },
+                )
+            }
+            DropdownMenuItem(
+                leadingIcon = { AppIcon(AppSymbol.Add, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                text = { Text(stringResource(R.string.appearance_font_import)) },
+                onClick = {
+                    expanded = false
+                    onImportClick()
+                },
+            )
+        }
+    }
 }
 
 /**

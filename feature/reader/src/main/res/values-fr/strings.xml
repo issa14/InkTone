@@ -96,6 +96,10 @@
     <string name="appearance_font_weight_semibold">Semi-grasse</string>
     <string name="appearance_theme_follow_system">Suivre le mode sombre du système</string>
     <string name="appearance_theme_follow_system_supporting">Bascule automatiquement entre votre thème clair et votre thème sombre</string>
+    <string name="appearance_font_import">Importer une police (TTF / OTF)</string>
+    <string name="appearance_font_delete">Supprimer la police importée</string>
+    <string name="appearance_font_imported">Police importée : %s</string>
+    <string name="appearance_font_import_error">Impossible d’importer ce fichier de police</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Luminosité du système</string>
     <string name="brightness_maximum">Luminosité maximale</string>

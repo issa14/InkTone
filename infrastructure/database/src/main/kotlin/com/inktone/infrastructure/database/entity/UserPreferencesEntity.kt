@@ -72,4 +72,6 @@ data class UserPreferencesEntity(
     // MIGRATION_67_68 — thème de lecture suivant le mode sombre du système.
     val readingThemeFollowsSystem: Boolean = false,
     val darkReadingTheme: String = "obsidienne",
+    // MIGRATION_68_69 — identifiant de la police importée sélectionnée (null = police intégrée).
+    val customFontId: String? = null,
 )

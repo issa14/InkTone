@@ -2547,6 +2547,27 @@ class DatabaseMigrationTest {
         v68.close()
     }
 
+    /** Les préférences existantes gardent `customFontId` à NULL. */
+    @Test
+    fun migration_68_vers_69_ajoute_police_importee() {
+        val v68 = helper.createDatabase(TEST_DB_NAME, 68)
+        v68.execSQL(
+            """
+            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
+            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
+            """.trimIndent(),
+        )
+        v68.close()
+
+        val v69 = helper.runMigrationsAndValidate(TEST_DB_NAME, 69, true, MIGRATION_68_69)
+
+        v69.query("SELECT customFontId FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertTrue(cursor.isNull(0))
+        }
+        v69.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

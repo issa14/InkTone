@@ -22,6 +22,8 @@ data class UserPreferences(
     val defaultTtsEngine: TtsEngineId = TtsEngineId.SHERPA_ONNX,
     val crashReportingEnabled: Boolean = false,
     val fontFamily: FontFamily = FontFamily.DEFAULT,
+    /** Identifiant d'une police importée (TTF/OTF) ; `null` = utilise [fontFamily]. */
+    val customFontId: String? = null,
     val reduceMotion: Boolean = false,
     // Tache 9bis.1.2 — s'applique uniquement au chrome de l'app
     // (InkToneTheme), jamais aux ReadingTheme de lecture.
@@ -160,6 +162,7 @@ data class UserPreferences(
         require(theme.isNotBlank()) { "theme ne peut pas être vide" }
         require(darkReadingTheme.isNotBlank()) { "darkReadingTheme ne peut pas être vide" }
         require(fontSize > 0) { "fontSize doit être strictement positif" }
+        require(customFontId == null || customFontId.isNotBlank()) { "customFontId doit être non vide ou null" }
         require(lineHeightMultiplier > 0f) { "lineHeightMultiplier doit être strictement positif" }
         require(readerMarginStep in MARGIN_STEP_RANGE) {
             "readerMarginStep doit être dans $MARGIN_STEP_RANGE"

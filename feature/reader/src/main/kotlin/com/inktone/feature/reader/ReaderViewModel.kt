@@ -45,6 +45,8 @@ import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.EmptyImportedFontRepository
+import com.inktone.domain.repository.ImportedFontRepository
 import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingSessionRepository
@@ -168,6 +170,7 @@ class ReaderViewModel @Inject constructor(
     // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val importedFontRepository: ImportedFontRepository = EmptyImportedFontRepository,
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -192,6 +195,12 @@ class ReaderViewModel @Inject constructor(
         // effectiveSettings : observation continue, independante de toute
         // publication ouverte (meme principe que ImportProgressObserver
         // dans LibraryViewModel).
+        viewModelScope.launch {
+            importedFontRepository.observe().collect { fonts ->
+                _state.value = _state.value.copy(importedFonts = fonts)
+            }
+        }
+
         viewModelScope.launch {
             preferencesRepository.observe().collect { preferences ->
                 val current = _state.value
@@ -556,6 +565,9 @@ class ReaderViewModel @Inject constructor(
                 preferencesRepository.update { it.copy(assistantApp = intent.component) }
             }
             is ReaderIntent.SetFontFamily -> setFontFamily(intent.fontFamily)
+            is ReaderIntent.SelectCustomFont -> selectCustomFont(intent.fontId)
+            is ReaderIntent.ImportFont -> importFont(intent.uri)
+            is ReaderIntent.DeleteImportedFont -> deleteImportedFont(intent.fontId)
             is ReaderIntent.SetKeepScreenOn -> setKeepScreenOn(intent.enabled)
             is ReaderIntent.SetAutoScrollSpeed -> setAutoScrollSpeed(intent.speed)
             is ReaderIntent.SetReaderBrightness -> setReaderBrightness(intent.value)
@@ -1130,6 +1142,7 @@ class ReaderViewModel @Inject constructor(
                             .coerceIn(0, (result.documentModel.chapters.size - 1).coerceAtLeast(0)),
                         effectiveSettings = effectiveSettings,
                         resolvedTheme = resolvedTheme,
+                        importedFonts = _state.value.importedFonts,
                         // B.1 — restaure le mode de lecture persisté
                         readingMode = if (prefs.readingMode == "PAGED") ReadingMode.PAGED else ReadingMode.SCROLL,
                         currentOverrides = restored?.overrides,
@@ -2372,10 +2385,38 @@ class ReaderViewModel @Inject constructor(
      */
     private fun setFontFamily(fontFamily: FontFamily) {
         viewModelScope.launch {
-            preferencesRepository.update { it.copy(fontFamily = fontFamily) }
+            preferencesRepository.update { it.copy(fontFamily = fontFamily, customFontId = null) }
             val overrides = _state.value.currentOverrides
             val effectiveSettings = EffectiveReadingSettings.resolve(overrides, preferencesRepository.get())
             _state.value = _state.value.copy(effectiveSettings = effectiveSettings)
+        }
+    }
+
+    private fun selectCustomFont(fontId: String) {
+        viewModelScope.launch {
+            preferencesRepository.update { it.copy(customFontId = fontId) }
+        }
+    }
+
+    private fun importFont(uri: String) {
+        viewModelScope.launch {
+            importedFontRepository.importFromUri(uri)
+                .onSuccess { font ->
+                    preferencesRepository.update { it.copy(customFontId = font.id) }
+                    _effects.send(ReaderEffect.FontImportMessage(UiText(R.string.appearance_font_imported, font.displayName)))
+                }
+                .onFailure {
+                    _effects.send(ReaderEffect.FontImportMessage(UiText(R.string.appearance_font_import_error)))
+                }
+        }
+    }
+
+    private fun deleteImportedFont(fontId: String) {
+        viewModelScope.launch {
+            importedFontRepository.delete(fontId)
+            if (_state.value.customFontId == fontId) {
+                preferencesRepository.update { it.copy(customFontId = null) }
+            }
         }
     }
 
@@ -2735,6 +2776,7 @@ class ReaderViewModel @Inject constructor(
         letterSpacingEm = preferences.letterSpacingEm,
         fontWeightStep = preferences.fontWeightStep,
         readingThemeFollowsSystem = preferences.readingThemeFollowsSystem,
+        customFontId = preferences.customFontId,
         isTextJustified = preferences.textJustified,
         keepScreenOn = preferences.keepScreenOn,
         readerBrightness = preferences.readerBrightness,

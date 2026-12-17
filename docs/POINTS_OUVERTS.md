@@ -24,9 +24,8 @@ bibliothèque ; **P3**, extensions non bloquantes.
 5. **P2 — Export des surlignages d'un livre.**
 7. **P2 — Minuterie « fin du chapitre ».**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
-9. **P2 — Police importée.**
-10. **P2 — Dictionnaire hors ligne en fenêtre.**
-11. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
+9. **P2 — Dictionnaire hors ligne en fenêtre.**
+10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
     surveillé, gestes, intégration au système.
 
 ## Défauts
@@ -83,9 +82,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Réglages de lecture
 
-- **Police importée par le lecteur** : `FontFamily`
-  (`domain/model/UserPreferences.kt`) est une liste fermée de six valeurs ;
-  aucun import de fichier TTF ou OTF.
 - **Marges et espacement des paragraphes en trois crans** : choix motivé
   (commentaire de `readerMarginStep`), mais plus grossier que Kindle ou
   KOReader. À rediscuter si un livre précis le réclame.

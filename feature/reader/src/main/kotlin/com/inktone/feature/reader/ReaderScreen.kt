@@ -14,6 +14,7 @@ import com.inktone.domain.model.progressionPercent
 import com.inktone.feature.reader.rendering.ImageViewer
 import com.inktone.feature.reader.rendering.LocalImageViewer
 import com.inktone.feature.reader.rendering.LocalReaderImageFilter
+import com.inktone.core.ui.resolve
 import com.inktone.core.ui.NaturalVoiceOfferSheet
 import com.inktone.core.ui.R as UiR
 import com.inktone.domain.valueobject.ContentLanguage
@@ -346,6 +347,7 @@ fun ReaderScreen(
                     if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
                 }
                 ReaderEffect.PassageUnavailable -> snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
+                is ReaderEffect.FontImportMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
                 // Lancé à part : attendre la réponse ne doit pas retenir les effets suivants.
                 is ReaderEffect.AnnotationDeleted -> launch {
                     val result = snackbarHostState.showSnackbar(
@@ -909,8 +911,23 @@ fun ReaderScreen(
         // Lot 9 — police effective (préférence explicite si définie, sinon
         // celle du thème actif) : entre dans la clé d'invalidation de la
         // pagination via `baseTextStyle`, jamais les couleurs.
-        val effectiveFontFamily = remember(state.effectiveSettings.fontFamily, state.resolvedTheme.fontFamily) {
-            ThemeColors.toComposeFontFamily(ThemeColors.effectiveFontFamily(state.effectiveSettings, state.resolvedTheme))
+        val effectiveFontFamily = remember(
+            state.effectiveSettings.fontFamily,
+            state.resolvedTheme.fontFamily,
+            state.customFontId,
+            state.importedFonts,
+        ) {
+            val customFont = state.customFontId?.let { id ->
+                state.importedFonts.firstOrNull { it.id == id }
+            }?.let { font ->
+                val file = File(font.filePath)
+                if (file.isFile) {
+                    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(file))
+                } else {
+                    null
+                }
+            }
+            customFont ?: ThemeColors.toComposeFontFamily(ThemeColors.effectiveFontFamily(state.effectiveSettings, state.resolvedTheme))
         }
         // « Police du livre » : celles que déclare le CSS des chapitres chargés, extraites une fois.
         val bookFontsWanted = state.effectiveSettings.fontFamily == com.inktone.domain.model.FontFamily.PUBLISHER
@@ -2053,7 +2070,7 @@ SelectionActionPopup(
                 previewText = previewText,
                 previewTextColor = ThemeColors.text(state.resolvedTheme),
                 previewBackgroundColor = ThemeColors.background(state.resolvedTheme),
-                previewFontFamily = ThemeColors.toComposeFontFamily(ThemeColors.effectiveFontFamily(state.effectiveSettings, state.resolvedTheme)),
+                previewFontFamily = effectiveFontFamily,
                 onFontSizeChange = { size -> viewModel.onIntent(ReaderIntent.SetFontSize(size)) },
                 // Les trois ambiances de référence, plus le thème actif s'il est personnalisé.
                 themes = (ReadingTheme.CYCLE + state.resolvedTheme).distinctBy { it.id },
@@ -2078,6 +2095,8 @@ SelectionActionPopup(
                 // reflète déjà `UserPreferences.fontFamily`, aucune
                 // surcharge par publication (voir EffectiveReadingSettings).
                 currentFontFamily = state.effectiveSettings.fontFamily,
+                currentCustomFontId = state.customFontId,
+                importedFonts = state.importedFonts,
                 // Lot 21, tâche 9 — auto-scroll visuel.
                 autoScrollSpeed = state.autoScrollSpeed,
                 reduceMotion = state.reduceMotion,
@@ -2110,6 +2129,9 @@ SelectionActionPopup(
                 forcePdfInversion = state.forcePdfInversion,
                 onForcePdfInversionChange = { viewModel.onIntent(ReaderIntent.ToggleForcePdfInversion) },
                 onFontFamilyChange = { family -> viewModel.onIntent(ReaderIntent.SetFontFamily(family)) },
+                onCustomFontSelect = { id -> viewModel.onIntent(ReaderIntent.SelectCustomFont(id)) },
+                onImportFont = { uri -> viewModel.onIntent(ReaderIntent.ImportFont(uri)) },
+                onDeleteImportedFont = { id -> viewModel.onIntent(ReaderIntent.DeleteImportedFont(id)) },
                 onAutoScrollSpeedChange = { speed ->
                     // Reclique sur le même cran après un arrêt au toucher :
                     // relance sans attendre un changement de valeur.
