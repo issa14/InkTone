@@ -417,6 +417,7 @@ fun ReaderScreen(
     // P4 — retiré avec l'écran de lecture (DisposableEffect) : le maintien ne
     // doit jamais survivre au Lecteur.
     KeepScreenOnEffect(enabled = state.keepScreenOn)
+    ReaderOrientationEffect(orientation = state.readerOrientation)
     // Le Lecteur masque les barres système, mais l'inset de barre de statut
     // reste consommé : le fond de FENÊTRE (crème `brand_background` de
     // `themes.xml`) transparaissait dans cette bande, au-dessus de la barre
@@ -2150,6 +2151,8 @@ SelectionActionPopup(
                 onPageTapZonesChange = { zones -> viewModel.onIntent(ReaderIntent.SetPageTapZones(zones)) },
                 brightnessSwipeEnabled = state.brightnessSwipeEnabled,
                 onBrightnessSwipeChange = { enabled -> viewModel.onIntent(ReaderIntent.SetBrightnessSwipeEnabled(enabled)) },
+                readerOrientation = state.readerOrientation,
+                onReaderOrientationChange = { orientation -> viewModel.onIntent(ReaderIntent.SetReaderOrientation(orientation)) },
                 pageTapZonesApply = if (isPdf) state.pdfLayout == PdfLayout.PAGED else state.readingMode == ReadingMode.PAGED,
                 statusLineShowsClock = state.statusLineShowsClock,
                 onStatusLineShowsClockChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsClock(enabled)) },

@@ -1124,3 +1124,10 @@ val MIGRATION_70_71 = object : Migration(70, 71) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `brightnessSwipeEnabled` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Orientation de l'écran verrouillée pendant la lecture. */
+val MIGRATION_71_72 = object : Migration(71, 72) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `readerOrientation` TEXT NOT NULL DEFAULT 'SYSTEM'")
+    }
+}

@@ -26,7 +26,7 @@ bibliothèque ; **P3**, extensions non bloquantes.
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
-    surveillé, gestes, intégration au système.
+    surveillé, intégration au système.
 
 ## Défauts
 
@@ -85,11 +85,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 - **Marges et espacement des paragraphes en trois crans** : choix motivé
   (commentaire de `readerMarginStep`), mais plus grossier que Kindle ou
   KOReader. À rediscuter si un livre précis le réclame.
-
-### Pages et gestes
-
-- **Verrouillage de l'orientation** : aucun `requestedOrientation` dans l'app ;
-  lire couché impose de verrouiller la rotation du téléphone entier.
 
 ### Ligne de statut
 

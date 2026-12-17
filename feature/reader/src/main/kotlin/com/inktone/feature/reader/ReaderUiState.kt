@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import com.inktone.domain.model.PageTapZones
+import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.progressionPercent
 import com.inktone.core.ui.percentText
 import com.inktone.domain.usecase.NaturalVoiceOffer
@@ -120,6 +121,7 @@ data class ReaderUiState(
     val pageTapZones: PageTapZones = PageTapZones.EDGES,
     /** Un glissement vertical au bord gauche règle la luminosité. */
     val brightnessSwipeEnabled: Boolean = false,
+    val readerOrientation: ReaderOrientation = ReaderOrientation.SYSTEM,
     /** L'heure s'affiche dans la ligne de statut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
     // A.3 — Message d'erreur surfacé quand le parsing ou l'ouverture
@@ -707,6 +709,7 @@ sealed interface ReaderIntent {
     data class SetStatusLineShowsClock(val enabled: Boolean) : ReaderIntent
     data class SetPageTapZones(val zones: PageTapZones) : ReaderIntent
     data class SetBrightnessSwipeEnabled(val enabled: Boolean) : ReaderIntent
+    data class SetReaderOrientation(val orientation: ReaderOrientation) : ReaderIntent
 
     /** Application dictionnaire retenue pour les livres en [language] (menu de sélection). */
     data class ChooseDictionaryApp(val language: ContentLanguage, val component: String) : ReaderIntent

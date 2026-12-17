@@ -153,6 +153,8 @@ data class UserPreferences(
      * défilement, il prend ce bord au défilement du texte.
      */
     val brightnessSwipeEnabled: Boolean = false,
+    /** Orientation imposée à l'écran pendant la lecture ; [ReaderOrientation.SYSTEM] suit le téléphone. */
+    val readerOrientation: ReaderOrientation = ReaderOrientation.SYSTEM,
     /** État d'avant le préréglage Accessibilité ; `null` quand il n'est pas actif (audit UX A11). */
     val accessibilityPresetBackup: AccessibilityPresetBackup? = null,
     /** L'heure s'affiche dans la ligne de statut du Lecteur ; activé par défaut (audit UI P2-4). */
@@ -273,6 +275,9 @@ enum class FontFamily { DEFAULT, OPEN_DYSLEXIC, SERIF, SANS_SERIF, SOURCE_SERIF,
  * recule, le reste avance, le haut de l'écran ouvre le menu.
  */
 enum class PageTapZones { EDGES, WIDE_EDGES, ONE_HANDED }
+
+/** Orientation de l'écran pendant la lecture : celle du téléphone, ou verrouillée. */
+enum class ReaderOrientation { SYSTEM, PORTRAIT, LANDSCAPE }
 
 /** Profil vocal enregistré pour lire un livre en [language] ; `null` : profil par défaut de cette langue. */
 fun UserPreferences.voiceProfileIdFor(language: ContentLanguage): String? =

@@ -76,6 +76,11 @@
     <string name="appearance_brightness_swipe">Brightness on left edge</string>
     <string name="appearance_brightness_swipe_supporting">Slide along the left edge to adjust brightness</string>
     <string name="brightness_swipe_level">Brightness %1$d%%</string>
+    <string name="appearance_orientation">Orientation</string>
+    <string name="appearance_orientation_supporting">While reading only</string>
+    <string name="appearance_orientation_system">System</string>
+    <string name="appearance_orientation_portrait">Portrait</string>
+    <string name="appearance_orientation_landscape">Landscape</string>
     <string name="appearance_volume_keys">Volume keys</string>
     <string name="appearance_volume_keys_supporting">Turn the page or scroll the text</string>
     <string name="appearance_show_clock">Show the time</string>

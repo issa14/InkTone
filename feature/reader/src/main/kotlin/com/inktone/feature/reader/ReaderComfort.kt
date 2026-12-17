@@ -1,6 +1,7 @@
 package com.inktone.feature.reader
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.UserPreferences
 
 /**
@@ -108,4 +110,30 @@ fun KeepScreenOnEffect(enabled: Boolean) {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
+}
+
+/**
+ * Verrouille l'orientation pendant la lecture, et la rend au système à la sortie du Lecteur. La
+ * rotation que provoque le verrou recrée l'activité : la restaurer à ce moment-là la ferait
+ * tourner aussitôt dans l'autre sens.
+ */
+@Composable
+fun ReaderOrientationEffect(orientation: ReaderOrientation) {
+    val view = LocalView.current
+    DisposableEffect(orientation) {
+        val activity = view.context as? Activity
+        if (orientation != ReaderOrientation.SYSTEM) activity?.requestedOrientation = orientation.toActivityInfo()
+        onDispose {
+            if (activity != null && !activity.isChangingConfigurations) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+}
+
+/** Les deux sens de chaque orientation restent permis : couché, on lit d'un côté ou de l'autre. */
+internal fun ReaderOrientation.toActivityInfo(): Int = when (this) {
+    ReaderOrientation.SYSTEM -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    ReaderOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    ReaderOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 }

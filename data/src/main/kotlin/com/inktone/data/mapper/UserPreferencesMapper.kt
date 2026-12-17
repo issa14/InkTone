@@ -6,6 +6,7 @@ import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.DarkModePresetBackup
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.PageTapZones
+import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.toHex
@@ -51,6 +52,7 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     volumeKeysTurnPages = volumeKeysTurnPages,
     pageTapZones = pageTapZones.name,
     brightnessSwipeEnabled = brightnessSwipeEnabled,
+    readerOrientation = readerOrientation.name,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = encodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp,
@@ -108,6 +110,7 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     // Une valeur inconnue (base restaurée depuis une version future) revient aux bords.
     pageTapZones = PageTapZones.entries.firstOrNull { it.name == pageTapZones } ?: PageTapZones.EDGES,
     brightnessSwipeEnabled = brightnessSwipeEnabled,
+    readerOrientation = ReaderOrientation.entries.firstOrNull { it.name == readerOrientation } ?: ReaderOrientation.SYSTEM,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = decodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },

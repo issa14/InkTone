@@ -2586,6 +2586,22 @@ class DatabaseMigrationTest {
         v71.close()
     }
 
+    /** Les préférences existantes suivent l'orientation du téléphone. */
+    @Test
+    fun migration_71_vers_72_ajoute_orientation_lecture() {
+        val v71 = helper.createDatabase(TEST_DB_NAME, 71)
+        insertMinimalPreferences(v71)
+        v71.close()
+
+        val v72 = helper.runMigrationsAndValidate(TEST_DB_NAME, 72, true, MIGRATION_71_72)
+
+        v72.query("SELECT readerOrientation FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("SYSTEM", cursor.getString(0))
+        }
+        v72.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.

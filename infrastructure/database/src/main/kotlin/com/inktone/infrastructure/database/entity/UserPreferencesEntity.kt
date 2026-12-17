@@ -78,4 +78,6 @@ data class UserPreferencesEntity(
     val pageTapZones: String = "EDGES",
     // MIGRATION_70_71 — luminosité réglée par glissement au bord gauche, opt-in.
     val brightnessSwipeEnabled: Boolean = false,
+    // MIGRATION_71_72 — orientation de lecture (nom d'un `ReaderOrientation`).
+    val readerOrientation: String = "SYSTEM",
 )

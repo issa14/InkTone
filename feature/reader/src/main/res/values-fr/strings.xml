@@ -76,6 +76,11 @@
     <string name="appearance_brightness_swipe">Luminosité au bord gauche</string>
     <string name="appearance_brightness_swipe_supporting">Glisser le long du bord gauche règle la luminosité</string>
     <string name="brightness_swipe_level">Luminosité %1$d %%</string>
+    <string name="appearance_orientation">Orientation</string>
+    <string name="appearance_orientation_supporting">Pendant la lecture seulement</string>
+    <string name="appearance_orientation_system">Système</string>
+    <string name="appearance_orientation_portrait">Portrait</string>
+    <string name="appearance_orientation_landscape">Paysage</string>
     <string name="appearance_volume_keys">Touches de volume</string>
     <string name="appearance_volume_keys_supporting">Tournent la page ou font défiler le texte</string>
     <string name="appearance_show_clock">Afficher l\'heure</string>

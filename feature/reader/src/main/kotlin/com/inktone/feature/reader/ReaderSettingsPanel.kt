@@ -8,6 +8,7 @@ import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.domain.model.PageTapZones
+import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.ImportedFont
 import java.io.File
 
@@ -151,6 +152,8 @@ fun ReaderSettingsPanel(
     // Faux en défilement : aucun appui n'y tourne de page.
     pageTapZonesApply: Boolean = true,
     brightnessSwipeEnabled: Boolean = false,
+    readerOrientation: ReaderOrientation = ReaderOrientation.SYSTEM,
+    onReaderOrientationChange: (ReaderOrientation) -> Unit = {},
     onBrightnessSwipeChange: (Boolean) -> Unit = {},
     // Audit UI P2-4 — l'heure système est masquée par le mode immersif ; la doubler est un choix.
     statusLineShowsClock: Boolean = true,
@@ -174,6 +177,7 @@ fun ReaderSettingsPanel(
     }
     // Libellés des menus déroulants, résolus ici : leur lambda n'est pas composable.
     val fontLabels = FONT_FAMILY_CHOICES.associateWith { stringResource(fontFamilyLabel(it)) }
+    val orientationLabels = ReaderOrientation.entries.associateWith { stringResource(readerOrientationLabel(it)) }
     val tapZoneLabels = PageTapZones.entries.associateWith { stringResource(pageTapZonesLabel(it)) }
     val autoScrollLabels = UserPreferences.AUTO_SCROLL_SPEED_RANGE.associateWith { speed ->
         autoScrollSpeedLabel(speed)?.let { stringResource(it) }
@@ -446,6 +450,14 @@ fun ReaderSettingsPanel(
                 checked = brightnessSwipeEnabled,
                 onCheckedChange = onBrightnessSwipeChange,
             )
+            SettingsDropdown(
+                label = stringResource(R.string.appearance_orientation),
+                current = readerOrientation,
+                optionLabel = { orientationLabels.getValue(it) },
+                options = ReaderOrientation.entries,
+                onSelect = onReaderOrientationChange,
+                supporting = stringResource(R.string.appearance_orientation_supporting),
+            )
             SettingSwitchRow(
                 label = stringResource(R.string.appearance_volume_keys),
                 supporting = stringResource(R.string.appearance_volume_keys_supporting),
@@ -478,6 +490,13 @@ fun ReaderSettingsPanel(
  * à maintenir en double.
  */
 private val FONT_FAMILY_CHOICES = DomainFontFamily.entries.toList()
+
+@StringRes
+private fun readerOrientationLabel(orientation: ReaderOrientation): Int = when (orientation) {
+    ReaderOrientation.SYSTEM -> R.string.appearance_orientation_system
+    ReaderOrientation.PORTRAIT -> R.string.appearance_orientation_portrait
+    ReaderOrientation.LANDSCAPE -> R.string.appearance_orientation_landscape
+}
 
 @StringRes
 private fun pageTapZonesLabel(zones: PageTapZones): Int = when (zones) {
