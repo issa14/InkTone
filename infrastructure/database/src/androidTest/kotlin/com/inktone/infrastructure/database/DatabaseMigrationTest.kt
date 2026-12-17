@@ -1,6 +1,7 @@
 package com.inktone.infrastructure.database
 
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -2507,12 +2508,7 @@ class DatabaseMigrationTest {
     @Test
     fun migration_66_vers_67_ajoute_espacement_lettres_et_graisse() {
         val v66 = helper.createDatabase(TEST_DB_NAME, 66)
-        v66.execSQL(
-            """
-            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
-            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
-            """.trimIndent(),
-        )
+        insertMinimalPreferences(v66)
         v66.close()
 
         val v67 = helper.runMigrationsAndValidate(TEST_DB_NAME, 67, true, MIGRATION_66_67)
@@ -2529,12 +2525,7 @@ class DatabaseMigrationTest {
     @Test
     fun migration_67_vers_68_ajoute_theme_mode_sombre_systeme() {
         val v67 = helper.createDatabase(TEST_DB_NAME, 67)
-        v67.execSQL(
-            """
-            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
-            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
-            """.trimIndent(),
-        )
+        insertMinimalPreferences(v67)
         v67.close()
 
         val v68 = helper.runMigrationsAndValidate(TEST_DB_NAME, 68, true, MIGRATION_67_68)
@@ -2551,12 +2542,7 @@ class DatabaseMigrationTest {
     @Test
     fun migration_68_vers_69_ajoute_police_importee() {
         val v68 = helper.createDatabase(TEST_DB_NAME, 68)
-        v68.execSQL(
-            """
-            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
-            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
-            """.trimIndent(),
-        )
+        insertMinimalPreferences(v68)
         v68.close()
 
         val v69 = helper.runMigrationsAndValidate(TEST_DB_NAME, 69, true, MIGRATION_68_69)
@@ -2566,6 +2552,35 @@ class DatabaseMigrationTest {
             assertTrue(cursor.isNull(0))
         }
         v69.close()
+    }
+
+    /**
+     * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
+     * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.
+     */
+    private fun insertMinimalPreferences(db: SupportSQLiteDatabase) {
+        val required = mutableListOf<Pair<String, String>>()
+        db.query("PRAGMA table_info(user_preferences)").use { cursor ->
+            val name = cursor.getColumnIndexOrThrow("name")
+            val type = cursor.getColumnIndexOrThrow("type")
+            val notNull = cursor.getColumnIndexOrThrow("notnull")
+            val default = cursor.getColumnIndexOrThrow("dflt_value")
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(notNull) == 1 && cursor.isNull(default)) {
+                    required += cursor.getString(name) to cursor.getString(type)
+                }
+            }
+        }
+        val values = required.map { (column, type) ->
+            when {
+                column == "id" -> "0"
+                type.equals("TEXT", ignoreCase = true) -> "''"
+                else -> "0"
+            }
+        }
+        db.execSQL(
+            "INSERT INTO user_preferences (${required.joinToString { it.first }}) VALUES (${values.joinToString()})",
+        )
     }
 
     companion object {
