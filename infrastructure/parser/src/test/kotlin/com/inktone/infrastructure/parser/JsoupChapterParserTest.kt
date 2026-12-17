@@ -384,6 +384,34 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un retrait de fin se lit en em et en pourcentage, une citation en a un par defaut`() {
+        val html = "<html><head><style>.sig { margin-right: 3em } .etroit { margin-right: 10% }</style></head><body>" +
+            "<p>Un long paragraphe de texte courant, le plus long du chapitre.</p><p class=\"sig\">Signature.</p>" +
+            "<p class=\"etroit\">Etroit.</p><blockquote><p>Citation.</p></blockquote></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(0f, 3f, 0f, 2f), blocks.map { it.endIndentEm })
+        assertEquals(listOf(0f, 0f, 0.1f, 0f), blocks.map { it.endIndentFraction })
+    }
+
+    @Test
+    fun `une marge de fin commune releve de la page`() {
+        val html = "<html><head><style>.page { margin: 0 5% } p { margin-right: 1em }</style></head><body><div class=\"page\">" +
+            "<p>Un long paragraphe de texte courant.</p><blockquote><p>Citation</p></blockquote></div></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(0f, 0f), blocks.map { it.endIndentFraction })
+        assertEquals(listOf(0f, 2f), blocks.map { it.endIndentEm })
+    }
+
+    @Test
+    fun `dans un texte de droite a gauche, la marge de gauche est celle de fin`() {
+        val html = "<html dir=\"rtl\"><head><style>.cite { margin-left: 4em }</style></head><body>" +
+            "<p>Premier paragraphe assez long du chapitre.</p><p class=\"cite\">Citation.</p></body></html>"
+        val blocks = paragraphs(parseWithCss(html))
+        assertEquals(listOf(0f, 4f), blocks.map { it.endIndentEm })
+        assertEquals(listOf(0f, 0f), blocks.map { it.startIndentEm })
+    }
+
+    @Test
     fun `dans un texte de droite a gauche, la marge de droite est celle du debut`() {
         val html = "<html><head><style>.cite { margin-right: 2em; margin-left: 5em }</style></head><body dir=\"rtl\">" +
             "<p>Premier paragraphe assez long du chapitre.</p><p>Deuxieme paragraphe assez long du chapitre.</p>" +

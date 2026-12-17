@@ -194,7 +194,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 31 : polices intégrées en WOFF 1 retenues.
          * 32 : retraits en pourcentage de la largeur du texte.
          * 33 : marges verticales en pourcentage, résolues à la largeur du texte.
+         * 34 : retrait de fin des paragraphes (`margin-right`).
          */
-        const val PARSER_VERSION = 33
+        const val PARSER_VERSION = 34
     }
 }

@@ -134,6 +134,33 @@ class ChapterTextMeasurerTest {
     }
 
     @Test
+    fun `un paragraphe en retrait de fin se mesure a sa largeur, et decale la suite`() {
+        val text = "Un paragraphe assez long pour passer sur plusieurs lignes, plus encore une fois resserre."
+        val after = "Apres."
+        fun measure(endIndentEm: Float): ChapterMeasurement {
+            val afterStart = text.length + 1
+            val blocks = listOf(
+                BookBlock.ParagraphBlock(StyledText.plain(text), 0 until text.length, endIndentEm = endIndentEm),
+                BookBlock.ParagraphBlock(StyledText.plain(after), afterStart until afterStart + after.length),
+            )
+            val chapter = Chapter(index = 0, href = "r.xhtml", title = null, content = ChapterContent.Rich(blocks))
+            return measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 400)
+        }
+        val plain = measure(0f)
+        val narrow = measure(10f)
+
+        val block = narrow.narrowedBlocks.single()
+        assertEquals(0 until text.length, block.offsetRange)
+        assertTrue(block.endIndentPx > 0)
+        assertFalse(block.endOnLeft)
+        assertTrue("plus étroit, il prend plus de lignes", narrow.lines.size > plain.lines.size)
+        val lastOfBlock = narrow.lines.last { it.startOffset <= block.offsetRange.last }
+        val afterLine = narrow.lines.single { it.startOffset == text.length + 1 }
+        assertEquals("la suite part sous le paragraphe", lastOfBlock.bottom, afterLine.top, 0.01f)
+        assertTrue(plain.narrowedBlocks.isEmpty())
+    }
+
+    @Test
     fun `une rangee de tableau est une seule ligne, haute de sa cellule la plus haute`() {
         val before = "Avant le tableau."
         val rowText = "Court\u2003Une cellule bien plus longue qui passe sur plusieurs lignes dans sa colonne."

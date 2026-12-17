@@ -70,6 +70,8 @@ sealed class BookBlock {
      *   paragraphes du chapitre : saut de scène, début de section.
      * @param firstLineIndentFraction et [startIndentFraction] : parts des deux retraits posées en
      *   pourcentage par le livre, en fraction de la largeur du texte, que seul le rendu connaît.
+     * @param endIndentEm et [endIndentFraction] : retrait de tout le bloc depuis le bord de fin
+     *   (citation resserrée des deux côtés, signature), en em et en fraction de la largeur du texte.
      */
     data class ParagraphBlock(
         val richText: StyledText,
@@ -85,6 +87,8 @@ sealed class BookBlock {
         val spaceBefore: SpaceBefore? = null,
         override val firstLineIndentFraction: Float = 0f,
         override val startIndentFraction: Float = 0f,
+        val endIndentEm: Float = 0f,
+        val endIndentFraction: Float = 0f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
@@ -109,6 +113,8 @@ sealed class BookBlock {
             require(startIndentFraction + firstLineIndentFraction >= 0f) {
                 "un retrait suspendu ne remonte pas au-delà du bord de début : $firstLineIndentFraction sous $startIndentFraction"
             }
+            require(endIndentEm >= 0f) { "endIndentEm ne peut pas être négatif, reçu: $endIndentEm" }
+            require(endIndentFraction in 0f..1f) { "endIndentFraction hors de [0, 1], reçu: $endIndentFraction" }
         }
     }
 

@@ -120,6 +120,16 @@ class BookBlockTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun `un retrait de fin negatif leve une exception`() {
+        BookBlock.ParagraphBlock(richText = StyledText.plain("Un"), globalOffsetRange = 0..1, endIndentEm = -1f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `un retrait de fin en pourcentage au-dela de la largeur leve une exception`() {
+        BookBlock.ParagraphBlock(richText = StyledText.plain("Un"), globalOffsetRange = 0..1, endIndentFraction = 1.5f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun `un retrait suspendu en pourcentage ne remonte pas au-dela du bord de debut`() {
         BookBlock.ParagraphBlock(
             richText = StyledText.plain("Un"),

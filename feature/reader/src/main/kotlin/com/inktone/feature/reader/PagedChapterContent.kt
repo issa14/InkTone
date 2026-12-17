@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -661,7 +662,7 @@ internal fun PagedChapterContent(
                                     onClick = onPageTap,
                                     onAnnotationTapped = onPageAnnotationTap,
                                 )
-                            } else if (currentMeasurement.hasTableRowIn(column.offsetRange)) {
+                            } else if (currentMeasurement.hasOwnLayoutIn(column.offsetRange)) {
                                 PagedTextFlow(
                                     measurement = currentMeasurement,
                                     offsetRange = column.offsetRange,
@@ -746,7 +747,7 @@ internal fun PagedChapterContent(
                     }
                 } else if (pageImage != null) {
                     PagedImage(image = pageImage, publicationId = publicationId, onClick = onPageTap)
-                } else if (currentMeasurement.hasTableRowIn(pageOffsetRange)) {
+                } else if (currentMeasurement.hasOwnLayoutIn(pageOffsetRange)) {
                     CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                         Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onPageTap() } }) {
                             PagedTextFlow(
@@ -943,7 +944,7 @@ private fun ThresholdPage(
     }
     val pageOffsetRange = pagination.pageOffsetRange(chapterIndex, pageIndex)
     if (pageOffsetRange.isEmpty()) return
-    if (measurement.hasTableRowIn(pageOffsetRange)) {
+    if (measurement.hasOwnLayoutIn(pageOffsetRange)) {
         val none = remember { mutableStateOf<IntRange?>(null) }
         PagedTextFlow(
             measurement = measurement,
@@ -1153,12 +1154,15 @@ private fun PagedMixedPage(
     }
 }
 
-private fun ChapterMeasurement.hasTableRowIn(range: IntRange): Boolean =
-    !range.isEmpty() && tableRows.any { it.offsetRange.first <= range.last && it.offsetRange.last >= range.first }
+/** Vrai si [range] touche une partie mise en page à sa propre largeur : rangée de tableau, paragraphe en retrait de fin. */
+private fun ChapterMeasurement.hasOwnLayoutIn(range: IntRange): Boolean =
+    !range.isEmpty() && (tableRows.map { it.offsetRange } + narrowedBlocks.map { it.offsetRange })
+        .any { it.first <= range.last && it.last >= range.first }
 
 /**
- * Texte d'une plage de page, ses rangées de tableau dessinées en grille : chaque partie garde la
- * hauteur que la mesure lui a donnée ([ChapterMeasurement.tableRows]).
+ * Texte d'une plage de page, ses rangées de tableau dessinées en grille et ses paragraphes en
+ * retrait de fin à leur largeur : chaque partie garde la hauteur que la mesure lui a donnée
+ * ([ChapterMeasurement.tableRows], [ChapterMeasurement.narrowedBlocks]).
  */
 @Composable
 private fun PagedTextFlow(
@@ -1182,7 +1186,9 @@ private fun PagedTextFlow(
     onClick: () -> Unit,
     onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
 ) {
-    val parts = remember(measurement, offsetRange) { pageParts(offsetRange, measurement.tableRows, measurement.annotatedString) }
+    val parts = remember(measurement, offsetRange) {
+        pageParts(offsetRange, measurement.tableRows, measurement.annotatedString, measurement.narrowedBlocks)
+    }
     val density = LocalDensity.current
     Column(modifier = Modifier.fillMaxWidth()) {
         parts.forEach { part ->
@@ -1207,6 +1213,10 @@ private fun PagedTextFlow(
                     onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
                     onClick = onClick,
                     onAnnotationTapped = onAnnotationTapped,
+                    modifier = part.narrowed?.let { block ->
+                        val inset = with(density) { block.endIndentPx.toDp() }
+                        Modifier.fillMaxWidth().then(if (block.endOnLeft) Modifier.absolutePadding(left = inset) else Modifier.absolutePadding(right = inset))
+                    } ?: Modifier.fillMaxWidth(),
                 )
 
                 is PagePart.Row -> {

@@ -103,6 +103,22 @@ object BookBlockStyleMapper {
         return TextIndent(firstLine = (start + first).em, restLine = start.em)
     }
 
+    /**
+     * Retrait de fin de [block], en em de son propre texte, [columnWidthEm] étant la largeur du texte
+     * dans cette unité ; 0 pour une rangée de tableau, qui a sa propre largeur. Partagé par le
+     * défilement et la mesure des pages, qui doivent couper les lignes au même endroit. Borné pour
+     * laisser au texte [MIN_TEXT_SHARE] de la largeur, retrait de début compris.
+     */
+    fun endIndentFor(block: BookBlock.ParagraphBlock, columnWidthEm: Float): Float {
+        val end = block.endIndentEm + block.endIndentFraction * columnWidthEm
+        if (end <= 0f || block.tableRow != null) return 0f
+        val start = block.startIndentEm + block.startIndentFraction * columnWidthEm
+        return end.coerceAtMost((columnWidthEm * (1f - MIN_TEXT_SHARE) - start).coerceAtLeast(0f))
+    }
+
+    /** Le retrait de fin est à gauche pour un bloc écrit de droite à gauche, comme le lit le parseur. */
+    fun endIndentOnLeft(block: BookBlock): Boolean = block.direction == BlockDirection.RTL
+
     /** Agrandissement d'un titre de niveau [level] ; partagé avec le mode paginé. */
     fun headingScale(level: Int): Float = when (level) {
         1 -> 1.5f
@@ -246,4 +262,7 @@ object BookBlockStyleMapper {
 
     /** Taille d'une petite capitale synthétisée, en em : celle d'un navigateur. */
     private const val SMALL_CAPS_SCALE = 0.8f
+
+    /** Part de la largeur que les retraits de début et de fin laissent toujours au texte. */
+    private const val MIN_TEXT_SHARE = 0.4f
 }

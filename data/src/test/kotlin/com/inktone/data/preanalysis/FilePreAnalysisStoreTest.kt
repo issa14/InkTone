@@ -131,6 +131,8 @@ class FilePreAnalysisStoreTest {
             spaceBefore = SpaceBefore(listOf(BookLength(1f), BookLength(0f, 0.05f)), listOf(BookLength(0.5f))),
             startIndentFraction = 0.1f,
             firstLineIndentFraction = 0.05f,
+            endIndentEm = 2f,
+            endIndentFraction = 0.08f,
         )
         store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(row)))))
 

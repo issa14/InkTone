@@ -32,6 +32,7 @@ import com.inktone.feature.reader.rendering.TABLE_ROW_PADDING_EM
 import com.inktone.feature.reader.rendering.TABLE_COLUMN_GAP_EM
 import com.inktone.domain.model.TableCell
 import androidx.compose.ui.unit.Density
+import kotlin.math.roundToInt
 
 /**
  * Résultat de la mesure d'un chapitre — entier ou d'un préfixe borné
@@ -54,7 +55,16 @@ data class ChapterMeasurement(
     val imageAnchors: List<ImageAnchor> = emptyList(),
     /** Rangées de tableau, chacune mesurée comme une seule ligne de [lines], dans l'ordre du texte. */
     val tableRows: List<MeasuredTableRow> = emptyList(),
+    /** Paragraphes en retrait de fin, mesurés à leur largeur, dans l'ordre du texte. */
+    val narrowedBlocks: List<NarrowedBlock> = emptyList(),
 )
+
+/**
+ * Paragraphe plus étroit que la colonne, de [endIndentPx] du côté de fin : un retrait que
+ * `TextIndent` ne sait pas poser. Ses lignes de [ChapterMeasurement.lines] sont celles de cette
+ * largeur, et ses pages le dessinent à part, à la même largeur.
+ */
+data class NarrowedBlock(val offsetRange: IntRange, val endIndentPx: Int, val endOnLeft: Boolean)
 
 /**
  * Rangée de tableau en mode Pages : une ligne du moteur de pagination, haute de sa cellule la plus
@@ -323,8 +333,9 @@ class ChapterTextMeasurer(
             coversAllText = boundedBlocks.size == textBlocks.size,
             textLength = fullAnnotatedString.length,
         )
-        val (lines, tableRows) = layoutTableRows(content.blocks, textBlockStarts, fullAnnotatedString, allLines, baseStyle, maxWidthPx)
-        return ChapterMeasurement(fullAnnotatedString, lines, allSentenceOffsets, images, anchors, tableRows)
+        val (narrowLines, narrowedBlocks) = layoutNarrowedBlocks(content.blocks, textBlockStarts, fullAnnotatedString, allLines, baseStyle, maxWidthPx)
+        val (lines, tableRows) = layoutTableRows(content.blocks, textBlockStarts, fullAnnotatedString, narrowLines, baseStyle, maxWidthPx)
+        return ChapterMeasurement(fullAnnotatedString, lines, allSentenceOffsets, images, anchors, tableRows, narrowedBlocks)
     }
 
     /**
@@ -405,6 +416,61 @@ class ChapterTextMeasurer(
         }
         while (cursor < lines.size) result += lines[cursor++].shiftedBy(shift)
         return result to measuredRows
+    }
+
+    /**
+     * Remplace les lignes de chaque paragraphe en retrait de fin par celles du paragraphe mesuré
+     * seul à sa largeur, et décale d'autant les lignes qui suivent. Son style de paragraphe propre
+     * ([hasOwnParagraphStyle]) le borne : mesuré seul, il garde retraits et interligne.
+     */
+    private fun layoutNarrowedBlocks(
+        blocks: List<BookBlock>,
+        textBlockStarts: Map<Int, Int>,
+        text: AnnotatedString,
+        lines: List<LineGeometry>,
+        baseStyle: TextStyle,
+        maxWidthPx: Int,
+    ): Pair<List<LineGeometry>, List<NarrowedBlock>> {
+        val em = emPx(baseStyle, density)
+        val narrowed = blocks.withIndex().mapNotNull { (index, block) ->
+            val start = textBlockStarts[index] ?: return@mapNotNull null
+            val paragraph = block as? BookBlock.ParagraphBlock ?: return@mapNotNull null
+            val blockEm = em * paragraph.fontScale
+            val endPx = (BookBlockStyleMapper.endIndentFor(paragraph, maxWidthPx / blockEm) * blockEm).roundToInt()
+            if (endPx <= 0) return@mapNotNull null
+            NarrowedBlock(start until start + paragraph.richText.plainText.length, endPx, BookBlockStyleMapper.endIndentOnLeft(paragraph))
+        }
+        if (narrowed.isEmpty()) return lines to emptyList()
+
+        val result = ArrayList<LineGeometry>(lines.size)
+        var shift = 0f
+        var cursor = 0
+        for (block in narrowed) {
+            while (cursor < lines.size && lines[cursor].startOffset < block.offsetRange.first) {
+                result += lines[cursor++].shiftedBy(shift)
+            }
+            val first = cursor
+            while (cursor < lines.size && lines[cursor].startOffset <= block.offsetRange.last) cursor++
+            if (cursor == first) continue
+            val alone = measureBuilt(
+                text.subSequence(block.offsetRange.first, block.offsetRange.last + 1),
+                emptyList(),
+                baseStyle,
+                maxWidthPx - block.endIndentPx,
+            ).lines
+            val top = lines[first].top + shift
+            alone.forEach { line ->
+                result += line.copy(
+                    top = top + line.top,
+                    bottom = top + line.bottom,
+                    startOffset = line.startOffset + block.offsetRange.first,
+                    endOffset = line.endOffset + block.offsetRange.first,
+                )
+            }
+            shift += (alone.lastOrNull()?.bottom ?: 0f) - (lines[cursor - 1].bottom - lines[first].top)
+        }
+        while (cursor < lines.size) result += lines[cursor++].shiftedBy(shift)
+        return result to narrowed
     }
 
     private fun LineGeometry.shiftedBy(dy: Float): LineGeometry = if (dy == 0f) this else copy(top = top + dy, bottom = bottom + dy)
@@ -604,7 +670,8 @@ class ChapterTextMeasurer(
         block is BookBlock.HeadingBlock || block.alignment != BlockAlignment.START ||
             block.firstLineIndentEm != 0f || block.startIndentEm > 0f || block.fontScale != 1f ||
             block.firstLineIndentFraction != 0f || block.startIndentFraction > 0f ||
-            block.direction != BlockDirection.AUTO
+            block.direction != BlockDirection.AUTO ||
+            (block is BookBlock.ParagraphBlock && (block.endIndentEm > 0f || block.endIndentFraction > 0f))
 
     /**
      * Séparateur placé à la fin de [block], dans son style. Une frontière de `ParagraphStyle`

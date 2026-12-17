@@ -61,11 +61,10 @@ découlent pour la plupart.
   horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les polices intégrées en WOFF 2 (compressées en Brotli, qu'Android
-  ne décode pas ; aucune dans la bibliothèque Calibre), les marges de
-  fin (`margin-right` : Compose n'a pas de retrait de fin de paragraphe ;
-  elles comptent seulement dans la largeur où se résout un pourcentage
-  imbriqué) et les marges intérieures du haut et du bas (`padding-top`,
-  `padding-bottom` ; `.div-dedi { padding-top: 40% }` dans 13 livres).
+  ne décode pas ; aucune dans la bibliothèque Calibre) et les marges
+  intérieures du haut et du bas (`padding-top`, `padding-bottom` ;
+  `.div-dedi { padding-top: 40% }` dans 13 livres). Le retrait de fin ne
+  s'applique qu'aux paragraphes, pas aux titres.
 - **Espaces verticaux seulement entre deux paragraphes** : `normalizeSpacing`
   (`JsoupChapterParser.kt`) ne pose d'espace qu'entre deux `ParagraphBlock`.
   La marge d'un début de fichier (`.div-chap { margin-top: 30% }`, qui

@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -171,11 +172,9 @@ fun BookBlockItem(
             )
         } else {
             val columnWidthPx = LocalTextColumnWidthPx.current
-            val textStyle = BookBlockStyleMapper.textStyleFor(
-                block,
-                baseTextStyle,
-                columnWidthEm = columnWidthPx / (emPx(baseTextStyle, density) * block.fontScale),
-            )
+            val blockEmPx = emPx(baseTextStyle, density) * block.fontScale
+            val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle, columnWidthEm = columnWidthPx / blockEmPx)
+            val endIndent = with(density) { (BookBlockStyleMapper.endIndentFor(block, columnWidthPx / blockEmPx) * blockEmPx).toDp() }
             val linkColor = LocalLinkColor.current
             val bookFonts = LocalBookFonts.current
             val blockText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
@@ -200,7 +199,7 @@ fun BookBlockItem(
                 onAnnotationTapped = onAnnotationTapped,
                 isReadingRulerEnabled = isReadingRulerEnabled,
                 onCurrentLineY = onCurrentLineY,
-                modifier = modifier,
+                modifier = if (BookBlockStyleMapper.endIndentOnLeft(block)) modifier.absolutePadding(left = endIndent) else modifier.absolutePadding(right = endIndent),
             )
         }
 

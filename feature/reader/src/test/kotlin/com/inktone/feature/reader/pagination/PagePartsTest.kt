@@ -24,6 +24,21 @@ class PagePartsTest {
     }
 
     @Test
+    fun `un paragraphe en retrait de fin est une partie a sa largeur, coupee par la page`() {
+        val text = "Avant\nCitation longue\nApres"
+        val narrowed = NarrowedBlock(6..20, endIndentPx = 40, endOnLeft = false)
+        assertEquals(
+            listOf(PagePart.Text(0..4), PagePart.Text(6..20, narrowed), PagePart.Text(22..26)),
+            pageParts(0..26, emptyList(), text, listOf(narrowed)),
+        )
+        assertEquals(
+            "la page commence au milieu du paragraphe",
+            listOf(PagePart.Text(10..20, narrowed), PagePart.Text(22..26)),
+            pageParts(10..26, emptyList(), text, listOf(narrowed)),
+        )
+    }
+
+    @Test
     fun `une rangee hors de la page est ignoree`() {
         val text = "A B\nSuite"
         assertEquals(listOf(PagePart.Text(4..8)), pageParts(4..8, listOf(row(0..2)), text))
