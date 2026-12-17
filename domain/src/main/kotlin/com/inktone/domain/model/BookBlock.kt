@@ -48,6 +48,12 @@ sealed class BookBlock {
     open val direction: BlockDirection get() = BlockDirection.AUTO
 
     /**
+     * Espace propre au-dessus du bloc, au-delà de l'écart que le lecteur y met : saut de scène,
+     * début de section, titre descendu. Au-dessus du premier bloc, c'est l'espace en tête du chapitre.
+     */
+    open val spaceBefore: SpaceBefore? get() = null
+
+    /**
      * Paragraphe de texte avec styles inline.
      *
      * @param richText Texte enrichi du paragraphe.
@@ -84,7 +90,7 @@ sealed class BookBlock {
         override val fontScale: Float = 1f,
         val tableRow: TableRow? = null,
         override val direction: BlockDirection = BlockDirection.AUTO,
-        val spaceBefore: SpaceBefore? = null,
+        override val spaceBefore: SpaceBefore? = null,
         override val firstLineIndentFraction: Float = 0f,
         override val startIndentFraction: Float = 0f,
         val endIndentEm: Float = 0f,
@@ -125,6 +131,7 @@ sealed class BookBlock {
      * @param richText Texte enrichi du titre.
      * @param globalOffsetRange Offsets dans le texte concaténé du chapitre.
      * @param alignment centrage ou alignement à droite posé par le livre (audit UX D16).
+     * @param spaceBefore espace au-dessus du titre, au-delà de celui que le lecteur met avant un titre.
      */
     data class HeadingBlock(
         val level: Int,
@@ -132,6 +139,7 @@ sealed class BookBlock {
         override val globalOffsetRange: IntRange,
         override val alignment: BlockAlignment = BlockAlignment.START,
         override val direction: BlockDirection = BlockDirection.AUTO,
+        override val spaceBefore: SpaceBefore? = null,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 20
@@ -151,12 +159,14 @@ sealed class BookBlock {
      * @param alt Texte alternatif pour l'accessibilité.
      * @param intrinsicWidth Largeur intrinsèque en px, déclarée ou décodée, ou null.
      * @param intrinsicHeight Hauteur intrinsèque en px, déclarée ou décodée, ou null.
+     * @param spaceBefore espace au-dessus de l'image, au-delà de celui que le lecteur met autour d'une image.
      */
     data class ImageBlock(
         val href: String,
         val alt: String? = null,
         val intrinsicWidth: Int? = null,
         val intrinsicHeight: Int? = null,
+        override val spaceBefore: SpaceBefore? = null,
     ) : BookBlock() {
         override val approxByteSize: Int = (href.length * 2) + (alt?.length?.times(2) ?: 0) + 32
         override val globalOffsetRange: IntRange? = null
@@ -192,12 +202,17 @@ data class BookLength(val em: Float, val fraction: Float = 0f) {
 }
 
 /**
- * Espace propre au-dessus d'un paragraphe : l'écart que le livre y pose, moins l'écart courant
- * entre deux paragraphes du chapitre, qui relève du lecteur. Chacun est la plus grande de ses
- * marges, fusionnées comme dans un navigateur : une marge en em et une en pourcentage ne se
- * départagent qu'à une largeur donnée.
+ * Espace propre au-dessus d'un bloc : l'écart que le livre y pose, moins l'écart que le lecteur y
+ * met déjà ([usual] : l'écart courant entre deux paragraphes du chapitre, ou ce qu'un navigateur
+ * met autour d'un titre). Chacun est la plus grande de ses longueurs, marges fusionnées comme dans
+ * un navigateur : une marge en em et une en pourcentage ne se départagent qu'à une largeur donnée.
  */
-data class SpaceBefore(val gap: List<BookLength>, val usual: List<BookLength> = listOf(BookLength(0f))) {
+data class SpaceBefore(
+    val gap: List<BookLength>,
+    val usual: List<BookLength> = listOf(BookLength(0f)),
+    /** Espace en tête de chapitre, où un livre descend volontiers son titre d'un tiers de page. */
+    val atChapterStart: Boolean = false,
+) {
     init {
         require(gap.isNotEmpty()) { "un écart a au moins une marge" }
         require(usual.isNotEmpty()) { "l'écart courant a au moins une marge" }
@@ -206,15 +221,18 @@ data class SpaceBefore(val gap: List<BookLength>, val usual: List<BookLength> = 
     /** Espace en em du texte courant dans une colonne de [columnWidthEm] em ; `0` quand il ne se distingue pas de l'écart courant. */
     fun inEm(columnWidthEm: Float): Float {
         val space = Math.round((gap.maxOf { it.inEm(columnWidthEm) } - usual.maxOf { it.inEm(columnWidthEm) }) * 10f) / 10f
-        return if (space < MIN_EM) 0f else minOf(space, MAX_EM)
+        return if (space < MIN_EM) 0f else minOf(space, if (atChapterStart) MAX_CHAPTER_START_EM else MAX_EM)
     }
 
     companion object {
         /** Écart en dessous duquel un espace propre ne se distingue pas de l'écart courant. */
         const val MIN_EM = 0.5f
 
-        /** Espace le plus grand : au-delà, une page de téléphone se viderait. */
+        /** Espace le plus grand dans le texte : au-delà, une page de téléphone se viderait. */
         const val MAX_EM = 4f
+
+        /** Espace le plus grand en tête de chapitre : un tiers de page de téléphone environ. */
+        const val MAX_CHAPTER_START_EM = 10f
     }
 }
 

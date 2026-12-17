@@ -107,7 +107,7 @@ class JsoupChapterParser {
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
         anchorSink.set(anchors)
         imageSizeSource.set(loadImageSize)
-        val margins = mutableMapOf<Int, BlockMargins>()
+        val margins = mutableMapOf<Any, BlockMargins>()
         marginSink.set(margins)
         val blocks = try {
             normalizeSpacing(normalizeEndIndents(normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref)))), margins)
@@ -223,6 +223,8 @@ class JsoupChapterParser {
             effect.direction?.let { element.attr(DIRECTION_ATTRIBUTE, it.name) }
             effect.marginTop?.let { element.attr(MARGIN_TOP_ATTRIBUTE, it.encode()) }
             effect.marginBottom?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.encode()) }
+            effect.paddingTop?.let { element.attr(PADDING_TOP_ATTRIBUTE, it.encode()) }
+            effect.paddingBottom?.let { element.attr(PADDING_BOTTOM_ATTRIBUTE, it.encode()) }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -251,7 +253,7 @@ class JsoupChapterParser {
     private val anchorSink = ThreadLocal<MutableMap<String, Int>?>()
 
     /** Marges verticales des paragraphes pendant [parse], en em du texte courant, par offset de début. */
-    private val marginSink = ThreadLocal<MutableMap<Int, BlockMargins>?>()
+    private val marginSink = ThreadLocal<MutableMap<Any, BlockMargins>?>()
 
     /** Lecteur de taille d'image du chapitre en cours, par fil comme [anchorSink]. */
     private val imageSizeSource = ThreadLocal<((String) -> ImageSize?)?>()
@@ -589,32 +591,77 @@ class JsoupChapterParser {
         else -> 0f
     }
 
-    /** Marges verticales notées sur un paragraphe : celles qui le touchent en haut et en bas. */
+    /** Marges verticales notées sur un bloc : celles qui le touchent en haut et en bas. */
     private class BlockMargins {
-        val top = mutableListOf<CssLength>()
-        val bottom = mutableListOf<CssLength>()
+        val top = Edge()
+        val bottom = Edge()
     }
 
     /**
-     * Note les marges verticales de [element], dans la taille du texte courant : celle du haut sur
-     * son premier paragraphe, celle du bas sur le dernier. Sans CSS, celles d'un navigateur. Celles
-     * d'un conteneur fusionnent avec celles de son premier et de son dernier enfant. Un pourcentage
-     * se rapporte, comme dans un navigateur, à la largeur du bloc conteneur.
+     * Bord d'un bloc vu de l'extérieur. Les marges qui le touchent fusionnent ([open]) jusqu'à ce
+     * qu'une marge intérieure les sépare de celles d'au-delà : elles s'ajoutent alors à elle, et le
+     * tout ne fusionne plus ([sealed]).
+     */
+    private class Edge {
+        val open = mutableListOf<CssLength>()
+        var sealed: List<CssLength> = listOf(CssLength.ZERO)
+
+        fun seal(padding: CssLength) {
+            sealed = sums(sums(sealed, open.ifEmpty { listOf(CssLength.ZERO) }), listOf(padding))
+            open.clear()
+        }
+    }
+
+    /** Clé des marges d'un bloc : ses offsets pour un bloc de texte, qui se recopie ; l'objet même pour une image. */
+    private fun marginKeyOf(block: BookBlock): Any? = when (block) {
+        is BookBlock.ParagraphBlock, is BookBlock.HeadingBlock -> block.globalOffsetRange?.first
+        is BookBlock.ImageBlock -> IdentityKey(block)
+        BookBlock.SeparatorBlock -> null
+    }
+
+    private class IdentityKey(val block: BookBlock) {
+        override fun equals(other: Any?) = other is IdentityKey && other.block === block
+        override fun hashCode() = System.identityHashCode(block)
+    }
+
+    /**
+     * Note les marges verticales de [element], dans la taille du texte courant : celles du haut sur
+     * son premier bloc, celles du bas sur le dernier. Sans CSS, celles d'un navigateur. Celles d'un
+     * conteneur fusionnent avec celles de son premier et de son dernier enfant, sauf à en être
+     * séparées par une marge intérieure. Un pourcentage se rapporte, comme dans un navigateur, à la
+     * largeur du bloc conteneur.
      */
     private fun recordVerticalMargins(element: Element, blocks: List<BookBlock>) {
         val sink = marginSink.get() ?: return
-        val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
-        if (paragraphs.isEmpty()) return
-        val default = CssLength(if (element.normalName() in DEFAULT_VERTICAL_MARGIN_TAGS) 1f else 0f)
-        val scale = computedScale(element)
+        val keyed = blocks.mapNotNull { marginKeyOf(it) }
+        if (keyed.isEmpty()) return
+        val name = element.normalName()
+        val headingLevel = name.takeIf { it.length == 2 && it[0] == 'h' }?.get(1)?.digitToIntOrNull()?.takeIf { it in 1..6 }
+        // Les em d'un titre sont ceux de sa taille : celle de son CSS, sinon celle d'un navigateur.
+        val scale = if (headingLevel != null && !element.hasAttr(FONT_SIZE_ATTRIBUTE)) {
+            computedScale(element) * UA_HEADING_SIZES[headingLevel - 1]
+        } else {
+            computedScale(element)
+        }
+        val default = CssLength(
+            when {
+                headingLevel != null -> UA_HEADING_MARGINS[headingLevel - 1]
+                name in DEFAULT_VERTICAL_MARGIN_TAGS -> 1f
+                else -> 0f
+            },
+        )
         val containerWidth = element.parent()?.let { horizontalBoxOf(it).width } ?: CssLength(0f, 1f)
-        fun margin(attribute: String): CssLength {
-            val declared = CssLength.decode(element.attr(attribute)) ?: default
+        fun length(attribute: String, fallback: CssLength): CssLength {
+            val declared = CssLength.decode(element.attr(attribute)) ?: fallback
             val resolved = CssLength(declared.em * scale) + containerWidth * declared.fraction
             return CssLength(Math.round(resolved.em * 10f) / 10f, round3(resolved.fraction))
         }
-        sink.getOrPut(paragraphs.first().globalOffsetRange.first) { BlockMargins() }.top.collapse(margin(MARGIN_TOP_ATTRIBUTE))
-        sink.getOrPut(paragraphs.last().globalOffsetRange.first) { BlockMargins() }.bottom.collapse(margin(MARGIN_BOTTOM_ATTRIBUTE))
+        val top = sink.getOrPut(keyed.first()) { BlockMargins() }.top
+        length(PADDING_TOP_ATTRIBUTE, CssLength.ZERO).takeIf { it != CssLength.ZERO }?.let { top.seal(it) }
+        top.open.collapse(length(MARGIN_TOP_ATTRIBUTE, default))
+        val bottom = sink.getOrPut(keyed.last()) { BlockMargins() }.bottom
+        length(PADDING_BOTTOM_ATTRIBUTE, CssLength.ZERO).takeIf { it != CssLength.ZERO }?.let { bottom.seal(it) }
+        bottom.open.collapse(length(MARGIN_BOTTOM_ATTRIBUTE, default))
     }
 
     /**
@@ -629,33 +676,54 @@ class JsoupChapterParser {
     }
 
     /**
-     * Espace au-dessus de chaque paragraphe qui en suit un autre : leurs marges fusionnées comme
-     * dans un navigateur, moins l'écart le plus courant du chapitre, qui relève du lecteur. Reste
-     * ce que le livre marque d'un écart propre : saut de scène, début de section.
+     * Espace au-dessus de chaque bloc : les marges qui le séparent du précédent, fusionnées comme
+     * dans un navigateur, moins l'écart que le lecteur y met déjà. Entre deux paragraphes, c'est
+     * l'écart le plus courant du chapitre ; autour d'un titre, au moins ce qu'un navigateur y met,
+     * le lecteur ayant le sien. Reste ce que le livre marque d'un écart propre : saut de scène,
+     * début de section, titre descendu. Le premier bloc reçoit l'espace de tête du chapitre.
      */
-    private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Int, BlockMargins>): List<BookBlock> {
+    private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Any, BlockMargins>): List<BookBlock> {
         if (margins.isEmpty()) return blocks
-        fun marginsOf(block: BookBlock) = margins[block.globalOffsetRange?.first ?: -1]
-        val gaps = blocks.indices.drop(1).mapNotNull { index ->
-            val previous = blocks[index - 1] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
-            val current = blocks[index] as? BookBlock.ParagraphBlock ?: return@mapNotNull null
-            val gap = mutableListOf(CssLength.ZERO)
-            (marginsOf(previous)?.bottom.orEmpty() + marginsOf(current)?.top.orEmpty()).forEach { gap.collapse(it) }
-            index to gap.toList()
+        fun marginsOf(block: BookBlock) = marginKeyOf(block)?.let { margins[it] }
+        fun gapBetween(previous: BookBlock?, current: BookBlock): List<CssLength> {
+            val above = previous?.let { marginsOf(it)?.bottom }
+            val below = marginsOf(current)?.top
+            val open = mutableListOf(CssLength.ZERO)
+            (above?.open.orEmpty() + below?.open.orEmpty()).forEach { open.collapse(it) }
+            return sums(sums(above?.sealed ?: listOf(CssLength.ZERO), open), below?.sealed ?: listOf(CssLength.ZERO))
         }
-        if (gaps.isEmpty()) return blocks
-        val usual = gaps.groupBy({ it.second }, { (blocks[it.first] as BookBlock.ParagraphBlock).richText.plainText.length })
-            .maxBy { (_, lengths) -> lengths.sum() }.key
+        val gaps = blocks.indices.mapNotNull { index ->
+            val current = blocks[index]
+            if (marginKeyOf(current) == null) return@mapNotNull null
+            val previous = blocks.getOrNull(index - 1)
+            if (previous != null && marginKeyOf(previous) == null) return@mapNotNull null
+            index to gapBetween(previous, current)
+        }
+        val paragraphGaps = gaps.filter { (index, _) -> index > 0 && blocks[index] is BookBlock.ParagraphBlock && blocks[index - 1] is BookBlock.ParagraphBlock }
+        val usual = paragraphGaps.groupBy({ it.second }, { (blocks[it.first] as BookBlock.ParagraphBlock).richText.plainText.length })
+            .maxByOrNull { (_, lengths) -> lengths.sum() }?.key ?: listOf(CssLength.ZERO)
         val result = blocks.toMutableList()
         for ((index, gap) in gaps) {
-            if (gap == usual) continue
-            val space = SpaceBefore(gap.map { BookLength(it.em, it.fraction) }, usual.map { BookLength(it.em, it.fraction) })
+            val baseline = usual.toMutableList()
+            (blocks[index] as? BookBlock.HeadingBlock)?.let { baseline.collapse(CssLength(uaHeadingMarginEm(it.level))) }
+            (blocks.getOrNull(index - 1) as? BookBlock.HeadingBlock)?.let { baseline.collapse(CssLength(uaHeadingMarginEm(it.level))) }
+            if (gap == baseline) continue
+            val space = SpaceBefore(gap.map { BookLength(it.em, it.fraction) }, baseline.map { BookLength(it.em, it.fraction) }, atChapterStart = index == 0)
             // Sans pourcentage, l'espace ne dépend pas de la largeur : inutile de garder ce qui ne se verra pas.
-            val widthDependent = (gap + usual).any { it.fraction != 0f }
-            if (widthDependent || space.inEm(0f) > 0f) result[index] = (result[index] as BookBlock.ParagraphBlock).copy(spaceBefore = space)
+            val widthDependent = (gap + baseline).any { it.fraction != 0f }
+            if (!widthDependent && space.inEm(0f) <= 0f) continue
+            result[index] = when (val block = result[index]) {
+                is BookBlock.ParagraphBlock -> block.copy(spaceBefore = space)
+                is BookBlock.HeadingBlock -> block.copy(spaceBefore = space)
+                is BookBlock.ImageBlock -> block.copy(spaceBefore = space)
+                BookBlock.SeparatorBlock -> block
+            }
         }
         return result
     }
+
+    /** Marge qu'un navigateur met autour d'un titre de niveau [level], en em du texte courant. */
+    private fun uaHeadingMarginEm(level: Int): Float = Math.round(UA_HEADING_MARGINS[level - 1] * UA_HEADING_SIZES[level - 1] * 10f) / 10f
 
     /**
      * Retraits rapportés à celui du texte courant du chapitre : une marge commune à tout le texte
@@ -2012,9 +2080,17 @@ class JsoupChapterParser {
         private const val FONT_FAMILY_ATTRIBUTE = "data-inktone-font-family"
         private const val NO_EMBEDDED_FONT = "-"
 
-        /** Attributs posés par [applyStyles] : marges du haut et du bas, en [CssLength.encode]. */
+        /** Attributs posés par [applyStyles] : marges et marges intérieures du haut et du bas, en [CssLength.encode]. */
         private const val MARGIN_TOP_ATTRIBUTE = "data-inktone-margin-top"
         private const val MARGIN_BOTTOM_ATTRIBUTE = "data-inktone-margin-bottom"
+        private const val PADDING_TOP_ATTRIBUTE = "data-inktone-padding-top"
+        private const val PADDING_BOTTOM_ATTRIBUTE = "data-inktone-padding-bottom"
+
+        /** Taille d'un titre `h1` à `h6` chez un navigateur, en em du texte courant. */
+        private val UA_HEADING_SIZES = floatArrayOf(2f, 1.5f, 1.17f, 1f, 0.83f, 0.67f)
+
+        /** Marges du haut et du bas d'un titre `h1` à `h6` chez un navigateur, en em du titre. */
+        private val UA_HEADING_MARGINS = floatArrayOf(0.67f, 0.83f, 1f, 1.33f, 1.67f, 2.33f)
 
         /** Éléments qu'un navigateur sépare d'une ligne vide (1 em) quand le CSS n'en dit rien. */
         private val DEFAULT_VERTICAL_MARGIN_TAGS = setOf("p", "blockquote", "pre", "figure")
@@ -2032,3 +2108,12 @@ class JsoupChapterParser {
 
 /** Taille en pixels d'une image de la publication. */
 data class ImageSize(val width: Int, val height: Int)
+
+/** Sommes possibles d'une longueur de [a] et d'une de [b], sans celles qu'une autre dépasse partout. */
+private fun sums(a: List<CssLength>, b: List<CssLength>): List<CssLength> {
+    // Arrondies comme les marges notées : une somme flottante ne doit pas sembler différer d'une marge égale.
+    val all = a.flatMap { x -> b.map { y -> (x + y).let { CssLength(Math.round(it.em * 100f) / 100f, Math.round(it.fraction * 1000f) / 1000f) } } }
+    return all.filter { candidate -> all.none { it != candidate && it.em >= candidate.em && it.fraction >= candidate.fraction } }
+        .distinct()
+        .sortedWith(compareBy({ it.em }, { it.fraction }))
+}

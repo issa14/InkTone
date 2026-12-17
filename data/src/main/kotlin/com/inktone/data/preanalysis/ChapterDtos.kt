@@ -69,7 +69,7 @@ internal data class SentenceDto(
 
 /** Espace propre au-dessus d'un paragraphe ([SpaceBefore]). */
 @Serializable
-internal data class SpaceBeforeDto(val gap: List<BookLengthDto>, val usual: List<BookLengthDto>)
+internal data class SpaceBeforeDto(val gap: List<BookLengthDto>, val usual: List<BookLengthDto>, val atChapterStart: Boolean = false)
 
 @Serializable
 internal data class BookLengthDto(val em: Float, val fraction: Float = 0f)
@@ -197,7 +197,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         listOrdinal = listMarker?.ordinal ?: 1,
         fontScale = fontScale,
         direction = direction.name,
-        spaceBefore = spaceBefore?.let { space -> SpaceBeforeDto(space.gap.map { it.toDto() }, space.usual.map { it.toDto() }) },
+        spaceBefore = spaceBefore?.toDto(),
         firstLineIndentFraction = firstLineIndentFraction,
         startIndentFraction = startIndentFraction,
         endIndentEm = endIndentEm,
@@ -219,6 +219,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         alignment = alignment.name,
         direction = direction.name,
         level = level,
+        spaceBefore = spaceBefore?.toDto(),
     )
     is BookBlock.ImageBlock -> BookBlockDto(
         type = "image",
@@ -226,6 +227,7 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         alt = alt,
         intrinsicWidth = intrinsicWidth,
         intrinsicHeight = intrinsicHeight,
+        spaceBefore = spaceBefore?.toDto(),
     )
     BookBlock.SeparatorBlock -> BookBlockDto(type = "separator")
 }
@@ -241,8 +243,7 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         listMarker = listMarker(),
         fontScale = fontScale.takeIf { it > 0f } ?: 1f,
         direction = directionOrAuto(),
-        spaceBefore = spaceBefore?.takeIf { it.gap.isNotEmpty() && it.usual.isNotEmpty() }
-            ?.let { space -> SpaceBefore(space.gap.map { it.toDomain() }, space.usual.map { it.toDomain() }) },
+        spaceBefore = spaceBefore?.toDomain(),
         startIndentFraction = startIndentFraction.coerceIn(0f, 1f),
         firstLineIndentFraction = firstLineIndentFraction.coerceAtLeast(-startIndentFraction.coerceIn(0f, 1f)),
         endIndentEm = endIndentEm.coerceAtLeast(0f),
@@ -267,15 +268,23 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         globalOffsetRange = range(),
         alignment = alignmentOrStart(),
         direction = directionOrAuto(),
+        spaceBefore = spaceBefore?.toDomain(),
     )
     "image" -> BookBlock.ImageBlock(
         href = requireNotNull(href) { "image sans href" },
         alt = alt,
         intrinsicWidth = intrinsicWidth,
         intrinsicHeight = intrinsicHeight,
+        spaceBefore = spaceBefore?.toDomain(),
     )
     else -> BookBlock.SeparatorBlock
 }
+
+private fun SpaceBefore.toDto() = SpaceBeforeDto(gap.map { it.toDto() }, usual.map { it.toDto() }, atChapterStart)
+
+/** Espace relu ; un espace sans longueur (fichier abîmé) se lit comme aucun. */
+private fun SpaceBeforeDto.toDomain(): SpaceBefore? =
+    takeIf { gap.isNotEmpty() && usual.isNotEmpty() }?.let { SpaceBefore(gap.map { it.toDomain() }, usual.map { it.toDomain() }, atChapterStart) }
 
 private fun BookBlockDto.range(): IntRange {
     val start = requireNotNull(globalOffsetStart) { "bloc de texte sans globalOffsetStart" }

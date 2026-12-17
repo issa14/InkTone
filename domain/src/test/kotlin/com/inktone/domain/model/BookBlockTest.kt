@@ -148,6 +148,14 @@ class BookBlockTest {
         assertEquals("indiscernable de l'ecart courant", 0f, SpaceBefore(listOf(BookLength(0.8f)), listOf(BookLength(0.5f))).inEm(20f))
     }
 
+    @Test
+    fun `l'espace en tete de chapitre a un plafond plus haut`() {
+        val gap = listOf(BookLength(0f, 0.3f))
+        assertEquals(SpaceBefore.MAX_EM, SpaceBefore(gap).inEm(30f))
+        assertEquals(9f, SpaceBefore(gap, atChapterStart = true).inEm(30f))
+        assertEquals(SpaceBefore.MAX_CHAPTER_START_EM, SpaceBefore(gap, atChapterStart = true).inEm(100f))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `un espace propre a au moins une marge`() {
         SpaceBefore(emptyList())

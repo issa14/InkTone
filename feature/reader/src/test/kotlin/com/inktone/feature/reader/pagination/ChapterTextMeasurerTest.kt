@@ -134,6 +134,34 @@ class ChapterTextMeasurerTest {
     }
 
     @Test
+    fun `l'espace de tete et celui qui suit une image ne sont pas des lignes du texte`() {
+        val title = "Titre"
+        val first = "Avant l'image."
+        val second = "Apres l'image."
+        fun measure(withSpaces: Boolean): ChapterMeasurement {
+            fun space(em: Float, start: Boolean = false) = SpaceBefore(listOf(BookLength(em)), atChapterStart = start).takeIf { withSpaces }
+            val firstStart = title.length + 1
+            val secondStart = firstStart + first.length + 1
+            val blocks = listOf(
+                BookBlock.HeadingBlock(1, StyledText.plain(title), 0 until title.length, spaceBefore = space(3f, start = true)),
+                BookBlock.ParagraphBlock(StyledText.plain(first), firstStart until firstStart + first.length),
+                BookBlock.ImageBlock("i.png", intrinsicWidth = 100, intrinsicHeight = 50),
+                BookBlock.ParagraphBlock(StyledText.plain(second), secondStart until secondStart + second.length, spaceBefore = space(2f)),
+            )
+            val chapter = Chapter(index = 0, href = "e.xhtml", title = null, content = ChapterContent.Rich(blocks))
+            return measurer.measure(chapter, TextStyle(fontSize = 20.sp), maxWidthPx = 2000)
+        }
+        val plain = measure(withSpaces = false)
+        val spaced = measure(withSpaces = true)
+
+        assertEquals(plain.annotatedString.text, spaced.annotatedString.text)
+        assertEquals("aucune ligne d'espace avant l'image", plain.lines.size, spaced.lines.size)
+        assertEquals("3 em de 20 px", 60f, spaced.leadingSpacePx, 0.01f)
+        assertEquals("l'espace du paragraphe passe sous l'image", 40f, spaced.imageAnchors.single().spaceAfterPx, 0.01f)
+        assertEquals(0f, spaced.imageAnchors.single().spaceBeforePx, 0f)
+    }
+
+    @Test
     fun `un paragraphe en retrait de fin se mesure a sa largeur, et decale la suite`() {
         val text = "Un paragraphe assez long pour passer sur plusieurs lignes, plus encore une fois resserre."
         val after = "Apres."

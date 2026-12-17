@@ -61,15 +61,8 @@ découlent pour la plupart.
   horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les polices intégrées en WOFF 2 (compressées en Brotli, qu'Android
-  ne décode pas ; aucune dans la bibliothèque Calibre) et les marges
-  intérieures du haut et du bas (`padding-top`, `padding-bottom` ;
-  `.div-dedi { padding-top: 40% }` dans 13 livres). Le retrait de fin ne
+  ne décode pas ; aucune dans la bibliothèque Calibre). Le retrait de fin ne
   s'applique qu'aux paragraphes, pas aux titres.
-- **Espaces verticaux seulement entre deux paragraphes** : `normalizeSpacing`
-  (`JsoupChapterParser.kt`) ne pose d'espace qu'entre deux `ParagraphBlock`.
-  La marge d'un début de fichier (`.div-chap { margin-top: 30% }`, qui
-  descend un titre de chapitre) et celles qui touchent un titre ou une image
-  sont perdues.
 - **Couleurs du livre ignorées** : tailles, marges et retraits du livre sont
   toujours rendus, et ses polices intégrées avec le choix « Police du livre » ;
   ses couleurs (`color`) jamais. Les rendre exigerait de garantir leur

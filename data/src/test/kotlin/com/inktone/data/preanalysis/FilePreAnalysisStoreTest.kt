@@ -141,6 +141,21 @@ class FilePreAnalysisStoreTest {
     }
 
     @Test
+    fun `les espaces d'un titre et d'une image survivent au round-trip`() = runTest {
+        val store = tempStore()
+        val heading = BookBlock.HeadingBlock(
+            1, StyledText.plain("Titre"), 0 until 5,
+            spaceBefore = SpaceBefore(listOf(BookLength(0f, 0.3f)), listOf(BookLength(1.3f)), atChapterStart = true),
+        )
+        val image = BookBlock.ImageBlock("OEBPS/a.png", spaceBefore = SpaceBefore(listOf(BookLength(2f))))
+        val blocks = listOf(heading, image)
+        store.save("pub-1", "hash-abc", listOf(chapter(0, "chap1.xhtml", "Titre").copy(content = ChapterContent.Rich(blocks))))
+
+        val reloaded = store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")?.content as ChapterContent.Rich
+        assertEquals(blocks, reloaded.blocks)
+    }
+
+    @Test
     fun `le statut de legende figure survit au round-trip`() = runTest {
         val store = tempStore()
         val base = chapter(0, "chap1.xhtml", "Carte du monde.")

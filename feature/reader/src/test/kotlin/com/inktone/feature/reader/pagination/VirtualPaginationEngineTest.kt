@@ -345,6 +345,45 @@ class VirtualPaginationEngineTest {
     }
 
     @Test
+    fun `l'espace en tete de chapitre prend sa place sur la premiere page seulement`() {
+        val engine = VirtualPaginationEngine()
+        val (lines, offsets) = uniformLines(10) // 5 lignes de 20 px par page de 100 px
+        engine.updateChapter(0, defaultStyleKey, lines, offsets, leadingSpacePx = 40f)
+
+        assertEquals("3 lignes sous les 40 px, puis 5 et 2", 3, engine.pageCount(0))
+        assertEquals(0..2, engine.sentenceRangeOf(0, 0))
+        assertEquals(40f, engine.pageColumns(0, 0).single().topSpacePx)
+        assertEquals(0f, engine.pageColumns(0, 1).single().topSpacePx)
+
+        val spread = VirtualPaginationEngine()
+        spread.updateChapter(0, defaultStyleKey.copy(columns = 2, columnGapPx = 32), lines, offsets, leadingSpacePx = 40f)
+        assertEquals("seule la premiere colonne le porte", listOf(40f, 0f), spread.pageColumns(0, 0).map { it.topSpacePx })
+    }
+
+    @Test
+    fun `un espace qui tombe a la coupure reste au bas de sa page`() {
+        // 4 lignes de 20 px, un espace de 40 px, puis 3 lignes : sur 100 px, l'espace ne tient plus.
+        val lines = (0 until 4).map { LineGeometry(it * 20f, it * 20f + 20f, it * 10, it * 10 + 9) } +
+            LineGeometry(80f, 120f, 40, 40) +
+            (0 until 3).map { LineGeometry(120f + it * 20f, 140f + it * 20f, 41 + it * 10, 50 + it * 10) }
+        val ranges = computePageLineRanges(lines, viewportHeightPx = 100f)
+        assertEquals(listOf(0..4, 5..7), ranges)
+    }
+
+    @Test
+    fun `une figure ajoute a ses ecarts les espaces propres du livre`() {
+        val engine = VirtualPaginationEngine()
+        val (lines, offsets) = uniformLines(4)
+        val anchor = ImageAnchor(textOffset = offsets[2], imageIndex = 0, spaceBeforePx = 30f, spaceAfterPx = 50f)
+        engine.updateChapter(0, defaultStyleKey.copy(viewportHeightPx = 1000), lines, offsets, imageAnchors = listOf(anchor))
+
+        val figure = engine.pageSegments(0, 0).filterIsInstance<PageContentSegment.Figure>().single()
+        // Écart propre à la page : la moitié de sa marge, 8 px.
+        assertEquals(38f, figure.gapBeforePx)
+        assertEquals(58f, figure.gapAfterPx)
+    }
+
+    @Test
     fun `une image au milieu partage la page avec le texte quand le seuil le permet`() {
         val engine = VirtualPaginationEngine()
         val (lines, offsets) = uniformLines(4) // 4 lignes de 20 px : tiennent sur une page de 100 px

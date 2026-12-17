@@ -138,10 +138,10 @@ fun BookBlockItem(
 ) {
     val imageLabel = stringResource(R.string.block_image)
     val tableLayouts = LocalTableLayouts.current
-    // Espace propre posé par le livre au-dessus d'un paragraphe (saut de scène), comme en mode Pages.
+    // Espace propre posé par le livre au-dessus du bloc (saut de scène, titre descendu), comme en mode Pages.
     val density = LocalDensity.current
     val baseEmPx = emPx(baseTextStyle, density)
-    val spaceBefore = (block as? BookBlock.ParagraphBlock)?.spaceBefore?.inEm(LocalTextColumnWidthPx.current / baseEmPx) ?: 0f
+    val spaceBefore = block.spaceBefore?.inEm(LocalTextColumnWidthPx.current / baseEmPx) ?: 0f
     val modifier = if (spaceBefore > 0f) {
         modifier.padding(top = with(density) { (baseEmPx * spaceBefore).toDp() })
     } else {

@@ -61,8 +61,11 @@ data class PaginationStyleKey(
     val columnWidthPx: Int get() = (viewportWidthPx - paddingPx * 2 - columnGapPx * (columns - 1)) / columns
 }
 
-/** Colonne d'une page : sa plage de texte et son contenu, comme une page à elle seule. */
-data class PageColumn(val offsetRange: IntRange, val segments: List<PageContentSegment>)
+/**
+ * Colonne d'une page : sa plage de texte et son contenu, comme une page à elle seule, sous
+ * [topSpacePx] laissés vides en haut (l'espace en tête du chapitre, sur sa première colonne).
+ */
+data class PageColumn(val offsetRange: IntRange, val segments: List<PageContentSegment>, val topSpacePx: Float = 0f)
 
 /**
  * Image placée avant le texte qui commence à [textOffset] (repère de
@@ -77,6 +80,9 @@ data class ImageAnchor(
     val aspectRatio: Float = 1f,
     val captionOffsetRange: IntRange? = null,
     val captionBeforeImage: Boolean = false,
+    /** Espaces propres du livre au-dessus de l'image et entre elle et le texte qui la suit. */
+    val spaceBeforePx: Float = 0f,
+    val spaceAfterPx: Float = 0f,
 )
 
 /** Ordered content laid out inside one virtual page. */

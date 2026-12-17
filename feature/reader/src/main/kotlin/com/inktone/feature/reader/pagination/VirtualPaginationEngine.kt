@@ -67,6 +67,7 @@ class VirtualPaginationEngine : VirtualPagination {
         sentenceStartOffsets: List<Int>,
         force: Boolean = false,
         imageAnchors: List<ImageAnchor> = emptyList(),
+        leadingSpacePx: Float = 0f,
     ): Boolean {
         val existing = cache[chapterIndex]
         if (!force && existing != null && existing.styleKey == styleKey) return false
@@ -77,6 +78,7 @@ class VirtualPaginationEngine : VirtualPagination {
             styleKey.viewportHeightPx.toFloat(),
             styleKey.paddingPx.toFloat(),
             imageAnchors,
+            leadingSpacePx,
         )
         val computed = groupIntoSpreads(columnPages, styleKey.columns)
         cache[chapterIndex] = ChapterEntry(
@@ -147,7 +149,11 @@ class VirtualPaginationEngine : VirtualPagination {
         val offsetRanges: List<IntRange>,
         val images: List<Int?>,
         val segments: List<List<PageContentSegment>>,
-        val columns: List<List<PageColumn>> = offsetRanges.indices.map { listOf(PageColumn(offsetRanges[it], segments[it])) },
+        /** Espace en tête de chapitre, en haut de la première page. */
+        val leadingSpacePx: Float = 0f,
+        val columns: List<List<PageColumn>> = offsetRanges.indices.map {
+            listOf(PageColumn(offsetRanges[it], segments[it], topSpacePx = if (it == 0) leadingSpacePx else 0f))
+        },
     )
 
     /**
@@ -166,7 +172,9 @@ class VirtualPaginationEngine : VirtualPagination {
             offsetRanges = groups.map { group -> union(group.map { pages.offsetRanges[it] }) },
             images = groups.map { group -> group.firstNotNullOfOrNull { pages.images[it] } },
             segments = groups.map { group -> group.flatMap { pages.segments[it] } },
-            columns = groups.map { group -> group.map { PageColumn(pages.offsetRanges[it], pages.segments[it]) } },
+            columns = groups.map { group ->
+                group.map { PageColumn(pages.offsetRanges[it], pages.segments[it], topSpacePx = if (it == 0) pages.leadingSpacePx else 0f) }
+            },
         )
     }
 
@@ -183,13 +191,14 @@ class VirtualPaginationEngine : VirtualPagination {
         viewportHeightPx: Float,
         paddingPx: Float,
         imageAnchors: List<ImageAnchor>,
+        leadingSpacePx: Float,
     ): ComputedPages {
         val hasText = lines.isNotEmpty() && sentenceStartOffsets.isNotEmpty()
         if (!hasText && imageAnchors.isEmpty()) {
             return ComputedPages(listOf(IntRange.EMPTY), listOf(IntRange.EMPTY), listOf(null), listOf(emptyList()))
         }
         if (imageAnchors.isEmpty()) {
-            val pageLineRanges = computePageLineRanges(lines, viewportHeightPx)
+            val pageLineRanges = computePageLineRanges(lines, viewportHeightPx, leadingSpacePx)
             val offsetRanges = pageLineRanges.map { range -> lines[range.first].startOffset..lines[range.last].endOffset }
             val sentenceRanges = computeSentenceRanges(sentenceStartOffsets, offsetRanges.map { it.last })
             return ComputedPages(
@@ -197,10 +206,11 @@ class VirtualPaginationEngine : VirtualPagination {
                 offsetRanges,
                 sentenceRanges.map { null },
                 offsetRanges.map { listOf(PageContentSegment.Text(it)) },
+                leadingSpacePx,
             )
         }
 
-        return computeMixedPages(lines, sentenceStartOffsets, contentWidthPx, viewportHeightPx, paddingPx, imageAnchors)
+        return computeMixedPages(lines, sentenceStartOffsets, contentWidthPx, viewportHeightPx, paddingPx, imageAnchors, leadingSpacePx)
     }
 
     private fun computeMixedPages(
@@ -210,6 +220,7 @@ class VirtualPaginationEngine : VirtualPagination {
         viewportHeightPx: Float,
         paddingPx: Float,
         imageAnchors: List<ImageAnchor>,
+        leadingSpacePx: Float,
     ): ComputedPages {
         data class MutablePage(
             val segments: MutableList<PageContentSegment> = mutableListOf(),
@@ -219,7 +230,7 @@ class VirtualPaginationEngine : VirtualPagination {
         val contentWidthPx = columnWidthPx.coerceAtLeast(1f)
         val figureGapPx = (paddingPx * 0.5f).coerceAtLeast(4f)
         val pages = mutableListOf<MutablePage>()
-        var current = MutablePage()
+        var current = MutablePage(usedHeightPx = leadingSpacePx)
         var previousLineBottom: Float? = null
 
         fun closePage() {
@@ -235,7 +246,10 @@ class VirtualPaginationEngine : VirtualPagination {
             } else {
                 (line.top - (previousLineBottom ?: line.top)).coerceAtLeast(0f)
             }
-            if (current.segments.isNotEmpty() && current.usedHeightPx + gap + lineHeight > viewportHeightPx) {
+            val overflows = current.segments.isNotEmpty() && current.usedHeightPx + gap + lineHeight > viewportHeightPx
+            // Un espace qui ne tient plus reste au bas de sa page, comme dans [computePageLineRanges].
+            val spaceAtBreak = overflows && line.isSpace()
+            if (overflows && !spaceAtBreak) {
                 closePage()
             }
 
@@ -250,6 +264,7 @@ class VirtualPaginationEngine : VirtualPagination {
             }
             current.usedHeightPx += if (wasEmpty) lineHeight else gap + lineHeight
             previousLineBottom = line.bottom
+            if (spaceAtBreak) closePage()
         }
 
         var lineCursor = 0
@@ -312,10 +327,12 @@ class VirtualPaginationEngine : VirtualPagination {
             val followingTextHeight = followingLine?.let {
                 followingLineGap + (it.bottom - it.top).coerceAtLeast(0f)
             } ?: 0f
-            var gapBefore = if (current.segments.isEmpty()) 0f else figureGapPx
+            // L'espace propre du livre au-dessus de l'image tombe en haut d'une page, comme entre deux paragraphes.
+            var gapBefore = if (current.segments.isEmpty()) 0f else figureGapPx + anchor.spaceBeforePx
+            val gapAfter = figureGapPx + anchor.spaceAfterPx
             fun availableImageHeight(reserveFollowingText: Boolean): Float =
                 (
-                    viewportHeightPx - current.usedHeightPx - gapBefore - captionHeight - captionGap - figureGapPx -
+                    viewportHeightPx - current.usedHeightPx - gapBefore - captionHeight - captionGap - gapAfter -
                         (if (reserveFollowingText) followingTextHeight else 0f)
                     )
                     .coerceAtLeast(0f)
@@ -340,10 +357,10 @@ class VirtualPaginationEngine : VirtualPagination {
                     captionBeforeImage = anchor.captionBeforeImage,
                     gapBeforePx = gapBefore,
                     captionGapPx = captionGap,
-                    gapAfterPx = figureGapPx,
+                    gapAfterPx = gapAfter,
                 ),
             )
-            current.usedHeightPx += gapBefore + imageHeight + captionGap + captionHeight + figureGapPx
+            current.usedHeightPx += gapBefore + imageHeight + captionGap + captionHeight + gapAfter
             if (captionLines.isNotEmpty()) {
                 previousLineBottom = lines[captionLines.last()].bottom
                 while (lineCursor < lines.size && lineCursor <= captionLines.last()) lineCursor++
@@ -382,7 +399,7 @@ class VirtualPaginationEngine : VirtualPagination {
         val images = segments.map { pageSegments ->
             pageSegments.filterIsInstance<PageContentSegment.Figure>().firstOrNull()?.imageIndex
         }
-        return ComputedPages(sentenceRanges, offsetRanges, images, segments)
+        return ComputedPages(sentenceRanges, offsetRanges, images, segments, leadingSpacePx)
     }
 
     private fun computeSentenceRanges(sentenceStartOffsets: List<Int>, pageEndOffsets: List<Int>): List<IntRange> {
@@ -433,19 +450,32 @@ class VirtualPaginationEngine : VirtualPagination {
  * (page trop pleine, page à moitié vide, ligne perdue) : c'est lui qu'il
  * faut vérifier.
  */
-internal fun computePageLineRanges(lines: List<LineGeometry>, viewportHeightPx: Float): List<IntRange> {
+internal fun computePageLineRanges(lines: List<LineGeometry>, viewportHeightPx: Float, leadingSpacePx: Float = 0f): List<IntRange> {
     if (lines.isEmpty()) return emptyList()
     val ranges = mutableListOf<IntRange>()
     var pageStart = 0
-    var pageTop = lines[0].top
+    // La première page commence par l'espace en tête du chapitre.
+    var pageTop = lines[0].top - leadingSpacePx
     for (i in lines.indices) {
+        if (i < pageStart) continue
         val heightIfAdded = lines[i].bottom - pageTop
         if (heightIfAdded > viewportHeightPx && i > pageStart) {
-            ranges.add(pageStart until i)
-            pageStart = i
-            pageTop = lines[i].top
+            if (lines[i].isSpace()) {
+                // Un espace qui ne tient plus reste au bas de sa page : en haut de la suivante, il la
+                // décalerait, comme une marge qu'un navigateur abandonne à la coupure.
+                ranges.add(pageStart..i)
+                pageStart = i + 1
+                pageTop = lines.getOrNull(i + 1)?.top ?: 0f
+            } else {
+                ranges.add(pageStart until i)
+                pageStart = i
+                pageTop = lines[i].top
+            }
         }
     }
-    ranges.add(pageStart..lines.lastIndex)
+    if (pageStart <= lines.lastIndex) ranges.add(pageStart..lines.lastIndex)
     return ranges
 }
+
+/** Ligne sans texte : l'espace propre qu'un livre pose au-dessus d'un bloc. */
+private fun LineGeometry.isSpace(): Boolean = startOffset == endOffset

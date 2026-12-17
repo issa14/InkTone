@@ -403,6 +403,52 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un titre descendu en tete de chapitre garde son espace`() {
+        val html = "<html><head><style>p { margin: 0 } .chap { margin-top: 30% }</style></head><body>" +
+            "<div class=\"chap\"><h1>Chapitre un</h1></div><p>Un long paragraphe de texte courant.</p><p>Suite.</p></body></html>"
+        val heading = richBlocks(parseWithCss(html)).first() as BookBlock.HeadingBlock
+        val space = heading.spaceBefore!!
+        assertTrue(space.atChapterStart)
+        assertEquals("30 % de 20 em, moins la marge d'un h1", 4.7f, space.inEm(PHONE_WIDTH_EM), 0.05f)
+    }
+
+    @Test
+    fun `un premier paragraphe aux marges courantes ne descend pas le chapitre`() {
+        val html = "<html><body><p>Un long paragraphe de texte courant.</p><p>Suite du texte.</p></body></html>"
+        assertNull(richBlocks(parseWithCss(html)).first().spaceBefore)
+    }
+
+    @Test
+    fun `une marge interieure s'ajoute aux marges, qui ne fusionnent plus a travers elle`() {
+        val html = "<html><head><style>p { margin: 0 } .dedi { margin-top: 2em; padding-top: 1em } .dedi p { margin-top: 1em }" +
+            " .haut { padding-top: 40% }</style></head><body>" +
+            "<p>Un long paragraphe de texte courant, le plus long du chapitre.</p><div class=\"dedi\"><p>Dedicace.</p></div>" +
+            "<p>Un autre long paragraphe de texte courant.</p><div class=\"haut\"><p>Epigraphe.</p></div></body></html>"
+        val spaces = paragraphs(parseWithCss(html)).map { it.spaceBefore?.inEm(PHONE_WIDTH_EM) ?: 0f }
+        assertEquals(listOf(0f, 4f, 0f, 4f), spaces)
+        assertEquals("40 % de 20 em, borne a 4 em", 8f, paragraphs(parseWithCss(html))[3].spaceBefore!!.gap.maxOf { it.inEm(PHONE_WIDTH_EM) }, 0.01f)
+    }
+
+    @Test
+    fun `un titre garde l'espace que son css ajoute a celui d'un navigateur`() {
+        val html = "<html><head><style>p { margin: 0 } h2.section { margin-top: 3em }</style></head><body>" +
+            "<p>Un long paragraphe de texte courant, le plus long du chapitre.</p><h2>Sans style</h2><p>Texte.</p>" +
+            "<h2 class=\"section\">Section</h2><p>Texte encore.</p></body></html>"
+        val headings = richBlocks(parseWithCss(html)).filterIsInstance<BookBlock.HeadingBlock>()
+        assertNull("un titre sans css garde l'espace du lecteur", headings[0].spaceBefore)
+        // 3 em du titre (1,5 em du texte) = 4,5 em, moins les 1,2 em d'un navigateur.
+        assertEquals(3.3f, headings[1].spaceBefore!!.inEm(PHONE_WIDTH_EM), 0.05f)
+    }
+
+    @Test
+    fun `une image recoit l'espace que son conteneur pose au-dessus d'elle`() {
+        val html = "<html><head><style>p { margin: 0 } .illus { margin-top: 2em }</style></head><body>" +
+            "<p>Un long paragraphe de texte courant.</p><div class=\"illus\"><img src=\"a.png\"/></div><p>Suite.</p></body></html>"
+        val image = richBlocks(parseWithCss(html)).filterIsInstance<BookBlock.ImageBlock>().single()
+        assertEquals(2f, image.spaceBefore!!.inEm(PHONE_WIDTH_EM), 0.01f)
+    }
+
+    @Test
     fun `dans un texte de droite a gauche, la marge de gauche est celle de fin`() {
         val html = "<html dir=\"rtl\"><head><style>.cite { margin-left: 4em }</style></head><body>" +
             "<p>Premier paragraphe assez long du chapitre.</p><p class=\"cite\">Citation.</p></body></html>"

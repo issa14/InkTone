@@ -374,7 +374,7 @@ fun rememberChapterPaginationState(
         }
         state.measurement = partial
         state.bumpIfChanged(
-            engine.updateChapter(chapter.index, styleKey, partial.lines, partial.sentenceStartOffsets, force = true, imageAnchors = partial.imageAnchors),
+            engine.updateChapter(chapter.index, styleKey, partial.lines, partial.sentenceStartOffsets, force = true, imageAnchors = partial.imageAnchors, leadingSpacePx = partial.leadingSpacePx),
         )
 
         // Reprise en milieu de chapitre : élargit le préfixe jusqu'à couvrir
@@ -398,7 +398,7 @@ fun rememberChapterPaginationState(
             }
             state.measurement = partial
             state.bumpIfChanged(
-                engine.updateChapter(chapter.index, styleKey, partial.lines, partial.sentenceStartOffsets, force = true, imageAnchors = partial.imageAnchors),
+                engine.updateChapter(chapter.index, styleKey, partial.lines, partial.sentenceStartOffsets, force = true, imageAnchors = partial.imageAnchors, leadingSpacePx = partial.leadingSpacePx),
             )
         }
 
@@ -412,7 +412,7 @@ fun rememberChapterPaginationState(
         keepMeasurement(chapter, full)
         state.measurement = full
         state.bumpIfChanged(
-            engine.updateChapter(chapter.index, styleKey, full.lines, full.sentenceStartOffsets, force = true, imageAnchors = full.imageAnchors),
+            engine.updateChapter(chapter.index, styleKey, full.lines, full.sentenceStartOffsets, force = true, imageAnchors = full.imageAnchors, leadingSpacePx = full.leadingSpacePx),
         )
     }
 
@@ -432,7 +432,7 @@ fun rememberChapterPaginationState(
         if (known != null) {
             state.measurement = known
             state.bumpIfChanged(
-                engine.updateChapter(chapter.index, styleKey, known.lines, known.sentenceStartOffsets, force = true, imageAnchors = known.imageAnchors),
+                engine.updateChapter(chapter.index, styleKey, known.lines, known.sentenceStartOffsets, force = true, imageAnchors = known.imageAnchors, leadingSpacePx = known.leadingSpacePx),
             )
         } else {
             measureCurrent(chapter)
@@ -461,7 +461,7 @@ fun rememberChapterPaginationState(
             state.bumpIfChanged(
                 engine.updateChapter(
                     neighbor.index, styleKey, neighborMeasurement.lines, neighborMeasurement.sentenceStartOffsets,
-                    force = true, imageAnchors = neighborMeasurement.imageAnchors,
+                    force = true, imageAnchors = neighborMeasurement.imageAnchors, leadingSpacePx = neighborMeasurement.leadingSpacePx,
                 ),
             )
         }

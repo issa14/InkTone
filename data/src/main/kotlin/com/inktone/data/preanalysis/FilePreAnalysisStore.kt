@@ -195,7 +195,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 32 : retraits en pourcentage de la largeur du texte.
          * 33 : marges verticales en pourcentage, résolues à la largeur du texte.
          * 34 : retrait de fin des paragraphes (`margin-right`).
+         * 35 : espaces au-dessus des titres et des images, en tête de chapitre, marges intérieures verticales.
          */
-        const val PARSER_VERSION = 34
+        const val PARSER_VERSION = 35
     }
 }

@@ -44,6 +44,9 @@ internal data class CssEffect(
     /** `margin-top` et `margin-bottom` : un pourcentage s'y rapporte aussi à la largeur. */
     val marginTop: CssLength? = null,
     val marginBottom: CssLength? = null,
+    /** `padding-top` et `padding-bottom`. */
+    val paddingTop: CssLength? = null,
+    val paddingBottom: CssLength? = null,
     /** `font-family` : ses noms dans l'ordre, en minuscules et sans guillemets. */
     val fontFamilies: List<String>? = null,
 ) {
@@ -68,6 +71,8 @@ internal data class CssEffect(
         direction = other.direction ?: direction,
         marginTop = other.marginTop ?: marginTop,
         marginBottom = other.marginBottom ?: marginBottom,
+        paddingTop = other.paddingTop ?: paddingTop,
+        paddingBottom = other.paddingBottom ?: paddingBottom,
         fontFamilies = other.fontFamilies ?: fontFamilies,
     )
 
@@ -363,7 +368,14 @@ internal fun parseDeclarations(block: String): CssEffect {
                 )
                 "margin-top" -> CssEffect(marginTop = parseLength(value))
                 "margin-bottom" -> CssEffect(marginBottom = parseLength(value))
-                "padding" -> CssEffect(paddingLeft = sideOfShorthand(value, LEFT), paddingRight = sideOfShorthand(value, RIGHT))
+                "padding" -> CssEffect(
+                    paddingLeft = sideOfShorthand(value, LEFT),
+                    paddingRight = sideOfShorthand(value, RIGHT),
+                    paddingTop = sideOfShorthand(value, TOP),
+                    paddingBottom = sideOfShorthand(value, BOTTOM),
+                )
+                "padding-top" -> CssEffect(paddingTop = parseLength(value))
+                "padding-bottom" -> CssEffect(paddingBottom = parseLength(value))
                 "visibility" -> if (value == "hidden") CssEffect(hidden = true) else CssEffect()
                 "font-variant", "font-variant-caps" -> when (value) {
                     "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)

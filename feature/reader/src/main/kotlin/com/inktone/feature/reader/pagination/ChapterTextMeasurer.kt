@@ -57,6 +57,8 @@ data class ChapterMeasurement(
     val tableRows: List<MeasuredTableRow> = emptyList(),
     /** Paragraphes en retrait de fin, mesurés à leur largeur, dans l'ordre du texte. */
     val narrowedBlocks: List<NarrowedBlock> = emptyList(),
+    /** Espace en tête du chapitre, au-dessus de son premier bloc : il n'a pas de séparateur où se poser. */
+    val leadingSpacePx: Float = 0f,
 )
 
 /**
@@ -271,7 +273,8 @@ class ChapterTextMeasurer(
                 // mode SCROLL (qui utilise ce même Chapter.sentences)
                 // désynchronisent du rendu pagé pour tout chapitre
                 // dépassant MAX_BATCH_CHARS.
-                nextBlockAfterBatch = batches.getOrNull(batchIndex + 1)?.first()?.value,
+                nextBlockAfterBatch = batches.getOrNull(batchIndex + 1)?.first(),
+                allBlocks = content.blocks,
             )
             batchAnnotatedStrings.add(annotatedString)
             val measurement = measureBuilt(annotatedString, localOffsets, baseStyle, maxWidthPx)
@@ -327,15 +330,19 @@ class ChapterTextMeasurer(
                 batchAnnotatedStrings.forEach { append(it) }
             }
         }
+        val em = emPx(baseStyle, density)
+        val columnWidthEm = maxWidthPx / em
         val (images, anchors) = imageAnchorsOf(
             blocks = content.blocks,
             textBlockStarts = textBlockStarts,
             coversAllText = boundedBlocks.size == textBlocks.size,
             textLength = fullAnnotatedString.length,
+            spacePx = { block -> (block?.spaceBefore?.inEm(columnWidthEm) ?: 0f) * em },
         )
+        val leadingSpacePx = (content.blocks.firstOrNull()?.spaceBefore?.inEm(columnWidthEm) ?: 0f) * em
         val (narrowLines, narrowedBlocks) = layoutNarrowedBlocks(content.blocks, textBlockStarts, fullAnnotatedString, allLines, baseStyle, maxWidthPx)
         val (lines, tableRows) = layoutTableRows(content.blocks, textBlockStarts, fullAnnotatedString, narrowLines, baseStyle, maxWidthPx)
-        return ChapterMeasurement(fullAnnotatedString, lines, allSentenceOffsets, images, anchors, tableRows, narrowedBlocks)
+        return ChapterMeasurement(fullAnnotatedString, lines, allSentenceOffsets, images, anchors, tableRows, narrowedBlocks, leadingSpacePx)
     }
 
     /**
@@ -487,6 +494,7 @@ class ChapterTextMeasurer(
         textBlockStarts: Map<Int, Int>,
         coversAllText: Boolean,
         textLength: Int,
+        spacePx: (BookBlock?) -> Float,
     ): Pair<List<BookBlock.ImageBlock>, List<ImageAnchor>> {
         val images = mutableListOf<BookBlock.ImageBlock>()
         val anchors = mutableListOf<ImageAnchor>()
@@ -517,6 +525,9 @@ class ChapterTextMeasurer(
                     aspectRatio = block.aspectRatioOrSquare(),
                     captionOffsetRange = captionRange,
                     captionBeforeImage = previousCaptionIndex != null && nextCaptionIndex == null,
+                    // En tête du chapitre, l'espace de l'image est celui du chapitre ([ChapterMeasurement.leadingSpacePx]).
+                    spaceBeforePx = if (index == 0) 0f else spacePx(block),
+                    spaceAfterPx = if (nextCaptionIndex != null) 0f else spacePx(blocks.getOrNull(index + 1)?.takeIf { it !is BookBlock.ImageBlock }),
                 ),
             )
             images.add(block)
@@ -591,7 +602,8 @@ class ChapterTextMeasurer(
     private fun buildBatchAnnotatedString(
         blocks: List<IndexedValue<BookBlock>>,
         sentencesByBlock: Map<Int, List<Sentence>>,
-        nextBlockAfterBatch: BookBlock?,
+        nextBlockAfterBatch: IndexedValue<BookBlock>?,
+        allBlocks: List<BookBlock>,
         onBlockStart: (originalIndex: Int, startInBatch: Int) -> Unit,
         baseStyle: TextStyle,
         columnWidthEm: Float,
@@ -605,10 +617,14 @@ class ChapterTextMeasurer(
                     else -> null
                 } ?: return@forEachIndexed
 
-                val nextBlock = blocks.getOrNull(position + 1)?.value ?: nextBlockAfterBatch
+                val next = blocks.getOrNull(position + 1) ?: nextBlockAfterBatch
+                val nextBlock = next?.value
                 // Espace propre au-dessus du bloc suivant : le séparateur devient un paragraphe vide
-                // de cette hauteur, hors du style de ce bloc ; il garde son seul caractère.
-                val spaceAfter = (nextBlock as? BookBlock.ParagraphBlock)?.spaceBefore?.inEm(columnWidthEm)?.takeIf { it > 0f }
+                // de cette hauteur, hors du style de ce bloc ; il garde son seul caractère. Après une
+                // image, l'espace va sous l'image ([ImageAnchor.spaceAfterPx]) : le séparateur, lui,
+                // se dessine avant elle.
+                val imageBetween = next != null && (originalIndex + 1 until next.index).any { allBlocks[it] is BookBlock.ImageBlock }
+                val spaceAfter = nextBlock?.spaceBefore?.takeUnless { imageBetween }?.inEm(columnWidthEm)?.takeIf { it > 0f }
                 val appendSeparator = { if (nextBlock != null && spaceAfter == null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)
