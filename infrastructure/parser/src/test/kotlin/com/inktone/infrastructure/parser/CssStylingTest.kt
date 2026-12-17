@@ -134,6 +134,20 @@ class CssStylingTest {
 
     @Test
     fun l_attribut_style_est_lu() {
-        assertEquals(CssEffect(italic = true, bold = true), parseDeclarations("font-style:italic; font-weight:bold; color:red"))
+        assertEquals(CssEffect(italic = true, bold = true, color = 0xFF0000), parseDeclarations("font-style:italic; font-weight:bold; color:red"))
+    }
+
+    @Test
+    fun `parseColor lit les ecritures courantes d'une couleur`() {
+        assertEquals(0x8B0000, parseColor("#8b0000"))
+        assertEquals(0xFF0000, parseColor("#F00"))
+        assertEquals(0x112233, parseColor("#112233cc"))
+        assertEquals(0x00804D, parseColor("rgb(0, 128, 77)"))
+        assertEquals(0xFF0000, parseColor("rgba(100%, 0%, 0%, 0.5)"))
+        assertEquals(0x000080, parseColor("Navy"))
+        assertEquals(0, parseColor("initial"))
+        assertEquals(null, parseColor("inherit"))
+        assertEquals(null, parseColor("#12"))
+        assertEquals(0x8B0000, parseDeclarations("color: #8B0000 !important").color)
     }
 }

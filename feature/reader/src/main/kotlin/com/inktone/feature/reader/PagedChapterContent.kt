@@ -105,9 +105,10 @@ import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.annotationAtOffset
 import com.inktone.feature.reader.rendering.LINK_SLOP_X
 import com.inktone.feature.reader.rendering.LINK_SLOP_Y
+import com.inktone.feature.reader.rendering.LocalBookTextColors
 import com.inktone.feature.reader.rendering.LocalLinkColor
+import com.inktone.feature.reader.rendering.withTextColors
 import com.inktone.feature.reader.rendering.linkNear
-import com.inktone.feature.reader.rendering.withLinkColor
 import com.inktone.domain.model.BookBlock
 import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -636,6 +637,7 @@ internal fun PagedChapterContent(
                     }
                 } else if (chapter != null && currentMeasurement != null && pagination.columns > 1) {
                     val linkColor = LocalLinkColor.current
+                    val bookColors = LocalBookTextColors.current
                     CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                         SpreadColumns(
                             columns = pagination.pageColumns(chapter.index, pageIndex),
@@ -689,13 +691,13 @@ internal fun PagedChapterContent(
                                     onAnnotationTapped = onPageAnnotationTap,
                                 )
                             } else if (!column.offsetRange.isEmpty()) {
-                                val columnText = remember(currentMeasurement, column.offsetRange, annotations, linkColor) {
+                                val columnText = remember(currentMeasurement, column.offsetRange, annotations, linkColor, bookColors) {
                                     buildPageAnnotatedString(
                                         full = currentMeasurement.annotatedString,
                                         pageOffsetRange = column.offsetRange,
                                         chapterIndex = currentChapterIndex,
                                         annotations = annotations,
-                                    ).withLinkColor(linkColor)
+                                    ).withTextColors(linkColor, bookColors)
                                 }
                                 PageBlock(
                                     pageText = columnText,
@@ -780,13 +782,14 @@ internal fun PagedChapterContent(
                             }
                         } else if (!pageOffsetRange.isEmpty()) {
                             val linkColor = LocalLinkColor.current
-                            val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor) {
+                            val bookColors = LocalBookTextColors.current
+                            val pageText = remember(currentMeasurement, pageOffsetRange, annotations, linkColor, bookColors) {
                                 buildPageAnnotatedString(
                                     full = currentMeasurement.annotatedString,
                                     pageOffsetRange = pageOffsetRange,
                                     chapterIndex = currentChapterIndex,
                                     annotations = annotations,
-                                ).withLinkColor(linkColor)
+                                ).withTextColors(linkColor, bookColors)
                             }
                             CompositionLocalProvider(LocalVisibleTextRegistry provides selectionRegistry.takeIf { isDisplayedPage }) {
                             PageBlock(
@@ -985,13 +988,14 @@ private fun ThresholdPage(
         return
     }
     val linkColor = LocalLinkColor.current
-    val pageText = remember(measurement, pageOffsetRange, annotations, linkColor) {
+    val bookColors = LocalBookTextColors.current
+    val pageText = remember(measurement, pageOffsetRange, annotations, linkColor, bookColors) {
         buildPageAnnotatedString(
             full = measurement.annotatedString,
             pageOffsetRange = pageOffsetRange,
             chapterIndex = chapterIndex,
             annotations = annotations,
-        ).withLinkColor(linkColor)
+        ).withTextColors(linkColor, bookColors)
     }
     val none = remember { mutableStateOf<IntRange?>(null) }
     PageBlock(
@@ -1304,13 +1308,14 @@ private fun PagedTextSegment(
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val linkColor = LocalLinkColor.current
-    val pageText = remember(measurement, offsetRange, annotations, linkColor) {
+    val bookColors = LocalBookTextColors.current
+    val pageText = remember(measurement, offsetRange, annotations, linkColor, bookColors) {
         buildPageAnnotatedString(
             full = measurement.annotatedString,
             pageOffsetRange = offsetRange,
             chapterIndex = chapterIndex,
             annotations = annotations,
-        ).withLinkColor(linkColor)
+        ).withTextColors(linkColor, bookColors)
     }
     val density = LocalDensity.current
     var segmentTopPx by remember(offsetRange) { mutableStateOf(0f) }

@@ -110,7 +110,7 @@ class JsoupChapterParser {
         val margins = mutableMapOf<Any, BlockMargins>()
         marginSink.set(margins)
         val blocks = try {
-            normalizeSpacing(normalizeEndIndents(normalizeStartIndents(normalizeFontScales(extractBlocks(body, fragment, chapterHref)))), margins)
+            normalizeSpacing(normalizeEndIndents(normalizeStartIndents(normalizeFontScales(normalizeTextColor(extractBlocks(body, fragment, chapterHref))))), margins)
         } finally {
             marginSink.remove()
             anchorSink.remove()
@@ -225,6 +225,9 @@ class JsoupChapterParser {
             effect.marginBottom?.let { element.attr(MARGIN_BOTTOM_ATTRIBUTE, it.encode()) }
             effect.paddingTop?.let { element.attr(PADDING_TOP_ATTRIBUTE, it.encode()) }
             effect.paddingBottom?.let { element.attr(PADDING_BOTTOM_ATTRIBUTE, it.encode()) }
+            (effect.color ?: element.takeIf { name == "font" }?.attr("color")?.let { parseColor(it) })?.let { color ->
+                element.attr(COLOR_ATTRIBUTE, if (isNeutral(color)) NO_COLOR else "%06x".format(color))
+            }
         }
         hidden.forEach { it.remove() }
         numberListItems(body)
@@ -697,6 +700,39 @@ class JsoupChapterParser {
      * le lecteur ayant le sien. Reste ce que le livre marque d'un écart propre : saut de scène,
      * début de section, titre descendu. Le premier bloc reçoit l'espace de tête du chapitre.
      */
+    /**
+     * Couleur du texte courant retirée : un livre qui écrit tout son texte en bleu nuit a choisi
+     * sa couleur de texte, que le thème du lecteur remplace par la sienne. Restent les passages
+     * qu'il distingue.
+     */
+    private fun normalizeTextColor(blocks: List<BookBlock>): List<BookBlock> {
+        val chars = HashMap<Int?, Int>()
+        blocks.filterIsInstance<BookBlock.ParagraphBlock>().forEach { block ->
+            var colored = 0
+            block.richText.spans.forEach { span ->
+                if (span.color != null) {
+                    chars.merge(span.color, span.end - span.start, Int::plus)
+                    colored += span.end - span.start
+                }
+            }
+            chars.merge(null, block.richText.plainText.length - colored, Int::plus)
+        }
+        val body = chars.maxByOrNull { it.value }?.key ?: return blocks
+        fun StyledText.withoutBody() = copy(
+            spans = mergeAdjacentSpans(
+                spans.map { if (it.color == body) it.copy(color = null) else it }
+                    .filter { it.color != null || !it.styles.isEmpty() || it.href != null || it.sizeEm != 1f || it.fontFamily != null },
+            ),
+        )
+        return blocks.map { block ->
+            when (block) {
+                is BookBlock.ParagraphBlock -> block.copy(richText = block.richText.withoutBody())
+                is BookBlock.HeadingBlock -> block.copy(richText = block.richText.withoutBody())
+                else -> block
+            }
+        }
+    }
+
     private fun normalizeSpacing(blocks: List<BookBlock>, margins: Map<Any, BlockMargins>): List<BookBlock> {
         if (margins.isEmpty()) return blocks
         fun marginsOf(block: BookBlock) = marginKeyOf(block)?.let { margins[it] }
@@ -1433,13 +1469,20 @@ class JsoupChapterParser {
         val href: String? = null,
         val sizeEm: Float = 1f,
         val fontFamily: String? = null,
+        val color: Int? = null,
     )
 
     /**
      * Ce qu'un nœud hérite pendant l'extraction : styles, lien, taille de police absolue
-     * ([computedScale], texte courant du navigateur = 1) et police intégrée au livre.
+     * ([computedScale], texte courant du navigateur = 1), police intégrée au livre et couleur.
      */
-    private data class InlineContext(val styles: SpanStyles, val href: String?, val scale: Float, val fontFamily: String? = null) {
+    private data class InlineContext(
+        val styles: SpanStyles,
+        val href: String?,
+        val scale: Float,
+        val fontFamily: String? = null,
+        val color: Int? = null,
+    ) {
         companion object {
             val ROOT = InlineContext(SpanStyles.NONE, null, 1f)
         }
@@ -1450,6 +1493,24 @@ class JsoupChapterParser {
         "" -> inherited
         NO_EMBEDDED_FONT -> null
         else -> family
+    }
+
+    /** Couleur que [element] donne à son contenu, ou celle qu'il hérite ([inherited]). */
+    private fun colorOf(element: Element, inherited: Int?): Int? = when (val color = element.attr(COLOR_ATTRIBUTE)) {
+        "" -> inherited
+        NO_COLOR -> null
+        else -> color.toIntOrNull(16) ?: inherited
+    }
+
+    /**
+     * Couleur sans teinte : celle du texte courant que le livre a choisie pour son propre fond
+     * (noir, gris, brun très sombre). Le thème du lecteur la remplace par la sienne.
+     */
+    private fun isNeutral(color: Int): Boolean {
+        val r = color shr 16 and 0xFF
+        val g = color shr 8 and 0xFF
+        val b = color and 0xFF
+        return maxOf(r, g, b) - minOf(r, g, b) < MIN_COLOR_CHROMA
     }
 
     /**
@@ -1478,7 +1539,7 @@ class JsoupChapterParser {
                     val start = textBuilder.length
                     textBuilder.append(text)
                     val size = relativeSize(inherited.scale, blockScale)
-                    if (!inherited.styles.isEmpty() || inherited.href != null || size != 1f || inherited.fontFamily != null) {
+                    if (!inherited.styles.isEmpty() || inherited.href != null || size != 1f || inherited.fontFamily != null || inherited.color != null) {
                         rawSpans.add(
                             RawSpan(
                                 styles = inherited.styles,
@@ -1487,6 +1548,7 @@ class JsoupChapterParser {
                                 href = inherited.href,
                                 sizeEm = size,
                                 fontFamily = inherited.fontFamily,
+                                color = inherited.color,
                             ),
                         )
                     }
@@ -1520,6 +1582,7 @@ class JsoupChapterParser {
                     href = if (tagName == "a") node.attr("href").takeIf { it.isNotBlank() } ?: inherited.href else inherited.href,
                     scale = scaleOf(node, inherited.scale),
                     fontFamily = fontFamilyOf(node, inherited.fontFamily),
+                    color = colorOf(node, inherited.color),
                 )
                 for (child in node.childNodes()) {
                     collectInlineContent(child, context, blockScale, textBuilder, rawSpans, onImage)
@@ -1540,7 +1603,13 @@ class JsoupChapterParser {
         textBuilder: StringBuilder,
         rawSpans: MutableList<RawSpan>,
     ) {
-        val context = InlineContext(cssStyles(math, inherited.styles), inherited.href, scaleOf(math, inherited.scale), fontFamilyOf(math, inherited.fontFamily))
+        val context = InlineContext(
+            cssStyles(math, inherited.styles),
+            inherited.href,
+            scaleOf(math, inherited.scale),
+            fontFamilyOf(math, inherited.fontFamily),
+            colorOf(math, inherited.color),
+        )
         fun emit(text: String, extra: SpanStyles) {
             var value = text
             if (value.startsWith(' ') && (textBuilder.isEmpty() || textBuilder.last() == ' ' || textBuilder.last() == '\n')) {
@@ -1551,8 +1620,8 @@ class JsoupChapterParser {
             textBuilder.append(value)
             val styles = context.styles + extra
             val size = relativeSize(context.scale, blockScale)
-            if (!styles.isEmpty() || context.href != null || size != 1f || context.fontFamily != null) {
-                rawSpans.add(RawSpan(styles, start, start + value.length, context.href, size, context.fontFamily))
+            if (!styles.isEmpty() || context.href != null || size != 1f || context.fontFamily != null || context.color != null) {
+                rawSpans.add(RawSpan(styles, start, start + value.length, context.href, size, context.fontFamily, context.color))
             }
         }
         fun local(element: Element) = element.normalName().substringAfter(':')
@@ -1703,13 +1772,15 @@ class JsoupChapterParser {
      */
     private fun inheritedContextOf(node: Node): InlineContext {
         // Le corps n'est pas un ancêtre parcouru : sa police, la plus souvent posée, est lue à part.
-        val root = node.ownerDocument()?.body()?.let { InlineContext.ROOT.copy(fontFamily = fontFamilyOf(it, null)) } ?: InlineContext.ROOT
+        val root = node.ownerDocument()?.body()?.let { InlineContext.ROOT.copy(fontFamily = fontFamilyOf(it, null), color = colorOf(it, null)) }
+            ?: InlineContext.ROOT
         return ancestorsFromTop(node.parent()).fold(root) { context, ancestor ->
             InlineContext(
                 styles = cssStyles(ancestor, context.styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE,
                 href = null,
                 scale = scaleOf(ancestor, context.scale),
                 fontFamily = fontFamilyOf(ancestor, context.fontFamily),
+                color = colorOf(ancestor, context.color),
             )
         }
     }
@@ -1813,16 +1884,18 @@ class JsoupChapterParser {
             var href: String? = null
             var size = 1f
             var family: String? = null
+            var color: Int? = null
             for (raw in rawSpans) {
                 if (raw.start <= segStart && raw.end >= segEnd) {
                     mask = mask + raw.styles
                     if (raw.href != null) href = raw.href
                     if (raw.sizeEm != 1f) size = raw.sizeEm
                     if (raw.fontFamily != null) family = raw.fontFamily
+                    if (raw.color != null) color = raw.color
                 }
             }
 
-            if (!mask.isEmpty() || size != 1f || family != null) {
+            if (!mask.isEmpty() || size != 1f || family != null || color != null) {
                 result.add(
                     Span(
                         styles = mask,
@@ -1831,6 +1904,7 @@ class JsoupChapterParser {
                         href = href,
                         sizeEm = size,
                         fontFamily = family,
+                        color = color,
                     ),
                 )
             }
@@ -1856,6 +1930,7 @@ class JsoupChapterParser {
                 current.href == next.href &&
                 current.sizeEm == next.sizeEm &&
                 current.fontFamily == next.fontFamily &&
+                current.color == next.color &&
                 current.end == next.start
             ) {
                 // Fusionner
@@ -2105,6 +2180,13 @@ class JsoupChapterParser {
          * [NO_EMBEDDED_FONT] quand elle n'en nomme aucune (celle du lecteur reprend alors).
          */
         private const val FONT_FAMILY_ATTRIBUTE = "data-inktone-font-family"
+
+        /** Couleur du contenu en hexadécimal, ou [NO_COLOR] pour celle du thème. */
+        private const val COLOR_ATTRIBUTE = "data-inktone-color"
+        private const val NO_COLOR = "none"
+
+        /** Écart minimal entre canaux d'une couleur qui a une teinte, sur 255. */
+        private const val MIN_COLOR_CHROMA = 40
         private const val NO_EMBEDDED_FONT = "-"
 
         /** Attributs posés par [applyStyles] : marges et marges intérieures du haut et du bas, en [CssLength.encode]. */

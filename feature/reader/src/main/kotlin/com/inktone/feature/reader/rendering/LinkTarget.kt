@@ -5,9 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.AnnotatedString.Builder
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import com.inktone.feature.reader.justifiedBoundingBox
 
@@ -39,17 +37,6 @@ internal fun AnnotatedString.linkNear(layout: TextLayoutResult, position: Offset
         }
     }
     return best
-}
-
-/** Colore les liens en [color] ; posé à l'affichage, la mesure des pages n'en dépend pas. */
-internal fun AnnotatedString.withLinkColor(color: Color): AnnotatedString {
-    if (color == Color.Unspecified) return this
-    val links = getStringAnnotations(LINK_ANNOTATION_TAG, 0, length)
-    if (links.isEmpty()) return this
-    return buildAnnotatedString {
-        append(this@withLinkColor)
-        links.forEach { addStyle(SpanStyle(color = color), it.start, it.end) }
-    }
 }
 
 /** Marge d'appui autour d'un lien : avec un exposant de 12 dp, une cible d'environ 44 dp de large. */

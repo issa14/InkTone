@@ -208,4 +208,21 @@ class ThemeColorTest {
             assertTrue("${theme.id} : $ratio < 4.5", ratio >= 4.5)
         }
     }
+
+    @Test
+    fun `une couleur du livre se lit sur chaque theme, sombre compris`() {
+        val bookColors = listOf(0x000080, 0x8B0000, 0x006400, 0xFFD700, 0xFFFFFF, 0x4B0082)
+        ReadingTheme.BUILT_IN.forEach { theme ->
+            val book = ThemeColors.bookText(theme)
+            bookColors.forEach { rgb ->
+                val ratio = calculateContrastRatio(ThemeColors.background(theme), book.readable(rgb))
+                assertTrue("${theme.id} : %06x à $ratio:1".format(rgb), ratio >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun `une couleur du livre deja lisible garde sa teinte`() {
+        assertEquals(Color(0xFF8B0000), ThemeColors.bookText(ReadingTheme.PAPIER_CLAIR).readable(0x8B0000))
+    }
 }

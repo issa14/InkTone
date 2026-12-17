@@ -163,6 +163,7 @@ import coil.ImageLoader
 import coil.compose.LocalImageLoader
 import coil.memory.MemoryCache
 import com.inktone.feature.reader.rendering.LinkTarget
+import com.inktone.feature.reader.rendering.LocalBookTextColors
 import com.inktone.feature.reader.rendering.LocalLinkColor
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
 import com.inktone.feature.reader.rendering.resolveLinkTarget
@@ -1190,6 +1191,7 @@ fun ReaderScreen(
             },
             LocalLinkTapHandler provides onLinkTapped,
             LocalLinkColor provides ThemeColors.link(state.resolvedTheme),
+            LocalBookTextColors provides ThemeColors.bookText(state.resolvedTheme),
             LocalReaderImageFilter provides remember(state.resolvedTheme) { ThemeColors.imageFilter(state.resolvedTheme) },
             // Sélection et poignées à l'accent du thème de LECTURE, pas de l'app.
             LocalTextSelectionColors provides TextSelectionColors(

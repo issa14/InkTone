@@ -14,6 +14,7 @@ import com.inktone.core.designsystem.toColor
 import com.inktone.domain.model.EffectiveReadingSettings
 import com.inktone.domain.model.FontFamily as DomainFontFamily
 import com.inktone.domain.model.ReadingTheme
+import com.inktone.feature.reader.rendering.BookTextColors
 
 /**
  * Extrait de ReaderScreen (Tâche 4.7) pour rester testable en JVM pur —
@@ -138,16 +139,23 @@ object ThemeColors {
      * Couleur des liens et appels de note : l'accent du thème, rapproché du texte tant
      * qu'il ne se lit pas sur le fond (4,5:1), comme sur un thème sombre à accent foncé.
      */
-    fun link(theme: ReadingTheme): Color {
-        val background = background(theme)
-        val text = text(theme)
+    fun link(theme: ReadingTheme): Color = readableOn(background(theme), text(theme), accent(theme))
+
+    /** Couleurs du texte du livre, ajustées au fond de [theme]. */
+    fun bookText(theme: ReadingTheme): BookTextColors = BookTextColors(background(theme), text(theme))
+
+    /**
+     * [color] rapprochée de [text] juste assez pour se lire sur [background] (4,5:1) ; la teinte
+     * reste reconnaissable tant que le fond le permet.
+     */
+    fun readableOn(background: Color, text: Color, color: Color): Color {
         var fraction = 0f
-        var color = accent(theme)
-        while (fraction < 1f && calculateContrastRatio(background, color) < LINK_MIN_CONTRAST) {
+        var result = color
+        while (fraction < 1f && calculateContrastRatio(background, result) < LINK_MIN_CONTRAST) {
             fraction += LINK_STEP
-            color = lerp(accent(theme), text, fraction.coerceAtMost(1f))
+            result = lerp(color, text, fraction.coerceAtMost(1f))
         }
-        return color
+        return result
     }
 
     /**

@@ -85,6 +85,17 @@ class FilePreAnalysisStoreTest {
     }
 
     @Test
+    fun `la couleur d'un passage survit au round-trip`() = runTest {
+        val store = tempStore()
+        val base = chapter(0, "chap1.xhtml", "Bonjour monde.")
+        val block = (base.content as ChapterContent.Rich).blocks.single() as BookBlock.ParagraphBlock
+        val styled = block.copy(richText = StyledText(block.richText.plainText, listOf(Span(SpanStyles.NONE, 0, 7, color = 0x8B0000))))
+        store.save("pub-1", "hash-abc", listOf(base.copy(content = ChapterContent.Rich(listOf(styled)))))
+
+        assertEquals(styled, (store.loadChapter("pub-1", "hash-abc", "chap1.xhtml")!!.content as ChapterContent.Rich).blocks.single())
+    }
+
+    @Test
     fun `l'alignement et le retrait d'un bloc survivent au round-trip`() = runTest {
         val store = tempStore()
         val base = chapter(0, "chap1.xhtml", "Bonjour monde.")

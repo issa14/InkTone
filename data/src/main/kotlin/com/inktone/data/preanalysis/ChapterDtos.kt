@@ -147,6 +147,7 @@ internal data class SpanDto(
     val href: String? = null,
     val sizeEm: Float = 1f,
     val fontFamily: String? = null,
+    val color: Int? = null,
 )
 
 // ── Chapter ↔ ChapterDto ──────────────────────────────────────────────
@@ -304,13 +305,13 @@ private fun BookBlockDto.range(): IntRange {
 
 private fun StyledText.toDto(): StyledTextDto = StyledTextDto(
     plainText = plainText,
-    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href, it.sizeEm, it.fontFamily) },
+    spans = spans.map { SpanDto(it.styles.mask, it.start, it.end, it.href, it.sizeEm, it.fontFamily, it.color) },
     inlineImages = inlineImages.map { InlineImageDto(it.offset, it.href, it.alt) },
 )
 
 private fun StyledTextDto.toDomain(): StyledText = StyledText(
     plainText = plainText,
-    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href, it.sizeEm.takeIf { size -> size > 0f } ?: 1f, it.fontFamily) },
+    spans = spans.map { Span(SpanStyles(it.stylesMask), it.start, it.end, it.href, it.sizeEm.takeIf { size -> size > 0f } ?: 1f, it.fontFamily, it.color?.takeIf { color -> color in 0..0xFFFFFF }) },
     inlineImages = inlineImages.map { InlineImage(it.offset, it.href, it.alt) },
 )
 

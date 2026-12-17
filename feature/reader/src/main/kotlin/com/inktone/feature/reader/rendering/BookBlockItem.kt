@@ -176,9 +176,10 @@ fun BookBlockItem(
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle, columnWidthEm = columnWidthPx / blockEmPx)
             val endIndent = with(density) { (BookBlockStyleMapper.endIndentFor(block, columnWidthPx / blockEmPx) * blockEmPx).toDp() }
             val linkColor = LocalLinkColor.current
+            val bookColors = LocalBookTextColors.current
             val bookFonts = LocalBookFonts.current
-            val blockText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
-                buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withLinkColor(linkColor)
+            val blockText = remember(block.richText, annotations, chapterIndex, linkColor, bookColors, bookFonts) {
+                buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withTextColors(linkColor, bookColors)
             }
             ParagraphBlockText(
                 blockText = blockText,
@@ -209,7 +210,12 @@ fun BookBlockItem(
             val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle, columnWidthEm = columnWidthPx / headingEmPx)
             val endIndent = with(density) { (BookBlockStyleMapper.endIndentFor(block, columnWidthPx / baseEmPx) * baseEmPx).toDp() }
             Text(
-                text = LocalBookFonts.current.let { fonts -> remember(block.richText, fonts) { BookBlockStyleMapper.buildAnnotatedString(block.richText, fonts) } },
+                text = LocalBookFonts.current.let { fonts ->
+                    val bookColors = LocalBookTextColors.current
+                    remember(block.richText, fonts, bookColors) {
+                        BookBlockStyleMapper.buildAnnotatedString(block.richText, fonts).withTextColors(Color.Unspecified, bookColors)
+                    }
+                },
                 style = textStyle,
                 modifier = (if (BookBlockStyleMapper.endIndentOnLeft(block)) modifier.absolutePadding(left = endIndent) else modifier.absolutePadding(right = endIndent))
                     .fillMaxWidth()
@@ -308,9 +314,10 @@ private fun TableRowBlock(
     modifier: Modifier,
 ) {
     val linkColor = LocalLinkColor.current
+    val bookColors = LocalBookTextColors.current
     val bookFonts = LocalBookFonts.current
-    val rowText = remember(block.richText, annotations, chapterIndex, linkColor, bookFonts) {
-        buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withLinkColor(linkColor)
+    val rowText = remember(block.richText, annotations, chapterIndex, linkColor, bookColors, bookFonts) {
+        buildBlockAnnotatedString(block, chapterIndex, annotations, bookFonts).withTextColors(linkColor, bookColors)
     }
     val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
     val ruleColor = textStyle.color.takeOrElse { Color.Gray }.copy(alpha = TABLE_RULE_ALPHA)

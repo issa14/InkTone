@@ -449,6 +449,30 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `le texte garde les couleurs du livre qui ont une teinte`() {
+        val html = "<html><head><style>body { color: #222 } h2 { color: darkred } .gris { color: #555 }</style></head><body>" +
+            "<h2>Rouge <span class=\"gris\">neutre</span></h2><p>Un <font color=\"#0000ff\">bleu</font> et <span style=\"color: rgb(0,100,0)\">vert</span>.</p></body></html>"
+        val blocks = richBlocks(parseWithCss(html))
+        val heading = blocks.filterIsInstance<BookBlock.HeadingBlock>().single().richText
+        assertEquals(listOf(0x8B0000), heading.spans.map { it.color })
+        assertEquals("Rouge ", heading.plainText.substring(heading.spans[0].start, heading.spans[0].end))
+        val paragraph = blocks.filterIsInstance<BookBlock.ParagraphBlock>().single().richText
+        assertEquals(
+            listOf("bleu" to 0x0000FF, "vert" to 0x006400),
+            paragraph.spans.map { paragraph.plainText.substring(it.start, it.end) to it.color },
+        )
+    }
+
+    @Test
+    fun `la couleur de tout le texte courant laisse place a celle du theme`() {
+        val html = "<html><head><style>body { color: #17365d } .rouge { color: #c00000 }</style></head><body>" +
+            "<p>Tout le texte du livre est en bleu nuit.</p><p>Sauf <span class=\"rouge\">ce passage</span>.</p></body></html>"
+        val paragraphs = richBlocks(parseWithCss(html)).filterIsInstance<BookBlock.ParagraphBlock>()
+        assertEquals(emptyList<Int?>(), paragraphs[0].richText.spans.map { it.color })
+        assertEquals(listOf<Int?>(0xC00000), paragraphs[1].richText.spans.map { it.color })
+    }
+
+    @Test
     fun `un titre garde ses retraits des deux cotes, en em de sa taille`() {
         val html = "<html><head><style>.page { margin: 0 5% } h2 { margin: 0 20% } h1 { margin-left: 1em }</style></head><body>" +
             "<div class=\"page\"><h1>Titre</h1><h2>Section centree</h2><p>Un long paragraphe de texte courant.</p></div></body></html>"

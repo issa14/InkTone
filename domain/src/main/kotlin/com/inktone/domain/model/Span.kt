@@ -18,6 +18,8 @@ package com.inktone.domain.model
  * @param sizeEm taille du segment rapportée à celle de son bloc (CSS `font-size`, `<small>`).
  * @param fontFamily famille d'une police intégrée au livre ([EmbeddedFont.family]) que le CSS
  *   demande pour ce segment ; `null` : la police du lecteur.
+ * @param color couleur que le livre donne au segment, en `0xRRGGBB` ; `null` : celle du thème.
+ *   Le lecteur l'ajuste au fond du thème pour qu'elle s'y lise.
  */
 data class Span(
     val styles: SpanStyles,
@@ -26,6 +28,7 @@ data class Span(
     val href: String? = null,
     val sizeEm: Float = 1f,
     val fontFamily: String? = null,
+    val color: Int? = null,
 ) {
     init {
         require(end > start) {
@@ -33,5 +36,6 @@ data class Span(
         }
         require(start >= 0) { "Span start ($start) doit être positif ou nul" }
         require(sizeEm > 0f) { "Span sizeEm ($sizeEm) doit être strictement positif" }
+        require(color == null || color in 0..0xFFFFFF) { "Span color doit être une couleur 0xRRGGBB" }
     }
 }

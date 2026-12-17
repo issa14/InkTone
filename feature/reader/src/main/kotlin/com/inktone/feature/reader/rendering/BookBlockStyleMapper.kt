@@ -208,6 +208,8 @@ object BookBlockStyleMapper {
             if (span.start > lastEnd) {
                 appendWithInlineImages(plainText, lastEnd, span.start, images)
             }
+            val color = span.color
+            if (color != null) pushStringAnnotation(BOOK_COLOR_ANNOTATION_TAG, "%06x".format(color))
             appendLinkable(span.href.takeIf { SpanStyles.REFERENCE in span.styles }) {
                 val bookFont = span.fontFamily?.takeIf { SpanStyles.MONOSPACE !in span.styles }?.let { fonts[it] }
                 withStyle(spanStyleFor(span.styles).let { if (bookFont != null) it.copy(fontFamily = bookFont) else it }) {
@@ -220,6 +222,7 @@ object BookBlockStyleMapper {
                     }
                 }
             }
+            if (color != null) pop()
             lastEnd = span.end
         }
         if (lastEnd < plainText.length) {

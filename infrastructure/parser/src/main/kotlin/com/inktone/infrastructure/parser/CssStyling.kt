@@ -7,6 +7,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.select.Evaluator
 import org.jsoup.select.QueryParser
 import org.jsoup.select.Selector
+import kotlin.math.roundToInt
 
 /**
  * Effet du CSS sur un élément, limité à ce que le modèle de texte sait rendre : italique, gras,
@@ -49,6 +50,8 @@ internal data class CssEffect(
     val paddingBottom: CssLength? = null,
     /** `font-family` : ses noms dans l'ordre, en minuscules et sans guillemets. */
     val fontFamilies: List<String>? = null,
+    /** `color` en `0xRRGGBB` ; `initial` vaut le noir d'un navigateur. */
+    val color: Int? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -74,6 +77,7 @@ internal data class CssEffect(
         paddingTop = other.paddingTop ?: paddingTop,
         paddingBottom = other.paddingBottom ?: paddingBottom,
         fontFamilies = other.fontFamilies ?: fontFamilies,
+        color = other.color ?: color,
     )
 
     val isEmpty get() = this == EMPTY
@@ -398,6 +402,7 @@ internal fun parseDeclarations(block: String): CssEffect {
                     "none" -> CssEffect(textTransform = CssTextTransform.NONE)
                     else -> CssEffect()
                 }
+                "color" -> CssEffect(color = parseColor(value))
                 "list-style-type" -> listStyleOf(value)?.let { CssEffect(listStyle = it) } ?: CssEffect()
                 // Raccourci : le premier mot qui nomme un type ; une image (`url(...)`) seule n'en change rien.
                 "list-style" -> value.split(' ').firstNotNullOfOrNull { listStyleOf(it) }?.let { CssEffect(listStyle = it) } ?: CssEffect()
@@ -407,6 +412,52 @@ internal fun parseDeclarations(block: String): CssEffect {
     }
     return effect
 }
+
+/**
+ * Couleur CSS en `0xRRGGBB` : hexadécimale, `rgb()`/`rgba()` ou nommée ; l'opacité est ignorée.
+ * `null` pour `inherit`, `currentcolor` ou une valeur illisible, qui ne changent rien.
+ */
+internal fun parseColor(value: String): Int? {
+    val v = value.trim().lowercase()
+    if (v.startsWith('#')) {
+        val hex = v.substring(1)
+        if (hex.any { Character.digit(it, 16) < 0 }) return null
+        return when (hex.length) {
+            3, 4 -> hex.take(3).fold(0) { acc, c -> (acc shl 8) or (Character.digit(c, 16) * 0x11) }
+            6, 8 -> hex.take(6).toInt(16)
+            else -> null
+        }
+    }
+    if (v.startsWith("rgb")) {
+        val parts = v.substringAfter('(', "").substringBefore(')').split(',', ' ', '/').filter { it.isNotBlank() }
+        if (parts.size < 3) return null
+        val channels = parts.take(3).map { part ->
+            val number = part.removeSuffix("%").toFloatOrNull() ?: return null
+            (if (part.endsWith('%')) number * 2.55f else number).roundToInt().coerceIn(0, 255)
+        }
+        return (channels[0] shl 16) or (channels[1] shl 8) or channels[2]
+    }
+    return when (v) {
+        "initial", "unset", "revert" -> 0
+        else -> NAMED_COLORS[v]
+    }
+}
+
+/** Couleurs nommées que les livres emploient ; les autres restent à la couleur du thème. */
+private val NAMED_COLORS = mapOf(
+    "black" to 0x000000, "white" to 0xFFFFFF, "gray" to 0x808080, "grey" to 0x808080, "silver" to 0xC0C0C0,
+    "dimgray" to 0x696969, "dimgrey" to 0x696969, "darkgray" to 0xA9A9A9, "darkgrey" to 0xA9A9A9,
+    "red" to 0xFF0000, "darkred" to 0x8B0000, "maroon" to 0x800000, "firebrick" to 0xB22222, "crimson" to 0xDC143C,
+    "brown" to 0xA52A2A, "saddlebrown" to 0x8B4513, "sienna" to 0xA0522D, "chocolate" to 0xD2691E,
+    "orange" to 0xFFA500, "darkorange" to 0xFF8C00, "goldenrod" to 0xDAA520, "darkgoldenrod" to 0xB8860B,
+    "gold" to 0xFFD700, "yellow" to 0xFFFF00, "olive" to 0x808000,
+    "green" to 0x008000, "darkgreen" to 0x006400, "forestgreen" to 0x228B22, "seagreen" to 0x2E8B57, "lime" to 0x00FF00,
+    "teal" to 0x008080, "darkcyan" to 0x008B8B, "aqua" to 0x00FFFF, "cyan" to 0x00FFFF,
+    "blue" to 0x0000FF, "navy" to 0x000080, "darkblue" to 0x00008B, "mediumblue" to 0x0000CD,
+    "royalblue" to 0x4169E1, "steelblue" to 0x4682B4, "midnightblue" to 0x191970,
+    "purple" to 0x800080, "indigo" to 0x4B0082, "darkviolet" to 0x9400D3, "darkmagenta" to 0x8B008B,
+    "fuchsia" to 0xFF00FF, "magenta" to 0xFF00FF,
+)
 
 private const val TOP = 0
 private const val RIGHT = 1
