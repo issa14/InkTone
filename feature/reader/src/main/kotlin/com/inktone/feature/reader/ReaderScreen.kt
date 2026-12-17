@@ -2061,6 +2061,7 @@ SelectionActionPopup(
                                 .copy(alpha = if (chrome.isHudVisible) 1f else 0.6f),
                             backgroundColor = if (chrome.isHudVisible) ThemeColors.barSurface(state.resolvedTheme) else Color.Transparent,
                             showClock = state.statusLineShowsClock,
+                            showBattery = state.statusLineShowsBattery,
                             onBandHeightChanged = { statusLineHeightPx = it },
                         )
                     }
@@ -2160,6 +2161,8 @@ SelectionActionPopup(
                 onReaderOrientationChange = { orientation -> viewModel.onIntent(ReaderIntent.SetReaderOrientation(orientation)) },
                 pageTapZonesApply = if (isPdf) state.pdfLayout == PdfLayout.PAGED else state.readingMode == ReadingMode.PAGED,
                 statusLineShowsClock = state.statusLineShowsClock,
+                statusLineShowsBattery = state.statusLineShowsBattery,
+                onStatusLineShowsBatteryChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsBattery(enabled)) },
                 onStatusLineShowsClockChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsClock(enabled)) },
                 brightness = state.readerBrightness,
                 onBrightnessChange = { value -> viewModel.onIntent(ReaderIntent.SetReaderBrightness(value)) },

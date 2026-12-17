@@ -2602,6 +2602,22 @@ class DatabaseMigrationTest {
         v72.close()
     }
 
+    /** Les préférences existantes affichent la batterie, comme l'heure. */
+    @Test
+    fun migration_72_vers_73_ajoute_batterie_ligne_statut() {
+        val v72 = helper.createDatabase(TEST_DB_NAME, 72)
+        insertMinimalPreferences(v72)
+        v72.close()
+
+        val v73 = helper.runMigrationsAndValidate(TEST_DB_NAME, 73, true, MIGRATION_72_73)
+
+        v73.query("SELECT statusLineShowsBattery FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
+        v73.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
@@ -71,6 +73,7 @@ fun StatusLineBar(
     // la zone de lecture (audit UI P1-4).
     onBandHeightChanged: (Int) -> Unit = {},
     showClock: Boolean = true,
+    showBattery: Boolean = true,
     /** Écoute restante du chapitre en minutes arrondies au-dessus, `0` sous la minute ; remplace le pourcentage. */
     narrationRemainingMinutes: Long? = null,
 ) {
@@ -94,9 +97,18 @@ fun StatusLineBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showClock) {
-            val timeText by rememberAlignedClockText()
-            Text(timeText, style = tabularStyle, color = mutedColor)
+        val battery = if (showBattery) rememberBatteryStatus() else null
+        if (showClock || battery != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (battery != null) {
+                    StatusLineBattery(battery, mutedColor, tabularStyle)
+                    if (showClock) Spacer(Modifier.width(InkToneSpacing.sm))
+                }
+                if (showClock) {
+                    val timeText by rememberAlignedClockText()
+                    Text(timeText, style = tabularStyle, color = mutedColor)
+                }
+            }
         }
         Text(
             (

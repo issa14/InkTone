@@ -574,6 +574,9 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetStatusLineShowsClock -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(statusLineShowsClock = intent.enabled) }
             }
+            is ReaderIntent.SetStatusLineShowsBattery -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(statusLineShowsBattery = intent.enabled) }
+            }
             is ReaderIntent.ChooseDictionaryApp -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(dictionaryApps = it.dictionaryApps + (intent.language to intent.component)) }
             }
@@ -2789,6 +2792,7 @@ class ReaderViewModel @Inject constructor(
         brightnessSwipeEnabled = preferences.brightnessSwipeEnabled,
         readerOrientation = preferences.readerOrientation,
         statusLineShowsClock = preferences.statusLineShowsClock,
+        statusLineShowsBattery = preferences.statusLineShowsBattery,
         lineHeightMultiplier = preferences.lineHeightMultiplier,
         readerMarginStep = preferences.readerMarginStep,
         paragraphSpacingStep = preferences.paragraphSpacingStep,

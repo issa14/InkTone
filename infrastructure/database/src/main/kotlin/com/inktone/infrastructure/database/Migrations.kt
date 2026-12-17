@@ -1131,3 +1131,10 @@ val MIGRATION_71_72 = object : Migration(71, 72) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `readerOrientation` TEXT NOT NULL DEFAULT 'SYSTEM'")
     }
 }
+
+/** Niveau de batterie dans la ligne de statut, affiché par défaut. */
+val MIGRATION_72_73 = object : Migration(72, 73) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `statusLineShowsBattery` INTEGER NOT NULL DEFAULT 1")
+    }
+}

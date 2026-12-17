@@ -84,11 +84,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
   (commentaire de `readerMarginStep`), mais plus grossier que Kindle ou
   KOReader. À rediscuter si un livre précis le réclame.
 
-### Ligne de statut
-
-- **Niveau de batterie** : absent de la ligne de statut, utile en mode
-  immersif où la barre système est masquée.
-
 ### Annotations
 
 - **Export des surlignages d'un livre** : les annotations ne sortent que par

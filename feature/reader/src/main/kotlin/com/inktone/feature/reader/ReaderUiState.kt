@@ -126,6 +126,7 @@ data class ReaderUiState(
     val readerOrientation: ReaderOrientation = ReaderOrientation.SYSTEM,
     /** L'heure s'affiche dans la ligne de statut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
+    val statusLineShowsBattery: Boolean = true,
     // A.3 — Message d'erreur surfacé quand le parsing ou l'ouverture
     // échoue. null = pas d'erreur, l'écran affiche le contenu normal.
     val errorMessage: UiText? = null,
@@ -709,6 +710,7 @@ sealed interface ReaderIntent {
     /** Touches de volume pour tourner la page, réglage global désactivé par défaut. */
     data class SetVolumeKeysTurnPages(val enabled: Boolean) : ReaderIntent
     data class SetStatusLineShowsClock(val enabled: Boolean) : ReaderIntent
+    data class SetStatusLineShowsBattery(val enabled: Boolean) : ReaderIntent
     data class SetPageTapZones(val zones: PageTapZones) : ReaderIntent
     data class SetBrightnessSwipeEnabled(val enabled: Boolean) : ReaderIntent
     data class SetReaderOrientation(val orientation: ReaderOrientation) : ReaderIntent

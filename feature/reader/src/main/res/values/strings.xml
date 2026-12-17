@@ -83,6 +83,7 @@
     <string name="appearance_orientation_landscape">Landscape</string>
     <string name="appearance_volume_keys">Volume keys</string>
     <string name="appearance_volume_keys_supporting">Turn the page or scroll the text</string>
+    <string name="appearance_show_battery">Show the battery</string>
     <string name="appearance_show_clock">Show the time</string>
     <string name="appearance_show_clock_supporting">At the bottom of the page</string>
     <string name="appearance_invert_scans">Invert scanned pages</string>
@@ -204,6 +205,7 @@
     <string name="nav_back_to_reading">Back to your reading</string>
     <string name="nav_back_to_reading_at">Back to your reading · %1$s</string>
     <string name="status_less_than_a_minute">&lt; 1 min</string>
+    <string name="status_battery_description">Battery %1$s</string>
     <string name="status_counter">%1$s (%2$d/%3$d)</string>
     <string name="status_page_of_total">Page %1$d / %2$d</string>
     <!-- Écran de lecture -->

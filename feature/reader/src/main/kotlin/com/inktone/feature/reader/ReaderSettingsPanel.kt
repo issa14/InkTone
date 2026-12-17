@@ -157,6 +157,8 @@ fun ReaderSettingsPanel(
     onBrightnessSwipeChange: (Boolean) -> Unit = {},
     // Audit UI P2-4 — l'heure système est masquée par le mode immersif ; la doubler est un choix.
     statusLineShowsClock: Boolean = true,
+    statusLineShowsBattery: Boolean = true,
+    onStatusLineShowsBatteryChange: (Boolean) -> Unit = {},
     onStatusLineShowsClockChange: (Boolean) -> Unit = {},
     // Luminosité du lecteur, `null` = celle du système (audit UI P1-6).
     brightness: Float? = null,
@@ -469,6 +471,12 @@ fun ReaderSettingsPanel(
                 supporting = stringResource(R.string.appearance_show_clock_supporting),
                 checked = statusLineShowsClock,
                 onCheckedChange = onStatusLineShowsClockChange,
+            )
+            SettingSwitchRow(
+                label = stringResource(R.string.appearance_show_battery),
+                supporting = stringResource(R.string.appearance_show_clock_supporting),
+                checked = statusLineShowsBattery,
+                onCheckedChange = onStatusLineShowsBatteryChange,
             )
             if (showPdfInversion) {
                 SettingSwitchRow(

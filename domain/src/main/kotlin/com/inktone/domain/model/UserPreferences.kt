@@ -159,6 +159,8 @@ data class UserPreferences(
     val accessibilityPresetBackup: AccessibilityPresetBackup? = null,
     /** L'heure s'affiche dans la ligne de statut du Lecteur ; activé par défaut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
+    /** Le niveau de batterie s'affiche dans la ligne de statut, masquée en mode immersif ; activé par défaut. */
+    val statusLineShowsBattery: Boolean = true,
     /**
      * Application dictionnaire choisie pour chaque langue de livre, désignée par son
      * composant Android aplati (`paquet/classe`) : un dictionnaire ne sert qu'une langue.

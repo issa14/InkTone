@@ -80,4 +80,6 @@ data class UserPreferencesEntity(
     val brightnessSwipeEnabled: Boolean = false,
     // MIGRATION_71_72 — orientation de lecture (nom d'un `ReaderOrientation`).
     val readerOrientation: String = "SYSTEM",
+    // MIGRATION_72_73 — niveau de batterie dans la ligne de statut, affiché par défaut.
+    val statusLineShowsBattery: Boolean = true,
 )
