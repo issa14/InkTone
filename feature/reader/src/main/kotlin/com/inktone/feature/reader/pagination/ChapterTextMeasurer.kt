@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import com.inktone.domain.model.BlockAlignment
 import androidx.compose.ui.text.withStyle
@@ -590,7 +591,9 @@ class ChapterTextMeasurer(
                 }
                 if (spaceAfter != null) {
                     val height = if (baseStyle.fontSize.isSp) (baseStyle.fontSize.value * spaceAfter).sp else spaceAfter.em
-                    withStyle(ParagraphStyle(lineHeight = height)) { append(PARAGRAPH_SEPARATOR_INVISIBLE) }
+                    // Sans Trim.None, Compose rogne le haut et le bas de cette ligne unique : il n'en
+                    // resterait que la hauteur de la police, quel que soit l'espace.
+                    withStyle(ParagraphStyle(lineHeight = height, lineHeightStyle = SPACE_LINE_HEIGHT_STYLE)) { append(PARAGRAPH_SEPARATOR_INVISIBLE) }
                 }
             }
         }
@@ -621,6 +624,7 @@ class ChapterTextMeasurer(
     internal companion object {
         /** Séparateur entre deux blocs déjà coupés par leur style de paragraphe (U+200B). */
         const val PARAGRAPH_SEPARATOR_INVISIBLE = '\u200B'
+        private val SPACE_LINE_HEIGHT_STYLE = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
         private const val DEFAULT_PREFIX_CHAR_BUDGET = 6000
         /** Taille max d'un lot en caractères (Plan v3, Palier 3.5). */
         private const val MAX_BATCH_CHARS = 10_000
