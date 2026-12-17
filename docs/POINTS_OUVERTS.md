@@ -19,8 +19,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
    n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
-4. **P2 — Temps restant dans la ligne de statut** : la vitesse de lecture est
-   déjà mesurée.
 5. **P2 — Export des surlignages d'un livre.**
 7. **P2 — Minuterie « fin du chapitre ».**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
@@ -88,11 +86,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Ligne de statut
 
-- **Temps restant dans le chapitre et dans le livre** : la ligne de statut
-  (`StatusLineBar.kt`) montre la page dans le chapitre, le pourcentage et
-  l'heure, pas de « 12 min restantes dans le chapitre » à la façon de Kindle.
-  La vitesse de lecture visuelle est déjà mesurée (`VisualReadingCredit.kt`,
-  statistiques).
 - **Niveau de batterie** : absent de la ligne de statut, utile en mode
   immersif où la barre système est masquée.
 

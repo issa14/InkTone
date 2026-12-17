@@ -203,6 +203,7 @@
     <string name="nav_add_bookmark">Marquer cette page</string>
     <string name="nav_back_to_reading">Revenir à votre lecture</string>
     <string name="nav_back_to_reading_at">Revenir à votre lecture · %1$s</string>
+    <string name="status_less_than_a_minute">&lt; 1 min</string>
     <string name="status_counter">%1$s (%2$d/%3$d)</string>
     <string name="status_page_of_total">Page %1$d / %2$d</string>
     <!-- Écran de lecture -->

@@ -207,6 +207,15 @@ class PlaybackOrchestrator @Inject constructor(
     /** Livre narré, relu à chaque [setMetadata] : son sommaire et ses longueurs situent la position. */
     @Volatile private var narratedPublication: Publication? = null
 
+    private val narrationPace = NarrationPace()
+    private val _chapterRemainingMs = MutableStateFlow<Long?>(null)
+
+    /**
+     * Temps d'écoute restant dans le chapitre narré, depuis la phrase en cours, au rythme mesuré
+     * de la voix ([NarrationPace]) ; `null` tant que ce rythme n'est pas connu.
+     */
+    val chapterRemainingMs: StateFlow<Long?> = _chapterRemainingMs.asStateFlow()
+
     private val _narrationProgress = MutableStateFlow<NarrationProgress?>(null)
     override val narrationProgress: StateFlow<NarrationProgress?> = _narrationProgress.asStateFlow()
 
@@ -420,6 +429,7 @@ class PlaybackOrchestrator @Inject constructor(
         consecutiveSynthesisFailures.set(0)
         ttsEngine.onNarrationBoundary()
         val generation = playGeneration.incrementAndGet()
+        _chapterRemainingMs.value = null
         publishPosition(chapterIndex = chapterIndex, sentenceIndex = startFrom)
         _state.value = PlaybackStatus.Buffering
         playbackJob = scope.launch {
@@ -974,6 +984,11 @@ class PlaybackOrchestrator @Inject constructor(
             // durées précédentes) — repère du surlignage mot par position.
             val sentenceStartMs = nextPhraseStartMs
 
+            // Un segment d'une voix de repli ne dit rien du rythme de la voix demandée.
+            if (sentence != null && segment.substitutedBy == null) {
+                narrationPace.record(voiceProfile, sentence.endOffset - sentence.startOffset, phraseDurationMs)
+            }
+
             audioPlayer.sampleRate = segment.sampleRate
             audioPlayer.enqueue(segment)
             audioPlayer.enqueue(silence(silenceMs, segment.sampleRate))
@@ -1002,6 +1017,7 @@ class PlaybackOrchestrator @Inject constructor(
                 creditNarratedSentence(sentences.getOrNull(index - 1))
                 advanceTo(generation, index, publicationId, chapterIndex, resourceHref, sentence, segment.wordTimestamps, voiceProfile, rulesHash)
             }
+            _chapterRemainingMs.value = narrationPace.msPerChar?.let { remainingNarrationMs(sentences, index, it) }
             launchWordTracking(generation, sentenceStartMs, segment.wordTimestamps, sentence)
             nextPhraseStartMs += phraseDurationMs
             index++

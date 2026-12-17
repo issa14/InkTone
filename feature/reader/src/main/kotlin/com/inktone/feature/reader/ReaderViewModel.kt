@@ -266,6 +266,12 @@ class ReaderViewModel @Inject constructor(
             }
         }
 
+        viewModelScope.launch {
+            playbackOrchestrator.chapterRemainingMs.collect { remaining ->
+                _state.value = _state.value.copy(narrationChapterRemainingMs = remaining?.takeIf { narratesThisBook() })
+            }
+        }
+
         // P2-b — le minuteur de sommeil est porté par la session ; l'écran ne
         // fait que l'afficher (SleepTimerPanel, ligne de statut).
         viewModelScope.launch {

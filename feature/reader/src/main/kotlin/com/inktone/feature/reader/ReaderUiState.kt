@@ -58,6 +58,8 @@ data class ReaderUiState(
     // Narration mise en pause par la lectrice : la phrase où elle reprendra reste
     // marquée, atténuée (audit UX 9). Faux dès que la lecture repart.
     val isNarrationPaused: Boolean = false,
+    /** Écoute restante dans le chapitre narré de ce livre, au rythme de la voix ; `null` : inconnue. */
+    val narrationChapterRemainingMs: Long? = null,
     val isTocVisible: Boolean = false,
     // Deja resolu via EffectiveReadingSettings.resolve() (Tache 1.3) au
     // moment de l'ouverture (Tache 4.7) - ReaderScreen ne connait jamais

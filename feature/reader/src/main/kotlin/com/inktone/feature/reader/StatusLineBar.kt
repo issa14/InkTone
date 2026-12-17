@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.inktone.core.ui.UiText
+import com.inktone.core.ui.durationText
 import com.inktone.core.ui.percentText
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
@@ -70,6 +71,8 @@ fun StatusLineBar(
     // la zone de lecture (audit UI P1-4).
     onBandHeightChanged: (Int) -> Unit = {},
     showClock: Boolean = true,
+    /** Écoute restante du chapitre en minutes arrondies au-dessus, `0` sous la minute ; remplace le pourcentage. */
+    narrationRemainingMinutes: Long? = null,
 ) {
 
     val mutedColor = contentColor.copy(alpha = StatusLineAlpha)
@@ -109,11 +112,23 @@ fun StatusLineBar(
             modifier = Modifier.weight(1f).padding(horizontal = InkToneSpacing.md),
         )
         // Progression inconnue : emplacement vide, jamais un chiffre estimé.
-        Text(bookPercent?.let { percentText(it).resolve() }.orEmpty(), style = tabularStyle, color = mutedColor)
+        val trailing = narrationRemainingMinutes?.let(::narrationRemainingText) ?: bookPercent?.let(::percentText)
+        Text(trailing?.resolve().orEmpty(), style = tabularStyle, color = mutedColor)
     }
 }
 
 private const val StatusLineAlpha = 0.65f
+
+/**
+ * Minutes affichées pour [remainingMs], arrondies au-dessus : « 1 min » tant qu'il en reste plus
+ * d'une. `0` sous la minute. La ligne ne se recompose qu'au changement de ce nombre.
+ */
+internal fun narrationRemainingMinutes(remainingMs: Long): Long =
+    if (remainingMs < 60_000L) 0L else (remainingMs + 59_999L) / 60_000L
+
+/** « 12 min », « 1 h 05 », ou « < 1 min » pour la dernière minute du chapitre. */
+internal fun narrationRemainingText(minutes: Long): UiText =
+    if (minutes <= 0L) UiText(R.string.status_less_than_a_minute) else durationText(minutes)
 
 /**
  * Compteur d'un format à pages fixes (PDF) : la page est le seul repère, il n'y

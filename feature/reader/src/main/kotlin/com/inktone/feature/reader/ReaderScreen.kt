@@ -2038,6 +2038,10 @@ SelectionActionPopup(
                             // Le pourcentage affiché, arrondi une seule fois comme à l'accueil
                             // (audit UX 17) : la ligne ne se recompose qu'au changement d'un chiffre.
                             bookPercent = live.bookProgression?.let(::progressionPercent),
+                            // À l'écoute, le temps restant du chapitre remplace le pourcentage.
+                            narrationRemainingMinutes = live.narrationChapterRemainingMs
+                                ?.takeIf { live.isPlaying }
+                                ?.let(::narrationRemainingMinutes),
                         )
                     }) { values ->
                         StatusLineBar(
@@ -2047,6 +2051,7 @@ SelectionActionPopup(
                             // est celui du livre (audit UX B3).
                             pageCountInChapter = if (isPdf) state.chapters.size else values.pageCountInChapter,
                             bookPercent = values.bookPercent,
+                            narrationRemainingMinutes = values.narrationRemainingMinutes,
                             showPageCounter = values.showPageCounter,
                             sectionTitle = values.sectionTitle,
                             isFixedPage = isPdf,
@@ -2617,6 +2622,7 @@ private data class StatusLineValues(
     val showPageCounter: Boolean,
     val sectionTitle: String?,
     val bookPercent: Int?,
+    val narrationRemainingMinutes: Long? = null,
 )
 
 /**
