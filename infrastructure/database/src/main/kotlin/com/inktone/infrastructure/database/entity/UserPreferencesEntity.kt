@@ -66,4 +66,7 @@ data class UserPreferencesEntity(
     // MIGRATION_55_56 — dictionnaire par langue (`fr=paquet/classe;en=…`) et application d'IA.
     val dictionaryApps: String = "",
     val assistantApp: String? = null,
+    // MIGRATION_66_67 — espacement des lettres (en em) et graisse du texte (0..2).
+    val letterSpacingEm: Float = 0f,
+    val fontWeightStep: Int = 0,
 )

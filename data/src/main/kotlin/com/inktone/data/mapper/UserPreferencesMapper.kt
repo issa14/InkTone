@@ -49,6 +49,8 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = encodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp,
+    letterSpacingEm = letterSpacingEm,
+    fontWeightStep = fontWeightStep,
 )
 
 fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
@@ -97,6 +99,8 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = decodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },
+    letterSpacingEm = letterSpacingEm,
+    fontWeightStep = fontWeightStep,
 )
 
 // `fr=paquet/classe;en=paquet/classe` : un nom de composant Android ne contient ni `=` ni `;`.

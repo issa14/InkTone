@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.inktone.domain.model.UserPreferences
@@ -62,6 +63,24 @@ fun readerParagraphSpacingLabel(step: Int): Int = when (step.coerceIn(UserPrefer
     0 -> R.string.appearance_paragraph_spacing_tight
     2 -> R.string.appearance_paragraph_spacing_wide
     else -> R.string.appearance_paragraph_spacing_normal
+}
+
+/**
+ * Convertit un cran de graisse en [FontWeight] Compose (`null` pour le cran normal,
+ * afin de préserver la graisse par défaut de la police ou du thème).
+ */
+fun readerFontWeightFor(step: Int): FontWeight? = when (step.coerceIn(UserPreferences.FONT_WEIGHT_STEP_RANGE)) {
+    1 -> FontWeight.Medium
+    2 -> FontWeight.SemiBold
+    else -> null
+}
+
+/** Libellé du cran de graisse, pour le panneau de réglages. */
+@StringRes
+fun readerFontWeightLabel(step: Int): Int = when (step.coerceIn(UserPreferences.FONT_WEIGHT_STEP_RANGE)) {
+    1 -> R.string.appearance_font_weight_medium
+    2 -> R.string.appearance_font_weight_semibold
+    else -> R.string.appearance_font_weight_normal
 }
 
 /**

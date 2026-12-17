@@ -535,6 +535,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetLineHeight -> setLineHeight(intent.multiplier)
             is ReaderIntent.SetReaderMarginStep -> setReaderMarginStep(intent.step)
             is ReaderIntent.SetParagraphSpacingStep -> setParagraphSpacingStep(intent.step)
+            is ReaderIntent.SetLetterSpacing -> setLetterSpacing(intent.em)
+            is ReaderIntent.SetFontWeightStep -> setFontWeightStep(intent.step)
             is ReaderIntent.SetTextJustified -> setTextJustified(intent.justified)
             is ReaderIntent.SetReadingRulerEnabled -> setReadingRulerEnabled(intent.enabled)
             is ReaderIntent.SetVolumeKeysTurnPages -> viewModelScope.launch {
@@ -2286,6 +2288,20 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    private fun setLetterSpacing(em: Float) {
+        val bounded = em.coerceIn(UserPreferences.LETTER_SPACING_RANGE)
+        viewModelScope.launch {
+            preferencesRepository.update { it.copy(letterSpacingEm = bounded) }
+        }
+    }
+
+    private fun setFontWeightStep(step: Int) {
+        val bounded = step.coerceIn(UserPreferences.FONT_WEIGHT_STEP_RANGE)
+        viewModelScope.launch {
+            preferencesRepository.update { it.copy(fontWeightStep = bounded) }
+        }
+    }
+
     private fun setReadingRulerEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.update { it.copy(readingRulerEnabled = enabled) }
@@ -2670,6 +2686,8 @@ class ReaderViewModel @Inject constructor(
         lineHeightMultiplier = preferences.lineHeightMultiplier,
         readerMarginStep = preferences.readerMarginStep,
         paragraphSpacingStep = preferences.paragraphSpacingStep,
+        letterSpacingEm = preferences.letterSpacingEm,
+        fontWeightStep = preferences.fontWeightStep,
         isTextJustified = preferences.textJustified,
         keepScreenOn = preferences.keepScreenOn,
         readerBrightness = preferences.readerBrightness,

@@ -141,6 +141,10 @@ data class ReaderUiState(
     val readerMarginStep: Int = UserPreferences.MARGIN_STEP_DEFAULT,
     /** Cran d'espacement entre paragraphes (`0..2`), partagé entre mesure paginée et défilement. */
     val paragraphSpacingStep: Int = UserPreferences.PARAGRAPH_SPACING_STEP_DEFAULT,
+    /** Espacement des lettres en em (`0.0f` = défaut). */
+    val letterSpacingEm: Float = UserPreferences.LETTER_SPACING_DEFAULT,
+    /** Cran de graisse du texte (`0..2` : normal, moyen, semi-gras). */
+    val fontWeightStep: Int = UserPreferences.FONT_WEIGHT_STEP_DEFAULT,
     /** Justification + césure (les deux ensemble, voir UserPreferences.textJustified). */
     val isTextJustified: Boolean = false,
     /** Le livre fait se suivre ses pages de droite à gauche : le mode Pages tourne dans ce sens. */
@@ -671,6 +675,12 @@ sealed interface ReaderIntent {
 
     /** P4 — cran d'espacement entre paragraphes (`UserPreferences.PARAGRAPH_SPACING_STEP_RANGE`). */
     data class SetParagraphSpacingStep(val step: Int) : ReaderIntent
+
+    /** Espacement des lettres en em (`UserPreferences.LETTER_SPACING_RANGE`). */
+    data class SetLetterSpacing(val em: Float) : ReaderIntent
+
+    /** Cran de graisse du texte (`UserPreferences.FONT_WEIGHT_STEP_RANGE`). */
+    data class SetFontWeightStep(val step: Int) : ReaderIntent
 
     /** P4 — justification du texte, césure comprise. */
     data class SetTextJustified(val justified: Boolean) : ReaderIntent

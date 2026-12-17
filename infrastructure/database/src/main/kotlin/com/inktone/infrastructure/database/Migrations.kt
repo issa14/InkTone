@@ -1087,3 +1087,11 @@ val MIGRATION_65_66 = object : Migration(65, 66) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `tagsUpdatedAt` INTEGER")
     }
 }
+
+/** Espacement des lettres et graisse du texte dans les préférences de lecture. */
+val MIGRATION_66_67 = object : Migration(66, 67) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `letterSpacingEm` REAL NOT NULL DEFAULT 0.0")
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `fontWeightStep` INTEGER NOT NULL DEFAULT 0")
+    }
+}

@@ -87,6 +87,13 @@
     <string name="appearance_paragraph_spacing_tight">Tight</string>
     <string name="appearance_paragraph_spacing_normal">Normal</string>
     <string name="appearance_paragraph_spacing_wide">Wide</string>
+    <string name="appearance_letter_spacing">Letter spacing</string>
+    <string name="appearance_letter_spacing_default">Default</string>
+    <string name="appearance_letter_spacing_em">+%.2f em</string>
+    <string name="appearance_font_weight">Text weight</string>
+    <string name="appearance_font_weight_normal">Normal</string>
+    <string name="appearance_font_weight_medium">Medium</string>
+    <string name="appearance_font_weight_semibold">Semi-bold</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Automatic brightness</string>
     <string name="brightness_maximum">Maximum brightness</string>

@@ -107,6 +107,10 @@ data class UserPreferences(
     // couche de rendu, seule à connaître la densité de l'écran.
     val readerMarginStep: Int = MARGIN_STEP_DEFAULT,
     val paragraphSpacingStep: Int = PARAGRAPH_SPACING_STEP_DEFAULT,
+    /** Espacement des lettres en em (`0.0f` = défaut de la police, jusqu'à `0.15f`). */
+    val letterSpacingEm: Float = LETTER_SPACING_DEFAULT,
+    /** Cran de graisse du texte (`0..2` : normal, moyen, semi-gras). */
+    val fontWeightStep: Int = FONT_WEIGHT_STEP_DEFAULT,
     /**
      * Texte justifié. Emporte la césure avec lui, sans réglage séparé :
      * justifier sans césurer creuse des « rivières » blanches dans un texte
@@ -156,6 +160,12 @@ data class UserPreferences(
         }
         require(paragraphSpacingStep in PARAGRAPH_SPACING_STEP_RANGE) {
             "paragraphSpacingStep doit être dans $PARAGRAPH_SPACING_STEP_RANGE"
+        }
+        require(letterSpacingEm in LETTER_SPACING_RANGE) {
+            "letterSpacingEm doit être dans $LETTER_SPACING_RANGE"
+        }
+        require(fontWeightStep in FONT_WEIGHT_STEP_RANGE) {
+            "fontWeightStep doit être dans $FONT_WEIGHT_STEP_RANGE"
         }
         require(autoScrollSpeed in AUTO_SCROLL_SPEED_RANGE) {
             "autoScrollSpeed doit être dans $AUTO_SCROLL_SPEED_RANGE"
@@ -209,6 +219,14 @@ data class UserPreferences(
         /** Crans d'espacement entre paragraphes : 0 serré, 1 normal, 2 aéré. */
         val PARAGRAPH_SPACING_STEP_RANGE = 0..2
         const val PARAGRAPH_SPACING_STEP_DEFAULT = 1
+
+        /** Espacement des lettres en em : 0 = défaut, jusqu'à +0.15 em. */
+        val LETTER_SPACING_RANGE = 0f..0.15f
+        const val LETTER_SPACING_DEFAULT = 0f
+
+        /** Crans de graisse du texte : 0 normale, 1 moyenne, 2 semi-grasse. */
+        val FONT_WEIGHT_STEP_RANGE = 0..2
+        const val FONT_WEIGHT_STEP_DEFAULT = 0
 
         /** Crans de vitesse d'auto-scroll : 0 désactivé, 1 lente, 2 moyenne, 3 rapide. */
         val AUTO_SCROLL_SPEED_RANGE = 0..3

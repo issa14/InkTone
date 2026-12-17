@@ -47,7 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.inktone.core.designsystem.InkToneSectionHeader
 import com.inktone.core.designsystem.InkToneSegmentedControl
@@ -77,6 +79,8 @@ fun ReaderSettingsPanel(
     // et l'interligne.
     currentMarginStep: Int,
     currentParagraphSpacingStep: Int = UserPreferences.PARAGRAPH_SPACING_STEP_DEFAULT,
+    currentLetterSpacingEm: Float = UserPreferences.LETTER_SPACING_DEFAULT,
+    currentFontWeightStep: Int = UserPreferences.FONT_WEIGHT_STEP_DEFAULT,
     isTextJustified: Boolean,
     keepScreenOn: Boolean,
     // Correctif Lot 21 — jusqu'ici aucun écran ne dispatchait
@@ -98,6 +102,8 @@ fun ReaderSettingsPanel(
     onLineHeightChange: (Float) -> Unit,
     onMarginStepChange: (Int) -> Unit,
     onParagraphSpacingStepChange: (Int) -> Unit = {},
+    onLetterSpacingChange: (Float) -> Unit = {},
+    onFontWeightStepChange: (Int) -> Unit = {},
     onTextJustifiedChange: (Boolean) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onAutoScrollSpeedChange: (Int) -> Unit,
@@ -150,6 +156,7 @@ fun ReaderSettingsPanel(
 
     var fontSizeDraft by remember(currentFontSize) { mutableFloatStateOf(currentFontSize.toFloat()) }
     var lineHeightDraft by remember(currentLineHeightMultiplier) { mutableFloatStateOf(currentLineHeightMultiplier) }
+    var letterSpacingDraft by remember(currentLetterSpacingEm) { mutableFloatStateOf(currentLetterSpacingEm) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -229,6 +236,8 @@ fun ReaderSettingsPanel(
                     .padding(InkToneSpacing.lg),
                 color = previewTextColor,
                 fontFamily = previewFontFamily,
+                fontWeight = readerFontWeightFor(currentFontWeightStep),
+                letterSpacing = if (letterSpacingDraft > 0f) letterSpacingDraft.em else TextUnit.Unspecified,
                 fontSize = fontSizeDraft.sp,
                 lineHeight = (fontSizeDraft * lineHeightDraft).sp,
                 // Un aperçu qui ignorerait un réglage du même panneau mentirait sur son effet.
@@ -280,6 +289,31 @@ fun ReaderSettingsPanel(
                     onValueChangeFinished = { onLineHeightChange(lineHeightDraft) },
                     displayFormatter = { UiText(UiR.string.format_multiplier_one_decimal, it).resolve(resources) },
                 )
+                InkToneSlider(
+                    label = stringResource(R.string.appearance_letter_spacing),
+                    value = letterSpacingDraft,
+                    range = UserPreferences.LETTER_SPACING_RANGE,
+                    onValueChange = { letterSpacingDraft = it },
+                    onValueChangeFinished = { onLetterSpacingChange(letterSpacingDraft) },
+                    displayFormatter = { value ->
+                        if (value < 0.005f) {
+                            resources.getString(R.string.appearance_letter_spacing_default)
+                        } else {
+                            resources.getString(R.string.appearance_letter_spacing_em, value)
+                        }
+                    },
+                )
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                Text(stringResource(R.string.appearance_font_weight), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                InkToneSegmentedControl(
+                    options = UserPreferences.FONT_WEIGHT_STEP_RANGE.toList(),
+                    selected = currentFontWeightStep,
+                    onSelect = onFontWeightStepChange,
+                    optionLabel = { stringResource(readerFontWeightLabel(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(InkToneSpacing.sm))
                 SettingsDropdown(
                     label = stringResource(R.string.appearance_font),
                     current = currentFontFamily,

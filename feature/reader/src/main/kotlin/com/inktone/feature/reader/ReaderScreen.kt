@@ -133,7 +133,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -943,6 +945,8 @@ fun ReaderScreen(
             columnGapPx = paginationPaddingPx * 2,
             bookFonts = bookFonts,
             paragraphSpacingEm = paragraphSpacingEm,
+            letterSpacingEm = state.letterSpacingEm,
+            fontWeight = readerFontWeightFor(state.fontWeightStep),
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -2054,6 +2058,8 @@ SelectionActionPopup(
                 onLineHeightChange = { multiplier -> viewModel.onIntent(ReaderIntent.SetLineHeight(multiplier)) },
                 currentMarginStep = state.readerMarginStep,
                 currentParagraphSpacingStep = state.paragraphSpacingStep,
+                currentLetterSpacingEm = state.letterSpacingEm,
+                currentFontWeightStep = state.fontWeightStep,
                 isTextJustified = state.isTextJustified,
                 keepScreenOn = state.keepScreenOn,
                 // Correctif Lot 21 — sélecteur de police, jusqu'ici
@@ -2068,6 +2074,8 @@ SelectionActionPopup(
                 isScrollMode = state.readingMode == ReadingMode.SCROLL,
                 onMarginStepChange = { step -> viewModel.onIntent(ReaderIntent.SetReaderMarginStep(step)) },
                 onParagraphSpacingStepChange = { step -> viewModel.onIntent(ReaderIntent.SetParagraphSpacingStep(step)) },
+                onLetterSpacingChange = { em -> viewModel.onIntent(ReaderIntent.SetLetterSpacing(em)) },
+                onFontWeightStepChange = { step -> viewModel.onIntent(ReaderIntent.SetFontWeightStep(step)) },
                 onTextJustifiedChange = { justified -> viewModel.onIntent(ReaderIntent.SetTextJustified(justified)) },
                 onKeepScreenOnChange = { enabled -> viewModel.onIntent(ReaderIntent.SetKeepScreenOn(enabled)) },
                 isReadingRulerEnabled = state.isReadingRulerEnabled,
@@ -2612,6 +2620,8 @@ internal fun scrollTextStyle(
     lineHeight = lineHeightSp.sp,
     color = ThemeColors.text(state.resolvedTheme),
     fontFamily = effectiveFontFamily,
+    fontWeight = readerFontWeightFor(state.fontWeightStep),
+    letterSpacing = if (state.letterSpacingEm > 0f) state.letterSpacingEm.em else TextUnit.Unspecified,
     // P4 — mêmes règles qu'en mode paginé (où elles
     // viennent de `pagination.baseTextStyle`) : un réglage
     // de lecture ne doit jamais dépendre du mode choisi.

@@ -2503,6 +2503,28 @@ class DatabaseMigrationTest {
         v66.close()
     }
 
+    /** Les préférences existantes gardent l'espacement des lettres à 0 et la graisse normale. */
+    @Test
+    fun migration_66_vers_67_ajoute_espacement_lettres_et_graisse() {
+        val v66 = helper.createDatabase(TEST_DB_NAME, 66)
+        v66.execSQL(
+            """
+            INSERT INTO user_preferences (id, theme, fontSize, defaultTtsEngine, crashReportingEnabled)
+            VALUES (0, 'papier_clair', 18, 'SHERPA_ONNX', 0)
+            """.trimIndent(),
+        )
+        v66.close()
+
+        val v67 = helper.runMigrationsAndValidate(TEST_DB_NAME, 67, true, MIGRATION_66_67)
+
+        v67.query("SELECT letterSpacingEm, fontWeightStep FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0.0f, cursor.getFloat(0), 0.0001f)
+            assertEquals(0, cursor.getInt(1))
+        }
+        v67.close()
+    }
+
     companion object {
         private const val TEST_DB_NAME = "migration-test"
     }

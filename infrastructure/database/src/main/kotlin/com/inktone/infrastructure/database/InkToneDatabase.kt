@@ -49,7 +49,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 66, // Étiquettes du lecteur (MIGRATION_65_66)
+    version = 67, // Espacement des lettres et graisse du texte (MIGRATION_66_67)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

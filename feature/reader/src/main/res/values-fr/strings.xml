@@ -87,6 +87,13 @@
     <string name="appearance_paragraph_spacing_tight">Serré</string>
     <string name="appearance_paragraph_spacing_normal">Normal</string>
     <string name="appearance_paragraph_spacing_wide">Aéré</string>
+    <string name="appearance_letter_spacing">Espacement des lettres</string>
+    <string name="appearance_letter_spacing_default">Défaut</string>
+    <string name="appearance_letter_spacing_em">+%.2f em</string>
+    <string name="appearance_font_weight">Graisse du texte</string>
+    <string name="appearance_font_weight_normal">Normale</string>
+    <string name="appearance_font_weight_medium">Moyenne</string>
+    <string name="appearance_font_weight_semibold">Semi-grasse</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Luminosité du système</string>
     <string name="brightness_maximum">Luminosité maximale</string>

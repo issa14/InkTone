@@ -25,7 +25,7 @@ bibliothèque ; **P3**, extensions non bloquantes.
 6. **P2 — Export des surlignages d'un livre.**
 7. **P2 — Minuterie « fin du chapitre ».**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
-9. **P2 — Police importée et espacement des lettres.**
+9. **P2 — Police importée.**
 10. **P2 — Dictionnaire hors ligne en fenêtre.**
 11. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
     surveillé, gestes, intégration au système.
@@ -85,12 +85,8 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 ### Réglages de lecture
 
 - **Police importée par le lecteur** : `FontFamily`
-  (`domain/model/UserPreferences.kt`) est une liste fermée de cinq valeurs ;
+  (`domain/model/UserPreferences.kt`) est une liste fermée de six valeurs ;
   aucun import de fichier TTF ou OTF.
-- **Espacement des lettres et des mots** : aucun réglage dans
-  `UserPreferences`.
-- **Graisse du texte** : aucun réglage pour épaissir le trait, utile sur un
-  écran peu lumineux ou avec une police fine (Kindle, Kobo).
 - **Thème de lecture qui suit le mode sombre** : le thème de lecture
   (`UserPreferences.theme`) ne bascule ni avec le mode sombre du système ni à
   heure fixe ; seul le thème de l'app suit le système (`appTheme`). Le soir, il

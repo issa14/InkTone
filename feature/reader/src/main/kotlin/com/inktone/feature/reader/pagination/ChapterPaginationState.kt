@@ -21,6 +21,9 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -227,6 +230,8 @@ fun paginationStyleKeyFrom(
     val lineHeightSp = if (baseTextStyle.lineHeight.isSp) baseTextStyle.lineHeight.value.toInt() else fontSizeSp
     // Les polices du livre changent la largeur de ses passages, donc la pagination.
     val fontFamilyKey = (baseTextStyle.fontFamily?.toString() ?: "default") + bookFonts.key.takeIf { it.isNotEmpty() }?.let { "|$it" }.orEmpty()
+    val letterSpacingEm = if (baseTextStyle.letterSpacing.isEm) baseTextStyle.letterSpacing.value else 0f
+    val fontWeight = baseTextStyle.fontWeight?.weight
     return PaginationStyleKey(
         fontSizeSp = fontSizeSp,
         lineHeightSp = lineHeightSp,
@@ -239,6 +244,8 @@ fun paginationStyleKeyFrom(
         columns = columns,
         columnGapPx = columnGapPx,
         paragraphSpacingEm = paragraphSpacingEm,
+        letterSpacingEm = letterSpacingEm,
+        fontWeight = fontWeight,
     )
 }
 
@@ -286,6 +293,8 @@ fun rememberChapterPaginationState(
     // Polices du livre (réglage « Police du livre ») : elles font partie de la mesure, comme fontFamily.
     bookFonts: BookFonts = BookFonts.NONE,
     paragraphSpacingEm: Float = 0f,
+    letterSpacingEm: Float = 0f,
+    fontWeight: FontWeight? = null,
 ): ChapterPaginationState {
     // Chaque mesure — y compris la première page depuis l'audit §4.3 —
     // s'exécute sur `Dispatchers.Default` avec un `TextMeasurer` dédié.
@@ -310,11 +319,13 @@ fun rememberChapterPaginationState(
     // l'interligne redéclenche automatiquement la pagination. Lot 9 :
     // fontFamily rejoint ce même style pour la même raison — changer
     // d'ambiance dont la police diffère doit recalculer la pagination.
-    val baseTextStyle = remember(fontSizeSp, lineHeightSp, fontFamily, justified, hyphenationLanguage) {
+    val baseTextStyle = remember(fontSizeSp, lineHeightSp, fontFamily, justified, hyphenationLanguage, letterSpacingEm, fontWeight) {
         TextStyle(
             fontSize = fontSizeSp.sp,
             lineHeight = lineHeightSp.sp,
             fontFamily = fontFamily,
+            fontWeight = fontWeight,
+            letterSpacing = if (letterSpacingEm > 0f) letterSpacingEm.em else TextUnit.Unspecified,
             textAlign = if (justified) TextAlign.Justify else TextAlign.Unspecified,
             hyphens = if (justified) Hyphens.Auto else Hyphens.None,
             lineBreak = if (justified) LineBreak.Paragraph else LineBreak.Unspecified,

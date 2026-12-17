@@ -54,6 +54,10 @@ data class PaginationStyleKey(
     val columnGapPx: Int = 0,
     /** Espacement supplémentaire entre paragraphes, en em. */
     val paragraphSpacingEm: Float = 0f,
+    /** Espacement des lettres en em (0 = défaut). */
+    val letterSpacingEm: Float = 0f,
+    /** Graisse numérique du texte (`FontWeight.weight`), `null` = défaut. */
+    val fontWeight: Int? = null,
 ) {
     init {
         require(columns >= 1) { "au moins une colonne par page, reçu: $columns" }

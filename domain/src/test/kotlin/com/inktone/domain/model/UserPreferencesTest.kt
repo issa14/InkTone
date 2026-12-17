@@ -26,4 +26,14 @@ class UserPreferencesTest {
         val prefs = preferencesRepository.get()
         assertFalse(prefs.crashReportingEnabled) // ADR-014 : opt-in, jamais opt-out
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun letterSpacingEm_hors_bornes_est_rejete() {
+        UserPreferences(letterSpacingEm = 0.25f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun fontWeightStep_hors_bornes_est_rejete() {
+        UserPreferences(fontWeightStep = 3)
+    }
 }

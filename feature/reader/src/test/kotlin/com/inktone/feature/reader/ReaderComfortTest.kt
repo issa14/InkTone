@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.inktone.domain.model.UserPreferences
 import org.junit.Assert.assertEquals
@@ -60,6 +61,21 @@ class ReaderComfortTest {
     @Test
     fun chaqueCranDespacementParagrapheAUnLibelleDistinct() {
         val labels = UserPreferences.PARAGRAPH_SPACING_STEP_RANGE.map { readerParagraphSpacingLabel(it) }
+        assertEquals(labels.size, labels.distinct().size)
+    }
+
+    @Test
+    fun graisseDuTexteCroissanteEtBornee() {
+        assertEquals(null, readerFontWeightFor(0))
+        assertEquals(FontWeight.Medium, readerFontWeightFor(1))
+        assertEquals(FontWeight.SemiBold, readerFontWeightFor(2))
+        assertEquals(null, readerFontWeightFor(-2))
+        assertEquals(FontWeight.SemiBold, readerFontWeightFor(99))
+    }
+
+    @Test
+    fun chaqueCranDeGraisseAUnLibelleDistinct() {
+        val labels = UserPreferences.FONT_WEIGHT_STEP_RANGE.map { readerFontWeightLabel(it) }
         assertEquals(labels.size, labels.distinct().size)
     }
 }
