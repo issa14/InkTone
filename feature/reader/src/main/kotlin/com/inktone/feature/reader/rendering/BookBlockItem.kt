@@ -204,11 +204,14 @@ fun BookBlockItem(
         }
 
         is BookBlock.HeadingBlock -> {
-            val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle)
+            val columnWidthPx = LocalTextColumnWidthPx.current
+            val headingEmPx = baseEmPx * BookBlockStyleMapper.headingScale(block.level)
+            val textStyle = BookBlockStyleMapper.textStyleFor(block, baseTextStyle, columnWidthEm = columnWidthPx / headingEmPx)
+            val endIndent = with(density) { (BookBlockStyleMapper.endIndentFor(block, columnWidthPx / baseEmPx) * baseEmPx).toDp() }
             Text(
                 text = LocalBookFonts.current.let { fonts -> remember(block.richText, fonts) { BookBlockStyleMapper.buildAnnotatedString(block.richText, fonts) } },
                 style = textStyle,
-                modifier = modifier
+                modifier = (if (BookBlockStyleMapper.endIndentOnLeft(block)) modifier.absolutePadding(left = endIndent) else modifier.absolutePadding(right = endIndent))
                     .fillMaxWidth()
                     .padding(top = InkToneSpacing.md, bottom = InkToneSpacing.xs)
                     .semantics { heading() },

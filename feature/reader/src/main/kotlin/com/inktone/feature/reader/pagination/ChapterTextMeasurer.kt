@@ -441,11 +441,15 @@ class ChapterTextMeasurer(
         val em = emPx(baseStyle, density)
         val narrowed = blocks.withIndex().mapNotNull { (index, block) ->
             val start = textBlockStarts[index] ?: return@mapNotNull null
-            val paragraph = block as? BookBlock.ParagraphBlock ?: return@mapNotNull null
-            val blockEm = em * paragraph.fontScale
-            val endPx = (BookBlockStyleMapper.endIndentFor(paragraph, maxWidthPx / blockEm) * blockEm).roundToInt()
+            val text = when (block) {
+                is BookBlock.ParagraphBlock -> block.richText
+                is BookBlock.HeadingBlock -> block.richText
+                else -> return@mapNotNull null
+            }
+            val blockEm = em * block.fontScale
+            val endPx = (BookBlockStyleMapper.endIndentFor(block, maxWidthPx / blockEm) * blockEm).roundToInt()
             if (endPx <= 0) return@mapNotNull null
-            NarrowedBlock(start until start + paragraph.richText.plainText.length, endPx, BookBlockStyleMapper.endIndentOnLeft(paragraph))
+            NarrowedBlock(start until start + text.plainText.length, endPx, BookBlockStyleMapper.endIndentOnLeft(block))
         }
         if (narrowed.isEmpty()) return lines to emptyList()
 
@@ -647,7 +651,8 @@ class ChapterTextMeasurer(
                     val scale = BookBlockStyleMapper.headingScale(block.level)
                     val lineHeight = if (baseStyle.lineHeight.isSp) baseStyle.lineHeight * scale else TextUnit.Unspecified
                     val direction = BookBlockStyleMapper.textDirectionFor(block) ?: TextDirection.Unspecified
-                    withStyle(ParagraphStyle(lineHeight = lineHeight, textAlign = block.alignment.toTextAlign(), textDirection = direction)) {
+                    val indent = BookBlockStyleMapper.textIndentFor(block, columnWidthEm = columnWidthEm)
+                    withStyle(ParagraphStyle(lineHeight = lineHeight, textAlign = block.alignment.toTextAlign(), textDirection = direction, textIndent = indent)) {
                         withStyle(SpanStyle(fontSize = scale.em, fontWeight = FontWeight.Bold)) { appendRichText() }
                         appendSeparator()
                     }

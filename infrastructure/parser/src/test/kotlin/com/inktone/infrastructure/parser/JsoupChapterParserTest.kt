@@ -449,6 +449,18 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `un titre garde ses retraits des deux cotes, en em de sa taille`() {
+        val html = "<html><head><style>.page { margin: 0 5% } h2 { margin: 0 20% } h1 { margin-left: 1em }</style></head><body>" +
+            "<div class=\"page\"><h1>Titre</h1><h2>Section centree</h2><p>Un long paragraphe de texte courant.</p></div></body></html>"
+        val (h1, h2) = richBlocks(parseWithCss(html)).filterIsInstance<BookBlock.HeadingBlock>()
+        assertEquals("1 em d'un h1 de 2 em", 2f, h1.startIndentEm)
+        assertEquals(0f, h1.endIndentEm)
+        // 20 % des 90 % que laisse la page, dont la marge commune s'efface.
+        assertEquals(0.18f, h2.startIndentFraction, 0.0005f)
+        assertEquals(0.18f, h2.endIndentFraction, 0.0005f)
+    }
+
+    @Test
     fun `dans un texte de droite a gauche, la marge de gauche est celle de fin`() {
         val html = "<html dir=\"rtl\"><head><style>.cite { margin-left: 4em }</style></head><body>" +
             "<p>Premier paragraphe assez long du chapitre.</p><p class=\"cite\">Citation.</p></body></html>"

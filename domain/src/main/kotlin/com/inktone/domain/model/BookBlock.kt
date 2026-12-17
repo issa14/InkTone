@@ -41,6 +41,12 @@ sealed class BookBlock {
     /** Part du retrait de début posée en pourcentage, en fraction de la largeur du texte ; s'ajoute à [startIndentEm]. */
     open val startIndentFraction: Float get() = 0f
 
+    /** Retrait de tout le bloc depuis le bord de fin, en em ; 0 = aucun. */
+    open val endIndentEm: Float get() = 0f
+
+    /** Part du retrait de fin posée en pourcentage, en fraction de la largeur du texte ; s'ajoute à [endIndentEm]. */
+    open val endIndentFraction: Float get() = 0f
+
     /** Taille du texte du bloc rapportée au texte courant, réglé par le lecteur ; 1 = la même. */
     open val fontScale: Float get() = 1f
 
@@ -93,8 +99,8 @@ sealed class BookBlock {
         override val spaceBefore: SpaceBefore? = null,
         override val firstLineIndentFraction: Float = 0f,
         override val startIndentFraction: Float = 0f,
-        val endIndentEm: Float = 0f,
-        val endIndentFraction: Float = 0f,
+        override val endIndentEm: Float = 0f,
+        override val endIndentFraction: Float = 0f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 16 + (tableRow?.cells?.size ?: 0) * 16
@@ -132,6 +138,8 @@ sealed class BookBlock {
      * @param globalOffsetRange Offsets dans le texte concaténé du chapitre.
      * @param alignment centrage ou alignement à droite posé par le livre (audit UX D16).
      * @param spaceBefore espace au-dessus du titre, au-delà de celui que le lecteur met avant un titre.
+     * @param startIndentEm, [startIndentFraction], [endIndentEm] et [endIndentFraction] : retraits du
+     *   titre depuis ses deux bords, en em du texte courant et en fraction de la largeur du texte.
      */
     data class HeadingBlock(
         val level: Int,
@@ -140,6 +148,10 @@ sealed class BookBlock {
         override val alignment: BlockAlignment = BlockAlignment.START,
         override val direction: BlockDirection = BlockDirection.AUTO,
         override val spaceBefore: SpaceBefore? = null,
+        override val startIndentEm: Float = 0f,
+        override val startIndentFraction: Float = 0f,
+        override val endIndentEm: Float = 0f,
+        override val endIndentFraction: Float = 0f,
     ) : BookBlock() {
         override val approxByteSize: Int
             get() = richText.approxByteSize + 20
@@ -149,6 +161,8 @@ sealed class BookBlock {
             require(!globalOffsetRange.isEmpty()) {
                 "globalOffsetRange ne peut pas être vide pour un HeadingBlock"
             }
+            require(startIndentEm >= 0f && endIndentEm >= 0f) { "un retrait de titre ne peut pas être négatif" }
+            require(startIndentFraction in 0f..1f && endIndentFraction in 0f..1f) { "un retrait de titre en pourcentage sort de [0, 1]" }
         }
     }
 

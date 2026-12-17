@@ -485,7 +485,20 @@ class JsoupChapterParser {
                     firstLineIndentFraction = indent.fraction.coerceAtLeast(-startIndent.fraction),
                     fontScale = scale,
                 )
-                is BookBlock.HeadingBlock -> it.copy(alignment = alignment, direction = direction)
+                is BookBlock.HeadingBlock -> {
+                    // Le rendu met un titre à sa propre taille : ses retraits restent en em du texte courant.
+                    val box = horizontalBoxOf(element)
+                    val start = ownIndent(box.start, scale = 1f)
+                    val end = ownIndent(box.end, scale = 1f)
+                    it.copy(
+                        alignment = alignment,
+                        direction = direction,
+                        startIndentEm = start.em,
+                        startIndentFraction = start.fraction,
+                        endIndentEm = end.em,
+                        endIndentFraction = end.fraction,
+                    )
+                }
                 else -> it
             }
         })
@@ -559,7 +572,9 @@ class JsoupChapterParser {
             fun length(attribute: String): CssLength? = e.attr(attribute).takeIf { it.isNotEmpty() }?.let { CssLength.decode(it) }
             fun side(inlineStart: String, left: String, right: String, start: Boolean): CssLength? =
                 (if (start) length(inlineStart) else null) ?: length(if (rtl == start) right else left)
-            fun resolved(length: CssLength) = CssLength(length.em * scale) + width * length.fraction
+            // Les em d'un titre sont ceux de sa taille : celle de son CSS, sinon celle d'un navigateur.
+            val emScale = headingLevelOf(e)?.takeUnless { e.hasAttr(FONT_SIZE_ATTRIBUTE) }?.let { scale * UA_HEADING_SIZES[it - 1] } ?: scale
+            fun resolved(length: CssLength) = CssLength(length.em * emScale) + width * length.fraction
             val name = e.normalName()
             val startSide = resolved(
                 (side(MARGIN_INLINE_START_ATTRIBUTE, MARGIN_LEFT_ATTRIBUTE, MARGIN_RIGHT_ATTRIBUTE, start = true) ?: CssLength(defaultMarginStart(name))) +
@@ -636,7 +651,7 @@ class JsoupChapterParser {
         val keyed = blocks.mapNotNull { marginKeyOf(it) }
         if (keyed.isEmpty()) return
         val name = element.normalName()
-        val headingLevel = name.takeIf { it.length == 2 && it[0] == 'h' }?.get(1)?.digitToIntOrNull()?.takeIf { it in 1..6 }
+        val headingLevel = headingLevelOf(element)
         // Les em d'un titre sont ceux de sa taille : celle de son CSS, sinon celle d'un navigateur.
         val scale = if (headingLevel != null && !element.hasAttr(FONT_SIZE_ATTRIBUTE)) {
             computedScale(element) * UA_HEADING_SIZES[headingLevel - 1]
@@ -726,9 +741,9 @@ class JsoupChapterParser {
     private fun uaHeadingMarginEm(level: Int): Float = Math.round(UA_HEADING_MARGINS[level - 1] * UA_HEADING_SIZES[level - 1] * 10f) / 10f
 
     /**
-     * Retraits rapportés à celui du texte courant du chapitre : une marge commune à tout le texte
-     * relève de la page, dont les marges sont celles du lecteur ; restent les retraits du livre
-     * (listes, citations, vers).
+     * Retraits rapportés à celui du texte courant du chapitre, titres compris : une marge commune à
+     * tout le texte relève de la page, dont les marges sont celles du lecteur ; restent les retraits
+     * du livre (listes, citations, vers).
      */
     private fun normalizeStartIndents(blocks: List<BookBlock>): List<BookBlock> {
         val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
@@ -737,6 +752,12 @@ class JsoupChapterParser {
             .maxBy { (_, group) -> group.sumOf { it.richText.plainText.length } }.key
         if (body == 0f to 0f) return blocks
         return blocks.map { block ->
+            if (block is BookBlock.HeadingBlock) {
+                return@map block.copy(
+                    startIndentEm = round2((round2(block.startIndentEm) - body.first).coerceAtLeast(0f)),
+                    startIndentFraction = round3((round3(block.startIndentFraction) - body.second).coerceAtLeast(0f)),
+                )
+            }
             if (block !is BookBlock.ParagraphBlock) return@map block
             val indent = round2((round2(block.startIndentEm) - body.first).coerceAtLeast(0f))
             val fraction = round3((round3(block.startIndentFraction) - body.second).coerceAtLeast(0f))
@@ -750,21 +771,27 @@ class JsoupChapterParser {
         }
     }
 
-    /** Retraits de fin rapportés à celui du texte courant, comme [normalizeStartIndents] ceux de début. */
+    /** Retraits de fin rapportés à celui du texte courant, titres compris, comme [normalizeStartIndents] ceux de début. */
     private fun normalizeEndIndents(blocks: List<BookBlock>): List<BookBlock> {
         val paragraphs = blocks.filterIsInstance<BookBlock.ParagraphBlock>()
         if (paragraphs.isEmpty()) return blocks
         val body = paragraphs.groupBy { round2(it.endIndentEm) to round3(it.endIndentFraction) }
             .maxBy { (_, group) -> group.sumOf { it.richText.plainText.length } }.key
         if (body == 0f to 0f) return blocks
+        fun em(block: BookBlock) = round2((round2(block.endIndentEm) - body.first).coerceAtLeast(0f))
+        fun fraction(block: BookBlock) = round3((round3(block.endIndentFraction) - body.second).coerceAtLeast(0f))
         return blocks.map { block ->
-            if (block !is BookBlock.ParagraphBlock) return@map block
-            block.copy(
-                endIndentEm = round2((round2(block.endIndentEm) - body.first).coerceAtLeast(0f)),
-                endIndentFraction = round3((round3(block.endIndentFraction) - body.second).coerceAtLeast(0f)),
-            )
+            when (block) {
+                is BookBlock.ParagraphBlock -> block.copy(endIndentEm = em(block), endIndentFraction = fraction(block))
+                is BookBlock.HeadingBlock -> block.copy(endIndentEm = em(block), endIndentFraction = fraction(block))
+                else -> block
+            }
         }
     }
+
+    /** Niveau de [element] s'il est un titre `h1` à `h6`. */
+    private fun headingLevelOf(element: Element): Int? =
+        element.normalName().takeIf { it.length == 2 && it[0] == 'h' }?.get(1)?.digitToIntOrNull()?.takeIf { it in 1..6 }
 
     /**
      * Marque d'un `<li>`, comme la choisit un navigateur : le CSS de l'élément ou de sa liste,

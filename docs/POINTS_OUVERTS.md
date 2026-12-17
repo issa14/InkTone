@@ -61,8 +61,7 @@ découlent pour la plupart.
   horizontalement.
 - **CSS partiel** : `parseDeclarations` (`CssStyling.kt`) ignore encore
   `color`, les polices intégrées en WOFF 2 (compressées en Brotli, qu'Android
-  ne décode pas ; aucune dans la bibliothèque Calibre). Le retrait de fin ne
-  s'applique qu'aux paragraphes, pas aux titres.
+  ne décode pas ; aucune dans la bibliothèque Calibre).
 - **Couleurs du livre ignorées** : tailles, marges et retraits du livre sont
   toujours rendus, et ses polices intégrées avec le choix « Police du livre » ;
   ses couleurs (`color`) jamais. Les rendre exigerait de garantir leur

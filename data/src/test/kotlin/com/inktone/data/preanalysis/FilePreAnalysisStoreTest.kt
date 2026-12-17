@@ -141,11 +141,15 @@ class FilePreAnalysisStoreTest {
     }
 
     @Test
-    fun `les espaces d'un titre et d'une image survivent au round-trip`() = runTest {
+    fun `les espaces et les retraits d'un titre, l'espace d'une image survivent au round-trip`() = runTest {
         val store = tempStore()
         val heading = BookBlock.HeadingBlock(
             1, StyledText.plain("Titre"), 0 until 5,
             spaceBefore = SpaceBefore(listOf(BookLength(0f, 0.3f)), listOf(BookLength(1.3f)), atChapterStart = true),
+            startIndentEm = 1f,
+            startIndentFraction = 0.1f,
+            endIndentEm = 2f,
+            endIndentFraction = 0.2f,
         )
         val image = BookBlock.ImageBlock("OEBPS/a.png", spaceBefore = SpaceBefore(listOf(BookLength(2f))))
         val blocks = listOf(heading, image)

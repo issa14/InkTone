@@ -220,6 +220,10 @@ private fun BookBlock.toDto(): BookBlockDto = when (this) {
         direction = direction.name,
         level = level,
         spaceBefore = spaceBefore?.toDto(),
+        startIndentEm = startIndentEm,
+        startIndentFraction = startIndentFraction,
+        endIndentEm = endIndentEm,
+        endIndentFraction = endIndentFraction,
     )
     is BookBlock.ImageBlock -> BookBlockDto(
         type = "image",
@@ -269,6 +273,10 @@ private fun BookBlockDto.toDomain(): BookBlock = when (type) {
         alignment = alignmentOrStart(),
         direction = directionOrAuto(),
         spaceBefore = spaceBefore?.toDomain(),
+        startIndentEm = startIndentEm.coerceAtLeast(0f),
+        startIndentFraction = startIndentFraction.coerceIn(0f, 1f),
+        endIndentEm = endIndentEm.coerceAtLeast(0f),
+        endIndentFraction = endIndentFraction.coerceIn(0f, 1f),
     )
     "image" -> BookBlock.ImageBlock(
         href = requireNotNull(href) { "image sans href" },

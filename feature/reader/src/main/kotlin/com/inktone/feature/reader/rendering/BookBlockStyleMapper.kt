@@ -79,7 +79,9 @@ object BookBlockStyleMapper {
             BlockAlignment.START -> styled
         }
         val directed = textDirectionFor(block)?.let { aligned.copy(textDirection = it) } ?: aligned
-        return textIndentFor(block, columnWidthEm = columnWidthEm)?.let { directed.copy(textIndent = it) } ?: directed
+        // Les retraits d'un titre sont en em du texte courant ; son style est à sa propre taille.
+        val emScale = if (block is BookBlock.HeadingBlock) 1f / headingScale(block.level) else 1f
+        return textIndentFor(block, emScale, columnWidthEm)?.let { directed.copy(textIndent = it) } ?: directed
     }
 
     /** Sens imposé par le livre ; `null` quand le texte en décide. Partagé avec la mesure des pages. */
@@ -104,14 +106,15 @@ object BookBlockStyleMapper {
     }
 
     /**
-     * Retrait de fin de [block], en em de son propre texte, [columnWidthEm] étant la largeur du texte
-     * dans cette unité ; 0 pour une rangée de tableau, qui a sa propre largeur. Partagé par le
+     * Retrait de fin de [block], en em de son propre texte (celui du texte courant pour un titre),
+     * [columnWidthEm] étant la largeur du texte dans cette unité ; 0 pour une rangée de tableau, qui
+     * a sa propre largeur. Partagé par le
      * défilement et la mesure des pages, qui doivent couper les lignes au même endroit. Borné pour
      * laisser au texte [MIN_TEXT_SHARE] de la largeur, retrait de début compris.
      */
-    fun endIndentFor(block: BookBlock.ParagraphBlock, columnWidthEm: Float): Float {
+    fun endIndentFor(block: BookBlock, columnWidthEm: Float): Float {
         val end = block.endIndentEm + block.endIndentFraction * columnWidthEm
-        if (end <= 0f || block.tableRow != null) return 0f
+        if (end <= 0f || (block as? BookBlock.ParagraphBlock)?.tableRow != null) return 0f
         val start = block.startIndentEm + block.startIndentFraction * columnWidthEm
         return end.coerceAtMost((columnWidthEm * (1f - MIN_TEXT_SHARE) - start).coerceAtLeast(0f))
     }
