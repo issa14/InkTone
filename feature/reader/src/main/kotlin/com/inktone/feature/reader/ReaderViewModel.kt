@@ -534,6 +534,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetTtsSpeed -> setTtsSpeed(intent.speed)
             is ReaderIntent.SetLineHeight -> setLineHeight(intent.multiplier)
             is ReaderIntent.SetReaderMarginStep -> setReaderMarginStep(intent.step)
+            is ReaderIntent.SetParagraphSpacingStep -> setParagraphSpacingStep(intent.step)
             is ReaderIntent.SetTextJustified -> setTextJustified(intent.justified)
             is ReaderIntent.SetReadingRulerEnabled -> setReadingRulerEnabled(intent.enabled)
             is ReaderIntent.SetVolumeKeysTurnPages -> viewModelScope.launch {
@@ -2278,6 +2279,13 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    private fun setParagraphSpacingStep(step: Int) {
+        val bounded = step.coerceIn(UserPreferences.PARAGRAPH_SPACING_STEP_RANGE)
+        viewModelScope.launch {
+            preferencesRepository.update { it.copy(paragraphSpacingStep = bounded) }
+        }
+    }
+
     private fun setReadingRulerEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.update { it.copy(readingRulerEnabled = enabled) }
@@ -2661,6 +2669,7 @@ class ReaderViewModel @Inject constructor(
         statusLineShowsClock = preferences.statusLineShowsClock,
         lineHeightMultiplier = preferences.lineHeightMultiplier,
         readerMarginStep = preferences.readerMarginStep,
+        paragraphSpacingStep = preferences.paragraphSpacingStep,
         isTextJustified = preferences.textJustified,
         keepScreenOn = preferences.keepScreenOn,
         readerBrightness = preferences.readerBrightness,

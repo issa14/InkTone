@@ -83,6 +83,10 @@
     <string name="appearance_margins_narrow">Étroites</string>
     <string name="appearance_margins_wide">Larges</string>
     <string name="appearance_margins_normal">Normales</string>
+    <string name="appearance_paragraph_spacing">Espacement des paragraphes</string>
+    <string name="appearance_paragraph_spacing_tight">Serré</string>
+    <string name="appearance_paragraph_spacing_normal">Normal</string>
+    <string name="appearance_paragraph_spacing_wide">Aéré</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Luminosité du système</string>
     <string name="brightness_maximum">Luminosité maximale</string>

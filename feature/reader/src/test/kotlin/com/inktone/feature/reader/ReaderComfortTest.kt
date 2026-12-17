@@ -44,4 +44,22 @@ class ReaderComfortTest {
         val labels = UserPreferences.MARGIN_STEP_RANGE.map { readerMarginLabel(it) }
         assertEquals(labels.size, labels.distinct().size)
     }
+
+    @Test
+    fun espacementParagraphesEstStrictementCroissantEtBorne() {
+        val serre = readerParagraphSpacingEm(0)
+        val normal = readerParagraphSpacingEm(1)
+        val aere = readerParagraphSpacingEm(2)
+        assertEquals(0f, serre, 0.001f)
+        assertTrue("serré < normal", serre < normal)
+        assertTrue("normal < aéré", normal < aere)
+        assertEquals(serre, readerParagraphSpacingEm(-3), 0.001f)
+        assertEquals(aere, readerParagraphSpacingEm(99), 0.001f)
+    }
+
+    @Test
+    fun chaqueCranDespacementParagrapheAUnLibelleDistinct() {
+        val labels = UserPreferences.PARAGRAPH_SPACING_STEP_RANGE.map { readerParagraphSpacingLabel(it) }
+        assertEquals(labels.size, labels.distinct().size)
+    }
 }

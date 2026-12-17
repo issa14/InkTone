@@ -222,6 +222,7 @@ fun paginationStyleKeyFrom(
     columns: Int = 1,
     columnGapPx: Int = 0,
     bookFonts: BookFonts = BookFonts.NONE,
+    paragraphSpacingEm: Float = 0f,
 ): PaginationStyleKey {
     val lineHeightSp = if (baseTextStyle.lineHeight.isSp) baseTextStyle.lineHeight.value.toInt() else fontSizeSp
     // Les polices du livre changent la largeur de ses passages, donc la pagination.
@@ -237,6 +238,7 @@ fun paginationStyleKeyFrom(
         hyphenationLanguage = hyphenationLanguage,
         columns = columns,
         columnGapPx = columnGapPx,
+        paragraphSpacingEm = paragraphSpacingEm,
     )
 }
 
@@ -283,6 +285,7 @@ fun rememberChapterPaginationState(
     columnGapPx: Int = 0,
     // Polices du livre (réglage « Police du livre ») : elles font partie de la mesure, comme fontFamily.
     bookFonts: BookFonts = BookFonts.NONE,
+    paragraphSpacingEm: Float = 0f,
 ): ChapterPaginationState {
     // Chaque mesure — y compris la première page depuis l'audit §4.3 —
     // s'exécute sur `Dispatchers.Default` avec un `TextMeasurer` dédié.
@@ -295,7 +298,7 @@ fun rememberChapterPaginationState(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val newBackgroundMeasurer = {
-        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection), density, bookFonts)
+        ChapterTextMeasurer(TextMeasurer(fontFamilyResolver, density, layoutDirection), density, bookFonts, paragraphSpacingEm)
     }
     val engine = remember { VirtualPaginationEngine() }
     // Aucune couleur ici : elle ne déplace jamais le texte (3a.1), donc
@@ -326,7 +329,7 @@ fun rememberChapterPaginationState(
 
     val contentHeightPx = (viewportHeightPx - paddingPx * 2).coerceAtLeast(0)
 
-    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage, columns, columnGapPx, bookFonts) {
+    val styleKey = remember(baseTextStyle, fontSizeSp, viewportWidthPx, contentHeightPx, paddingPx, justified, hyphenationLanguage, columns, columnGapPx, bookFonts, paragraphSpacingEm) {
         paginationStyleKeyFrom(
             baseTextStyle = baseTextStyle,
             fontSizeSp = fontSizeSp,
@@ -338,6 +341,7 @@ fun rememberChapterPaginationState(
             columns = columns,
             columnGapPx = columnGapPx,
             bookFonts = bookFonts,
+            paragraphSpacingEm = paragraphSpacingEm,
         )
     }
     // Le texte se mesure à la largeur d'une colonne : celle de la page entière hors double page.

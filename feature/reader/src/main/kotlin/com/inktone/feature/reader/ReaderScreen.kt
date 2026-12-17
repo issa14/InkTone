@@ -28,6 +28,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -875,6 +876,8 @@ fun ReaderScreen(
         // celle réellement dessinée, donc déborder le texte.
         val readerMargin = readerMarginFor(state.readerMarginStep)
         val paginationPaddingPx = with(density) { readerMargin.roundToPx() }
+        val paragraphSpacingEm = readerParagraphSpacingEm(state.paragraphSpacingStep)
+        val paragraphSpacingDp = with(density) { (state.effectiveSettings.fontSize.sp.toPx() * paragraphSpacingEm).toDp() }
         val narrationColors = remember(state.resolvedTheme, state.isNarrationPaused) {
             ThemeColors.narration(state.resolvedTheme).let { if (state.isNarrationPaused) it.paused() else it }
         }
@@ -939,6 +942,7 @@ fun ReaderScreen(
             columns = spreadColumnsFor(state.readingMode, readingAreaSize.width, readingAreaSize.height, density),
             columnGapPx = paginationPaddingPx * 2,
             bookFonts = bookFonts,
+            paragraphSpacingEm = paragraphSpacingEm,
         )
 
         // Lot Détour — index de page mesurés par la pagination réelle, jamais estimés : base de la
@@ -1575,6 +1579,7 @@ fun ReaderScreen(
                                 // effet en défilement (défaut trouvé à la
                                 // vérification device).
                                 contentPadding = PaddingValues(readerMargin),
+                                verticalArrangement = Arrangement.spacedBy(paragraphSpacingDp),
                             ) {
                                 itemsIndexed(
                                     items = blocks,
@@ -2048,6 +2053,7 @@ SelectionActionPopup(
                 onBookSpecificChange = { enabled -> viewModel.onIntent(ReaderIntent.SetBookSpecificSettings(enabled)) },
                 onLineHeightChange = { multiplier -> viewModel.onIntent(ReaderIntent.SetLineHeight(multiplier)) },
                 currentMarginStep = state.readerMarginStep,
+                currentParagraphSpacingStep = state.paragraphSpacingStep,
                 isTextJustified = state.isTextJustified,
                 keepScreenOn = state.keepScreenOn,
                 // Correctif Lot 21 — sélecteur de police, jusqu'ici
@@ -2061,6 +2067,7 @@ SelectionActionPopup(
                 reduceMotion = state.reduceMotion,
                 isScrollMode = state.readingMode == ReadingMode.SCROLL,
                 onMarginStepChange = { step -> viewModel.onIntent(ReaderIntent.SetReaderMarginStep(step)) },
+                onParagraphSpacingStepChange = { step -> viewModel.onIntent(ReaderIntent.SetParagraphSpacingStep(step)) },
                 onTextJustifiedChange = { justified -> viewModel.onIntent(ReaderIntent.SetTextJustified(justified)) },
                 onKeepScreenOnChange = { enabled -> viewModel.onIntent(ReaderIntent.SetKeepScreenOn(enabled)) },
                 isReadingRulerEnabled = state.isReadingRulerEnabled,

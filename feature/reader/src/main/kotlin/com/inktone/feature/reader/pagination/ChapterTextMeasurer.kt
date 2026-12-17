@@ -118,6 +118,8 @@ class ChapterTextMeasurer(
     private val density: Density,
     /** Polices du livre appliquées aux passages qui les demandent ; aucune hors du réglage. */
     private val bookFonts: BookFonts = BookFonts.NONE,
+    /** Espacement supplémentaire entre paragraphes, en em (réglage utilisateur). */
+    private val paragraphSpacingEm: Float = 0f,
 ) {
 
     /** Mesure le chapitre entier. Coût proportionnel à sa longueur. */
@@ -628,7 +630,11 @@ class ChapterTextMeasurer(
                 // image, l'espace va sous l'image ([ImageAnchor.spaceAfterPx]) : le séparateur, lui,
                 // se dessine avant elle.
                 val imageBetween = next != null && (originalIndex + 1 until next.index).any { allBlocks[it] is BookBlock.ImageBlock }
-                val spaceAfter = nextBlock?.spaceBefore?.takeUnless { imageBetween }?.inEm(columnWidthEm)?.takeIf { it > 0f }
+                val isSameTable = block is BookBlock.ParagraphBlock && block.tableRow != null &&
+                    nextBlock is BookBlock.ParagraphBlock && nextBlock.tableRow != null
+                val bookSpaceAfter = nextBlock?.spaceBefore?.takeUnless { imageBetween }?.inEm(columnWidthEm)?.takeIf { it > 0f }
+                val userSpaceAfter = if (next != null && !imageBetween && !isSameTable && paragraphSpacingEm > 0f) paragraphSpacingEm else 0f
+                val spaceAfter = maxOf(bookSpaceAfter ?: 0f, userSpaceAfter).takeIf { it > 0f }
                 val appendSeparator = { if (nextBlock != null && spaceAfter == null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)

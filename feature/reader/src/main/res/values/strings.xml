@@ -83,6 +83,10 @@
     <string name="appearance_margins_narrow">Narrow</string>
     <string name="appearance_margins_wide">Wide</string>
     <string name="appearance_margins_normal">Normal</string>
+    <string name="appearance_paragraph_spacing">Paragraph spacing</string>
+    <string name="appearance_paragraph_spacing_tight">Tight</string>
+    <string name="appearance_paragraph_spacing_normal">Normal</string>
+    <string name="appearance_paragraph_spacing_wide">Wide</string>
     <string name="brightness_auto">Auto</string>
     <string name="brightness_system">Automatic brightness</string>
     <string name="brightness_maximum">Maximum brightness</string>

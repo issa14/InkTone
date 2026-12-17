@@ -139,6 +139,8 @@ data class ReaderUiState(
     // consommée à la fois par la MESURE de pagination et par le rendu : deux
     // sources distinctes feraient déborder le texte hors de la page mesurée.
     val readerMarginStep: Int = UserPreferences.MARGIN_STEP_DEFAULT,
+    /** Cran d'espacement entre paragraphes (`0..2`), partagé entre mesure paginée et défilement. */
+    val paragraphSpacingStep: Int = UserPreferences.PARAGRAPH_SPACING_STEP_DEFAULT,
     /** Justification + césure (les deux ensemble, voir UserPreferences.textJustified). */
     val isTextJustified: Boolean = false,
     /** Le livre fait se suivre ses pages de droite à gauche : le mode Pages tourne dans ce sens. */
@@ -666,6 +668,9 @@ sealed interface ReaderIntent {
 
     /** P4 — cran de marge latérale (voir `UserPreferences.MARGIN_STEP_RANGE`). */
     data class SetReaderMarginStep(val step: Int) : ReaderIntent
+
+    /** P4 — cran d'espacement entre paragraphes (`UserPreferences.PARAGRAPH_SPACING_STEP_RANGE`). */
+    data class SetParagraphSpacingStep(val step: Int) : ReaderIntent
 
     /** P4 — justification du texte, césure comprise. */
     data class SetTextJustified(val justified: Boolean) : ReaderIntent

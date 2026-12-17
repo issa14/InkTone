@@ -38,10 +38,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
   2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
   « Page 27 / 682 »).
 
-- **Espacement des paragraphes sans effet** : `paragraphSpacingStep`
-  (`UserPreferences.kt`) est enregistré et sauvegardé, mais ni le Lecteur ni
-  les Réglages ne le lisent. Constaté le 2026-12-15.
-
 ## Manques
 
 Repérés en comparant le code au haut de gamme (Kindle, Apple Books, Kobo,

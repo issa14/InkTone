@@ -76,6 +76,7 @@ fun ReaderSettingsPanel(
     // P4 — confort de lecture visuelle : le panneau n'exposait que la taille
     // et l'interligne.
     currentMarginStep: Int,
+    currentParagraphSpacingStep: Int = UserPreferences.PARAGRAPH_SPACING_STEP_DEFAULT,
     isTextJustified: Boolean,
     keepScreenOn: Boolean,
     // Correctif Lot 21 — jusqu'ici aucun écran ne dispatchait
@@ -96,6 +97,7 @@ fun ReaderSettingsPanel(
     onFontSizeChange: (Int) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onMarginStepChange: (Int) -> Unit,
+    onParagraphSpacingStepChange: (Int) -> Unit = {},
     onTextJustifiedChange: (Boolean) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onAutoScrollSpeedChange: (Int) -> Unit,
@@ -296,6 +298,16 @@ fun ReaderSettingsPanel(
                     selected = currentMarginStep,
                     onSelect = onMarginStepChange,
                     optionLabel = { stringResource(readerMarginLabel(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(InkToneSpacing.md))
+                Text(stringResource(R.string.appearance_paragraph_spacing), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                InkToneSegmentedControl(
+                    options = UserPreferences.PARAGRAPH_SPACING_STEP_RANGE.toList(),
+                    selected = currentParagraphSpacingStep,
+                    onSelect = onParagraphSpacingStepChange,
+                    optionLabel = { stringResource(readerParagraphSpacingLabel(it)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(InkToneSpacing.sm))

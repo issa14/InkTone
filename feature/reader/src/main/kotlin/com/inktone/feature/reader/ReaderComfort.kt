@@ -47,6 +47,24 @@ fun readerMarginLabel(step: Int): Int = when (step.coerceIn(UserPreferences.MARG
 }
 
 /**
+ * Convertit un cran d'espacement entre paragraphes en hauteur (en em) ajoutée entre deux blocs.
+ * `0` = serré (aucun espace supplémentaire), `1` = normal, `2` = aéré.
+ */
+fun readerParagraphSpacingEm(step: Int): Float = when (step.coerceIn(UserPreferences.PARAGRAPH_SPACING_STEP_RANGE)) {
+    0 -> 0f
+    2 -> 0.8f
+    else -> 0.35f
+}
+
+/** Libellé du cran d'espacement entre paragraphes, pour le panneau de réglages. */
+@StringRes
+fun readerParagraphSpacingLabel(step: Int): Int = when (step.coerceIn(UserPreferences.PARAGRAPH_SPACING_STEP_RANGE)) {
+    0 -> R.string.appearance_paragraph_spacing_tight
+    2 -> R.string.appearance_paragraph_spacing_wide
+    else -> R.string.appearance_paragraph_spacing_normal
+}
+
+/**
  * Maintient l'écran allumé pendant la lecture visuelle.
  *
  * `DisposableEffect` plutôt qu'un drapeau posé une fois : le maintien doit
