@@ -5,6 +5,7 @@ import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.DarkModePresetBackup
 import com.inktone.domain.model.FontFamily
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.toHex
@@ -48,6 +49,7 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     darkModePresetBackup = darkModePresetBackup?.encode(),
     accessibilityPresetBackup = accessibilityPresetBackup?.encode(),
     volumeKeysTurnPages = volumeKeysTurnPages,
+    pageTapZones = pageTapZones.name,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = encodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp,
@@ -102,6 +104,8 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     darkModePresetBackup = DarkModePresetBackup.decode(darkModePresetBackup),
     accessibilityPresetBackup = AccessibilityPresetBackup.decode(accessibilityPresetBackup),
     volumeKeysTurnPages = volumeKeysTurnPages,
+    // Une valeur inconnue (base restaurée depuis une version future) revient aux bords.
+    pageTapZones = PageTapZones.entries.firstOrNull { it.name == pageTapZones } ?: PageTapZones.EDGES,
     statusLineShowsClock = statusLineShowsClock,
     dictionaryApps = decodeDictionaryApps(dictionaryApps),
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },

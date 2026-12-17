@@ -52,6 +52,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.inktone.domain.model.FixedPageLink
+import com.inktone.domain.model.PageTapZones
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.merge
 import com.inktone.domain.model.FixedPageRegion
 import com.inktone.domain.model.FixedPageSize
 import kotlinx.coroutines.delay
@@ -89,6 +96,8 @@ internal fun FixedPageContent(
     initialPageOffset: Float = 0f,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
+    /** Zones d'appui qui tournent la page en mode pages ; sans effet en défilement continu. */
+    tapZones: PageTapZones = PageTapZones.EDGES,
     pageLinks: suspend (pageIndex: Int) -> List<FixedPageLink> = { emptyList() },
     onLinkTapped: (FixedPageLink) -> Unit = {},
     marksInput: PdfTextMarksInput = PdfTextMarksInput(-1, null, emptyList(), Color.Transparent, Color.Transparent),
@@ -137,7 +146,7 @@ internal fun FixedPageContent(
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
             reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads, onLinkTapped,
-            marks, marksInput, textActions, narration,
+            marks, marksInput, textActions, narration, tapZones,
         )
     }
 }
@@ -165,6 +174,7 @@ private fun PagedFixedPages(
     marksInput: PdfTextMarksInput,
     textActions: PdfTextActions,
     narration: PdfNarration?,
+    tapZones: PageTapZones,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
@@ -175,6 +185,7 @@ private fun PagedFixedPages(
             SpreadPager(
                 layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
                 reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped, marks, marksInput, textActions, narration,
+                tapZones,
             )
         }
     }
@@ -197,6 +208,7 @@ private fun SpreadPager(
     marksInput: PdfTextMarksInput,
     textActions: PdfTextActions,
     narration: PdfNarration?,
+    tapZones: PageTapZones,
 ) {
     val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
         layout.count
@@ -246,14 +258,48 @@ private fun SpreadPager(
 
     // `targetPage` : deux appuis rapprochés avancent de deux planches, même si
     // l'animation de la première court encore.
+    // Tours de page des appuis au bord, joués comme ceux des touches de volume.
+    val tapTurns = remember { MutableSharedFlow<Int>(extraBufferCapacity = 8) }
     LaunchedEffect(pageTurnRequests, reduceMotion) {
-        pageTurnRequests.collectLatest { delta ->
+        merge(pageTurnRequests, tapTurns).collectLatest { delta ->
             val target = (pagerState.targetPage + delta).coerceIn(0, layout.count - 1)
             if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
         }
     }
 
-    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { spread ->
+    // Position du dernier appui dans la planche entière : en double page, les bords sont ceux de
+    // l'écran, pas de chaque page.
+    val lastDown = remember { floatArrayOf(-1f, -1f) }
+    var pagerSize by remember { mutableStateOf(IntSize.Zero) }
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentTapZones by rememberUpdatedState(tapZones)
+    // Une page zoomée garde l'appui pour le menu : son bord n'est pas celui de l'écran.
+    val onPageTap: (zoomed: Boolean) -> Unit = remember {
+        { zoomed ->
+            val delta = if (zoomed) {
+                null
+            } else {
+                pageTurnDeltaAtTap(
+                    lastDown[0], lastDown[1], pagerSize.width.toFloat(), pagerSize.height.toFloat(), currentTapZones,
+                )
+            }
+            if (delta == null) currentOnTap() else tapTurns.tryEmit(delta)
+        }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { pagerSize = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    lastDown[0] = down.position.x
+                    lastDown[1] = down.position.y
+                }
+            },
+    ) { spread ->
         val pages = layout.pagesOf(spread)
         Row(modifier = Modifier.fillMaxSize()) {
             pages.forEachIndexed { position, pageIndex ->
@@ -264,7 +310,7 @@ private fun SpreadPager(
                         colors = pageColors(pageIndex),
                         // Une seule page porte la position dans la planche : celle de gauche.
                         onPageOffsetChanged = if (position == 0) onPageOffsetChanged else { _ -> },
-                        onTap = onTap,
+                        onTap = onPageTap,
                         onLinkTapped = onLinkTapped,
                         reduceMotion = reduceMotion,
                         bitmaps = bitmaps,
@@ -290,7 +336,7 @@ private fun FixedPage(
     isActivePage: Boolean,
     colors: PdfPageColors,
     onPageOffsetChanged: (Float) -> Unit,
-    onTap: () -> Unit,
+    onTap: (zoomed: Boolean) -> Unit,
     onLinkTapped: (FixedPageLink) -> Unit,
     reduceMotion: Boolean,
     bitmaps: FixedPageBitmaps,
@@ -341,7 +387,7 @@ private fun FixedPage(
                     Rect(window.localToWindow(annotation.second.topLeft), window.localToWindow(annotation.second.bottomRight)),
                 )
                 link != null -> currentOnLinkTapped(link)
-                else -> currentOnTap()
+                else -> currentOnTap(zoomState.transform.isZoomed)
             }
         }
     }

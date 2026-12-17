@@ -1,5 +1,6 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.progressionPercent
 import com.inktone.core.ui.percentText
 import com.inktone.domain.usecase.NaturalVoiceOffer
@@ -115,6 +116,8 @@ data class ReaderUiState(
     val isReadingRulerEnabled: Boolean = false,
     /** Les touches de volume tournent la page ou font défiler le texte (audit UX D75). */
     val volumeKeysTurnPages: Boolean = false,
+    /** Zones d'appui qui tournent la page en mode pages. */
+    val pageTapZones: PageTapZones = PageTapZones.EDGES,
     /** L'heure s'affiche dans la ligne de statut (audit UI P2-4). */
     val statusLineShowsClock: Boolean = true,
     // A.3 — Message d'erreur surfacé quand le parsing ou l'ouverture
@@ -700,6 +703,7 @@ sealed interface ReaderIntent {
     /** Touches de volume pour tourner la page, réglage global désactivé par défaut. */
     data class SetVolumeKeysTurnPages(val enabled: Boolean) : ReaderIntent
     data class SetStatusLineShowsClock(val enabled: Boolean) : ReaderIntent
+    data class SetPageTapZones(val zones: PageTapZones) : ReaderIntent
 
     /** Application dictionnaire retenue pour les livres en [language] (menu de sélection). */
     data class ChooseDictionaryApp(val language: ContentLanguage, val component: String) : ReaderIntent

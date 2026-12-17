@@ -88,9 +88,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Pages et gestes
 
-- **Zones de tap fixes** : 20 % de chaque bord (`EDGE_TAP_FRACTION`,
-  `PagedChapterContent.kt`), sans réglage de taille ni option « tout l'écran
-  avance », pratique pour la lecture à une main.
 - **Luminosité par glissement** : la luminosité se règle seulement depuis le
   panneau (`ReaderBrightnessBar.kt`), pas par un glissement vertical au bord
   de l'écran.

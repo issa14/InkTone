@@ -90,9 +90,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.inktone.core.designsystem.rememberAppHaptics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.Chapter
@@ -218,6 +220,8 @@ internal fun PagedChapterContent(
     pageTurnRequests: kotlinx.coroutines.flow.Flow<Int> = kotlinx.coroutines.flow.emptyFlow(),
     /** Pages d'un livre de droite à gauche : la suivante vient de la gauche, la double page s'ouvre à droite. */
     pagesRightToLeft: Boolean = false,
+    /** Zones d'appui qui tournent la page (réglage du lecteur). */
+    tapZones: PageTapZones = PageTapZones.EDGES,
     /** Publication ouverte, pour charger les images EPUB (`EpubImageKey`) ; `null` hors EPUB. */
     publicationId: String? = null,
     modifier: Modifier = Modifier,
@@ -528,10 +532,10 @@ internal fun PagedChapterContent(
     // par PageBlock), aucune conversion à faire ici.
     val freeSelectedRangeState = rememberUpdatedState(freeSelectedRange)
 
-    var pagerWidthPx by remember { mutableStateOf(0) }
+    var pagerSizePx by remember { mutableStateOf(IntSize.Zero) }
 
-    // Position du dernier appui, lue en passe Initial sans rien consommer.
-    val lastDownX = remember { FloatArray(1) { -1f } }
+    // Position du dernier appui (x, y), lue en passe Initial sans rien consommer.
+    val lastDown = remember { floatArrayOf(-1f, -1f) }
     // Tours de page (taps, touches de volume) joués par l'effet du pager affiché : un rappel
     // gardé par une page qui saute sa recomposition ne vise jamais un pager ou un scope périmés.
     val pageTurns = remember { Channel<Int>(Channel.UNLIMITED) }
@@ -552,22 +556,25 @@ internal fun PagedChapterContent(
 
     val latestOnClick = rememberUpdatedState(onClick)
     val latestPagesRightToLeft = rememberUpdatedState(pagesRightToLeft)
+    val latestTapZones = rememberUpdatedState(tapZones)
+    fun lastDownDelta(zones: PageTapZones): Int? = pageTurnDeltaAtTap(
+        lastDown[0], lastDown[1], pagerSizePx.width.toFloat(), pagerSizePx.height.toFloat(),
+        zones, latestPagesRightToLeft.value,
+    )
     val onPageTap: () -> Unit = remember {
         {
-            val x = lastDownX[0]
-            lastDownX[0] = -1f
-            val delta = pageTurnDeltaAtTap(x, pagerWidthPx.toFloat(), latestPagesRightToLeft.value)
+            val delta = lastDownDelta(latestTapZones.value)
+            lastDown[0] = -1f
             if (delta == null) latestOnClick.value() else pageTurns.trySend(delta)
         }
     }
-    // Les bords tournent la page même sur un surlignage : il couvre souvent des lignes entières.
     val latestOnAnnotationTapped = rememberUpdatedState(onAnnotationTapped)
     val onPageAnnotationTap: (Annotation, Rect?) -> Unit = remember {
         { annotation, bounds ->
-            if (pageTurnDeltaAtTap(lastDownX[0], pagerWidthPx.toFloat()) != null) {
+            if (lastDownDelta(latestTapZones.value.overAnnotation()) != null) {
                 onPageTap()
             } else {
-                lastDownX[0] = -1f
+                lastDown[0] = -1f
                 latestOnAnnotationTapped.value(annotation, bounds)
             }
         }
@@ -576,11 +583,12 @@ internal fun PagedChapterContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onSizeChanged { pagerWidthPx = it.width }
+            .onSizeChanged { pagerSizePx = it }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                    lastDownX[0] = down.position.x
+                    lastDown[0] = down.position.x
+                    lastDown[1] = down.position.y
                     // Tap resté libre (marges, zone vide d'une page, pages de seuil) : en passe Main,
                     // après la page et le pager, avant le `clickable` du Lecteur qui basculerait le HUD.
                     val first = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == down.id }
@@ -1655,20 +1663,6 @@ private fun AnnotatedString.withoutContinuationIndent(full: AnnotatedString, sta
 }
 
 /**
- * Résout le tour de page au tap, avec 20 % à chaque bord et la zone centrale pour le HUD. Dans un
- * livre de droite à gauche ([rightToLeft]), le bord gauche avance.
- */
-internal fun pageTurnDeltaAtTap(x: Float, width: Float, rightToLeft: Boolean = false): Int? {
-    if (width <= 0f || x < 0f || x > width) return null
-    val delta = when {
-        x < width * EDGE_TAP_FRACTION -> -1
-        x >= width * (1f - EDGE_TAP_FRACTION) -> 1
-        else -> return null
-    }
-    return if (rightToLeft) -delta else delta
-}
-
-/**
  * Lance [effect] avec la valeur que lit [read], relancé quand elle ou [keys] changent. [read] est
  * lu dans le scope de ce composable : seul lui se recompose quand la valeur change, pas l'appelant.
  */
@@ -1698,8 +1692,6 @@ internal fun initialPageForLanding(
     } else {
         0
     }
-
-private const val EDGE_TAP_FRACTION = 0.20f
 
 /** Attente maximale de la mesure du chapitre précédent, posé sur sa page de seuil. */
 private const val THRESHOLD_WAIT_MS = 2_000L

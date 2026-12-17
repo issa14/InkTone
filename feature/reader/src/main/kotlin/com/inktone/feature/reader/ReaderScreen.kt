@@ -10,6 +10,7 @@ import com.inktone.feature.reader.rendering.BookFonts
 import com.inktone.feature.reader.rendering.LocalTableLayouts
 import com.inktone.feature.reader.rendering.TableLayouts
 import androidx.compose.ui.text.rememberTextMeasurer
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.progressionPercent
 import com.inktone.feature.reader.rendering.ImageViewer
 import com.inktone.feature.reader.rendering.LocalImageViewer
@@ -1358,6 +1359,7 @@ fun ReaderScreen(
                     renderRegion = viewModel::renderPdfRegion,
                     onTap = { onReadingAreaTap() },
                     pageTurnRequests = pageTurnRequests,
+                    tapZones = state.pageTapZones,
                     cropsMargins = state.cropsPdfMargins,
                     continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
                     spreads = state.showsPdfSpreads,
@@ -1676,6 +1678,7 @@ fun ReaderScreen(
                     PagedChapterContent(
                         pageTurnRequests = pageTurnRequests,
                         pagesRightToLeft = state.pagesRightToLeft,
+                        tapZones = state.pageTapZones,
                         chapter = state.currentChapter,
                         pagination = pagination,
                         currentSentenceIndex = { uiState.value.currentSentenceIndex },
@@ -2111,6 +2114,9 @@ SelectionActionPopup(
                 onReadingRulerChange = { enabled -> viewModel.onIntent(ReaderIntent.SetReadingRulerEnabled(enabled)) },
                 volumeKeysTurnPages = state.volumeKeysTurnPages,
                 onVolumeKeysChange = { enabled -> viewModel.onIntent(ReaderIntent.SetVolumeKeysTurnPages(enabled)) },
+                pageTapZones = state.pageTapZones,
+                onPageTapZonesChange = { zones -> viewModel.onIntent(ReaderIntent.SetPageTapZones(zones)) },
+                pageTapZonesApply = if (isPdf) state.pdfLayout == PdfLayout.PAGED else state.readingMode == ReadingMode.PAGED,
                 statusLineShowsClock = state.statusLineShowsClock,
                 onStatusLineShowsClockChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsClock(enabled)) },
                 brightness = state.readerBrightness,

@@ -146,6 +146,8 @@ data class UserPreferences(
     val darkModePresetBackup: DarkModePresetBackup? = null,
     /** Les touches de volume tournent la page ou font défiler le texte ; désactivé par défaut (audit UX D75). */
     val volumeKeysTurnPages: Boolean = false,
+    /** Disposition des zones d'appui qui tournent la page en mode pages. */
+    val pageTapZones: PageTapZones = PageTapZones.EDGES,
     /** État d'avant le préréglage Accessibilité ; `null` quand il n'est pas actif (audit UX A11). */
     val accessibilityPresetBackup: AccessibilityPresetBackup? = null,
     /** L'heure s'affiche dans la ligne de statut du Lecteur ; activé par défaut (audit UI P2-4). */
@@ -259,6 +261,13 @@ data class UserPreferences(
  * garde la police du thème. Réglage du lecteur, jamais police d'un thème.
  */
 enum class FontFamily { DEFAULT, OPEN_DYSLEXIC, SERIF, SANS_SERIF, SOURCE_SERIF, PUBLISHER }
+
+/**
+ * Zones d'appui qui tournent la page. [EDGES] : un bord étroit de chaque côté, le centre ouvre le
+ * menu ; [WIDE_EDGES] : un tiers de chaque côté ; [ONE_HANDED] : une bande au début de la ligne
+ * recule, le reste avance, le haut de l'écran ouvre le menu.
+ */
+enum class PageTapZones { EDGES, WIDE_EDGES, ONE_HANDED }
 
 /** Profil vocal enregistré pour lire un livre en [language] ; `null` : profil par défaut de cette langue. */
 fun UserPreferences.voiceProfileIdFor(language: ContentLanguage): String? =

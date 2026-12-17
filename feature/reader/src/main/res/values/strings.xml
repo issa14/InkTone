@@ -65,6 +65,14 @@
     <string name="appearance_reading_ruler_supporting">A band follows the narrated line</string>
     <string name="appearance_keep_screen_on">Keep screen on</string>
     <string name="appearance_keep_screen_on_supporting">While reading</string>
+    <string name="appearance_tap_zones">Tap on the page</string>
+    <string name="appearance_tap_zones_edges">Edges</string>
+    <string name="appearance_tap_zones_wide">Wide edges</string>
+    <string name="appearance_tap_zones_one_handed">One hand</string>
+    <string name="appearance_tap_zones_edges_supporting">Tap an edge to turn the page, the middle to open the menu</string>
+    <string name="appearance_tap_zones_wide_supporting">A third on each side turns the page</string>
+    <string name="appearance_tap_zones_one_handed_supporting">The left edge goes back, the rest goes forward; the top opens the menu</string>
+    <string name="appearance_tap_zones_paged_only">In page mode only</string>
     <string name="appearance_volume_keys">Volume keys</string>
     <string name="appearance_volume_keys_supporting">Turn the page or scroll the text</string>
     <string name="appearance_show_clock">Show the time</string>

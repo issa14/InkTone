@@ -1110,3 +1110,10 @@ val MIGRATION_68_69 = object : Migration(68, 69) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `customFontId` TEXT DEFAULT NULL")
     }
 }
+
+/** Zones d'appui qui tournent la page. */
+val MIGRATION_69_70 = object : Migration(69, 70) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `pageTapZones` TEXT NOT NULL DEFAULT 'EDGES'")
+    }
+}

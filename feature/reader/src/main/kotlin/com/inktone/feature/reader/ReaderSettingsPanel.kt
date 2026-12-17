@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.ImportedFont
 import java.io.File
 
@@ -145,6 +146,10 @@ fun ReaderSettingsPanel(
     // Audit UX D75 — touches de volume pour tourner la page ou défiler.
     volumeKeysTurnPages: Boolean = false,
     onVolumeKeysChange: (Boolean) -> Unit = {},
+    pageTapZones: PageTapZones = PageTapZones.EDGES,
+    onPageTapZonesChange: (PageTapZones) -> Unit = {},
+    // Faux en défilement : aucun appui n'y tourne de page.
+    pageTapZonesApply: Boolean = true,
     // Audit UI P2-4 — l'heure système est masquée par le mode immersif ; la doubler est un choix.
     statusLineShowsClock: Boolean = true,
     onStatusLineShowsClockChange: (Boolean) -> Unit = {},
@@ -167,6 +172,7 @@ fun ReaderSettingsPanel(
     }
     // Libellés des menus déroulants, résolus ici : leur lambda n'est pas composable.
     val fontLabels = FONT_FAMILY_CHOICES.associateWith { stringResource(fontFamilyLabel(it)) }
+    val tapZoneLabels = PageTapZones.entries.associateWith { stringResource(pageTapZonesLabel(it)) }
     val autoScrollLabels = UserPreferences.AUTO_SCROLL_SPEED_RANGE.associateWith { speed ->
         autoScrollSpeedLabel(speed)?.let { stringResource(it) }
     }
@@ -419,6 +425,19 @@ fun ReaderSettingsPanel(
                 checked = keepScreenOn,
                 onCheckedChange = onKeepScreenOnChange,
             )
+            SettingsDropdown(
+                label = stringResource(R.string.appearance_tap_zones),
+                current = pageTapZones,
+                optionLabel = { tapZoneLabels.getValue(it) },
+                options = PageTapZones.entries,
+                onSelect = onPageTapZonesChange,
+                enabled = pageTapZonesApply,
+                supporting = if (pageTapZonesApply) {
+                    stringResource(pageTapZonesSupporting(pageTapZones))
+                } else {
+                    stringResource(R.string.appearance_tap_zones_paged_only)
+                },
+            )
             SettingSwitchRow(
                 label = stringResource(R.string.appearance_volume_keys),
                 supporting = stringResource(R.string.appearance_volume_keys_supporting),
@@ -451,6 +470,20 @@ fun ReaderSettingsPanel(
  * à maintenir en double.
  */
 private val FONT_FAMILY_CHOICES = DomainFontFamily.entries.toList()
+
+@StringRes
+private fun pageTapZonesLabel(zones: PageTapZones): Int = when (zones) {
+    PageTapZones.EDGES -> R.string.appearance_tap_zones_edges
+    PageTapZones.WIDE_EDGES -> R.string.appearance_tap_zones_wide
+    PageTapZones.ONE_HANDED -> R.string.appearance_tap_zones_one_handed
+}
+
+@StringRes
+private fun pageTapZonesSupporting(zones: PageTapZones): Int = when (zones) {
+    PageTapZones.EDGES -> R.string.appearance_tap_zones_edges_supporting
+    PageTapZones.WIDE_EDGES -> R.string.appearance_tap_zones_wide_supporting
+    PageTapZones.ONE_HANDED -> R.string.appearance_tap_zones_one_handed_supporting
+}
 
 /** Correctif Lot 21 — libellé court d'une police pour le menu déroulant. */
 @StringRes

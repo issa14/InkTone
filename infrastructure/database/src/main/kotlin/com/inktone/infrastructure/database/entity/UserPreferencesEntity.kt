@@ -74,4 +74,6 @@ data class UserPreferencesEntity(
     val darkReadingTheme: String = "obsidienne",
     // MIGRATION_68_69 — identifiant de la police importée sélectionnée (null = police intégrée).
     val customFontId: String? = null,
+    // MIGRATION_69_70 — zones d'appui du mode pages (nom d'un `PageTapZones`).
+    val pageTapZones: String = "EDGES",
 )

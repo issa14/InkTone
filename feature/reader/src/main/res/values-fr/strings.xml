@@ -65,6 +65,14 @@
     <string name="appearance_reading_ruler_supporting">Une bande suit la ligne narrée</string>
     <string name="appearance_keep_screen_on">Garder l\'écran allumé</string>
     <string name="appearance_keep_screen_on_supporting">Pendant la lecture visuelle</string>
+    <string name="appearance_tap_zones">Appui sur la page</string>
+    <string name="appearance_tap_zones_edges">Bords</string>
+    <string name="appearance_tap_zones_wide">Bords larges</string>
+    <string name="appearance_tap_zones_one_handed">Une main</string>
+    <string name="appearance_tap_zones_edges_supporting">Un appui au bord tourne la page, au centre il ouvre le menu</string>
+    <string name="appearance_tap_zones_wide_supporting">Un tiers de chaque côté tourne la page</string>
+    <string name="appearance_tap_zones_one_handed_supporting">Le bord gauche recule, le reste avance ; le haut ouvre le menu</string>
+    <string name="appearance_tap_zones_paged_only">En mode pages uniquement</string>
     <string name="appearance_volume_keys">Touches de volume</string>
     <string name="appearance_volume_keys_supporting">Tournent la page ou font défiler le texte</string>
     <string name="appearance_show_clock">Afficher l\'heure</string>

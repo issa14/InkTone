@@ -2,6 +2,7 @@ package com.inktone.feature.reader
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.withVoiceProfileId
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.domain.model.voiceProfileIdFor
@@ -554,6 +555,9 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetReadingRulerEnabled -> setReadingRulerEnabled(intent.enabled)
             is ReaderIntent.SetVolumeKeysTurnPages -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(volumeKeysTurnPages = intent.enabled) }
+            }
+            is ReaderIntent.SetPageTapZones -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(pageTapZones = intent.zones) }
             }
             is ReaderIntent.SetStatusLineShowsClock -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(statusLineShowsClock = intent.enabled) }
@@ -2769,6 +2773,7 @@ class ReaderViewModel @Inject constructor(
     private fun ReaderUiState.withGlobalPreferences(preferences: UserPreferences): ReaderUiState = copy(
         isReadingRulerEnabled = preferences.readingRulerEnabled,
         volumeKeysTurnPages = preferences.volumeKeysTurnPages,
+        pageTapZones = preferences.pageTapZones,
         statusLineShowsClock = preferences.statusLineShowsClock,
         lineHeightMultiplier = preferences.lineHeightMultiplier,
         readerMarginStep = preferences.readerMarginStep,

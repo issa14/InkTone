@@ -2554,6 +2554,22 @@ class DatabaseMigrationTest {
         v69.close()
     }
 
+    /** Les préférences existantes gardent les zones d'appui aux bords. */
+    @Test
+    fun migration_69_vers_70_ajoute_zones_appui() {
+        val v69 = helper.createDatabase(TEST_DB_NAME, 69)
+        insertMinimalPreferences(v69)
+        v69.close()
+
+        val v70 = helper.runMigrationsAndValidate(TEST_DB_NAME, 70, true, MIGRATION_69_70)
+
+        v70.query("SELECT pageTapZones FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("EDGES", cursor.getString(0))
+        }
+        v70.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.
