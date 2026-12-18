@@ -123,8 +123,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 - **Widget d'écran d'accueil** : aucun `AppWidgetProvider` ni Glance. Un
   widget « Reprendre » avec lancement de la narration irait avec l'identité de
   l'app.
-- **Raccourcis de l'icône** : aucun `ShortcutManager` ; un appui long sur
-  l'icône ne propose pas « Reprendre la lecture ».
 - **Tuile des réglages rapides** : aucun `TileService` pour lancer ou mettre en
   pause la narration.
 - **Liseuses à encre électronique** : aucun mode sans animation ni

@@ -3,6 +3,7 @@ package com.inktone.app
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.inktone.feature.player.system.AppShortcuts
 import com.inktone.infrastructure.crashreporting.CrashReportingConsentObserver
 import com.inktone.infrastructure.database.DatabaseWarmup
 import com.inktone.infrastructure.media.PlaybackServiceLauncher
@@ -68,6 +69,9 @@ class InkToneApplication : Application(), Configuration.Provider {
     @Inject lateinit var searchIndexRebuildOnStartup: SearchIndexRebuildOnStartup
     @Inject lateinit var watchedFolderScanOnStartup: WatchedFolderScanOnStartup
 
+    // Raccourcis de l'icône « Reprendre » et « Écouter », suivant le livre de reprise.
+    @Inject lateinit var appShortcuts: AppShortcuts
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -90,5 +94,6 @@ class InkToneApplication : Application(), Configuration.Provider {
         textDerivedDataRefreshOnStartup.start()
         searchIndexRebuildOnStartup.start()
         watchedFolderScanOnStartup.start()
+        appShortcuts.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
 }

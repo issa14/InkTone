@@ -3,4 +3,10 @@
     <!-- Mini-barre de narration -->
     <string name="player_paused">Paused</string>
     <string name="player_narrating">Narration playing</string>
+
+    <!-- Raccourcis de l'icône (appui long) -->
+    <string name="shortcut_resume_short">Resume</string>
+    <string name="shortcut_resume_long">Resume “%1$s”</string>
+    <string name="shortcut_listen_short">Listen</string>
+    <string name="shortcut_listen_long">Listen to “%1$s”</string>
 </resources>

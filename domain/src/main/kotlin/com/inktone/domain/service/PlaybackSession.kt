@@ -157,3 +157,12 @@ interface PlaybackSession {
     /** Arme le minuteur sur la fin du chapitre en cours : la narration s'arrête au lieu d'enchaîner. */
     fun setSleepTimerAtChapterEnd()
 }
+
+/**
+ * Vrai si [publicationId] est la session courante, en lecture ou en pause : un bouton
+ * « Écouter » de ce livre bascule ou reprend au lieu de redémarrer la narration.
+ */
+fun PlaybackSession.hasSessionFor(publicationId: String): Boolean =
+    metadata.value.publicationId == publicationId &&
+        sessionState.value != PlaybackSessionState.IDLE &&
+        sessionState.value != PlaybackSessionState.ERROR

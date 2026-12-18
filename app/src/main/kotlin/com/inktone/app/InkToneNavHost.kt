@@ -88,6 +88,7 @@ import com.inktone.feature.library.LibraryScreen
 import com.inktone.feature.library.PublicationInfoScreen
 import com.inktone.feature.library.ReadingHomeScreen
 import com.inktone.feature.onboarding.OnboardingScreen
+import com.inktone.feature.player.system.ShortcutLaunchEffect
 import com.inktone.feature.player.MiniPlayerBar
 import com.inktone.feature.opds.CatalogDashboardScreen
 import com.inktone.feature.opds.WebCatalogScreen
@@ -134,6 +135,8 @@ fun InkToneNavHost(
     onStartContentReady: () -> Unit = {},
     /** Livres reçus par « Ouvrir avec », à ouvrir dans le Lecteur au-dessus de l'onglet Livres. */
     booksToOpen: Flow<String> = emptyFlow(),
+    /** Raccourcis de l'icône : le Lecteur ou l'onglet Lecture, toujours au-dessus de celui-ci. */
+    shortcutLaunches: Flow<ShortcutLaunchEffect> = emptyFlow(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -172,6 +175,15 @@ fun InkToneNavHost(
             if (navController.currentDestination?.hasRoute<OnboardingRoute>() == true) return@collect
             navigateToTab(TopLevelDestination.LIBRARY)
             navController.navigate(ReaderRoute(publicationId))
+        }
+    }
+
+    LaunchedEffect(shortcutLaunches) {
+        shortcutLaunches.collect { effect ->
+            if (navController.currentDestination?.hasRoute<OnboardingRoute>() == true) return@collect
+            navigateToTab(TopLevelDestination.READING)
+            navController.popBackStack<ReadingRoute>(inclusive = false)
+            if (effect is ShortcutLaunchEffect.OpenReader) navController.navigate(ReaderRoute(effect.publicationId))
         }
     }
 

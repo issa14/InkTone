@@ -9,6 +9,9 @@ import androidx.activity.viewModels
 import com.inktone.feature.importer.OpenWithDialog
 import com.inktone.feature.importer.OpenWithIntent
 import com.inktone.feature.importer.OpenWithViewModel
+import com.inktone.feature.player.system.AppShortcutActions
+import com.inktone.feature.player.system.ShortcutLaunchIntent
+import com.inktone.feature.player.system.ShortcutLaunchViewModel
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -51,6 +54,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val openWith: OpenWithViewModel by viewModels()
+    private val shortcutLaunch: ShortcutLaunchViewModel by viewModels()
 
     /** « Ouvrir avec InkTone » : un EPUB, un PDF ou un TXT reçu d'une autre application. */
     private fun handleOpenWith(intent: Intent?) {
@@ -59,9 +63,18 @@ class MainActivity : ComponentActivity() {
         openWith.onIntent(OpenWithIntent.Open(uri.toString()))
     }
 
+    /** Raccourci de l'icône : reprendre le livre en cours, ou l'écouter. */
+    private fun handleShortcut(intent: Intent?) {
+        when (intent?.action) {
+            AppShortcutActions.RESUME_READING -> shortcutLaunch.onIntent(ShortcutLaunchIntent.ResumeReading)
+            AppShortcutActions.LISTEN -> shortcutLaunch.onIntent(ShortcutLaunchIntent.Listen)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleOpenWith(intent)
+        handleShortcut(intent)
     }
 
     // Touches de volume pour tourner la page (audit UX D75), avant le système : retourner vrai ici
@@ -94,7 +107,10 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         // Pas à une recréation : l'intent d'origine serait importé une seconde fois.
-        if (savedInstanceState == null) handleOpenWith(intent)
+        if (savedInstanceState == null) {
+            handleOpenWith(intent)
+            handleShortcut(intent)
+        }
         // Sous-lot 2d, D5 — le splash couvre exactement le frame vide que
         // `hasSeenOnboarding == null` contournait deja plus bas (Lot 10) :
         // il reste a l'ecran tant que la preference n'est pas chargee.
@@ -145,6 +161,7 @@ class MainActivity : ComponentActivity() {
                             startDestination = startDestination,
                             onStartContentReady = { startContentReady = true },
                             booksToOpen = openWith.bookToOpen,
+                            shortcutLaunches = shortcutLaunch.effects,
                         )
                         val openWithState by openWith.state.collectAsStateWithLifecycle()
                         OpenWithDialog(

@@ -10,6 +10,7 @@ import com.inktone.domain.repository.PreferencesRepository
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.service.PlaybackSession
+import com.inktone.domain.service.hasSessionFor
 import com.inktone.domain.service.PlaybackSessionState
 import com.inktone.domain.usecase.CurrentBookState
 import com.inktone.domain.usecase.GetCurrentBookUseCase

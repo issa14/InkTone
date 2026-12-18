@@ -1,7 +1,7 @@
 package com.inktone.feature.library
 
 import com.inktone.domain.service.PlaybackSession
-import com.inktone.domain.service.PlaybackSessionState
+import com.inktone.domain.service.hasSessionFor
 
 /**
  * Bouton « Écouter » d'un livre — narration seule, jamais d'ouverture du
@@ -17,8 +17,3 @@ internal fun PlaybackSession.toggleNarrationOf(publicationId: String) {
     if (hasSessionFor(publicationId)) togglePlayPause() else startNarration(publicationId)
 }
 
-/** Vrai si [publicationId] est la session courante, en lecture ou en pause : le bouton bascule. */
-internal fun PlaybackSession.hasSessionFor(publicationId: String): Boolean =
-    metadata.value.publicationId == publicationId &&
-        sessionState.value != PlaybackSessionState.IDLE &&
-        sessionState.value != PlaybackSessionState.ERROR
