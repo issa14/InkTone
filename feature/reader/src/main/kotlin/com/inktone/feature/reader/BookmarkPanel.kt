@@ -62,10 +62,12 @@ import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.R as UiR
 import com.inktone.core.ui.UiText
+import com.inktone.core.ui.AnnotationsExportSheet
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 import com.inktone.domain.model.Annotation
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.model.AnnotationsExportFormat
 import com.inktone.domain.model.Bookmark
 import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.valueobject.isFixedPage
@@ -108,7 +110,9 @@ fun BookmarkPanel(
     onSharePassage: (String) -> Unit,
     onDeleteBookmark: (Bookmark) -> Unit,
     onEditBookmarkNote: (Bookmark) -> Unit,
+    onExportAnnotations: (format: AnnotationsExportFormat, share: Boolean) -> Unit,
 ) {
+    var showExportSheet by remember { mutableStateOf(false) }
     // Lot 24, tâche 7 — `pagerState.currentPage` devient la seule source de
     // vérité de l'onglet actif (remplace l'ancien `selectedTab` local) :
     // un tap sur un onglet fait défiler le pager (`animateScrollToPage`),
@@ -193,7 +197,16 @@ fun BookmarkPanel(
                         IconButton(onClick = onClose) {
                             AppIcon(AppSymbol.Back,  contentDescription = stringResource(R.string.notes_close))
                         }
-                        Text(stringResource(R.string.notes_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.notes_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (annotations.isNotEmpty()) {
+                            IconButton(onClick = { showExportSheet = true }) {
+                                AppIcon(AppSymbol.Download, contentDescription = stringResource(UiR.string.annotations_export))
+                            }
+                        }
                     }
 
                     TabRow(selectedTabIndex = pagerState.currentPage) {
@@ -234,6 +247,14 @@ fun BookmarkPanel(
                 }
             }
         }
+    }
+    if (showExportSheet) {
+        AnnotationsExportSheet(
+            onExport = { html, share ->
+                onExportAnnotations(if (html) AnnotationsExportFormat.HTML else AnnotationsExportFormat.MARKDOWN, share)
+            },
+            onDismiss = { showExportSheet = false },
+        )
     }
 }
 

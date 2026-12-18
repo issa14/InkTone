@@ -1,5 +1,8 @@
 package com.inktone.app
 
+import com.inktone.feature.library.AnnotationsExportSheetHost
+import com.inktone.feature.library.LocalAnnotationsExport
+import com.inktone.feature.library.rememberAnnotationsExport
 import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -245,8 +248,13 @@ fun InkToneNavHost(
         animationSpec = if (readerOnScreen) snap() else tween(screenDurationMs, easing = Motion.EnterEasing),
         label = "tabBarAlpha",
     )
+    // Au-dessus des écrans : la feuille d'actions d'un livre se ferme avant que l'export soit prêt.
+    val annotationsExport = rememberAnnotationsExport()
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp) {
+        CompositionLocalProvider(
+            LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp,
+            LocalAnnotationsExport provides annotationsExport,
+        ) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
@@ -760,6 +768,7 @@ fun InkToneNavHost(
         }
         } // Column (mini-lecteur + barre d'onglets)
     } // Box (contenu + ce qui flotte au bas)
+    AnnotationsExportSheetHost(annotationsExport)
 }
 
 /**

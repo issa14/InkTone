@@ -19,7 +19,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
    n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
-5. **P2 — Export des surlignages d'un livre.**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
@@ -85,12 +84,9 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Annotations
 
-- **Export des surlignages d'un livre** : les annotations ne sortent que par
-  la sauvegarde chiffrée (`BackupManager.kt`) ou une à une par le partage
-  (`LibraryItemsViewModel.deliverPassage`). Seules les notes libres
-  s'exportent en Markdown (`FreeNoteEditorScreen.kt`). Exporter tout un livre
-  en Markdown ou HTML (passage, note, chapitre, date), puis éventuellement vers
-  Readwise ou Notion.
+- **Export vers Readwise ou Notion** : l'export d'un livre sort en HTML ou
+  Markdown (`AnnotationsExport.kt`), par le partage ou dans un fichier ; aucun
+  envoi direct à ces services.
 - **Citation partagée en image** : le partage n'envoie que du texte
   (`passageShareText`) ; pas de carte avec le passage, le titre et la
   couverture.

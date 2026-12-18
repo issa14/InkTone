@@ -96,4 +96,18 @@
     <string name="passage_share_quote">“%1$s”</string>
     <string name="passage_share_source">— %1$s</string>
     <string name="passage_share_note">My note: %1$s</string>
+
+    <!-- Export des annotations d'un livre -->
+    <string name="annotations_export">Export annotations</string>
+    <string name="annotations_export_title">Export annotations</string>
+    <string name="annotations_export_html">Web page (HTML)</string>
+    <string name="annotations_export_html_detail">Opens in the browser, prints to PDF</string>
+    <string name="annotations_export_markdown">Markdown</string>
+    <string name="annotations_export_markdown_detail">For Obsidian, Notion, Readwise</string>
+    <string name="annotations_export_share">Share</string>
+    <string name="annotations_export_save">Save</string>
+    <string name="annotations_export_empty">No annotations to export in this book</string>
+    <string name="export_saved">File saved</string>
+    <string name="export_failed">The file could not be written</string>
+    <string name="export_no_app">No app available for this file</string>
 </resources>

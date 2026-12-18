@@ -28,7 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inktone.core.ui.R as UiR
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -112,6 +115,18 @@ fun BookActionsSheet(
                     supporting = publication.tags.joinToString().takeIf { it.isNotEmpty() },
                     onClick = { onDismiss(); onEditTags() },
                 )
+            }
+            val exportLauncher = LocalAnnotationsExport.current
+            if (exportLauncher != null) {
+                val hasAnnotations by remember(exportLauncher, publication.id) { exportLauncher.hasAnnotations(publication.id) }
+                    .collectAsStateWithLifecycle(initialValue = false)
+                if (hasAnnotations) {
+                    BookActionItem(
+                        label = stringResource(UiR.string.annotations_export),
+                        icon = AppSymbol.Download,
+                        onClick = { onDismiss(); exportLauncher.open(publication.id) },
+                    )
+                }
             }
             BookActionItem(
                 label = stringResource(R.string.book_details),

@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.AnnotationsExport
+import com.inktone.domain.model.AnnotationsExportFormat
 import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.progressionPercent
@@ -546,6 +548,9 @@ sealed interface ReaderIntent {
     /** Partage le passage complet d'un surlignage ou d'une note, avec son livre et sa note. */
     data class ShareAnnotationPassage(val id: String) : ReaderIntent
 
+    /** Exporte toutes les annotations du livre dans [format] ; [share] faux : enregistrement dans un fichier. */
+    data class ExportAnnotations(val format: AnnotationsExportFormat, val share: Boolean) : ReaderIntent
+
     /** Lot 22, tâche 11 — édition de note depuis `BookmarkPanel` (onglet Notes). */
     data class UpdateAnnotationNote(val id: String, val content: String?) : ReaderIntent
 
@@ -792,6 +797,10 @@ sealed interface ReaderEffect {
 
     /** Retour d'import d'une police TTF/OTF. */
     data class FontImportMessage(val message: UiText) : ReaderEffect
+
+    /** Annotations du livre prêtes à sortir : l'écran les met en forme dans sa langue. */
+    data class ExportAnnotations(val export: AnnotationsExport, val format: AnnotationsExportFormat, val share: Boolean) : ReaderEffect
+    data object NothingToExport : ReaderEffect
 }
 
 /**

@@ -1,5 +1,7 @@
 package com.inktone.feature.reader
 
+import com.inktone.domain.model.AnnotationsExportFormat
+import com.inktone.domain.usecase.ExportAnnotationsUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.inktone.domain.model.PageTapZones
@@ -168,6 +170,8 @@ class ReaderViewModel @Inject constructor(
     private val naturalVoiceOffer: NaturalVoiceOfferUseCase? = null,
     // Passage entier d'une annotation, à copier ou partager ; construit des dépendances déjà là par défaut dans les tests.
     private val getAnnotationPassage: GetAnnotationPassageUseCase = GetAnnotationPassageUseCase(publicationRepository, chapterParser),
+    private val exportAnnotations: ExportAnnotationsUseCase =
+        ExportAnnotationsUseCase(annotationRepository, publicationRepository, chapterParser),
     // Survit à la mort du processus avec la pile de navigation : retient que la cible de la
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
@@ -528,6 +532,7 @@ class ReaderViewModel @Inject constructor(
             )
             is ReaderIntent.CopyAnnotationPassage -> deliverAnnotationPassage(intent.id, share = false)
             is ReaderIntent.ShareAnnotationPassage -> deliverAnnotationPassage(intent.id, share = true)
+            is ReaderIntent.ExportAnnotations -> exportAnnotations(intent.format, intent.share)
             is ReaderIntent.UpdateAnnotationNote -> updateAnnotationNote(intent.id, intent.content)
             is ReaderIntent.NavigateToLocator ->
                 navigateToLocator(intent.locator, event = explicit(ExplicitNavigationKind.TOC))
@@ -1370,6 +1375,14 @@ class ReaderViewModel @Inject constructor(
                     else -> ReaderEffect.CopyPassage(passage.text, passage.isComplete)
                 },
             )
+        }
+    }
+
+    private fun exportAnnotations(format: AnnotationsExportFormat, share: Boolean) {
+        val publicationId = _state.value.publicationId
+        viewModelScope.launch {
+            val export = publicationId.takeIf { it.isNotEmpty() }?.let { exportAnnotations(it) }
+            _effects.send(export?.let { ReaderEffect.ExportAnnotations(it, format, share) } ?: ReaderEffect.NothingToExport)
         }
     }
 

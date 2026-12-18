@@ -193,6 +193,7 @@ import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
 import com.inktone.core.ui.passageShareText
 import com.inktone.core.ui.shareText
+import com.inktone.core.ui.rememberTextFileExporter
 
 /**
  * `effectiveSettings` (theme, taille de police) arrive déjà résolu dans
@@ -334,6 +335,7 @@ fun ReaderScreen(
     val addNoteLabel = stringResource(R.string.notes_add_note)
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val fileExporter = rememberTextFileExporter()
     LaunchedEffect(viewModel, clipboardManager) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -350,6 +352,12 @@ fun ReaderScreen(
                 }
                 ReaderEffect.PassageUnavailable -> snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
                 is ReaderEffect.FontImportMessage -> snackbarHostState.showSnackbar(effect.message.resolve(resources))
+                is ReaderEffect.ExportAnnotations -> {
+                    val file = effect.export.toTextFile(effect.format, resources)
+                    if (effect.share) fileExporter.share(file) else fileExporter.save(file)
+                }
+                ReaderEffect.NothingToExport ->
+                    snackbarHostState.showSnackbar(resources.getString(UiR.string.annotations_export_empty))
                 // Lancé à part : attendre la réponse ne doit pas retenir les effets suivants.
                 is ReaderEffect.AnnotationDeleted -> launch {
                     val result = snackbarHostState.showSnackbar(
@@ -2314,6 +2322,7 @@ SelectionActionPopup(
                     onSharePassage = { id -> viewModel.onIntent(ReaderIntent.ShareAnnotationPassage(id)) },
                     onDeleteBookmark = { bookmark -> viewModel.onIntent(ReaderIntent.DeleteBookmark(bookmark.id)) },
                     onEditBookmarkNote = { bookmark -> chrome.editingBookmark = bookmark },
+                    onExportAnnotations = { format, share -> viewModel.onIntent(ReaderIntent.ExportAnnotations(format, share)) },
                 )
             }
         }

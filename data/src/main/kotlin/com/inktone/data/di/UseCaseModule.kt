@@ -1,5 +1,6 @@
 package com.inktone.data.di
 
+import com.inktone.domain.usecase.ExportAnnotationsUseCase
 import com.inktone.domain.service.CoverImageInspector
 import com.inktone.domain.service.VoiceModelDownloadScheduler
 import com.inktone.domain.service.VoiceModelDownloadService
@@ -270,6 +271,13 @@ object UseCaseModule {
     fun provideDeleteTagUseCase(
         publicationRepository: PublicationRepository,
     ): DeleteTagUseCase = DeleteTagUseCase(publicationRepository)
+
+    @Provides
+    fun provideExportAnnotationsUseCase(
+        annotationRepository: AnnotationRepository,
+        publicationRepository: PublicationRepository,
+        chapterParser: ChapterParser,
+    ): ExportAnnotationsUseCase = ExportAnnotationsUseCase(annotationRepository, publicationRepository, chapterParser)
 
     @Provides
     fun provideGetAnnotationPassageUseCase(

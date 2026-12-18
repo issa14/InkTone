@@ -69,6 +69,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -99,6 +100,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -132,6 +134,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -160,6 +163,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -184,6 +188,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -213,6 +218,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -238,6 +244,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -266,6 +273,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = { deletedId = it.id },
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -294,6 +302,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = { editedId = it.id },
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -320,6 +329,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -348,6 +358,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -372,6 +383,7 @@ class BookmarkPanelTest {
                 onSharePassage = {},
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 
@@ -397,6 +409,7 @@ class BookmarkPanelTest {
                 onSharePassage = { sharedId = it },
                 onDeleteBookmark = {},
                 onEditBookmarkNote = {},
+                onExportAnnotations = { _, _ -> },
             )
         }
 

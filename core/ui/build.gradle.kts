@@ -31,6 +31,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    // Sélecteur d'emplacement des exports (ACTION_CREATE_DOCUMENT, `TextFileExport.kt`).
+    implementation("androidx.activity:activity-compose:1.9.1")
 
     testImplementation(libs.junit)
     androidTestImplementation("androidx.test:runner:1.6.2")
