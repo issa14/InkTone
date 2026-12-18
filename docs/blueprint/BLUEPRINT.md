@@ -128,7 +128,7 @@ module met à jour cette table dans le même commit.
 | `app` | Point d'entrée : Application, navigation, DI, splash |
 | `feature/library` | Bibliothèque, onglet Lecture, genres, étiquettes, filtres |
 | `feature/reader` | Lecteur : affichage, navigation, sélection, signets, notes, réglages de lecture |
-| `feature/player` | Contrôle de la narration, raccourcis de l'icône |
+| `feature/player` | Contrôle de la narration, raccourcis de l'icône, tuile des réglages rapides |
 | `feature/search` | Recherche plein texte |
 | `feature/import` | Import SAF, retours d'import |
 | `feature/settings` | Réglages, onglet Plus, thèmes |

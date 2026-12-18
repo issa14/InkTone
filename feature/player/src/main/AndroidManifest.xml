@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Tuile des réglages rapides : lecture/pause de la narration, app fermée comprise. -->
+        <service
+            android:name=".system.NarrationTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_symbol_speaking_outlined"
+            android:label="@string/tile_narration"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+    </application>
+
+</manifest>

@@ -9,4 +9,7 @@
     <string name="shortcut_resume_long">Reprendre « %1$s »</string>
     <string name="shortcut_listen_short">Écouter</string>
     <string name="shortcut_listen_long">Écouter « %1$s »</string>
+
+    <!-- Tuile des réglages rapides -->
+    <string name="tile_narration">Narration</string>
 </resources>

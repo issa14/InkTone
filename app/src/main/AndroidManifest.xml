@@ -60,6 +60,10 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Appui long sur la tuile « Narration » des réglages rapides : ouvre l'app. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
 
         <!-- Session media de la narration (ADR-034) : MediaLibraryService
