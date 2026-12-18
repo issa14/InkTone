@@ -13,6 +13,7 @@ import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -62,6 +63,23 @@ class PublicationInfoViewModelTest {
         assertEquals("Auteur un\nAuteur deux", viewModel.state.value.authorsText)
         assertFalse(viewModel.state.value.isLoading)
         assertTrue(viewModel.state.value.canSave)
+    }
+
+    @Test
+    fun suit_le_livre_en_base_pour_la_couverture_sans_toucher_au_formulaire() = runTest(dispatcher) {
+        val repository = FakePublicationRepository().apply { insert(publication()) }
+        val viewModel = viewModel(repository)
+        val collector = backgroundScope.launch { viewModel.publication.collect {} }
+
+        viewModel.onIntent(PublicationInfoIntent.Load("book-1"))
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onIntent(PublicationInfoIntent.SetTitle("Titre corrigé"))
+        repository.setCover("book-1", "file://choisie.jpg", 0.66f, chosen = true)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("file://choisie.jpg", viewModel.publication.value?.coverUri)
+        assertEquals("Titre corrigé", viewModel.state.value.title)
+        collector.cancel()
     }
 
     @Test

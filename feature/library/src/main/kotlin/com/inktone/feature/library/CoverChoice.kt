@@ -1,6 +1,22 @@
 package com.inktone.feature.library
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.domain.model.Publication
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,7 +37,7 @@ import kotlinx.coroutines.launch
 enum class CoverChoiceFailure { UNREADABLE_IMAGE, UNREADABLE_BOOK }
 
 /**
- * Couverture choisie depuis la feuille Détails. Vit au-dessus des écrans : la copie de l'image
+ * Couverture choisie depuis l'écran de correction du livre. Vit au-dessus des écrans : la copie de l'image
  * se poursuit si la feuille se ferme entre-temps.
  */
 @HiltViewModel
@@ -69,3 +85,40 @@ fun rememberCoverChoice(): CoverChoiceLauncher {
     }
     return remember(viewModel) { CoverChoiceLauncher(viewModel) }
 }
+
+/**
+ * Couverture de l'écran de correction et ses deux actions : en choisir une dans la galerie,
+ * ou revenir à celle du livre quand une autre a été choisie. Sans [LocalCoverChoice], rien.
+ */
+@Composable
+internal fun CoverEditor(publication: Publication) {
+    val chooser = LocalCoverChoice.current ?: return
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) chooser.choose(publication.id, uri.toString())
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BookCover(
+            publication = publication,
+            onClick = null,
+            onToggleFavorite = {},
+            modifier = Modifier.width(EditorCoverWidth),
+            showTitle = false,
+            showOverlays = false,
+            decodeWidth = EditorCoverWidth,
+            elevation = 0.dp,
+        )
+        Spacer(Modifier.width(InkToneSpacing.md))
+        Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs)) {
+            TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text(stringResource(R.string.cover_choice_change))
+            }
+            if (publication.hasChosenCover) {
+                TextButton(onClick = { chooser.restore(publication.id) }) {
+                    Text(stringResource(R.string.cover_choice_restore))
+                }
+            }
+        }
+    }
+}
+
+private val EditorCoverWidth = 72.dp

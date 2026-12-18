@@ -145,15 +145,20 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
-    <string name="book_detail_authors">Authors</string>
     <string name="book_detail_publisher">Publisher</string>
     <string name="book_detail_language">Language</string>
     <string name="book_detail_format">Format</string>
-    <string name="book_detail_size">Size</string>
-    <string name="book_detail_pages">Pages</string>
-    <string name="book_detail_chapters">Chapters</string>
     <string name="book_detail_imported">Imported on</string>
-    <string name="book_detail_series">Series</string>
+    <string name="book_detail_summary">Summary</string>
+    <string name="book_detail_section_details">Details</string>
+    <plurals name="book_detail_chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <plurals name="book_detail_page_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
     <string name="book_detail_series_value">%1$s · %2$s</string>
     <string name="book_detail_edit">Edit book info</string>
     <string name="book_language_title">Book language</string>

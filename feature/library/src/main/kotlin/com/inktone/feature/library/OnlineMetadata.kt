@@ -120,7 +120,7 @@ class OnlineMetadataViewModel @Inject constructor(
     }
 }
 
-/** Bouton des Détails, visible seulement quand le lecteur a activé les fiches en ligne, et sa feuille. */
+/** Bouton de l'écran de correction, visible seulement quand le lecteur a activé les fiches en ligne, et sa feuille. */
 @Composable
 internal fun OnlineMetadataAction(publication: Publication) {
     val viewModel: OnlineMetadataViewModel = hiltViewModel(key = "online-metadata-${publication.id}")

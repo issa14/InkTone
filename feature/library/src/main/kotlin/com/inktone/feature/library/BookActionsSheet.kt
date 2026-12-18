@@ -1,23 +1,12 @@
 package com.inktone.feature.library
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.inktone.core.designsystem.InkToneSpacing
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -248,82 +238,113 @@ fun BookDetailsSheet(
                 .padding(bottom = InkToneSpacing.xxl)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // La fiche se lit ; un seul crayon mène à l'écran qui corrige tout le livre.
-            Row(verticalAlignment = Alignment.Top) {
-                DetailsCover(publication)
-                Spacer(Modifier.width(InkToneSpacing.md))
+            // La fiche se lit ; un seul crayon mène à l'écran qui corrige tout le livre, couverture comprise.
+            DetailsHeader(publication, onEditMetadata)
+            if (!publication.description.isNullOrBlank()) {
+                val description = publication.description!!
+                DetailsSectionTitle(stringResource(R.string.book_detail_summary))
                 Text(
-                    publication.title.cleanedForDisplay(),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(top = InkToneSpacing.sm)
-                        .semantics { heading() },
+                    remember(description) { descriptionForDisplay(description) },
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                if (onEditMetadata != null) {
-                    IconButton(onClick = onEditMetadata) {
-                        AppIcon(
-                            AppSymbol.Edit,
-                            contentDescription = stringResource(R.string.book_detail_edit),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
             }
-            if (!publication.subtitle.isNullOrBlank()) {
-                Text(publication.subtitle!!, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(InkToneSpacing.sm))
-            if (publication.authors.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_authors), publication.authors.cleanedAuthorsForDisplay())
+            DetailsSectionTitle(stringResource(R.string.book_detail_section_details))
             publication.publisher?.let { DetailRow(stringResource(R.string.book_detail_publisher), it) }
-            (publication.seriesDisplayName ?: publication.seriesName)?.let { series ->
-                val volume = tomeLabel(publication.seriesEffectiveIndex)
-                DetailRow(
-                    stringResource(R.string.book_detail_series),
-                    if (volume == null) series else stringResource(R.string.book_detail_series_value, series, volume),
-                )
-            }
             DetailRow(
                 stringResource(R.string.book_detail_language),
                 languageForDisplay(publication.language, LocalConfiguration.current.locales[0]).resolve(),
             )
-            DetailRow(stringResource(R.string.book_detail_format), publication.format.name)
-            DetailRow(stringResource(R.string.book_detail_size), fileSizeText(publication.fileSize).resolve())
-            // Lot 12, tâche 12.12 — libellé conditionnel selon le format :
-            // « Pages » pour un PDF (pagination fixe), « Chapitres » pour
-            // EPUB/TXT (structure reflowable). pageCount et chapterCount
-            // coïncident numériquement pour un PDF par construction
-            // (décision actée 6 du plan) mais portent des intentions
-            // différentes — on affiche pageCount pour un PDF car c'est
-            // l'information que l'utilisateur attend.
-            if (publication.format == PublicationFormat.PDF) {
-                DetailRow(stringResource(R.string.book_detail_pages), (publication.pageCount ?: publication.chapterCount).toString())
-            } else {
-                DetailRow(stringResource(R.string.book_detail_chapters), publication.chapterCount.toString())
-            }
             val genres = remember(publication.subjects, publication.chosenGenres) { publication.genres }
             if (genres.isNotEmpty()) DetailRow(stringResource(R.string.genres_title), genres.map { stringResource(it.labelRes) }.joinToString())
             if (publication.tags.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_tags), publication.tags.joinToString())
+            DetailRow(stringResource(R.string.book_detail_format), formatSummary(publication))
             DetailRow(stringResource(R.string.book_detail_imported), UiText.Date(publication.importDate, "yMMMd").resolve())
-            if (!publication.description.isNullOrBlank()) {
-                Spacer(Modifier.height(InkToneSpacing.sm))
-                val description = publication.description!!
+        }
+    }
+}
+
+/** Identité du livre : couverture, titre, auteur et série ; le crayon de correction à droite. */
+@Composable
+private fun DetailsHeader(publication: Publication, onEditMetadata: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.Top) {
+        BookCover(
+            publication = publication,
+            onClick = null,
+            onToggleFavorite = {},
+            modifier = Modifier.width(DetailsCoverWidth),
+            showTitle = false,
+            showOverlays = false,
+            decodeWidth = DetailsCoverWidth,
+            elevation = 0.dp,
+        )
+        Spacer(Modifier.width(InkToneSpacing.md))
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = InkToneSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(InkToneSpacing.xs),
+        ) {
+            Text(
+                publication.title.cleanedForDisplay(),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (!publication.subtitle.isNullOrBlank()) {
+                Text(publication.subtitle!!, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (publication.authors.isNotEmpty()) {
+                Text(publication.authors.cleanedAuthorsForDisplay(), style = MaterialTheme.typography.titleMedium)
+            }
+            (publication.seriesDisplayName ?: publication.seriesName)?.let { series ->
+                val volume = tomeLabel(publication.seriesEffectiveIndex)
                 Text(
-                    remember(description) { descriptionForDisplay(description) },
+                    if (volume == null) series else stringResource(R.string.book_detail_series_value, series, volume),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OnlineMetadataAction(publication)
+        }
+        if (onEditMetadata != null) {
+            IconButton(onClick = onEditMetadata) {
+                AppIcon(
+                    AppSymbol.Edit,
+                    contentDescription = stringResource(R.string.book_detail_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun DetailsSectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier
+            .padding(top = InkToneSpacing.xl, bottom = InkToneSpacing.sm)
+            .semantics { heading() },
+    )
+}
+
+/** « EPUB · 1,7 Mo · 18 chapitres » ; pages pour un PDF, dont la pagination est fixe (Lot 12, 12.12). */
+@Composable
+private fun formatSummary(publication: Publication): String {
+    val count = if (publication.format == PublicationFormat.PDF) {
+        val pages = publication.pageCount ?: publication.chapterCount
+        pluralStringResource(R.plurals.book_detail_page_count, pages, pages)
+    } else {
+        pluralStringResource(R.plurals.book_detail_chapter_count, publication.chapterCount, publication.chapterCount)
+    }
+    return listOf(publication.format.name, fileSizeText(publication.fileSize).resolve(), count).joinToString(" · ")
+}
+
+/** Ligne de consultation : discrète, serrée, le libellé en retrait de la valeur. */
+@Composable
 private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.sm)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = InkToneSpacing.xs)) {
         DetailLabel(label)
-        Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start)
+        Text(value, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start)
     }
 }
 
@@ -331,7 +352,7 @@ private fun DetailRow(label: String, value: String) {
 private fun DetailLabel(label: String) {
     Text(
         label,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.width(96.dp),
     )
@@ -390,53 +411,3 @@ internal fun languageDisplayName(code: String, locale: Locale): String {
 
 private val DetailsCoverWidth = 72.dp
 
-/**
- * Couverture de la fiche. Un appui ouvre la galerie ; sur une couverture déjà choisie, il propose
- * aussi de revenir à celle du livre. Sans [LocalCoverChoice], simple illustration.
- */
-@Composable
-private fun DetailsCover(publication: Publication) {
-    val chooser = LocalCoverChoice.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) chooser?.choose(publication.id, uri.toString())
-    }
-    var showMenu by remember { mutableStateOf(false) }
-    fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    val changeLabel = stringResource(R.string.cover_choice_change)
-    Box(
-        Modifier
-            .width(DetailsCoverWidth)
-            .then(if (chooser != null) Modifier.semantics { contentDescription = changeLabel } else Modifier),
-    ) {
-        BookCover(
-            publication = publication,
-            onClick = if (chooser == null) null else { { if (publication.hasChosenCover) showMenu = true else pick() } },
-            onToggleFavorite = {},
-            modifier = Modifier.fillMaxWidth(),
-            showTitle = false,
-            showOverlays = false,
-            decodeWidth = DetailsCoverWidth,
-            elevation = 0.dp,
-        )
-        if (chooser != null) {
-            // Témoin que la couverture se change ; l'appui est porté par la couverture.
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(InkToneSpacing.xs)
-                    .size(24.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppIcon(AppSymbol.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
-            }
-            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(text = { Text(changeLabel) }, onClick = { showMenu = false; pick() })
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.cover_choice_restore)) },
-                    onClick = { showMenu = false; chooser.restore(publication.id) },
-                )
-            }
-        }
-    }
-}

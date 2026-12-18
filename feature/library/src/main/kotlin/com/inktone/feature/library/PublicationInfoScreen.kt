@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +46,7 @@ import com.inktone.domain.valueobject.ContentLanguage
  * « Infos du livre » (point P2) : corrige le titre, les auteurs, la série et la langue. Un auteur par
  * ligne ; les lignes vides sont retirées à l'enregistrement. La coche n'est active qu'avec un
  * titre non vide. Seul écran de correction d'un livre : la fiche de détails y mène par son crayon.
+ * La couverture et la recherche Open Library s'y trouvent aussi, appliquées sans attendre la coche.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +56,7 @@ fun PublicationInfoScreen(
     viewModel: PublicationInfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val publication by viewModel.publication.collectAsStateWithLifecycle()
 
     LaunchedEffect(publicationId) {
         viewModel.onIntent(PublicationInfoIntent.Load(publicationId))
@@ -88,9 +92,11 @@ fun PublicationInfoScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = InkToneSpacing.lg, vertical = InkToneSpacing.md)
-                .imePadding(),
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md),
         ) {
+            publication?.let { CoverEditor(it) }
             OutlinedTextField(
                 value = state.title,
                 onValueChange = { viewModel.onIntent(PublicationInfoIntent.SetTitle(it)) },
@@ -117,6 +123,7 @@ fun PublicationInfoScreen(
                 selected = state.language,
                 onSelect = { viewModel.onIntent(PublicationInfoIntent.SetLanguage(it)) },
             )
+            publication?.let { OnlineMetadataAction(it) }
         }
     }
 }
