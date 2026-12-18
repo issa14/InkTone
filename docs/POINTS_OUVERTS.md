@@ -87,9 +87,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 - **Export vers Readwise ou Notion** : l'export d'un livre sort en HTML ou
   Markdown (`AnnotationsExport.kt`), par le partage ou dans un fichier ; aucun
   envoi direct à ces services.
-- **Annotations d'un PDF** : celles contenues dans le fichier sont dessinées
-  sur la page (`renderAnnot = true`, `PdfRendering.kt`), mais pas importées
-  comme annotations InkTone : absentes de l'onglet Notes et de la recherche.
 
 ### Dictionnaire et traduction
 
