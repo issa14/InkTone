@@ -354,4 +354,16 @@
         <item quantity="other">Elle sera retirée de %1$d livres. Les livres restent dans la bibliothèque.</item>
     </plurals>
     <string name="tag_delete_confirm">Supprimer</string>
+    <!-- Fiches en ligne (Open Library) -->
+    <string name="online_metadata_search">Chercher sur Open Library</string>
+    <string name="online_metadata_title">Open Library</string>
+    <string name="online_metadata_match">Trouvé : %1$s, %2$s</string>
+    <string name="online_metadata_not_found">Open Library ne connaît pas ce livre.</string>
+    <string name="online_metadata_unreachable">Open Library ne répond pas. Vérifiez la connexion.</string>
+    <string name="online_metadata_nothing_new">Rien à ajouter : ce livre a déjà ces informations.</string>
+    <string name="online_metadata_cover">Couverture</string>
+    <string name="online_metadata_description">Résumé</string>
+    <string name="online_metadata_apply">Appliquer</string>
+    <string name="online_metadata_applied">Fiche du livre mise à jour</string>
+    <string name="online_metadata_cover_failed">La couverture n’a pas pu être téléchargée</string>
 </resources>

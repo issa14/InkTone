@@ -43,6 +43,7 @@ private class InMemoryPublicationRepository : PublicationRepository {
     override suspend fun setMetadata(id: String, title: String, authors: List<String>, updatedAt: Long) = Unit
     override suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long) = Unit
     override suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean) = Unit
+    override suspend fun setOnlineMetadata(id: String, description: String?, subjects: List<String>?) = Unit
     override suspend fun setChosenGenres(genresById: Map<String, Set<com.inktone.domain.model.Genre>?>, updatedAt: Long) = Unit
     override suspend fun setDerivedSeries(
         id: String,

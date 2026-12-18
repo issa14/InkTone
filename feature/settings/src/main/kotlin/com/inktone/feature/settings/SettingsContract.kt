@@ -80,6 +80,7 @@ sealed interface SettingsIntent {
     data class SetReduceMotion(val enabled: Boolean) : SettingsIntent
     data class SetDynamicColorEnabled(val enabled: Boolean) : SettingsIntent
     data class SetReadingRulerEnabled(val enabled: Boolean) : SettingsIntent
+    data class SetOnlineMetadataEnabled(val enabled: Boolean) : SettingsIntent
     // A.5 — selection du profil vocal actif
     data class SetActiveVoiceProfile(val profileId: String?) : SettingsIntent
     // Lot 6 — vitesse d'élocution — écrit dans VoiceProfile.speed (même cible que le panneau lecteur)

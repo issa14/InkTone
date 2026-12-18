@@ -91,6 +91,11 @@ class RoomPublicationRepository @Inject constructor(
     override suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean) =
         dao.setCover(id, coverUri, aspectRatio, chosen)
 
+    override suspend fun setOnlineMetadata(id: String, description: String?, subjects: List<String>?) {
+        description?.let { dao.setDescription(id, it) }
+        subjects?.let { dao.setSubjects(id, it) }
+    }
+
     override suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?) = dao.setCoverAspectRatio(id, aspectRatio)
     override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = dao.setFinishedAtIfAbsent(id, finishedAt)
     override suspend fun clearFinishedAt(id: String) = dao.clearFinishedAt(id)

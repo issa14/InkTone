@@ -211,6 +211,8 @@
     <string name="themes_hex_value">Hex value</string>
     <string name="themes_hex_format">Expected format: #RRGGBB</string>
     <string name="themes_apply">Apply</string>
+    <string name="settings_online_metadata">Online book details</string>
+    <string name="settings_online_metadata_detail">Adds a summary, genres and a cover from Open Library, at your request in a book’s Details. Only the title, first author and language are sent.</string>
     <!-- Dossier surveillé -->
     <string name="settings_library">Library</string>
     <string name="settings_watched_folder">Watched folder</string>

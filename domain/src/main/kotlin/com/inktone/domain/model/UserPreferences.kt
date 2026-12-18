@@ -161,6 +161,8 @@ data class UserPreferences(
     val statusLineShowsClock: Boolean = true,
     /** Le niveau de batterie s'affiche dans la ligne de statut, masquée en mode immersif ; activé par défaut. */
     val statusLineShowsBattery: Boolean = true,
+    /** Recherche de fiches sur Open Library, coupée par défaut : rien ne part sans accord (ADR-010). */
+    val onlineMetadataEnabled: Boolean = false,
     /**
      * Application dictionnaire choisie pour chaque langue de livre, désignée par son
      * composant Android aplati (`paquet/classe`) : un dictionnaire ne sert qu'une langue.

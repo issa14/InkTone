@@ -218,6 +218,8 @@
     <string name="themes_hex_value">Valeur hexadécimale</string>
     <string name="themes_hex_format">Format attendu : #RRGGBB</string>
     <string name="themes_apply">Appliquer</string>
+    <string name="settings_online_metadata">Fiches en ligne</string>
+    <string name="settings_online_metadata_detail">Complète résumé, genres et couverture depuis Open Library, à votre demande dans les Détails d’un livre. Seuls le titre, le premier auteur et la langue sont envoyés.</string>
     <!-- Dossier surveillé -->
     <string name="settings_library">Bibliothèque</string>
     <string name="settings_watched_folder">Dossier surveillé</string>

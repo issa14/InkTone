@@ -1,5 +1,9 @@
 package com.inktone.data.di
 
+import com.inktone.domain.usecase.ApplyOnlineMetadataUseCase
+import com.inktone.domain.usecase.FindOnlineMetadataUseCase
+import com.inktone.domain.service.RemoteImageDownloader
+import com.inktone.domain.service.OnlineMetadataSource
 import com.inktone.domain.usecase.StopWatchingFolderUseCase
 import com.inktone.domain.usecase.WatchFolderUseCase
 import com.inktone.domain.usecase.ScanWatchedFolderUseCase
@@ -196,6 +200,20 @@ object UseCaseModule {
         readingStateRepository: ReadingStateRepository,
         conflictQueueRepository: ConflictQueueRepository,
     ): ResolvePositionConflictUseCase = ResolvePositionConflictUseCase(readingStateRepository, conflictQueueRepository)
+
+    @Provides
+    fun provideFindOnlineMetadataUseCase(
+        publicationRepository: PublicationRepository,
+        preferencesRepository: PreferencesRepository,
+        source: OnlineMetadataSource,
+    ): FindOnlineMetadataUseCase = FindOnlineMetadataUseCase(publicationRepository, preferencesRepository, source)
+
+    @Provides
+    fun provideApplyOnlineMetadataUseCase(
+        publicationRepository: PublicationRepository,
+        imageDownloader: RemoteImageDownloader,
+        chooseCover: ChooseCoverUseCase,
+    ): ApplyOnlineMetadataUseCase = ApplyOnlineMetadataUseCase(publicationRepository, imageDownloader, chooseCover)
 
     @Provides
     @Singleton

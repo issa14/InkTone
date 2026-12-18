@@ -342,4 +342,16 @@
         <item quantity="other">It will be removed from %1$d books. The books stay in your library.</item>
     </plurals>
     <string name="tag_delete_confirm">Delete</string>
+    <!-- Fiches en ligne (Open Library) -->
+    <string name="online_metadata_search">Search Open Library</string>
+    <string name="online_metadata_title">Open Library</string>
+    <string name="online_metadata_match">Found: %1$s, %2$s</string>
+    <string name="online_metadata_not_found">Open Library doesn’t know this book.</string>
+    <string name="online_metadata_unreachable">Open Library isn’t responding. Check your connection.</string>
+    <string name="online_metadata_nothing_new">Nothing to add: this book already has these details.</string>
+    <string name="online_metadata_cover">Cover</string>
+    <string name="online_metadata_description">Summary</string>
+    <string name="online_metadata_apply">Apply</string>
+    <string name="online_metadata_applied">Book details updated</string>
+    <string name="online_metadata_cover_failed">The cover couldn’t be downloaded</string>
 </resources>

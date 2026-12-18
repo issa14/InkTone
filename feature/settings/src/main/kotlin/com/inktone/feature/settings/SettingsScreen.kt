@@ -386,6 +386,12 @@ internal fun SettingsContent(
 
         SectionGroup(stringResource(R.string.settings_library)) {
             WatchedFolderRow(watchedFolder, onWatchedFolderIntent)
+            ToggleSetting(
+                label = stringResource(R.string.settings_online_metadata),
+                description = stringResource(R.string.settings_online_metadata_detail),
+                checked = preferences.onlineMetadataEnabled,
+                onCheckedChange = { onIntent(SettingsIntent.SetOnlineMetadataEnabled(it)) },
+            )
         }
 
         // ── Données ──

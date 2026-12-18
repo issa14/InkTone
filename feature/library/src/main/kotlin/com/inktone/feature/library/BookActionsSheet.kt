@@ -314,6 +314,7 @@ fun BookDetailsSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            OnlineMetadataAction(publication)
         }
     }
 }

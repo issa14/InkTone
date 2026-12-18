@@ -1167,3 +1167,10 @@ val MIGRATION_75_76 = object : Migration(75, 76) {
         )
     }
 }
+
+/** Métadonnées en ligne, coupées par défaut : rien ne part sur le réseau sans accord du lecteur (ADR-010). */
+val MIGRATION_76_77 = object : Migration(76, 77) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `onlineMetadataEnabled` INTEGER NOT NULL DEFAULT 0")
+    }
+}

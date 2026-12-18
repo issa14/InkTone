@@ -106,6 +106,12 @@ class FakePublicationRepository : PublicationRepository {
         }
     }
 
+    override suspend fun setOnlineMetadata(id: String, description: String?, subjects: List<String>?) {
+        state.value = state.value.map {
+            if (it.id == id) it.copy(description = description ?: it.description, subjects = subjects ?: it.subjects) else it
+        }
+    }
+
     override suspend fun setChosenGenres(genresById: Map<String, Set<com.inktone.domain.model.Genre>?>, updatedAt: Long) {
         state.value = state.value.map { publication ->
             if (publication.id !in genresById) return@map publication

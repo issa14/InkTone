@@ -104,9 +104,11 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Bibliothèque
 
-- **Métadonnées en ligne** : résumé, genre, série et couverture ne se
-  complètent pas depuis Open Library ou Google Books. En option seulement :
-  l'app est hors ligne par défaut (ADR-003, ADR-010).
+- **Fiches en ligne, suite** : la recherche Open Library se fait livre par
+  livre, sans série ni éditeur (Open Library mêle les éditeurs de toutes les
+  éditions). Google Books couvrirait mieux les livres français mais refuse tout
+  appel sans clé d'API (quota anonyme nul) : il faudrait une clé, jamais
+  committée (K10).
 - **Connexion sans fil à Calibre** : envoi des livres depuis Calibre sur le
   réseau local (« Smart Device App »). Le serveur de contenu de Calibre passe
   déjà par OPDS.

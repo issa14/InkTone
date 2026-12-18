@@ -191,6 +191,8 @@ class SettingsViewModel @Inject constructor(
                     preferencesRepository.update { it.copy(dynamicColorEnabled = intent.enabled) }
                 is SettingsIntent.SetReadingRulerEnabled ->
                     preferencesRepository.update { it.copy(readingRulerEnabled = intent.enabled) }
+                is SettingsIntent.SetOnlineMetadataEnabled ->
+                    preferencesRepository.update { it.copy(onlineMetadataEnabled = intent.enabled) }
                 is SettingsIntent.SetActiveVoiceProfile ->
                     preferencesRepository.update { it.copy(activeVoiceProfileId = intent.profileId) }
                 // Lot 6 — thème système (ne touche pas ReadingTheme)

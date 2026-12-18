@@ -42,6 +42,9 @@ interface PublicationRepository {
     /** Couverture, son format et sa provenance ([Publication.hasChosenCover]) d'un seul coup. */
     suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean)
 
+    /** Résumé et sujets trouvés en ligne ; `null` laisse le champ tel quel. */
+    suspend fun setOnlineMetadata(id: String, description: String?, subjects: List<String>?)
+
     /** Pose le format de la couverture (largeur / hauteur) ; `null` = inconnu. */
     suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?)
 

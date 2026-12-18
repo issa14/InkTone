@@ -94,6 +94,12 @@ interface PublicationDao {
     @Query("UPDATE publications SET coverUri = :coverUri, coverAspectRatio = :aspectRatio, hasChosenCover = :chosen WHERE id = :id")
     suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean)
 
+    @Query("UPDATE publications SET description = :description WHERE id = :id")
+    suspend fun setDescription(id: String, description: String)
+
+    @Query("UPDATE publications SET subjects = :subjects WHERE id = :id")
+    suspend fun setSubjects(id: String, subjects: List<String>)
+
     @Query("UPDATE publications SET coverAspectRatio = :aspectRatio WHERE id = :id")
     suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?)
 

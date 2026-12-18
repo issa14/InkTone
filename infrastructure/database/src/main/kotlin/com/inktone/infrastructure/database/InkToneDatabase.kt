@@ -52,7 +52,7 @@ import com.inktone.infrastructure.database.entity.WatchedFolderEntity
         FreeNoteEntity::class, WatchedFolderEntity::class, WatchedFolderDocumentEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 76, // Dossier surveillé (MIGRATION_75_76)
+    version = 77, // Métadonnées en ligne (MIGRATION_76_77)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

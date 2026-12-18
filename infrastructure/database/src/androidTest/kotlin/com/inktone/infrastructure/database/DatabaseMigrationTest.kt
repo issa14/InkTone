@@ -2664,6 +2664,22 @@ class DatabaseMigrationTest {
         v75.close()
     }
 
+    /** Les métadonnées en ligne restent coupées après la mise à jour : aucun envoi sans accord (ADR-010). */
+    @Test
+    fun migration_76_vers_77_ajoute_metadonnees_en_ligne_coupees() {
+        val v76 = helper.createDatabase(TEST_DB_NAME, 76)
+        insertMinimalPreferences(v76)
+        v76.close()
+
+        val v77 = helper.runMigrationsAndValidate(TEST_DB_NAME, 77, true, MIGRATION_76_77)
+
+        v77.query("SELECT onlineMetadataEnabled FROM user_preferences WHERE id = 0").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        v77.close()
+    }
+
     /** Les tables du dossier surveillé naissent vides : rien n'est surveillé sans choix du lecteur. */
     @Test
     fun migration_75_vers_76_ajoute_dossier_surveille() {

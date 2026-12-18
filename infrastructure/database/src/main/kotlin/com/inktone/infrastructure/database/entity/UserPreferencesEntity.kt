@@ -82,4 +82,6 @@ data class UserPreferencesEntity(
     val readerOrientation: String = "SYSTEM",
     // MIGRATION_72_73 — niveau de batterie dans la ligne de statut, affiché par défaut.
     val statusLineShowsBattery: Boolean = true,
+    // MIGRATION_76_77 — fiches cherchées sur Open Library, coupées par défaut (ADR-010).
+    val onlineMetadataEnabled: Boolean = false,
 )

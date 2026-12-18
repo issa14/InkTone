@@ -1,5 +1,6 @@
 package com.inktone.data.network
 
+import com.inktone.data.metadata.MetadataClient
 import com.inktone.infrastructure.opds.di.OpdsClient
 import dagger.Module
 import dagger.Provides
@@ -27,5 +28,15 @@ object NetworkModule {
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(UserAgentInterceptor())
         .addInterceptor(XmlSanitizerInterceptor())
+        .build()
+
+    /** Requête au geste du lecteur, qui attend la réponse : délais courts. */
+    @Provides
+    @Singleton
+    @MetadataClient
+    fun provideMetadataOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .addInterceptor(UserAgentInterceptor())
         .build()
 }
