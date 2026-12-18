@@ -25,7 +25,9 @@ import javax.inject.Singleton
  * - `PAUSED` → conserver la notification (icône « lecture ») ;
  * - `IDLE`/`ERROR` → arrêter le service, **après un court délai** pour
  *   absorber l'`Idle` transitoire du chapitre qui s'enchaîne (auto-avance) —
- *   sans quoi la notification clignoterait à chaque fin de chapitre.
+ *   sans quoi la notification clignoterait à chaque fin de chapitre. Seulement
+ *   après une narration : l'`IDLE` d'un processus neuf arrêterait le service
+ *   que le système vient de lancer pour reprendre la narration (ADR-034).
  *
  * Activé une seule fois depuis `InkToneApplication.onCreate()` via [start].
  */
@@ -37,6 +39,9 @@ class PlaybackServiceLauncher @Inject constructor(
 
     private var stopJob: Job? = null
 
+    /** Une narration a eu lieu depuis le dernier arrêt du service. */
+    private var narrated = false
+
     fun start(scope: CoroutineScope) {
         scope.launch {
             playbackSession.sessionState.collect { state ->
@@ -44,18 +49,21 @@ class PlaybackServiceLauncher @Inject constructor(
                     PlaybackSessionState.PLAYING, PlaybackSessionState.BUFFERING -> {
                         stopJob?.cancel()
                         stopJob = null
+                        narrated = true
                         startService()
                     }
                     PlaybackSessionState.PAUSED -> {
                         // Pause réelle : la notification reste (icône « lecture »).
                         stopJob?.cancel()
                         stopJob = null
+                        narrated = true
                     }
                     PlaybackSessionState.IDLE, PlaybackSessionState.ERROR -> {
-                        if (stopJob == null) {
+                        if (narrated && stopJob == null) {
                             stopJob = scope.launch {
                                 delay(STOP_DEBOUNCE_MS)
                                 stopService()
+                                narrated = false
                                 stopJob = null
                             }
                         }

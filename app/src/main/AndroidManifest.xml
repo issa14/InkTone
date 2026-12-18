@@ -67,11 +67,29 @@
              Demarre par PlaybackServiceLauncher au lancement de la lecture.
              tools:ignore="Instantiatable" : faux positif connu de Lint avec
              Hilt (@AndroidEntryPoint genere une superclasse synthetique). -->
+        <!-- Exporte et declare navigateur de medias : le systeme (carte media
+             des reglages rapides, casque) y relance la narration, app fermee.
+             Seuls les controleurs de confiance s'y connectent (onConnect). -->
         <service
             android:name="com.inktone.infrastructure.media.AudioPlaybackService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="false"
-            tools:ignore="Instantiatable" />
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- Bouton lecture d'un casque, app fermee : Media3 demarre le service,
+             qui reprend le livre en cours (onPlaybackResumption). -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
 
         <!-- Tache 6.2 : desactive l'initialisation par defaut de WorkManager
              (androidx-startup) — InkToneApplication (Configuration.Provider)

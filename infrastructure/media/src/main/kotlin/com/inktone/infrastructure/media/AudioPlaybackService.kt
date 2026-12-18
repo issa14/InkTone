@@ -7,6 +7,17 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.SettableFuture
+import com.inktone.domain.model.cleanedAuthorsForDisplay
+import com.inktone.domain.model.cleanedForDisplay
+import com.inktone.domain.usecase.ObserveResumePublicationUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
@@ -52,12 +63,19 @@ class AudioPlaybackService : MediaLibraryService() {
     @Inject
     lateinit var audioFocusController: AudioFocusController
 
+    @Inject
+    lateinit var observeResumePublication: ObserveResumePublicationUseCase
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var librarySession: MediaLibrarySession? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        // Un processus tué (fermeture depuis les apps récentes sur certains constructeurs) laisse sa
+        // notification sans session : ses boutons ne font plus rien. Un service neuf n'en possède
+        // aucune, la reprise passe par la carte média du système ou le casque (ADR-034).
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         val player = NarrationPlayer(
             session = playbackSession,
             scope = scope,
@@ -182,6 +200,35 @@ class AudioPlaybackService : MediaLibraryService() {
         }.getOrNull()
     }
 
+    /** Le livre de reprise, tel que le système le montre et le relance (ADR-034). */
+    private suspend fun resumeItem(): MediaItem? {
+        val publication = observeResumePublication().first() ?: return null
+        val metadata = MediaMetadata.Builder()
+            .setTitle(publication.title.cleanedForDisplay())
+            .setArtist(publication.authors.cleanedAuthorsForDisplay().ifBlank { null })
+            .setArtworkData(loadCover(publication.coverUri), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .build()
+        return MediaItem.Builder().setMediaId(publication.id).setMediaMetadata(metadata).build()
+    }
+
+    /** Pont entre une suspension et l'API à futures de Media3. */
+    private fun <T> future(block: suspend () -> T): ListenableFuture<T> {
+        val future = SettableFuture.create<T>()
+        scope.launch {
+            try {
+                future.set(block())
+            } catch (e: CancellationException) {
+                future.cancel(false)
+                throw e
+            } catch (e: Exception) {
+                future.setException(e)
+            }
+        }
+        return future
+    }
+
     private fun launchAppIntent(): PendingIntent = PendingIntent.getActivity(
         this,
         0,
@@ -233,6 +280,60 @@ class AudioPlaybackService : MediaLibraryService() {
             session.setCustomLayout(controller, customLayout(timerArmed = playbackSession.sleepTimer.value != null))
         }
 
+        // Racine du navigateur de médias, interrogée par le système pour la carte de reprise :
+        // un seul enfant, le livre de reprise.
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val root = MediaItem.Builder()
+                .setMediaId(ROOT_ID)
+                .setMediaMetadata(MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).build())
+                .build()
+            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = future {
+            val children = if (parentId == ROOT_ID) listOfNotNull(resumeItem()) else emptyList()
+            LibraryResult.ofItemList(children, params)
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = future {
+            resumeItem()?.takeIf { it.mediaId == mediaId }?.let { LibraryResult.ofItem(it, null) }
+                ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+        }
+
+        // Un contrôleur n'envoie souvent que l'identifiant : le livre de reprise reprend ses métadonnées.
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = future {
+            val resume = resumeItem()
+            mediaItems.map { item -> if (resume != null && item.mediaId == resume.mediaId) resume else item }.toMutableList()
+        }
+
+        // « Lecture » sans narration en cours (carte de reprise, casque, app fermée).
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = future {
+            val item = resumeItem() ?: throw IllegalStateException("aucun livre à reprendre")
+            MediaSession.MediaItemsWithStartPosition(listOf(item), 0, C.TIME_UNSET)
+        }
+
         override fun onCustomCommand(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -251,6 +352,7 @@ class AudioPlaybackService : MediaLibraryService() {
     private companion object {
         const val CHANNEL_ID = "inktone.tts.playback"
         const val NOTIFICATION_ID = 1001
+        const val ROOT_ID = "inktone.root"
         val STOP = SessionCommand("com.inktone.media.action.STOP", Bundle.EMPTY)
         val CANCEL_SLEEP_TIMER = SessionCommand("com.inktone.media.action.CANCEL_SLEEP_TIMER", Bundle.EMPTY)
 

@@ -45,6 +45,15 @@ permettrait, avec un catalogue à parcourir.
   mort du processus. Les deux coïncident dans l'usage courant.
 - La narration n'a pas de durée connue : le lecteur Media3 n'en annonce pas,
   et le système masque la barre de progression (audit UX 15).
+- La narration relancée met quelques secondes à partir (ouverture du livre,
+  voix) : le lecteur s'annonce « en chargement » entre-temps, sans quoi Media3
+  retire la notification et laisse le service s'arrêter.
+- `PlaybackServiceLauncher` n'arrête le service qu'après une narration : dans
+  un processus neuf lancé pour une reprise, la session est encore inactive.
+- Certains constructeurs tuent tout le processus quand l'app est fermée depuis
+  les apps récentes. La notification reste alors sans session, ses boutons
+  inertes : le service relancé la retire, et la reprise passe par la carte
+  média du système ou le bouton du casque.
 - Media3 reste en 1.4.1 ; `SimpleBasePlayer` y est marqué `@UnstableApi`.
 
 ## Alternatives considered

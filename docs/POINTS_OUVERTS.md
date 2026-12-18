@@ -19,7 +19,7 @@ bibliothèque ; **P3**, extensions non bloquantes.
    n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
-8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
+8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
     surveillé, intégration au système.
@@ -102,11 +102,9 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Narration
 
-- **Session média ancienne** : `AudioPlaybackService.kt` s'appuie sur
-  `android.media.session.MediaSession`, pas sur Media3
-  (`MediaLibraryService`). Sans navigateur de médias : pas d'Android Auto, pas
-  de montre Wear OS, pas de reprise de la narration depuis les commandes média
-  du système après fermeture de l'app.
+- **Android Auto et montre** : la session Media3 (ADR-034) ne propose que le
+  livre de reprise, sans catalogue à parcourir ; Android Auto n'est pas
+  déclaré. Les commandes depuis une montre Wear OS n'ont jamais été vérifiées.
 
 ### Bibliothèque
 
