@@ -240,6 +240,35 @@ class PlaybackOrchestratorChapterAdvanceTest {
         assertEquals(1, orchestrator.currentChapterIndex.value)
     }
 
+    /** Minuteur « fin du chapitre » : la narration s'arrête au lieu d'enchaîner, le minuteur se retire. */
+    @Test
+    fun leMinuteurFinDuChapitreArreteSansEnchainer() = runBlocking {
+        val parser = ProgrammedChapterParser(
+            mapOf("ch1.xhtml" to listOf(sentence(0, "Chapitre deux.", 0))),
+        )
+        val orchestrator = orchestrator(parser)
+        orchestrator.setNarrationProgram("pub1", listOf("ch0.xhtml", "ch1.xhtml"))
+        orchestrator.setSleepTimerAtChapterEnd()
+        assertEquals(true, orchestrator.sleepTimer.value?.endOfChapter)
+        val completed = awaitChapterCompleted(orchestrator)
+
+        orchestrator.play(
+            sentences = listOf(sentence(0, "Fin du premier.", 0)),
+            voiceProfile = profile,
+            startFrom = 0,
+            publicationId = "pub1",
+            chapterIndex = 0,
+            resourceHref = "ch0.xhtml",
+        )
+
+        withTimeout(5_000) { completed.await() }
+        // Seule la branche qui renonce à enchaîner retire le minuteur.
+        withTimeout(5_000) { orchestrator.sleepTimer.first { it == null } }
+        assertEquals(PlaybackOrchestrator.PlaybackStatus.Idle, orchestrator.state.value)
+        assertEquals(emptyList<String>(), parser.parsedHrefs.toList())
+        assertEquals(0, orchestrator.currentChapterIndex.value)
+    }
+
     @Test
     fun sansProgrammeLaNarrationSarreteEnFinDeChapitre() = runBlocking {
         val parser = ProgrammedChapterParser(

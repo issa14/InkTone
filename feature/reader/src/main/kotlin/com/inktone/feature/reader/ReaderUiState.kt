@@ -613,12 +613,11 @@ sealed interface ReaderIntent {
     /** Le message d'échec de la narration a été affiché. */
     data object DismissNarrationError : ReaderIntent
 
-    /**
-     * Tache 9bis.3.3 — `minutes = null` desactive le minuteur en cours.
-     * A expiration, met en Pause (fondu sonore non implemente, voir
-     * `SleepTimerState.fadeOutEnabled`).
-     */
+    /** Arme le minuteur pour [minutes], ou le désactive si `null` ; à l'échéance, la narration s'arrête. */
     data class SetSleepTimer(val minutes: Int?) : ReaderIntent
+
+    /** Arrête la narration à la fin du chapitre en cours. */
+    data object SetSleepTimerAtChapterEnd : ReaderIntent
 
     /** A.3 — Efface le message d'erreur affiché dans le Reader. */
     data object DismissError : ReaderIntent

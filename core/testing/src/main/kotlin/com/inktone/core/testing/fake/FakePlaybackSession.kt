@@ -70,4 +70,5 @@ class FakePlaybackSession : PlaybackSession {
         stopCount++
     }
     override fun setSleepTimer(minutes: Int?) = Unit
+    override fun setSleepTimerAtChapterEnd() = Unit
 }

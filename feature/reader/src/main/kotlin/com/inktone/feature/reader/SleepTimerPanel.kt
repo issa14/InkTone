@@ -73,6 +73,11 @@ fun SleepTimerPanel(
     /** Durée initialement armée, pour que la puce choisie reste sélectionnée pendant tout le décompte. */
     armedMinutes: Int?,
     onSetSleepTimer: (Int?) -> Unit,
+    /** Le minuteur attend la fin du chapitre en cours. */
+    chapterEndArmed: Boolean = false,
+    /** Écoute restante du chapitre narré, `null` tant que le rythme de la voix n'est pas mesuré. */
+    chapterRemainingMs: Long? = null,
+    onSetChapterEnd: () -> Unit = {},
     eyeRestReminderEnabled: Boolean,
     eyeRestReminderIntervalMinutes: Int,
     onSetEyeRestReminderEnabled: (Boolean) -> Unit,
@@ -101,17 +106,19 @@ fun SleepTimerPanel(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val armed = remainingMs != null || chapterEndArmed
                     Text(
-                        if (remainingMs != null) {
-                            stringResource(R.string.timer_pauses_in, formatSleepTimerRemaining(remainingMs).resolve())
-                        } else {
-                            stringResource(R.string.timer_explanation)
+                        when {
+                            remainingMs != null ->
+                                stringResource(R.string.timer_pauses_in, formatSleepTimerRemaining(remainingMs).resolve())
+                            chapterEndArmed -> stringResource(R.string.timer_pauses_at_chapter_end)
+                            else -> stringResource(R.string.timer_explanation)
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (remainingMs != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (armed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    if (remainingMs != null) {
+                    if (armed) {
                         TextButton(onClick = { onSetSleepTimer(null) }) { Text(stringResource(DesignR.string.common_cancel)) }
                     }
                 }
@@ -141,6 +148,22 @@ fun SleepTimerPanel(
                             stringResource(R.string.timer_chip_minutes, choice)
                         }
                     },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                // Même forme que les durées au-dessus : un choix de plus, exclusif des autres.
+                val chapterEndLabel = chapterRemainingMs
+                    ?.let { stringResource(R.string.timer_chapter_end_about, narrationRemainingText(narrationRemainingMinutes(it)).resolve()) }
+                    ?: stringResource(R.string.timer_chapter_end)
+                InkToneSegmentedControl(
+                    options = listOf(Unit),
+                    selected = if (chapterEndArmed) Unit else null,
+                    onSelect = {
+                        showWheel = false
+                        onSetChapterEnd()
+                    },
+                    optionLabel = { chapterEndLabel },
                     modifier = Modifier.fillMaxWidth(),
                 )
 

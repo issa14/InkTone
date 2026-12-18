@@ -580,6 +580,16 @@ class PlaybackOrchestrator @Inject constructor(
     }
 
     /**
+     * Arrête la narration à la fin du chapitre en cours au lieu d'enchaîner le suivant (voir
+     * [consume]). Remplace tout minuteur armé, comme [setSleepTimer].
+     */
+    override fun setSleepTimerAtChapterEnd() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        _sleepTimer.value = SleepTimerState(remainingMs = 0L, totalMs = 0L, endOfChapter = true)
+    }
+
+    /**
      * Pose le programme de narration (P2-b) : la suite ordonnée des hrefs de
      * chapitres du livre ouvert. Appelé par le Lecteur à l'ouverture ; c'est ce
      * qui autorise l'auto-avance à survivre à la destruction de l'écran.
@@ -1036,6 +1046,10 @@ class PlaybackOrchestrator @Inject constructor(
             // Après l'`Idle` : l'écran doit d'abord enregistrer la fin de la
             // lecture courante, puis seulement enchaîner le chapitre suivant.
             _chapterCompleted.tryEmit(Unit)
+            if (_sleepTimer.value?.endOfChapter == true) {
+                _sleepTimer.value = null
+                return
+            }
             advanceToNextChapter(generation, chapterIndex)
         }
     }

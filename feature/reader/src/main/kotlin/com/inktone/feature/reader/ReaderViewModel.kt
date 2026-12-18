@@ -547,6 +547,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetBookSpecificSettings -> setBookSpecificSettings(intent.enabled)
             ReaderIntent.DismissNarrationError -> _state.value = _state.value.copy(narrationError = null)
             is ReaderIntent.SetSleepTimer -> setSleepTimer(intent.minutes)
+            is ReaderIntent.SetSleepTimerAtChapterEnd -> playbackOrchestrator.setSleepTimerAtChapterEnd()
             is ReaderIntent.SkipToPreviousSentence -> skipSentence(-1)
             is ReaderIntent.SkipToNextSentence -> skipSentence(1)
             is ReaderIntent.UpdateScrollPosition ->

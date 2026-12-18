@@ -20,7 +20,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
 5. **P2 — Export des surlignages d'un livre.**
-7. **P2 — Minuterie « fin du chapitre ».**
 8. **P2 — Session média Media3** : Android Auto, montre, reprise par le système.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
@@ -118,10 +117,8 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
   (`MediaLibraryService`). Sans navigateur de médias : pas d'Android Auto, pas
   de montre Wear OS, pas de reprise de la narration depuis les commandes média
   du système après fermeture de l'app.
-- **Minuterie de sommeil limitée** : 15, 30 ou 45 minutes seulement
-  (`SLEEP_TIMER_CHIP_MINUTES`, `SleepTimerPanel.kt`). Manquent « fin du
-  chapitre », une durée libre et « secouer pour prolonger », courants dans les
-  apps de livres audio.
+- **Minuterie de sommeil sans « secouer pour prolonger »**, courant dans les
+  apps de livres audio (`SleepTimerPanel.kt`).
 
 ### Bibliothèque
 

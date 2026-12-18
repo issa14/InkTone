@@ -2214,10 +2214,14 @@ SelectionActionPopup(
         ReadingThemeScope(state.resolvedTheme) {
         if (chrome.showSleepTimerPanel) {
             WithLiveValue({ uiState.value.sleepTimer }) { live ->
+                val byDuration = live?.takeUnless { it.endOfChapter }
                 SleepTimerPanel(
-                    remainingMs = live?.remainingMs,
-                    armedMinutes = live?.let { (it.totalMs / 60_000L).toInt() },
+                    remainingMs = byDuration?.remainingMs,
+                    armedMinutes = byDuration?.let { (it.totalMs / 60_000L).toInt() },
                     onSetSleepTimer = { minutes -> viewModel.onIntent(ReaderIntent.SetSleepTimer(minutes)) },
+                    chapterEndArmed = live?.endOfChapter == true,
+                    chapterRemainingMs = state.narrationChapterRemainingMs,
+                    onSetChapterEnd = { viewModel.onIntent(ReaderIntent.SetSleepTimerAtChapterEnd) },
                     eyeRestReminderEnabled = state.eyeRestReminderEnabled,
                     eyeRestReminderIntervalMinutes = state.eyeRestReminderIntervalMinutes,
                     onSetEyeRestReminderEnabled = { enabled -> viewModel.onIntent(ReaderIntent.SetEyeRestReminderEnabled(enabled)) },

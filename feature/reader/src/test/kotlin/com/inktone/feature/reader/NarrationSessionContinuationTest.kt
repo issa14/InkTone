@@ -47,6 +47,7 @@ class NarrationSessionContinuationTest {
         override fun stop() = Unit
         override val sleepTimer = MutableStateFlow<SleepTimerState?>(null)
         override fun setSleepTimer(minutes: Int?) = Unit
+        override fun setSleepTimerAtChapterEnd() = Unit
     }
 
     /** Horloge manuelle : le test décide du temps écoulé. */

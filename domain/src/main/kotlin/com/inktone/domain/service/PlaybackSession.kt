@@ -153,4 +153,7 @@ interface PlaybackSession {
      * actif à la fois : réarmer remplace, jamais deux qui coexistent.
      */
     fun setSleepTimer(minutes: Int?)
+
+    /** Arme le minuteur sur la fin du chapitre en cours : la narration s'arrête au lieu d'enchaîner. */
+    fun setSleepTimerAtChapterEnd()
 }

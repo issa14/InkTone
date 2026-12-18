@@ -168,7 +168,7 @@ class AudioPlaybackService : Service() {
         // une information que personne ne lit à cette précision.
         scope.launch {
             playbackSession.sleepTimer
-                .map { it?.remainingMs?.let { ms -> ms / 60_000L } }
+                .map { it?.let { timer -> timer.endOfChapter to timer.remainingMs / 60_000L } }
                 .distinctUntilChanged()
                 .collect { refreshNotification() }
         }
@@ -245,7 +245,9 @@ class AudioPlaybackService : Service() {
      * dernières secondes laisserait croire que le minuteur est déjà passé.
      */
     private fun sleepTimerLabel(): String? {
-        val remainingMs = playbackSession.sleepTimer.value?.remainingMs ?: return null
+        val timer = playbackSession.sleepTimer.value ?: return null
+        if (timer.endOfChapter) return getString(R.string.playback_sleep_timer_chapter_end)
+        val remainingMs = timer.remainingMs
         val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
         return getString(R.string.playback_sleep_timer_remaining, minutes)
     }
