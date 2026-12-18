@@ -62,10 +62,9 @@
             </intent-filter>
         </activity>
 
-        <!-- P1 (plan polissage Pareto) : service foreground de la session
-             media TTS, pilote le contrat domaine PlaybackSession (plus de
-             MediaSessionService Media3 / ExoPlayer fantome). Demarre en
-             foreground depuis ReaderViewModel au lancement de la lecture.
+        <!-- Session media de la narration (ADR-034) : MediaLibraryService
+             Media3 sur le contrat domaine PlaybackSession, sans ExoPlayer.
+             Demarre par PlaybackServiceLauncher au lancement de la lecture.
              tools:ignore="Instantiatable" : faux positif connu de Lint avec
              Hilt (@AndroidEntryPoint genere une superclasse synthetique). -->
         <service

@@ -1,51 +1,50 @@
 package com.inktone.infrastructure.media
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
-import android.content.Intent
-import coil.request.ImageRequest
-import coil.imageLoader
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.Bitmap
-import android.media.MediaMetadata
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
-import android.os.IBinder
+import android.graphics.drawable.BitmapDrawable
+import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import coil.imageLoader
+import coil.request.ImageRequest
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.inktone.domain.service.NarrationProgress
 import com.inktone.domain.service.PlaybackSession
-import com.inktone.domain.service.PlaybackSessionState
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import kotlinx.coroutines.withContext
 
 /**
- * Service foreground de la session média TTS (P1, plan polissage Pareto).
+ * Service de la session média de la narration (ADR-034) : une `MediaLibrarySession` Media3
+ * sur [NarrationPlayer], qui traduit le contrat domaine [PlaybackSession]. Media3 en tire la
+ * notification, l'écran verrouillé et les boutons du casque ; l'écran Lecteur reste maître de
+ * la lecture (K3).
  *
- * Remplace l'ancien service fantôme (Media3 `MediaSessionService` + `ExoPlayer`
- * auquel **rien ne se connectait jamais** — la lecture réelle passe par
- * `GaplessAudioPlayer`, ADR-025) par une vraie façade : il pilote le contrat
- * domaine [PlaybackSession] (implémenté par `PlaybackOrchestrator`) et expose
- * ses commandes via une `MediaSession` système + une notification `MediaStyle`.
- *
- * Cycle de vie : démarré (en foreground) quand la lecture TTS commence, arrêté
- * quand elle s'arrête — la notification reste affichée pendant une pause réelle
- * (`Paused`), et disparaît au `stop()` (arrêt complet, libération de la
- * synthèse). La notification est la voie de contrôle en arrière-plan/écran
- * verrouillé ; l'écran Lecteur reste maître de la lecture (source de vérité
- * unique, K3).
+ * Démarré par `PlaybackServiceLauncher` quand la narration commence, arrêté quand elle
+ * s'arrête ; la notification reste pendant une pause.
  */
+@OptIn(UnstableApi::class)
 @AndroidEntryPoint
-class AudioPlaybackService : Service() {
+class AudioPlaybackService : MediaLibraryService() {
 
     @Inject
     lateinit var playbackSession: PlaybackSession
@@ -53,191 +52,102 @@ class AudioPlaybackService : Service() {
     @Inject
     lateinit var audioFocusController: AudioFocusController
 
-    private var mediaSession: MediaSession? = null
-    private var isForeground: Boolean = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var librarySession: MediaLibrarySession? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        mediaSession = MediaSession(this, "InkToneTts").apply {
-            setCallback(object : MediaSession.Callback() {
-                override fun onPlay() {
-                    onUserCommand()
-                    // `sessionState` est un flux dérivé : ne jamais enchaîner
-                    // deux lectures de `.value` autour d'une mutation (la
-                    // seconde serait périmée). Une lecture, une décision.
-                    if (playbackSession.sessionState.value == PlaybackSessionState.PAUSED) {
-                        playbackSession.resume()
-                    } else {
-                        playbackSession.togglePlayPause()
-                    }
-                }
-
-                override fun onPause() {
-                    onUserCommand()
-                    playbackSession.pause()
-                }
-
-                override fun onSkipToNext() {
-                    onUserCommand()
-                    playbackSession.skip(1)
-                }
-
-                override fun onSkipToPrevious() {
-                    onUserCommand()
-                    playbackSession.skip(-1)
-                }
-
-                override fun onStop() {
-                    onUserCommand()
-                    playbackSession.stop()
-                    stopSelf()
-                }
-            })
-            setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
-        }
+        val player = NarrationPlayer(
+            session = playbackSession,
+            scope = scope,
+            subtitle = ::subtitle,
+            // Toute commande explicite désarme la reprise automatique du focus
+            // (voir [AudioInterruptionPolicy]).
+            onExternalCommand = audioFocusController::onUserCommand,
+        )
+        setMediaNotificationProvider(NarrationNotificationProvider())
+        librarySession = MediaLibrarySession.Builder(this, player, LibraryCallback(player))
+            .setSessionActivity(launchAppIntent())
+            .build()
+            // Démarré par `PlaybackServiceLauncher`, sans contrôleur qui s'y lie : sans cet ajout,
+            // Media3 ne rattache pas la session au service et n'affiche aucune notification.
+            .also(::addSession)
         // Le focus audio suit la vie du service : demandé quand la narration
         // commence, relâché quand elle s'arrête (P1-c).
         audioFocusController.acquire(scope)
-        observeSession()
+        observeSession(player)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Les actions de la notification arrivent ici en PendingIntent ; les
-        // commandes externes (bluetooth, écran verrouillé) passent par le
-        // `MediaSession.Callback` ci-dessus.
-        when (intent?.action) {
-            ACTION_PLAY_PAUSE -> {
-                onUserCommand()
-                playbackSession.togglePlayPause()
-            }
-            ACTION_SKIP_NEXT -> {
-                onUserCommand()
-                playbackSession.skip(1)
-            }
-            ACTION_SKIP_PREVIOUS -> {
-                onUserCommand()
-                playbackSession.skip(-1)
-            }
-            ACTION_CANCEL_SLEEP_TIMER -> {
-                onUserCommand()
-                playbackSession.setSleepTimer(null)
-            }
-            ACTION_STOP -> {
-                onUserCommand()
-                playbackSession.stop()
-                stopSelf()
-                return START_NOT_STICKY
-            }
-        }
-        startForegroundSafe()
-        return START_NOT_STICKY
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
     override fun onDestroy() {
         audioFocusController.release()
         scope.cancel()
-        mediaSession?.release()
-        mediaSession = null
+        librarySession?.run {
+            player.release()
+            release()
+        }
+        librarySession = null
         super.onDestroy()
     }
 
-    /**
-     * Toute commande explicite (notification, écran verrouillé, casque
-     * Bluetooth) désarme la reprise automatique du focus : à partir de là,
-     * l'état de lecture appartient à l'utilisateur (voir
-     * [AudioInterruptionPolicy]).
-     */
-    private fun onUserCommand() = audioFocusController.onUserCommand()
-
-    // ── Observation de la session ──────────────────────────────────────
-
-    private fun observeSession() {
+    private fun observeSession(player: NarrationPlayer) {
         scope.launch {
-            playbackSession.isPlaying.collect { playing ->
-                mediaSession?.setPlaybackState(buildPlaybackState(playing))
-                refreshNotification()
+            playbackSession.metadata.map { it.coverUri }.distinctUntilChanged().collect { coverUri ->
+                player.artwork = loadCover(coverUri)
             }
         }
-        // P2-b — le décompte du minuteur de sommeil s'affiche dans la
-        // notification. Rafraîchi à la minute et non à la seconde : une
-        // notification réécrite chaque seconde coûte du réveil de process pour
-        // une information que personne ne lit à cette précision.
+        // P2-b — le minuteur s'affiche dans la notification, rafraîchie à la minute et non à
+        // la seconde : une notification réécrite chaque seconde réveille le process pour rien.
         scope.launch {
             playbackSession.sleepTimer
                 .map { it?.let { timer -> Triple(timer.endOfChapter, timer.isFading, timer.remainingMs / 60_000L) } }
                 .distinctUntilChanged()
-                .collect { refreshNotification() }
-        }
-        scope.launch {
-            combine(
-                playbackSession.metadata,
-                playbackSession.narrationProgress.map { it?.let(::positionLabel) }.distinctUntilChanged(),
-            ) { meta, chapter -> meta to chapter }.collect { (meta, chapter) ->
-                // La couverture est chargée AVANT de publier les métadonnées :
-                // poser d'abord un jeu sans image, puis un second avec, fait
-                // clignoter l'écran verrouillé de certains lanceurs. Rechargée
-                // seulement quand elle change : le chapitre change bien plus souvent.
-                if (meta.coverUri != coverBitmapUri) {
-                    coverBitmap = loadCover(meta.coverUri)
-                    coverBitmapUri = meta.coverUri
+                .collect { timer ->
+                    val session = librarySession ?: return@collect
+                    session.setCustomLayout(customLayout(timerArmed = timer != null))
+                    onUpdateNotification(session)
                 }
-                mediaSession?.setMetadata(
-                    MediaMetadata.Builder()
-                        .putString(MediaMetadata.METADATA_KEY_TITLE, meta.title)
-                        .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitleOf(meta.author, chapter))
-                        .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, coverBitmap)
-                        .build(),
-                )
-                refreshNotification()
-            }
         }
     }
 
+    /**
+     * Arrêter, toujours ; annuler le minuteur, seulement quand il est armé : en armer un
+     * demanderait de choisir une durée, ce qui appartient au panneau du Lecteur.
+     */
+    private fun customLayout(timerArmed: Boolean): List<CommandButton> = buildList {
+        if (timerArmed) {
+            add(
+                CommandButton.Builder()
+                    .setSessionCommand(CANCEL_SLEEP_TIMER)
+                    .setIconResId(android.R.drawable.ic_lock_idle_alarm)
+                    .setDisplayName(getString(R.string.playback_cancel_sleep_timer))
+                    .build(),
+            )
+        }
+        add(
+            CommandButton.Builder()
+                .setSessionCommand(STOP)
+                .setIconResId(android.R.drawable.ic_menu_close_clear_cancel)
+                .setDisplayName(getString(R.string.playback_stop))
+                .build(),
+        )
+    }
+
     /** « Auteur · Chapitre », ou l'un des deux s'il manque l'autre. */
+    private fun subtitle(): String? {
+        val chapter = playbackSession.narrationProgress.value?.let(::positionLabel)
+        return listOfNotNull(playbackSession.metadata.value.author?.takeIf { it.isNotBlank() }, chapter)
+            .joinToString(" · ")
+            .ifEmpty { null }
+    }
+
     private fun positionLabel(progress: NarrationProgress): String =
         progress.chapterTitle ?: getString(
             if (progress.isFixedPage) R.string.playback_position_page else R.string.playback_position_chapter,
             progress.chapterIndex + 1,
         )
-
-    private fun subtitleOf(author: String?, chapter: String?): String? =
-        listOfNotNull(author?.takeIf { it.isNotBlank() }, chapter).joinToString(" · ").ifEmpty { null }
-
-    private var coverBitmapUri: String? = null
-
-    private fun buildPlaybackState(playing: Boolean): PlaybackState {
-        val state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
-        return PlaybackState.Builder()
-            .setActions(
-                PlaybackState.ACTION_PLAY or
-                    PlaybackState.ACTION_PAUSE or
-                    PlaybackState.ACTION_SKIP_TO_NEXT or
-                    PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                    PlaybackState.ACTION_STOP,
-            )
-            // Ni durée ni position : la narration n'a pas de durée connue, et une durée
-            // fictive s'affichait « 00:00 sur 00:01 » (audit UX 15). Le système masque la barre.
-            .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f)
-            .build()
-    }
-
-    // ── Notification ────────────────────────────────────────────────────
-
-    private fun startForegroundSafe() {
-        if (isForeground) return
-        startForeground(NOTIFICATION_ID, buildNotification())
-        isForeground = true
-    }
-
-    private fun refreshNotification() {
-        if (isForeground) {
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
-        }
-    }
 
     /**
      * Temps restant du minuteur de sommeil, ou `null` si aucun n'est armé.
@@ -248,119 +158,36 @@ class AudioPlaybackService : Service() {
         val timer = playbackSession.sleepTimer.value ?: return null
         if (timer.endOfChapter) return getString(R.string.playback_sleep_timer_chapter_end)
         if (timer.isFading) return getString(R.string.playback_sleep_timer_shake)
-        val remainingMs = timer.remainingMs
-        val minutes = ((remainingMs + 59_999L) / 60_000L).toInt()
+        val minutes = ((timer.remainingMs + 59_999L) / 60_000L).toInt()
         return getString(R.string.playback_sleep_timer_remaining, minutes)
     }
 
-    /** Couverture courante, `null` tant qu'aucune n'a pu être chargée. */
-    private var coverBitmap: Bitmap? = null
-
     /**
-     * Charge la couverture via Coil — le chargeur d'images de l'app, donc son
-     * cache : la couverture affichée dans la bibliothèque n'est pas
-     * décompressée une seconde fois pour la notification.
-     *
-     * Un échec (URI périmée, permission SAF révoquée, fichier supprimé) rend
-     * `null` : la notification s'affiche alors sans image plutôt que de faire
-     * échouer la lecture. Une couverture est un agrément, jamais une condition
-     * pour écouter un livre.
+     * Couverture via Coil, le chargeur d'images de l'app (son cache évite de la décompresser une
+     * seconde fois), réduite puis encodée pour la session. Un échec rend `null` : la narration
+     * s'affiche sans image, une couverture n'est jamais une condition pour écouter.
      */
-    private suspend fun loadCover(coverUri: String?): Bitmap? {
+    private suspend fun loadCover(coverUri: String?): ByteArray? {
         if (coverUri.isNullOrBlank()) return null
         return runCatching {
             val request = ImageRequest.Builder(this)
                 .data(coverUri)
-                .allowHardware(false) // un bitmap matériel n'est pas sérialisable vers la MediaSession
+                .allowHardware(false) // un bitmap matériel ne se compresse pas
                 .size(COVER_SIZE_PX)
                 .build()
-            (this.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
+            val bitmap = (imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap ?: return null
+            withContext(Dispatchers.Default) {
+                ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, it) }.toByteArray()
+            }
         }.getOrNull()
     }
 
-    private fun buildNotification(): Notification {
-        val contentIntent = PendingIntent.getActivity(
-            this,
-            0,
-            packageManager.getLaunchIntentForPackage(packageName),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val metadata = playbackSession.metadata.value
-        val playing = playbackSession.isPlaying.value
-
-        return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(metadata.title ?: getString(android.R.string.unknownName))
-            .setContentText(sleepTimerLabel() ?: metadata.author)
-            .setLargeIcon(coverBitmap)
-            .setContentIntent(contentIntent)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOnlyAlertOnce(true)
-            .addAction(
-                Notification.Action.Builder(
-                    android.R.drawable.ic_media_previous,
-                    getString(R.string.playback_previous),
-                    serviceIntent(ACTION_SKIP_PREVIOUS),
-                ).build(),
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                    getString(if (playing) R.string.playback_pause else R.string.playback_play),
-                    serviceIntent(ACTION_PLAY_PAUSE),
-                ).build(),
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    android.R.drawable.ic_media_next,
-                    getString(R.string.playback_next),
-                    serviceIntent(ACTION_SKIP_NEXT),
-                ).build(),
-            )
-            // `ACTION_STOP` était géré par `onStartCommand` sans qu'aucune
-            // commande ne puisse l'atteindre : arrêter la narration exigeait de
-            // rouvrir le Lecteur. Quatrième action (vue déployée), et même
-            // intention sur le balayage de la notification.
-            .addAction(
-                Notification.Action.Builder(
-                    android.R.drawable.ic_menu_close_clear_cancel,
-                    getString(R.string.playback_stop),
-                    serviceIntent(ACTION_STOP),
-                ).build(),
-            )
-            .setDeleteIntent(serviceIntent(ACTION_STOP))
-            .also { builder ->
-                // Action présente UNIQUEMENT quand un minuteur est armé :
-                // proposer « annuler » sans minuteur serait un bouton mort, et
-                // en ARMER un depuis la notification demanderait de choisir une
-                // durée — ce qui appartient au panneau, pas à une action.
-                if (playbackSession.sleepTimer.value != null) {
-                    builder.addAction(
-                        Notification.Action.Builder(
-                            android.R.drawable.ic_menu_close_clear_cancel,
-                            getString(R.string.playback_cancel_sleep_timer),
-                            serviceIntent(ACTION_CANCEL_SLEEP_TIMER),
-                        ).build(),
-                    )
-                }
-            }
-            .setStyle(
-                Notification.MediaStyle()
-                    .setMediaSession(mediaSession?.sessionToken)
-                    // Vue compacte : les trois commandes du geste courant
-                    // (phrase précédente, lecture/pause, phrase suivante).
-                    .setShowActionsInCompactView(0, 1, 2),
-            )
-            .build()
-    }
-
-    private fun serviceIntent(action: String): PendingIntent =
-        PendingIntent.getService(
-            this,
-            action.hashCode(),
-            Intent(this, AudioPlaybackService::class.java).setAction(action),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+    private fun launchAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        packageManager.getLaunchIntentForPackage(packageName),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
@@ -374,12 +201,58 @@ class AudioPlaybackService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    /** Notification Media3, dont le texte porte le minuteur quand il est armé, l'auteur sinon. */
+    private inner class NarrationNotificationProvider : DefaultMediaNotificationProvider(
+        this@AudioPlaybackService,
+        { NOTIFICATION_ID },
+        CHANNEL_ID,
+        R.string.playback_channel_name,
+    ) {
+        init {
+            setSmallIcon(android.R.drawable.ic_media_play)
+        }
+
+        override fun getNotificationContentText(metadata: MediaMetadata): CharSequence? =
+            sleepTimerLabel() ?: playbackSession.metadata.value.author
+    }
+
+    private inner class LibraryCallback(private val player: NarrationPlayer) : MediaLibrarySession.Callback {
+
+        // Service exporté pour la reprise : seuls l'app, l'interface système et les contrôleurs
+        // de confiance (permission de contrôle média) le commandent.
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            if (!controller.isTrusted && controller.packageName != packageName) return MediaSession.ConnectionResult.reject()
+            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(STOP)
+                .add(CANCEL_SLEEP_TIMER)
+                .build()
+            return MediaSession.ConnectionResult.accept(sessionCommands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+        }
+
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            session.setCustomLayout(controller, customLayout(timerArmed = playbackSession.sleepTimer.value != null))
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            audioFocusController.onUserCommand()
+            when (customCommand.customAction) {
+                STOP.customAction -> player.stop()
+                CANCEL_SLEEP_TIMER.customAction -> playbackSession.setSleepTimer(null)
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+    }
+
     private companion object {
         const val CHANNEL_ID = "inktone.tts.playback"
         const val NOTIFICATION_ID = 1001
-        const val ACTION_PLAY_PAUSE = "com.inktone.media.action.PLAY_PAUSE"
-        const val ACTION_SKIP_NEXT = "com.inktone.media.action.SKIP_NEXT"
-        const val ACTION_CANCEL_SLEEP_TIMER = "com.inktone.media.action.CANCEL_SLEEP_TIMER"
+        val STOP = SessionCommand("com.inktone.media.action.STOP", Bundle.EMPTY)
+        val CANCEL_SLEEP_TIMER = SessionCommand("com.inktone.media.action.CANCEL_SLEEP_TIMER", Bundle.EMPTY)
 
         /**
          * Côté de la couverture décodée. Volontairement modeste : la vignette
@@ -388,7 +261,6 @@ class AudioPlaybackService : Service() {
          * de la mémoire sur la cible matérielle du projet (Snapdragon 680).
          */
         const val COVER_SIZE_PX = 512
-        const val ACTION_SKIP_PREVIOUS = "com.inktone.media.action.SKIP_PREVIOUS"
-        const val ACTION_STOP = "com.inktone.media.action.STOP"
+        const val COVER_QUALITY = 90
     }
 }
