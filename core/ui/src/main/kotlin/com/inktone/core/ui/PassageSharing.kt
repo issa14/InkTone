@@ -29,3 +29,25 @@ fun Context.shareText(text: String) {
     }
     startActivity(Intent.createChooser(send, null))
 }
+
+/** Passage prêt pour [QuoteShareSheet] : la carte en image, et le texte du partage d'avant. */
+data class QuoteShare(val card: QuoteCardContent, val text: String)
+
+/** Partage d'un passage annoté : citation, livre, couverture et note, sous les deux formes. */
+fun quoteShare(
+    resources: Resources,
+    passage: String,
+    bookTitle: String?,
+    authors: List<String>,
+    coverUri: String?,
+    note: String?,
+): QuoteShare = QuoteShare(
+    card = QuoteCardContent(
+        passage = passage,
+        bookTitle = bookTitle,
+        authors = authors.filter { it.isNotBlank() }.joinToString().ifBlank { null },
+        coverUri = coverUri,
+        note = note,
+    ),
+    text = passageShareText(resources, passage, bookTitle, authors, note),
+)

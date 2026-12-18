@@ -109,4 +109,13 @@
     <string name="export_saved">Fichier enregistré</string>
     <string name="export_failed">Le fichier n\'a pas pu être écrit</string>
     <string name="export_no_app">Aucune application disponible pour ce fichier</string>
+
+    <!-- Citation partagée en image -->
+    <string name="quote_card_preview">Aperçu de l\'image partagée</string>
+    <string name="quote_card_include_note">Inclure ma note</string>
+    <string name="quote_card_share_text">Partager le texte</string>
+    <string name="quote_card_share_image">Partager l\'image</string>
+    <string name="quote_card_style_light">Clair</string>
+    <string name="quote_card_style_sepia">Sépia</string>
+    <string name="quote_card_style_dark">Sombre</string>
 </resources>

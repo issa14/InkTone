@@ -73,8 +73,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import com.inktone.core.ui.R as UiR
-import com.inktone.core.ui.passageShareText
-import com.inktone.core.ui.shareText
+import com.inktone.core.ui.QuoteShare
+import com.inktone.core.ui.QuoteShareSheet
+import com.inktone.domain.model.cleanedAuthorsForDisplay
+import com.inktone.core.ui.quoteShare
 import com.inktone.core.ui.UiText
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
@@ -103,6 +105,11 @@ fun LibraryItemsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    // Passage en cours de partage : la feuille d'aperçu propose l'image ou le texte.
+    var quoteToShare by remember { mutableStateOf<QuoteShare?>(null) }
+    quoteToShare?.let { share ->
+        QuoteShareSheet(content = share.card, shareText = share.text, onDismiss = { quoteToShare = null })
+    }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
@@ -120,7 +127,14 @@ fun LibraryItemsScreen(
                 }
                 is LibraryItemsEffect.SharePassage -> {
                     val passage = effect.passage
-                    context.shareText(passageShareText(resources, passage.text, passage.bookTitle, passage.authors, effect.note))
+                    quoteToShare = quoteShare(
+                        resources,
+                        passage.text,
+                        passage.bookTitle?.cleanedForDisplay(),
+                        listOfNotNull(passage.authors.cleanedAuthorsForDisplay().ifBlank { null }),
+                        passage.coverUri,
+                        effect.note,
+                    )
                     if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
                 }
                 LibraryItemsEffect.PassageUnavailable ->

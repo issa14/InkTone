@@ -1108,6 +1108,7 @@ class ReaderViewModel @Inject constructor(
             _state.value = _state.value.copy(
                 title = publication.title.cleanedForDisplay(),
                 author = publication.authors.cleanedAuthorsForDisplay().ifBlank { null },
+                coverUri = publication.coverUri,
                 effectiveSettings = effectiveSettings,
                 resolvedTheme = resolvedTheme,
             )
@@ -1152,6 +1153,7 @@ class ReaderViewModel @Inject constructor(
                         // dans le composable.
                         title = publication.title.cleanedForDisplay(),
                         author = publication.authors.cleanedAuthorsForDisplay().ifBlank { null },
+                        coverUri = publication.coverUri,
                         chapters = result.documentModel.chapters,
                         // Longueurs du livre ENTIER, calculées à l'import —
                         // jamais déduites des seuls chapitres chargés. Écartées

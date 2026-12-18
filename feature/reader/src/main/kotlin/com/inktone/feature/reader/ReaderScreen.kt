@@ -191,8 +191,12 @@ import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.ui.positionText
 import com.inktone.core.ui.resolve
-import com.inktone.core.ui.passageShareText
-import com.inktone.core.ui.shareText
+import com.inktone.core.ui.QuoteCardContent
+import com.inktone.core.ui.QuoteShare
+import com.inktone.core.ui.QuoteShareSheet
+import com.inktone.domain.model.cleanedAuthorsForDisplay
+import com.inktone.domain.model.cleanedForDisplay
+import com.inktone.core.ui.quoteShare
 import com.inktone.core.ui.rememberTextFileExporter
 
 /**
@@ -336,6 +340,11 @@ fun ReaderScreen(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val fileExporter = rememberTextFileExporter()
+    // Passage en cours de partage : la feuille d'aperçu propose l'image ou le texte.
+    var quoteToShare by remember { mutableStateOf<QuoteShare?>(null) }
+    quoteToShare?.let { share ->
+        QuoteShareSheet(content = share.card, shareText = share.text, onDismiss = { quoteToShare = null })
+    }
     LaunchedEffect(viewModel, clipboardManager) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -347,7 +356,14 @@ fun ReaderScreen(
                 }
                 is ReaderEffect.SharePassage -> {
                     val passage = effect.passage
-                    context.shareText(passageShareText(resources, passage.text, passage.bookTitle, passage.authors, effect.note))
+                    quoteToShare = quoteShare(
+                        resources,
+                        passage.text,
+                        passage.bookTitle?.cleanedForDisplay(),
+                        listOfNotNull(passage.authors.cleanedAuthorsForDisplay().ifBlank { null }),
+                        passage.coverUri,
+                        effect.note,
+                    )
                     if (!passage.isComplete) snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_excerpt_only))
                 }
                 ReaderEffect.PassageUnavailable -> snackbarHostState.showSnackbar(resources.getString(UiR.string.passage_unavailable))
@@ -1810,6 +1826,12 @@ SelectionActionPopup(
                     val query = selectedText.trim()
                     clearSelectionAndPopup()
                     onSearchText(query)
+                },
+                onShare = { text, message ->
+                    quoteToShare = QuoteShare(
+                        card = QuoteCardContent(passage = text, bookTitle = state.title, authors = state.author, coverUri = state.coverUri, note = null),
+                        text = message,
+                    )
                 },
                 onDismiss = { clearSelectionAndPopup() },
                 // Lot 21, tâche 7 — contexte du partage : titre — auteur —

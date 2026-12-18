@@ -14,6 +14,7 @@ data class AnnotationPassage(
     val isComplete: Boolean,
     val bookTitle: String?,
     val authors: List<String>,
+    val coverUri: String? = null,
 ) {
     init {
         require(text.isNotBlank()) { "un passage sans texte n'est pas un passage" }
@@ -43,6 +44,7 @@ class GetAnnotationPassageUseCase(
             isComplete = fullText != null,
             bookTitle = publication?.title,
             authors = publication?.authors.orEmpty(),
+            coverUri = publication?.coverUri,
         )
     }
 

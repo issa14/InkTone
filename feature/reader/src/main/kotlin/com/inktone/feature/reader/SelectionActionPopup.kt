@@ -123,6 +123,8 @@ fun SelectionActionPopup(
     // `null` : le livre n'a rien de narrable, ou la recherche n'est pas offerte ici.
     onReadAloud: (() -> Unit)? = null,
     onSearchInBook: (() -> Unit)? = null,
+    // Ouvre la feuille de partage (image ou texte) ; `null` : partage du texte, directement.
+    onShare: ((text: String, message: String) -> Unit)? = null,
 ) {
     if (selectionBoundsInWindow == null) return
 
@@ -271,7 +273,11 @@ fun SelectionActionPopup(
                         PopupActionButton(icon = AppSymbol.Assistant, label = stringResource(R.string.selection_ask_ai), onClick = askAssistant)
                     }
                     PopupActionButton(icon = AppSymbol.Share, label = stringResource(R.string.selection_share)) {
-                        shareSelection(context, selectedText, shareContext)
+                        if (onShare != null) {
+                            onShare(selectedText, buildShareMessage(selectedText, shareContext))
+                        } else {
+                            shareSelection(context, selectedText, shareContext)
+                        }
                         onDismiss()
                     }
                     if (onSearchInBook != null) {

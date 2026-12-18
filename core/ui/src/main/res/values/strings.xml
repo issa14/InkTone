@@ -110,4 +110,14 @@
     <string name="export_saved">File saved</string>
     <string name="export_failed">The file could not be written</string>
     <string name="export_no_app">No app available for this file</string>
+
+    <!-- Citation partagée en image -->
+    <string name="quote_card_brand" translatable="false">INKTONE</string>
+    <string name="quote_card_preview">Preview of the shared image</string>
+    <string name="quote_card_include_note">Include my note</string>
+    <string name="quote_card_share_text">Share text</string>
+    <string name="quote_card_share_image">Share image</string>
+    <string name="quote_card_style_light">Light</string>
+    <string name="quote_card_style_sepia">Sepia</string>
+    <string name="quote_card_style_dark">Dark</string>
 </resources>

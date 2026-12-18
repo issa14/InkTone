@@ -42,6 +42,8 @@ data class ReaderUiState(
     // dans le composable.
     val title: String? = null,
     val author: String? = null,
+    /** Couverture du livre, pour la citation partagée en image. */
+    val coverUri: String? = null,
     val chapters: List<Chapter> = emptyList(),
     val currentChapterIndex: Int = 0,
     // Longueurs de TOUS les chapitres du livre (`Publication.chapterLengths`,
