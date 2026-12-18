@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +22,11 @@ import org.junit.Rule
 import org.junit.Test
 
 // Textes lus dans les ressources : le test suit la langue du téléphone.
+/** L'en-tête de la feuille d'actions, qui ouvre la fiche : repéré par le libellé de son action. */
+private fun opensDetails() = SemanticsMatcher("ouvre la fiche du livre") {
+    it.config.getOrNull(SemanticsActions.OnClick)?.label == text(R.string.book_details)
+}
+
 private fun text(id: Int, vararg args: Any): String =
     InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
@@ -63,7 +70,7 @@ class BookCoverActionsTest {
 
         openActionsByLongPress()
         composeTestRule.onNodeWithText(text(R.string.book_pin)).assertExists()
-        composeTestRule.onNodeWithText(text(R.string.book_details)).assertExists()
+        composeTestRule.onNode(opensDetails()).assertExists()
         composeTestRule.onNodeWithText(text(R.string.book_remove)).assertExists()
 
         composeTestRule.onNodeWithText(text(R.string.book_pin)).performClick()
@@ -100,7 +107,7 @@ class BookCoverActionsTest {
 
         composeTestRule.onNodeWithContentDescription(text(R.string.library_book_actions_for, "Les Misérables")).performClick()
 
-        composeTestRule.onNodeWithText(text(R.string.book_details)).assertExists()
+        composeTestRule.onNode(opensDetails()).assertExists()
     }
 
     @Test
@@ -149,9 +156,10 @@ class BookCoverActionsTest {
         }
 
         openActionsByLongPress()
-        composeTestRule.onNodeWithText(text(R.string.book_details)).performClick()
+        composeTestRule.onNode(opensDetails()).performClick()
 
-        composeTestRule.onNodeWithText("Victor Hugo").assertExists()
+        // Titre et auteur sont aussi dans l'en-tête des actions : l'intertitre « Détails » n'est que dans la fiche.
+        composeTestRule.onNodeWithText(text(R.string.book_detail_section_details)).assertExists()
     }
 
     @Test

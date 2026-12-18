@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import com.inktone.domain.valueobject.ContentLanguage
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inktone.core.ui.R as UiR
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.Modifier
@@ -81,13 +83,9 @@ fun BookActionsSheet(
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.padding(bottom = InkToneSpacing.xxl)) {
-            Text(
-                publication.title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm).semantics { heading() },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // L'en-tête est l'entrée vers la fiche : pas de ligne « Détails » de plus dans la liste.
+            ActionsHeader(publication, onShowDetails = { onDismiss(); onShowDetails() })
+            HorizontalDivider(Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm))
             // Retour UX : le favori (cœur) a été retiré de la couverture et
             // déplacé ici — une action de plus dans le menu, jamais un
             // contrôle superposé encombrant.
@@ -141,19 +139,63 @@ fun BookActionsSheet(
                     )
                 }
             }
-            BookActionItem(
-                label = stringResource(R.string.book_details),
-                icon = AppSymbol.Info,
-                onClick = { onDismiss(); onShowDetails() },
-            )
+            // Irréversible : à l'écart et en rouge, pour qu'un appui distrait n'y mène pas.
+            HorizontalDivider(Modifier.padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.sm))
             BookActionItem(
                 label = stringResource(R.string.book_remove),
                 icon = AppSymbol.Delete,
+                color = MaterialTheme.colorScheme.error,
                 onClick = { onDismiss(); onRequestDelete() },
             )
         }
     }
 }
+
+/** Couverture, titre et auteur ; un appui ouvre la fiche du livre, que l'icône « i » annonce. */
+@Composable
+private fun ActionsHeader(publication: Publication, onShowDetails: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.book_details), onClick = onShowDetails)
+            .padding(start = InkToneSpacing.xl, end = InkToneSpacing.lg, top = InkToneSpacing.xs, bottom = InkToneSpacing.md)
+            .semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BookCover(
+            publication = publication,
+            onClick = null,
+            onToggleFavorite = {},
+            modifier = Modifier.width(ActionsCoverWidth),
+            showTitle = false,
+            showOverlays = false,
+            decodeWidth = ActionsCoverWidth,
+            elevation = 0.dp,
+        )
+        Spacer(Modifier.width(InkToneSpacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(
+                publication.title.cleanedForDisplay(),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (publication.authors.isNotEmpty()) {
+                Text(
+                    publication.authors.cleanedAuthorsForDisplay(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(InkToneSpacing.md))
+        AppIcon(AppSymbol.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private val ActionsCoverWidth = 44.dp
 
 @Composable
 private fun BookActionItem(
@@ -162,6 +204,7 @@ private fun BookActionItem(
     onClick: () -> Unit,
     selected: Boolean = false,
     supporting: String? = null,
+    color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Row(
         modifier = Modifier
@@ -171,9 +214,9 @@ private fun BookActionItem(
             .padding(horizontal = InkToneSpacing.xl, vertical = InkToneSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(icon, contentDescription = null, selected = selected, modifier = Modifier.padding(end = InkToneSpacing.lg))
+        AppIcon(icon, contentDescription = null, selected = selected, tint = color, modifier = Modifier.padding(end = InkToneSpacing.lg))
         Column {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = color)
             if (supporting != null) {
                 Text(
                     supporting,
