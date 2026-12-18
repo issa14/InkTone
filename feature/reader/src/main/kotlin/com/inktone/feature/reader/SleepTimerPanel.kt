@@ -166,6 +166,13 @@ fun SleepTimerPanel(
                     optionLabel = { chapterEndLabel },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(Modifier.height(InkToneSpacing.sm))
+                // Le geste ne se devine pas : le panneau qui arme le minuteur le dit.
+                Text(
+                    stringResource(R.string.timer_shake_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
                 if (showWheel) {
                     Spacer(Modifier.height(InkToneSpacing.md))

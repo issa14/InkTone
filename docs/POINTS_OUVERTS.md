@@ -117,8 +117,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
   (`MediaLibraryService`). Sans navigateur de médias : pas d'Android Auto, pas
   de montre Wear OS, pas de reprise de la narration depuis les commandes média
   du système après fermeture de l'app.
-- **Minuterie de sommeil sans « secouer pour prolonger »**, courant dans les
-  apps de livres audio (`SleepTimerPanel.kt`).
 
 ### Bibliothèque
 

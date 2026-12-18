@@ -23,6 +23,7 @@
     <string name="timer_chapter_end">Fin du chapitre</string>
     <string name="timer_chapter_end_about">Fin du chapitre · environ %1$s</string>
     <string name="timer_pauses_at_chapter_end">Pause à la fin du chapitre</string>
+    <string name="timer_shake_hint">Avec une durée, la voix baisse pendant les 30 dernières secondes : secouez le téléphone pour relancer le minuteur.</string>
     <string name="timer_explanation">Met la narration en pause</string>
     <string name="timer_chip_minutes">%1$d min</string>
     <string name="timer_custom">Autre</string>

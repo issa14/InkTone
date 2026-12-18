@@ -1,13 +1,8 @@
 package com.inktone.domain.model
 
 /**
- * Tache 9bis.3.3 — minuteur de sommeil, aucune brique domaine n'existait
- * avant cette tache (nouveau, pas dans les 10 phases). `fadeOutEnabled`
- * decrit l'intention (fondu sonore en fin de minuteur plutot qu'un arret
- * brutal) mais n'est pas encore applique par `AudioSegmentPlayer` — celui-ci
- * n'expose aucun controle de volume progressif aujourd'hui, seulement
- * play/stop (Tache 3.8). Le minuteur declenche donc pour l'instant un
- * `ReaderIntent.Pause` net a expiration, pas un fondu.
+ * Minuteur de sommeil de la narration : une durée décomptée, ou la fin du chapitre en cours.
+ * Dans les dernières secondes d'une durée, la voix baisse jusqu'au silence ([isFading]).
  */
 data class SleepTimerState(
     val remainingMs: Long,
@@ -17,9 +12,8 @@ data class SleepTimerState(
      * entamé — la puce « 30 min » se désélectionnerait au bout d'une seconde.
      */
     val totalMs: Long = remainingMs,
-    // Faux : aucun fondu n'existe, le minuteur coupe net (audit UX D37) ; un
-    // modèle qui annonce un fondu inexistant ferait semblant.
-    val fadeOutEnabled: Boolean = false,
+    /** La voix baisse avant l'arrêt ; une secousse du téléphone relance alors la durée armée. */
+    val isFading: Boolean = false,
     /**
      * La narration s'arrête à la fin du chapitre en cours, sans décompte : [remainingMs] et
      * [totalMs] valent alors 0. Le temps qui reste se lit dans le rythme de la narration.

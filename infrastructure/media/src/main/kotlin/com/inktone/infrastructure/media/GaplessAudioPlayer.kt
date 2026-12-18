@@ -49,6 +49,9 @@ class GaplessAudioPlayer @Inject constructor() : AudioPlayer, GaplessPlaybackCor
     /** SampleRate pour lequel [track] a été configuré (`-1` si aucun track). */
     private var trackSampleRate: Int = -1
 
+    /** Dernier volume demandé, repris par chaque nouveau track : un fondu survit à un changement de chapitre. */
+    @Volatile private var trackVolume: Float = 1f
+
     // ── AudioPlayer (délégation au cœur) ────────────────────────────────
 
     override fun enqueue(segment: AudioSegment) = core.enqueue(segment)
@@ -113,6 +116,7 @@ class GaplessAudioPlayer @Inject constructor() : AudioPlayer, GaplessPlaybackCor
             .build()
 
         trackSampleRate = sampleRate
+        track?.setVolume(trackVolume)
         // MODE_STREAM : le track passe en lecture avant l'arrivée des données ;
         // les écritures suivantes sont bufferisées (pattern du legacy, validé
         // sur device).
@@ -137,6 +141,7 @@ class GaplessAudioPlayer @Inject constructor() : AudioPlayer, GaplessPlaybackCor
     }
 
     override fun setTrackVolume(volume: Float) {
+        trackVolume = volume
         track?.setVolume(volume)
     }
 

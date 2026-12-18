@@ -23,6 +23,7 @@ import com.inktone.domain.service.AudioSegment
 import com.inktone.domain.service.ChapterParser
 import com.inktone.domain.service.PlaybackMetadata
 import com.inktone.domain.service.PlaybackSession
+import com.inktone.domain.service.ShakeGesture
 import com.inktone.domain.service.PlaybackSessionState
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationParser
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -113,6 +115,7 @@ class PlaybackOrchestrator @Inject constructor(
     private val voiceProfileRepository: VoiceProfileRepository,
     private val ttsSegmentCache: TtsSegmentCache,
     private val pronunciationRuleRepository: PronunciationRuleRepository,
+    private val shakeGesture: ShakeGesture = ShakeGesture.None,
 ) : PlaybackSession {
 
     /**
@@ -540,7 +543,8 @@ class PlaybackOrchestrator @Inject constructor(
     private val _sleepTimer = MutableStateFlow<SleepTimerState?>(null)
     override val sleepTimer: StateFlow<SleepTimerState?> = _sleepTimer.asStateFlow()
 
-    private var sleepTimerJob: Job? = null
+    // Réarmé aussi depuis le minuteur lui-même (secousse), sur un autre fil que l'écran.
+    @Volatile private var sleepTimerJob: Job? = null
 
     /**
      * Arme le minuteur de sommeil, ou l'annule si [minutes] est `null`.
@@ -555,6 +559,7 @@ class PlaybackOrchestrator @Inject constructor(
      * pas. À l'expiration, `stop()` — jamais une simple mise à faux d'un
      * drapeau, qui laisserait la phrase en cours finir de jouer.
      */
+    @Synchronized
     override fun setSleepTimer(minutes: Int?) {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
@@ -569,13 +574,33 @@ class PlaybackOrchestrator @Inject constructor(
         val deadlineNanos = System.nanoTime() + totalMs * 1_000_000L
         sleepTimerJob = scope.launch {
             var remaining = totalMs
-            while (remaining > 0) {
-                delay(SLEEP_TIMER_TICK_MS)
-                remaining = ((deadlineNanos - System.nanoTime()) / 1_000_000L).coerceIn(0L, totalMs)
-                _sleepTimer.value = SleepTimerState(remainingMs = remaining, totalMs = totalMs)
+            var shakeWatch: Job? = null
+            try {
+                while (remaining > 0) {
+                    // Pas fin pendant le fondu : une marche par seconde s'entendrait.
+                    delay(if (remaining <= SLEEP_TIMER_FADE_MS) SLEEP_TIMER_FADE_TICK_MS else SLEEP_TIMER_TICK_MS)
+                    remaining = ((deadlineNanos - System.nanoTime()) / 1_000_000L).coerceIn(0L, totalMs)
+                    val fading = remaining <= SLEEP_TIMER_FADE_MS
+                    _sleepTimer.value = SleepTimerState(remainingMs = remaining, totalMs = totalMs, isFading = fading)
+                    if (fading) {
+                        audioPlayer.setVolume(sleepFadeVolume(remaining))
+                        // Le capteur n'est écouté que pendant le fondu : pas de coût le reste du temps.
+                        if (shakeWatch == null) {
+                            shakeWatch = launch {
+                                // Sans capteur, le flux finit sans secousse : le minuteur suit son cours.
+                                shakeGesture.shakes().firstOrNull() ?: return@launch
+                                shakeGesture.confirm()
+                                setSleepTimer(minutes)
+                            }
+                        }
+                    }
+                }
+                _sleepTimer.value = null
+                stop()
+            } finally {
+                shakeWatch?.cancel()
+                audioPlayer.setVolume(1f)
             }
-            _sleepTimer.value = null
-            stop()
         }
     }
 
@@ -583,6 +608,7 @@ class PlaybackOrchestrator @Inject constructor(
      * Arrête la narration à la fin du chapitre en cours au lieu d'enchaîner le suivant (voir
      * [consume]). Remplace tout minuteur armé, comme [setSleepTimer].
      */
+    @Synchronized
     override fun setSleepTimerAtChapterEnd() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
@@ -1435,8 +1461,22 @@ class PlaybackOrchestrator @Inject constructor(
 
         /** Pas de décompte du minuteur de sommeil (affichage à la seconde). */
         const val SLEEP_TIMER_TICK_MS = 1_000L
+        const val SLEEP_TIMER_FADE_TICK_MS = 100L
     }
 }
 
 /** Position narrée, chapitre et phrase indissociables (voir [PlaybackOrchestrator.narrationPosition]). */
 data class NarrationPosition(val chapterIndex: Int, val sentenceIndex: Int)
+
+/** Durée du fondu avant l'arrêt du minuteur, pendant laquelle une secousse le relance. */
+internal const val SLEEP_TIMER_FADE_MS = 30_000L
+
+/**
+ * Volume pendant le fondu du minuteur, de 1 à 0 sur [SLEEP_TIMER_FADE_MS]. Au
+ * carré : l'oreille entend une baisse linéaire du volume comme trop lente au début, trop brusque à la
+ * fin.
+ */
+internal fun sleepFadeVolume(remainingMs: Long): Float {
+    val ratio = (remainingMs.toFloat() / SLEEP_TIMER_FADE_MS).coerceIn(0f, 1f)
+    return ratio * ratio
+}

@@ -23,6 +23,7 @@
     <string name="timer_chapter_end">End of chapter</string>
     <string name="timer_chapter_end_about">End of chapter · about %1$s</string>
     <string name="timer_pauses_at_chapter_end">Pauses at the end of the chapter</string>
+    <string name="timer_shake_hint">With a duration, the voice fades over the last 30 seconds: shake the phone to restart the timer.</string>
     <string name="timer_explanation">Pauses the narration</string>
     <string name="timer_chip_minutes">%1$d min</string>
     <string name="timer_custom">Custom</string>

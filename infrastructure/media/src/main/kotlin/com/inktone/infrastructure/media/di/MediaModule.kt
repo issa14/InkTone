@@ -1,6 +1,8 @@
 package com.inktone.infrastructure.media.di
 
 import com.inktone.domain.service.AudioPlayer
+import com.inktone.domain.service.ShakeGesture
+import com.inktone.infrastructure.media.AccelerometerShakeGesture
 import com.inktone.infrastructure.media.GaplessAudioPlayer
 import dagger.Binds
 import dagger.Module
@@ -20,4 +22,7 @@ abstract class MediaModule {
     @Binds
     @Singleton
     abstract fun bindAudioPlayer(impl: GaplessAudioPlayer): AudioPlayer
+
+    @Binds
+    abstract fun bindShakeGesture(impl: AccelerometerShakeGesture): ShakeGesture
 }
