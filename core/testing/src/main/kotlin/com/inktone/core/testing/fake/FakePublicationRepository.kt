@@ -6,10 +6,12 @@ import com.inktone.domain.model.Publication
 import com.inktone.domain.model.Tags
 import com.inktone.domain.model.hasTag
 import com.inktone.domain.model.isInGenre
+import com.inktone.domain.model.withSeriesGenres
 import com.inktone.domain.repository.PublicationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 class FakePublicationRepository : PublicationRepository {
     private val state = MutableStateFlow<List<Publication>>(emptyList())
@@ -23,10 +25,11 @@ class FakePublicationRepository : PublicationRepository {
         readingProgress.value = readingProgress.value + (publicationId to chapterIndex)
     }
 
-    override fun observeAll(): Flow<List<Publication>> = state
+    // Comme RoomPublicationRepository : les livres sans genre portent ceux de leur série.
+    override fun observeAll(): Flow<List<Publication>> = state.map { it.withSeriesGenres() }
 
     override fun observeFiltered(mode: FilterMode, value: String?): Flow<List<Publication>> =
-        combine(state, readingProgress) { publications, progress ->
+        combine(observeAll(), readingProgress) { publications, progress ->
             when (mode) {
                 FilterMode.ALL -> publications
                 FilterMode.FAVORITES -> publications.filter { it.isFavorite }
@@ -51,10 +54,10 @@ class FakePublicationRepository : PublicationRepository {
         }
 
     override suspend fun getById(id: String): Publication? =
-        state.value.firstOrNull { it.id == id }
+        state.value.withSeriesGenres().firstOrNull { it.id == id }
 
     override suspend fun getByFileHash(hash: String): Publication? =
-        state.value.firstOrNull { it.fileHash == hash }
+        state.value.withSeriesGenres().firstOrNull { it.fileHash == hash }
 
     override suspend fun insert(publication: Publication) {
         state.value = state.value + publication

@@ -136,6 +136,11 @@ data class Publication(
     val chosenGenres: Set<Genre>? = null,
     /** Date (ms) du dernier choix de genres ou retour à la déduction ; arbitre leur propagation entre appareils. */
     val genresUpdatedAt: Long? = null,
+    /**
+     * Genres des autres tomes de sa série, repris par un livre qui n'en a aucun ([genres]). Posés
+     * par le dépôt à la lecture ([withSeriesGenres]), jamais enregistrés : ils suivent les tomes.
+     */
+    val seriesGenres: Set<Genre> = emptySet(),
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

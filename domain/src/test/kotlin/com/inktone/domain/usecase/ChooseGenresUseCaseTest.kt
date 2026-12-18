@@ -69,4 +69,14 @@ class ChooseGenresUseCaseTest {
         assertTrue(get("a").genresUpdatedAt!! > 5L)
         assertNull(get("b").genresUpdatedAt)
     }
+
+    @Test
+    fun cocher_un_genre_sur_un_tome_garde_ceux_repris_de_la_serie() = runTest {
+        repository.insert(book("a", "Fantasy").copy(seriesNormalizedKey = "serie"))
+        repository.insert(book("b").copy(seriesNormalizedKey = "serie"))
+
+        useCase.setGenre(listOf("b"), Genre.JEUNESSE, chosen = true)
+
+        assertEquals(setOf(Genre.FANTASY, Genre.JEUNESSE), get("b").chosenGenres)
+    }
 }

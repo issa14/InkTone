@@ -15,8 +15,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
 
 1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
-   livre sans genre.
 8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
@@ -106,10 +104,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Bibliothèque
 
-- **Genre repris d'un autre tome de la série** : un livre sans genre prendrait
-  celui des autres tomes de sa série (14 livres sur « My library »). Le genre
-  d'un autre livre du même auteur, écarté : peu fiable (« Huis clos » rangé en
-  roman).
 - **Couverture choisie par le lecteur** : la couverture vient du livre ou de
   sa première page (`RegenerateCoversUseCase`) ; aucun moyen d'en choisir une
   image.

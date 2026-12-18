@@ -14,7 +14,9 @@ import com.inktone.domain.model.isFinishedAt
 import com.inktone.domain.model.Tags
 import com.inktone.domain.model.hasTag
 import com.inktone.domain.model.Genre
+import com.inktone.domain.model.genresOf
 import com.inktone.domain.model.isInGenre
+import com.inktone.domain.model.withSeriesGenres
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.infrastructure.database.dao.PublicationDao
 import com.inktone.infrastructure.database.dao.PublicationTagsDao
@@ -37,7 +39,7 @@ class RoomPublicationRepository @Inject constructor(
     // Conversion hors du fil principal : désérialiser les sommaires de toute la bibliothèque
     // y prenait jusqu'à une seconde (profil du retour du Lecteur), figeant les transitions.
     override fun observeAll(): Flow<List<Publication>> =
-        dao.observeAll().map { list -> list.map { it.toDomain() } }.flowOn(Dispatchers.Default)
+        dao.observeAll().map { it.toLibrary() }.flowOn(Dispatchers.Default)
 
     override fun observeFiltered(mode: FilterMode, value: String?): Flow<List<Publication>> = when (mode) {
         FilterMode.ALL -> observeAll()
@@ -50,26 +52,34 @@ class RoomPublicationRepository @Inject constructor(
         // SERIES : la route transporte la clé canonique, pas un libellé. Le filtrage se fait sur la
         // clé calculée par la passe globale ; le nom brut n'est jamais un repli, sans quoi une
         // métadonnée poubelle écartée par le calcul réapparaîtrait ici.
-        FilterMode.SERIES -> dao.observeAll()
-            .map { list ->
-                list.map { it.toDomain() }
-                    .filter { SeriesGrouping.keyOf(it) == SeriesNormalizer.normalize(value.orEmpty()) }
-            }
-            .flowOn(Dispatchers.Default)
-        FilterMode.BY_AUTHOR -> dao.observeAll()
-            .map { list -> list.filter { value in it.authors }.map { it.toDomain() } }
-            .flowOn(Dispatchers.Default)
+        FilterMode.SERIES -> observeAll()
+            .map { list -> list.filter { SeriesGrouping.keyOf(it) == SeriesNormalizer.normalize(value.orEmpty()) } }
+        FilterMode.BY_AUTHOR -> observeAll().map { list -> list.filter { value in it.authors } }
         // Terminé / En cours suivent la progression affichée, plus l'index de
         // chapitre (audit UX B2, D31) : deux requêtes, filtrées côté Kotlin (K8).
         FilterMode.READ, FilterMode.IN_PROGRESS ->
-            combine(dao.observeAll(), readingStateDao.observeAll()) { publications, states ->
+            combine(observeAll(), readingStateDao.observeAll()) { publications, states ->
                 filterByReadingStatus(publications, states, finished = mode == FilterMode.READ)
             }.flowOn(Dispatchers.Default)
-        else -> dao.observeFiltered(mode.name, value).map { list -> list.map { it.toDomain() } }.flowOn(Dispatchers.Default)
+        // Filtre SQL, livres repris de la bibliothèque entière : ils y portent les genres de leur série.
+        else -> combine(dao.observeFiltered(mode.name, value), observeAll()) { filtered, library ->
+            val byId = library.associateBy { it.id }
+            filtered.map { byId[it.id] ?: it.toDomain() }
+        }.flowOn(Dispatchers.Default)
     }
 
-    override suspend fun getById(id: String): Publication? = dao.getById(id)?.toDomain()
-    override suspend fun getByFileHash(hash: String): Publication? = dao.getByFileHash(hash)?.toDomain()
+    override suspend fun getById(id: String): Publication? = dao.getById(id)?.toDomain()?.withTomeGenres()
+    override suspend fun getByFileHash(hash: String): Publication? = dao.getByFileHash(hash)?.toDomain()?.withTomeGenres()
+
+    private fun List<PublicationEntity>.toLibrary(): List<Publication> = map { it.toDomain() }.withSeriesGenres()
+
+    /** Genres de sa série pour un livre lu seul, seulement s'il n'en a pas en propre. */
+    private suspend fun Publication.withTomeGenres(): Publication {
+        if (chosenGenres != null || genresOf(subjects).isNotEmpty()) return this
+        val key = SeriesGrouping.keyOf(this) ?: return this
+        val tomes = dao.getBySeriesKey(key).filter { it.id != id }.map { it.toDomain() }
+        return (tomes + this).withSeriesGenres().last()
+    }
     override suspend fun insert(publication: Publication) = dao.insert(publication.toEntity())
     override suspend fun update(publication: Publication) = dao.update(publication.toEntity())
     override suspend fun delete(id: String) = dao.delete(id)
@@ -150,19 +160,18 @@ class RoomPublicationRepository @Inject constructor(
     // ───── Audit fix : COUNT pour le dashboard ─────
     override suspend fun countFiltered(mode: FilterMode): Int = when (mode) {
         FilterMode.READ, FilterMode.IN_PROGRESS ->
-            filterByReadingStatus(dao.observeAll().first(), readingStateDao.getAll(), finished = mode == FilterMode.READ).size
+            filterByReadingStatus(dao.observeAll().first().map { it.toDomain() }, readingStateDao.getAll(), finished = mode == FilterMode.READ).size
         else -> dao.countFiltered(mode.name)
     }
 
     private fun filterByReadingStatus(
-        publications: List<PublicationEntity>,
+        publications: List<Publication>,
         states: List<ReadingStateEntity>,
         finished: Boolean,
     ): List<Publication> {
         val locators = states.associate { it.publicationId to it.toDomain().locator }
-        return publications.mapNotNull { entity ->
-            val publication = entity.toDomain()
-            val locator = locators[entity.id]
+        return publications.mapNotNull { publication ->
+            val locator = locators[publication.id]
             val isFinished = publication.finishedAt != null ||
                 (locator != null && publication.isFinishedAt(locator))
             if (!isFinished && locator == null) return@mapNotNull null

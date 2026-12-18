@@ -34,9 +34,46 @@ enum class Genre {
 
 /**
  * Genres du livre, dans l'ordre de [Genre] : ceux choisis par le lecteur s'il en a choisi, sinon
- * ceux que désignent ses sujets ; vide si aucun.
+ * ceux que désignent ses sujets, sinon ceux des autres tomes de sa série ; vide si aucun. Un choix
+ * vide est une décision : le livre ne reprend rien de sa série.
  */
-val Publication.genres: Set<Genre> get() = chosenGenres?.toSortedSet() ?: genresOf(subjects)
+val Publication.genres: Set<Genre> get() = chosenGenres?.toSortedSet() ?: genresOf(subjects).ifEmpty { seriesGenres }
+
+/** Le livre n'a de genres que ceux repris de sa série. */
+val Publication.hasSeriesGenresOnly: Boolean
+    get() = chosenGenres == null && seriesGenres.isNotEmpty() && genresOf(subjects).isEmpty()
+
+/**
+ * Pose sur chaque livre sans genre propre ([Publication.seriesGenres]) les genres des autres tomes
+ * de sa série présents dans la liste. La liste doit contenir toute la série : un dépôt l'appelle
+ * sur la bibliothèque entière, puis filtre.
+ */
+fun List<Publication>.withSeriesGenres(): List<Publication> {
+    val bySeries = seriesGenresOf(this)
+    return map { publication ->
+        val inherited = if (publication.chosenGenres == null && genresOf(publication.subjects).isEmpty()) {
+            SeriesGrouping.keyOf(publication)?.let(bySeries::get).orEmpty()
+        } else {
+            emptySet()
+        }
+        if (inherited == publication.seriesGenres) publication else publication.copy(seriesGenres = inherited)
+    }
+}
+
+/**
+ * Genres propres des tomes de chaque série, réunis par clé de série ([SeriesGrouping.keyOf]).
+ * « Romans » n'est qu'un repli : il tombe dès qu'un tome porte un genre plus précis.
+ */
+private fun seriesGenresOf(publications: List<Publication>): Map<String, Set<Genre>> {
+    val bySeries = mutableMapOf<String, MutableSet<Genre>>()
+    publications.forEach { publication ->
+        val key = SeriesGrouping.keyOf(publication) ?: return@forEach
+        val own = publication.chosenGenres ?: genresOf(publication.subjects)
+        if (own.isNotEmpty()) bySeries.getOrPut(key) { sortedSetOf() } += own
+    }
+    bySeries.values.forEach { genres -> if (genres.size > 1) genres -= Genre.ROMANS }
+    return bySeries
+}
 
 /** [value] : nom d'un [Genre] ; toute autre valeur, `null` compris, désigne les livres sans genre. */
 fun Publication.isInGenre(value: String?): Boolean {

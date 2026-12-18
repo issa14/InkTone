@@ -81,4 +81,39 @@ class GenreTest {
         assertEquals(listOf(Genre.FANTASY, Genre.ROMANCE), book.copy(chosenGenres = setOf(Genre.ROMANCE, Genre.FANTASY)).genres.toList())
         assertTrue(book.copy(chosenGenres = emptySet()).isInGenre(null))
     }
+
+    private fun tome(id: String, series: String?, vararg subjects: String) = Publication(
+        id = id, title = "Tome $id", format = PublicationFormat.EPUB, fileUri = "content://$id",
+        fileHash = "hash-$id", fileSize = 1L, chapterCount = 1, importDate = 0L,
+        subjects = subjects.toList(), seriesNormalizedKey = series,
+    )
+
+    @Test
+    fun un_tome_sans_genre_reprend_ceux_de_sa_serie() {
+        val library = listOf(
+            tome("1", "trone de fer", "Fantasy"),
+            tome("2", "trone de fer"),
+            tome("3", "trone de fer", "Roman"),
+            tome("4", null),
+            tome("5", "autre serie"),
+        ).withSeriesGenres().associateBy { it.id }
+
+        assertEquals(setOf(Genre.FANTASY), library.getValue("2").genres)
+        assertTrue(library.getValue("2").hasSeriesGenresOnly)
+        // Un tome qui a ses propres genres les garde ; « Romans » tombe devant un genre précis.
+        assertEquals(setOf(Genre.ROMANS), library.getValue("3").genres)
+        assertEquals(emptySet<Genre>(), library.getValue("4").genres)
+        assertEquals(emptySet<Genre>(), library.getValue("5").genres)
+    }
+
+    @Test
+    fun un_choix_vide_ne_reprend_rien_de_la_serie() {
+        val library = listOf(
+            tome("1", "serie", "Policier"),
+            tome("2", "serie").copy(chosenGenres = emptySet()),
+        ).withSeriesGenres().associateBy { it.id }
+
+        assertEquals(emptySet<Genre>(), library.getValue("2").genres)
+        assertTrue(library.getValue("2").isInGenre(null))
+    }
 }

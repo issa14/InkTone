@@ -38,6 +38,7 @@ import com.inktone.domain.model.Publication
 import com.inktone.domain.model.TagCoverage
 import com.inktone.domain.model.cleanedForDisplay
 import com.inktone.domain.model.genres
+import com.inktone.domain.model.hasSeriesGenresOnly
 import com.inktone.domain.usecase.ChooseGenresUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,8 @@ data class GenreEditorState(
     val coverage: Map<Genre, TagCoverage>,
     /** Au moins un des livres a des genres choisis : on peut lui rendre ceux du livre. */
     val hasChosen: Boolean,
+    /** Livre seul, sans genre propre : ceux cochés viennent des autres tomes de sa série. */
+    val fromSeries: Boolean = false,
 )
 
 /** `null` si aucun des livres visés n'est plus dans [library] (supprimés pendant que la feuille était ouverte). */
@@ -80,6 +83,7 @@ internal fun genreEditorState(ids: Set<String>, library: List<Publication>): Gen
             }
         },
         hasChosen = targets.any { it.chosenGenres != null },
+        fromSeries = targets.singleOrNull()?.hasSeriesGenresOnly == true,
     )
 }
 
@@ -169,9 +173,9 @@ internal fun GenreEditorSheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!isSelection && state.hasChosen) {
+                if (!isSelection && (state.hasChosen || state.fromSeries)) {
                     Text(
-                        stringResource(R.string.genre_editor_chosen),
+                        stringResource(if (state.hasChosen) R.string.genre_editor_chosen else R.string.genre_editor_series),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

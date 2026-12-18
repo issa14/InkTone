@@ -39,6 +39,10 @@ interface PublicationDao {
     @Query("SELECT * FROM publications WHERE fileHash = :hash LIMIT 1")
     suspend fun getByFileHash(hash: String): PublicationEntity?
 
+    /** Tomes d'une série, par clé calculée : leurs genres servent aux tomes qui n'en ont pas. */
+    @Query("SELECT * FROM publications WHERE seriesNormalizedKey = :key")
+    suspend fun getBySeriesKey(key: String): List<PublicationEntity>
+
     /**
      * `@Insert` sans `onConflict` = `OnConflictStrategy.ABORT` (défaut
      * Room) — délibéré, pas un oubli. `REPLACE` faisait un DELETE+INSERT

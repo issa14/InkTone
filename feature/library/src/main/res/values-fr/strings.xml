@@ -22,6 +22,7 @@
     <string name="genres_title">Genres</string>
     <string name="genre_editor_restore">Revenir aux genres du livre</string>
     <string name="genre_editor_chosen">Choisis par vous</string>
+    <string name="genre_editor_series">Repris des autres tomes de la série</string>
     <string name="genres_library_empty">Votre bibliothèque est vide</string>
     <plurals name="genres_book_count">
         <item quantity="one">%1$d livre</item>
