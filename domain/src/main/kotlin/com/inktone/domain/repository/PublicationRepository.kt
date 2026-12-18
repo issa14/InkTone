@@ -39,6 +39,9 @@ interface PublicationRepository {
      */
     suspend fun setCoverUri(id: String, coverUri: String?)
 
+    /** Couverture, son format et sa provenance ([Publication.hasChosenCover]) d'un seul coup. */
+    suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean)
+
     /** Pose le format de la couverture (largeur / hauteur) ; `null` = inconnu. */
     suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?)
 

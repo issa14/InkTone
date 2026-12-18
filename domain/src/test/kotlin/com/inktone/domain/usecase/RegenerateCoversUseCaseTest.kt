@@ -92,4 +92,17 @@ class RegenerateCoversUseCaseTest {
         assertEquals(CoverRegenerationResult(processed = 1, failed = 1), result)
         assertEquals("couverture-originale-pub-1.jpg", repository.getById("pub-1")?.coverUri)
     }
+
+    @Test
+    fun `une couverture choisie par le lecteur n'est pas reconstruite`() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("pub-1").copy(coverUri = "choisie.jpg", hasChosenCover = true))
+        val parser = FakePublicationParser()
+        parser.setCoverResult("couverture-reconstruite.jpg")
+
+        val result = RegenerateCoversUseCase(repository, parser)()
+
+        assertEquals(CoverRegenerationResult(processed = 1, failed = 0), result)
+        assertEquals("choisie.jpg", repository.getById("pub-1")?.coverUri)
+    }
 }

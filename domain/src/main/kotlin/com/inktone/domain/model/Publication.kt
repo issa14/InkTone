@@ -141,6 +141,8 @@ data class Publication(
      * par le dépôt à la lecture ([withSeriesGenres]), jamais enregistrés : ils suivent les tomes.
      */
     val seriesGenres: Set<Genre> = emptySet(),
+    /** [coverUri] est une image choisie par le lecteur : la reconstruction des couvertures la garde. */
+    val hasChosenCover: Boolean = false,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

@@ -41,6 +41,11 @@ class RegenerateCoversUseCase(
         var failed = 0
 
         publications.forEachIndexed { index, publication ->
+            // Une couverture choisie par le lecteur n'est pas à reconstruire.
+            if (publication.hasChosenCover) {
+                onProgress(index + 1, total)
+                return@forEachIndexed
+            }
             val extraction = runCatching { publicationParser.extractCover(publication.fileUri) }
             if (extraction.isSuccess) {
                 when (val result = extraction.getOrThrow()) {

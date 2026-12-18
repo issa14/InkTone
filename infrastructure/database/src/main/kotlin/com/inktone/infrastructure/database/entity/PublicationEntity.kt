@@ -80,4 +80,6 @@ data class PublicationEntity(
     // = aucun genre, null = genres déduits des sujets ; date du dernier choix.
     val chosenGenres: String? = null,
     val genresUpdatedAt: Long? = null,
+    // Couverture choisie par le lecteur (MIGRATION_74_75) : gardée par la reconstruction des couvertures.
+    val hasChosenCover: Boolean = false,
 )

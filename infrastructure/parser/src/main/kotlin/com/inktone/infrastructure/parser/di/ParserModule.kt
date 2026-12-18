@@ -1,7 +1,9 @@
 package com.inktone.infrastructure.parser.di
 
 import com.inktone.domain.service.ChapterParser
+import com.inktone.domain.service.ChosenCoverStore
 import com.inktone.domain.service.CoverImageInspector
+import com.inktone.infrastructure.parser.AndroidChosenCoverStore
 import com.inktone.infrastructure.parser.BitmapCoverImageInspector
 import com.inktone.domain.service.PreAnalysisBuilder
 import com.inktone.domain.service.EpubResourceResolver
@@ -52,6 +54,10 @@ abstract class ParserModule {
     @Binds
     @Singleton
     abstract fun bindCoverImageInspector(impl: BitmapCoverImageInspector): CoverImageInspector
+
+    @Binds
+    @Singleton
+    abstract fun bindChosenCoverStore(impl: AndroidChosenCoverStore): ChosenCoverStore
 
     @Binds
     @Singleton

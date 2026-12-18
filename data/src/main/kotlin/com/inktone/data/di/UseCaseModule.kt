@@ -1,6 +1,7 @@
 package com.inktone.data.di
 
 import com.inktone.domain.usecase.ExportAnnotationsUseCase
+import com.inktone.domain.service.ChosenCoverStore
 import com.inktone.domain.service.CoverImageInspector
 import com.inktone.domain.service.VoiceModelDownloadScheduler
 import com.inktone.domain.service.VoiceModelDownloadService
@@ -85,6 +86,7 @@ import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.SearchPublicationUseCase
 import com.inktone.domain.usecase.DeletePublicationUseCase
+import com.inktone.domain.usecase.ChooseCoverUseCase
 import com.inktone.domain.usecase.ChooseGenresUseCase
 import com.inktone.domain.usecase.DeleteTagUseCase
 import com.inktone.domain.usecase.RenameTagUseCase
@@ -262,6 +264,14 @@ object UseCaseModule {
     fun provideTagPublicationsUseCase(
         publicationRepository: PublicationRepository,
     ): TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository)
+
+    @Provides
+    fun provideChooseCoverUseCase(
+        publicationRepository: PublicationRepository,
+        chosenCoverStore: ChosenCoverStore,
+        publicationParser: PublicationParser,
+        fileStorageService: FileStorageService,
+    ): ChooseCoverUseCase = ChooseCoverUseCase(publicationRepository, chosenCoverStore, publicationParser, fileStorageService)
 
     @Provides
     fun provideChooseGenresUseCase(

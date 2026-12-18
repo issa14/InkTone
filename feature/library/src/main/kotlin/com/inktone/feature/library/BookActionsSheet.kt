@@ -1,5 +1,17 @@
 package com.inktone.feature.library
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -238,6 +250,8 @@ fun BookDetailsSheet(
         ) {
             // La fiche se lit ; un seul crayon mène à l'écran qui corrige tout le livre.
             Row(verticalAlignment = Alignment.Top) {
+                DetailsCover(publication)
+                Spacer(Modifier.width(InkToneSpacing.md))
                 Text(
                     publication.title.cleanedForDisplay(),
                     style = MaterialTheme.typography.titleLarge,
@@ -373,3 +387,55 @@ internal fun languageDisplayName(code: String, locale: Locale): String {
     else name.replaceFirstChar { it.titlecase(locale) }
 }
 
+private val DetailsCoverWidth = 72.dp
+
+/**
+ * Couverture de la fiche. Un appui ouvre la galerie ; sur une couverture déjà choisie, il propose
+ * aussi de revenir à celle du livre. Sans [LocalCoverChoice], simple illustration.
+ */
+@Composable
+private fun DetailsCover(publication: Publication) {
+    val chooser = LocalCoverChoice.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) chooser?.choose(publication.id, uri.toString())
+    }
+    var showMenu by remember { mutableStateOf(false) }
+    fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val changeLabel = stringResource(R.string.cover_choice_change)
+    Box(
+        Modifier
+            .width(DetailsCoverWidth)
+            .then(if (chooser != null) Modifier.semantics { contentDescription = changeLabel } else Modifier),
+    ) {
+        BookCover(
+            publication = publication,
+            onClick = if (chooser == null) null else { { if (publication.hasChosenCover) showMenu = true else pick() } },
+            onToggleFavorite = {},
+            modifier = Modifier.fillMaxWidth(),
+            showTitle = false,
+            showOverlays = false,
+            decodeWidth = DetailsCoverWidth,
+            elevation = 0.dp,
+        )
+        if (chooser != null) {
+            // Témoin que la couverture se change ; l'appui est porté par la couverture.
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(InkToneSpacing.xs)
+                    .size(24.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppIcon(AppSymbol.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+            }
+            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                DropdownMenuItem(text = { Text(changeLabel) }, onClick = { showMenu = false; pick() })
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cover_choice_restore)) },
+                    onClick = { showMenu = false; chooser.restore(publication.id) },
+                )
+            }
+        }
+    }
+}

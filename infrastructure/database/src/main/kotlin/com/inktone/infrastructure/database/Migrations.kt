@@ -1146,3 +1146,10 @@ val MIGRATION_73_74 = object : Migration(73, 74) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `genresUpdatedAt` INTEGER")
     }
 }
+
+/** Couverture choisie par le lecteur ; les couvertures existantes viennent toutes du livre. */
+val MIGRATION_74_75 = object : Migration(74, 75) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `hasChosenCover` INTEGER NOT NULL DEFAULT 0")
+    }
+}

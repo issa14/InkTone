@@ -2642,6 +2642,28 @@ class DatabaseMigrationTest {
         v74.close()
     }
 
+    /** Les couvertures existantes viennent du livre : aucune n'est marquée comme choisie. */
+    @Test
+    fun migration_74_vers_75_ajoute_couverture_choisie() {
+        val v74 = helper.createDatabase(TEST_DB_NAME, 74)
+        v74.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion, tags, coverUri)
+            VALUES ('book-1', 'Titre', 'Auteur', 'EPUB', 'content://fake/1', 'hash-1', 100, 1, 0, 0, '', 0, 0, 0, 0, 0, 'PAGED', 0, 0, 0, '', '/covers/1.jpg')
+            """.trimIndent(),
+        )
+        v74.close()
+
+        val v75 = helper.runMigrationsAndValidate(TEST_DB_NAME, 75, true, MIGRATION_74_75)
+
+        v75.query("SELECT hasChosenCover, coverUri FROM publications").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+            assertEquals("/covers/1.jpg", cursor.getString(1))
+        }
+        v75.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.

@@ -32,6 +32,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
     metadataUpdatedAt = metadataUpdatedAt, tags = tags, tagsUpdatedAt = tagsUpdatedAt,
     chosenGenres = chosenGenres?.toGenresColumn(), genresUpdatedAt = genresUpdatedAt,
+    hasChosenCover = hasChosenCover,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -61,6 +62,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     // Nettoyées à la lecture : une liste écrite par une version antérieure ne fait jamais planter.
     tags = Tags.normalize(tags), tagsUpdatedAt = tagsUpdatedAt,
     chosenGenres = chosenGenres?.let(::genresFromColumn), genresUpdatedAt = genresUpdatedAt,
+    hasChosenCover = hasChosenCover,
 )
 
 /** Noms des genres séparés par des virgules, dans l'ordre de [Genre] ; chaîne vide = aucun genre. */

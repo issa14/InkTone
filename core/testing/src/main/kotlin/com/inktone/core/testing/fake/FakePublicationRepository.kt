@@ -100,6 +100,12 @@ class FakePublicationRepository : PublicationRepository {
         }
     }
 
+    override suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean) {
+        state.value = state.value.map {
+            if (it.id == id) it.copy(coverUri = coverUri, coverAspectRatio = aspectRatio, hasChosenCover = chosen) else it
+        }
+    }
+
     override suspend fun setChosenGenres(genresById: Map<String, Set<com.inktone.domain.model.Genre>?>, updatedAt: Long) {
         state.value = state.value.map { publication ->
             if (publication.id !in genresById) return@map publication

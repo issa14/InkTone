@@ -88,6 +88,8 @@ class RoomPublicationRepository @Inject constructor(
     override suspend fun setLanguage(id: String, language: String) = dao.setLanguage(id, language)
     override suspend fun setLastOpened(id: String, lastOpened: Long) = dao.setLastOpened(id, lastOpened)
     override suspend fun setCoverUri(id: String, coverUri: String?) = dao.setCoverUri(id, coverUri)
+    override suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean) =
+        dao.setCover(id, coverUri, aspectRatio, chosen)
 
     override suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?) = dao.setCoverAspectRatio(id, aspectRatio)
     override suspend fun setFinishedAtIfAbsent(id: String, finishedAt: Long) = dao.setFinishedAtIfAbsent(id, finishedAt)

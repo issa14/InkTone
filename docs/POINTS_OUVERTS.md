@@ -104,9 +104,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Bibliothèque
 
-- **Couverture choisie par le lecteur** : la couverture vient du livre ou de
-  sa première page (`RegenerateCoversUseCase`) ; aucun moyen d'en choisir une
-  image.
 - **Dossier surveillé** : l'import passe par le sélecteur, fichier par fichier
   ou par lot ; aucun dossier dont les nouveaux livres s'importent seuls. Le
   Storage Access Framework le permet (`ACTION_OPEN_DOCUMENT_TREE` et

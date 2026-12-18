@@ -23,6 +23,10 @@
     <string name="genre_editor_restore">Use the book’s own genres</string>
     <string name="genre_editor_chosen">Chosen by you</string>
     <string name="genre_editor_series">From the other books in the series</string>
+    <string name="cover_choice_change">Change cover</string>
+    <string name="cover_choice_restore">Use the book’s own cover</string>
+    <string name="cover_choice_image_failed">This image can’t be used as a cover.</string>
+    <string name="cover_choice_restore_failed">The book’s cover can’t be read.</string>
     <string name="genres_library_empty">Your library is empty</string>
     <plurals name="genres_book_count">
         <item quantity="one">%1$d book</item>

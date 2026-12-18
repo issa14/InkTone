@@ -91,6 +91,9 @@ interface PublicationDao {
     @Query("UPDATE publications SET coverUri = :coverUri WHERE id = :id")
     suspend fun setCoverUri(id: String, coverUri: String?)
 
+    @Query("UPDATE publications SET coverUri = :coverUri, coverAspectRatio = :aspectRatio, hasChosenCover = :chosen WHERE id = :id")
+    suspend fun setCover(id: String, coverUri: String?, aspectRatio: Float?, chosen: Boolean)
+
     @Query("UPDATE publications SET coverAspectRatio = :aspectRatio WHERE id = :id")
     suspend fun setCoverAspectRatio(id: String, aspectRatio: Float?)
 
@@ -177,7 +180,7 @@ interface PublicationDao {
     @Query("UPDATE publications SET fileUri = :fileUri WHERE id = :id")
     suspend fun setFileUri(id: String, fileUri: String)
 
-    @Query("UPDATE publications SET coverUri = NULL, coverAspectRatio = NULL")
+    @Query("UPDATE publications SET coverUri = NULL, coverAspectRatio = NULL, hasChosenCover = 0")
     suspend fun resetAllCovers()
 
     // ───── Audit fix : COUNT pour le dashboard (pas .first().size) ─────

@@ -2,7 +2,9 @@ package com.inktone.app
 
 import com.inktone.feature.library.AnnotationsExportSheetHost
 import com.inktone.feature.library.LocalAnnotationsExport
+import com.inktone.feature.library.LocalCoverChoice
 import com.inktone.feature.library.rememberAnnotationsExport
+import com.inktone.feature.library.rememberCoverChoice
 import androidx.compose.ui.res.stringResource
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.core.designsystem.inkToneTopAppBarColors
@@ -250,10 +252,12 @@ fun InkToneNavHost(
     )
     // Au-dessus des écrans : la feuille d'actions d'un livre se ferme avant que l'export soit prêt.
     val annotationsExport = rememberAnnotationsExport()
+    val coverChoice = rememberCoverChoice()
     Box(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(
             LocalBottomBarInset provides if (currentTab != null) bottomOverlayHeight else 0.dp,
             LocalAnnotationsExport provides annotationsExport,
+            LocalCoverChoice provides coverChoice,
         ) {
         NavHost(
             navController = navController,
