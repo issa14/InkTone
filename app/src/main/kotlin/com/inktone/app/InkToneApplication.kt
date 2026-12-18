@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.inktone.feature.player.system.AppShortcuts
+import com.inktone.feature.player.widget.ResumeWidgetSource
 import com.inktone.infrastructure.crashreporting.CrashReportingConsentObserver
 import com.inktone.infrastructure.database.DatabaseWarmup
 import com.inktone.infrastructure.media.PlaybackServiceLauncher
@@ -72,6 +73,9 @@ class InkToneApplication : Application(), Configuration.Provider {
     // Raccourcis de l'icône « Reprendre » et « Écouter », suivant le livre de reprise.
     @Inject lateinit var appShortcuts: AppShortcuts
 
+    // Redessine le widget « Reprendre » quand la narration ou le livre de reprise change.
+    @Inject lateinit var resumeWidgetSource: ResumeWidgetSource
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -95,5 +99,6 @@ class InkToneApplication : Application(), Configuration.Provider {
         searchIndexRebuildOnStartup.start()
         watchedFolderScanOnStartup.start()
         appShortcuts.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        resumeWidgetSource.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
 }

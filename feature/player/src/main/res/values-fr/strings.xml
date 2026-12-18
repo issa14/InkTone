@@ -12,4 +12,10 @@
 
     <!-- Tuile des réglages rapides -->
     <string name="tile_narration">Narration</string>
+
+    <!-- Widget d'écran d'accueil -->
+    <string name="widget_label">Reprendre</string>
+    <string name="widget_description">Le livre en cours, à ouvrir ou à écouter</string>
+    <string name="widget_nothing_in_progress">Aucune lecture en cours</string>
+    <string name="widget_choose_book">Choisissez un livre dans InkTone</string>
 </resources>

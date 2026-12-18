@@ -15,6 +15,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coil.compose)
+    // Widget d'écran d'accueil « Reprendre », couleurs du fond d'écran (Material You).
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

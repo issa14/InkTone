@@ -17,8 +17,8 @@ bibliothèque ; **P3**, extensions non bloquantes.
    traiter comme un livre recomposable.
 8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
 9. **P2 — Dictionnaire hors ligne en fenêtre.**
-10. **P3 — Le reste des manques**, selon l'usage : formats, widget, dossier
-    surveillé, intégration au système.
+10. **P3 — Le reste des manques**, selon l'usage : formats, rendu, annotations,
+    liseuses à encre électronique.
 
 ## Défauts
 
@@ -120,9 +120,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Intégration au système
 
-- **Widget d'écran d'accueil** : aucun `AppWidgetProvider` ni Glance. Un
-  widget « Reprendre » avec lancement de la narration irait avec l'identité de
-  l'app.
 - **Liseuses à encre électronique** : aucun mode sans animation ni
   rafraîchissement d'écran (Boox, Meebook). Hors de la cible téléphone.
 
