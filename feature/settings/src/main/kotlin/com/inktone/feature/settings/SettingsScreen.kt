@@ -104,6 +104,7 @@ import com.inktone.domain.model.voiceLabel
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
+    watchedFolderViewModel: WatchedFolderViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -113,6 +114,7 @@ fun SettingsScreen(
     onOpenThemes: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val watchedFolder by watchedFolderViewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -141,6 +143,8 @@ fun SettingsScreen(
                 pitchEngines = state.pitchEngines,
                 coverRegeneration = state.coverRegeneration,
                 coverStatus = state.coverStatus,
+                watchedFolder = watchedFolder,
+                onWatchedFolderIntent = watchedFolderViewModel::onIntent,
                 onIntent = viewModel::onIntent,
                 dataOperationResult = dataOperationResult,
                 onDismissDataOperationResult = onDismissDataOperationResult,
@@ -172,6 +176,8 @@ internal fun SettingsContent(
     pitchEngines: Set<TtsEngineId> = emptySet(),
     coverRegeneration: CoverProgress? = null,
     coverStatus: UiText? = null,
+    watchedFolder: WatchedFolderUiState = WatchedFolderUiState(),
+    onWatchedFolderIntent: (WatchedFolderIntent) -> Unit = {},
     onIntent: (SettingsIntent) -> Unit,
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -376,6 +382,10 @@ internal fun SettingsContent(
             )
             // Le repos oculaire se règle au seul Lecteur, panneau Minuteur, là
             // où l'on en a besoin : deux endroits, deux libellés (audit UI P2-16).
+        }
+
+        SectionGroup(stringResource(R.string.settings_library)) {
+            WatchedFolderRow(watchedFolder, onWatchedFolderIntent)
         }
 
         // ── Données ──
@@ -636,7 +646,7 @@ private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
  * `tint` : `colorScheme.error` pour une action destructive.
  */
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     icon: AppSymbol,
     title: String,
     subtitle: String? = null,

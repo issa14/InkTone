@@ -11,6 +11,6 @@ package com.inktone.domain.service
  * généré au moment de `enqueue`, qui permet d'observer les résultats
  * via [ImportResultsStore] après la fin du worker.
  */
-interface ImportScheduler {
+fun interface ImportScheduler {
     fun enqueue(fileUris: List<String>): String
 }

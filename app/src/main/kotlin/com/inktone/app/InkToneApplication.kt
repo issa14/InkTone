@@ -9,6 +9,7 @@ import com.inktone.infrastructure.media.PlaybackServiceLauncher
 import com.inktone.infrastructure.parser.CoverStorageMigration
 import com.inktone.infrastructure.worker.TextDerivedDataRefreshOnStartup
 import com.inktone.infrastructure.worker.SearchIndexRebuildOnStartup
+import com.inktone.infrastructure.worker.WatchedFolderScanOnStartup
 import com.inktone.infrastructure.worker.SyncScheduleObserver
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,7 @@ class InkToneApplication : Application(), Configuration.Provider {
     // Reconstruction de l'index de recherche après MIGRATION_43_44 (lot Stockage allégé) ;
     // sans reconstruction en attente, le travail se termine aussitôt.
     @Inject lateinit var searchIndexRebuildOnStartup: SearchIndexRebuildOnStartup
+    @Inject lateinit var watchedFolderScanOnStartup: WatchedFolderScanOnStartup
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -87,5 +89,6 @@ class InkToneApplication : Application(), Configuration.Provider {
         coverStorageMigration.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         textDerivedDataRefreshOnStartup.start()
         searchIndexRebuildOnStartup.start()
+        watchedFolderScanOnStartup.start()
     }
 }

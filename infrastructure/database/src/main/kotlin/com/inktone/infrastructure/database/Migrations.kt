@@ -1153,3 +1153,17 @@ val MIGRATION_74_75 = object : Migration(74, 75) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `hasChosenCover` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Dossier surveillé et fichiers déjà vus : vides, rien n'est surveillé avant un choix du lecteur. */
+val MIGRATION_75_76 = object : Migration(75, 76) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `watched_folder` (`id` INTEGER NOT NULL, `treeUri` TEXT NOT NULL, " +
+                "`name` TEXT, `lastScanAt` INTEGER, PRIMARY KEY(`id`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `watched_folder_documents` (`uri` TEXT NOT NULL, `size` INTEGER NOT NULL, " +
+                "`lastModified` INTEGER NOT NULL, PRIMARY KEY(`uri`))",
+        )
+    }
+}

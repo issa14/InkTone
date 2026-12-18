@@ -3,4 +3,12 @@
     <!-- Notification du téléchargement de la voix -->
     <string name="voice_download_channel_name">Téléchargement de la voix</string>
     <string name="voice_download_title">Téléchargement de la voix naturelle</string>
+    <!-- Notification du dossier surveillé, vérifié en tâche de fond -->
+    <string name="watched_folder_channel_name">Dossier surveillé</string>
+    <plurals name="watched_folder_new_books">
+        <item quantity="one">%d nouveau livre trouvé</item>
+        <item quantity="many">%d nouveaux livres trouvés</item>
+        <item quantity="other">%d nouveaux livres trouvés</item>
+    </plurals>
+    <string name="watched_folder_from">Dans « %s », import en cours</string>
 </resources>

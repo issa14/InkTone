@@ -8,6 +8,7 @@ import com.inktone.domain.service.OpdsDownloadScheduler
 import com.inktone.domain.service.PreAnalysisScheduler
 import com.inktone.domain.service.SeriesRecomputeScheduler
 import com.inktone.domain.service.SyncScheduler
+import com.inktone.domain.service.WatchedFolderScheduler
 import com.inktone.infrastructure.worker.WorkManagerImportProgressObserver
 import com.inktone.infrastructure.worker.WorkManagerImportScheduler
 import com.inktone.infrastructure.worker.WorkManagerOpdsDownloadScheduler
@@ -16,6 +17,7 @@ import com.inktone.infrastructure.worker.WorkManagerSeriesRecomputeScheduler
 import com.inktone.infrastructure.worker.WorkManagerVoiceModelDownloadScheduler
 import com.inktone.domain.service.VoiceModelDownloadScheduler
 import com.inktone.infrastructure.worker.WorkManagerSyncScheduler
+import com.inktone.infrastructure.worker.WorkManagerWatchedFolderScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -38,6 +40,10 @@ abstract class ImportSchedulerModule {
     @Binds
     @Singleton
     abstract fun bindImportScheduler(impl: WorkManagerImportScheduler): ImportScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindWatchedFolderScheduler(impl: WorkManagerWatchedFolderScheduler): WatchedFolderScheduler
 
     @Binds
     @Singleton

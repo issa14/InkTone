@@ -211,4 +211,21 @@
     <string name="themes_hex_value">Hex value</string>
     <string name="themes_hex_format">Expected format: #RRGGBB</string>
     <string name="themes_apply">Apply</string>
+    <!-- Dossier surveillé -->
+    <string name="settings_library">Library</string>
+    <string name="settings_watched_folder">Watched folder</string>
+    <string name="settings_watched_folder_detail">Books added to a folder are imported automatically</string>
+    <string name="settings_watched_folder_unnamed">Chosen folder</string>
+    <string name="settings_watched_folder_checked">“%1$s”, checked %2$s</string>
+    <string name="settings_watched_folder_scanning">Checking…</string>
+    <string name="settings_watched_folder_nothing_new">No new books</string>
+    <string name="settings_watched_folder_unavailable">Folder unavailable: choose it again</string>
+    <string name="settings_watched_folder_refused">This folder can’t be watched</string>
+    <string name="settings_watched_folder_scan_now">Check now</string>
+    <string name="settings_watched_folder_change">Change folder</string>
+    <string name="settings_watched_folder_stop">Stop watching</string>
+    <plurals name="settings_watched_folder_new_books">
+        <item quantity="one">%d new book, importing</item>
+        <item quantity="other">%d new books, importing</item>
+    </plurals>
 </resources>

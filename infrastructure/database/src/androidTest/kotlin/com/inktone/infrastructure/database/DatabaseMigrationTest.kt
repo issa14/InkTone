@@ -2664,6 +2664,25 @@ class DatabaseMigrationTest {
         v75.close()
     }
 
+    /** Les tables du dossier surveillé naissent vides : rien n'est surveillé sans choix du lecteur. */
+    @Test
+    fun migration_75_vers_76_ajoute_dossier_surveille() {
+        helper.createDatabase(TEST_DB_NAME, 75).close()
+
+        val v76 = helper.runMigrationsAndValidate(TEST_DB_NAME, 76, true, MIGRATION_75_76)
+
+        v76.query("SELECT COUNT(*) FROM watched_folder").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        v76.execSQL("INSERT INTO watched_folder_documents (uri, size, lastModified) VALUES ('content://tree/a.epub', 10, 1)")
+        v76.query("SELECT size FROM watched_folder_documents").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(10, cursor.getInt(0))
+        }
+        v76.close()
+    }
+
     /**
      * Ligne de préférences valide pour le schéma de [db] : chaque colonne obligatoire sans défaut
      * reçoit une valeur neutre. Une liste écrite à la main se périme à chaque colonne ajoutée.

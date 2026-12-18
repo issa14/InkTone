@@ -104,10 +104,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Bibliothèque
 
-- **Dossier surveillé** : l'import passe par le sélecteur, fichier par fichier
-  ou par lot ; aucun dossier dont les nouveaux livres s'importent seuls. Le
-  Storage Access Framework le permet (`ACTION_OPEN_DOCUMENT_TREE` et
-  permission persistante), sans enfreindre K5.
 - **Métadonnées en ligne** : résumé, genre, série et couverture ne se
   complètent pas depuis Open Library ou Google Books. En option seulement :
   l'app est hors ligne par défaut (ADR-003, ADR-010).

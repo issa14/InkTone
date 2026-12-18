@@ -1,5 +1,12 @@
 package com.inktone.data.di
 
+import com.inktone.domain.usecase.StopWatchingFolderUseCase
+import com.inktone.domain.usecase.WatchFolderUseCase
+import com.inktone.domain.usecase.ScanWatchedFolderUseCase
+import com.inktone.domain.service.WatchedFolderScheduler
+import com.inktone.domain.service.ImportScheduler
+import com.inktone.domain.service.FolderScanner
+import com.inktone.domain.repository.WatchedFolderRepository
 import com.inktone.domain.usecase.ExportAnnotationsUseCase
 import com.inktone.domain.service.ChosenCoverStore
 import com.inktone.domain.service.CoverImageInspector
@@ -189,6 +196,28 @@ object UseCaseModule {
         readingStateRepository: ReadingStateRepository,
         conflictQueueRepository: ConflictQueueRepository,
     ): ResolvePositionConflictUseCase = ResolvePositionConflictUseCase(readingStateRepository, conflictQueueRepository)
+
+    @Provides
+    @Singleton
+    fun provideScanWatchedFolderUseCase(
+        repository: WatchedFolderRepository,
+        scanner: FolderScanner,
+        importScheduler: ImportScheduler,
+    ): ScanWatchedFolderUseCase = ScanWatchedFolderUseCase(repository, scanner, importScheduler)
+
+    @Provides
+    fun provideWatchFolderUseCase(
+        repository: WatchedFolderRepository,
+        scanner: FolderScanner,
+        scheduler: WatchedFolderScheduler,
+    ): WatchFolderUseCase = WatchFolderUseCase(repository, scanner, scheduler)
+
+    @Provides
+    fun provideStopWatchingFolderUseCase(
+        repository: WatchedFolderRepository,
+        scanner: FolderScanner,
+        scheduler: WatchedFolderScheduler,
+    ): StopWatchingFolderUseCase = StopWatchingFolderUseCase(repository, scanner, scheduler)
 
     @Provides
     fun provideImportPublicationUseCase(

@@ -11,6 +11,7 @@ import com.inktone.infrastructure.database.dao.BookmarkDao
 import com.inktone.infrastructure.database.dao.CatalogDao
 import com.inktone.infrastructure.database.dao.CustomThemeDao
 import com.inktone.infrastructure.database.dao.FreeNoteDao
+import com.inktone.infrastructure.database.dao.WatchedFolderDao
 import com.inktone.infrastructure.database.dao.ImportResultDao
 import com.inktone.infrastructure.database.dao.LibraryItemDao
 import com.inktone.infrastructure.database.dao.PendingConflictDao
@@ -38,6 +39,8 @@ import com.inktone.infrastructure.database.entity.SentenceFtsEntity
 import com.inktone.infrastructure.database.entity.SentenceIndexRangeEntity
 import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 import com.inktone.infrastructure.database.entity.VoiceProfileEntity
+import com.inktone.infrastructure.database.entity.WatchedFolderDocumentEntity
+import com.inktone.infrastructure.database.entity.WatchedFolderEntity
 
 @Database(
     entities = [
@@ -46,10 +49,10 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         UserPreferencesEntity::class, SentenceFtsEntity::class, PronunciationRuleEntity::class,
         ImportResultEntity::class, CustomThemeEntity::class, PendingConflictEntity::class,
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
-        FreeNoteEntity::class,
+        FreeNoteEntity::class, WatchedFolderEntity::class, WatchedFolderDocumentEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 75, // Couverture choisie par le lecteur (MIGRATION_74_75)
+    version = 76, // Dossier surveillé (MIGRATION_75_76)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
@@ -71,4 +74,5 @@ abstract class InkToneDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
     abstract fun syncTombstoneDao(): SyncTombstoneDao
     abstract fun freeNoteDao(): FreeNoteDao
+    abstract fun watchedFolderDao(): WatchedFolderDao
 }
