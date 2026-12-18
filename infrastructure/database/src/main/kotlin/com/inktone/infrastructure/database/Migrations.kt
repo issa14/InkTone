@@ -1138,3 +1138,11 @@ val MIGRATION_72_73 = object : Migration(72, 73) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `statusLineShowsBattery` INTEGER NOT NULL DEFAULT 1")
     }
 }
+
+/** Genres choisis par le lecteur et date du dernier choix ; un livre existant garde ses genres déduits. */
+val MIGRATION_73_74 = object : Migration(73, 74) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `chosenGenres` TEXT")
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `genresUpdatedAt` INTEGER")
+    }
+}

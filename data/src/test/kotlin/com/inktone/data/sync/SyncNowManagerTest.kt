@@ -633,6 +633,52 @@ class SyncNowManagerTest {
     }
 
     @Test
+    fun des_genres_choisis_ailleurs_plus_recemment_remplacent_les_locaux() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply {
+            insert(publication("book-local").copy(chosenGenres = setOf(com.inktone.domain.model.Genre.POLICIER), genresUpdatedAt = 100L))
+        }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup(
+                        "book-distant", "hash", chosenGenres = listOf("FANTASY", "GENRE_FUTUR"), genresUpdatedAt = 600L,
+                    ),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        val saved = publications.getById("book-local")!!
+        assertEquals(setOf(com.inktone.domain.model.Genre.FANTASY), saved.chosenGenres)
+        assertEquals(600L, saved.genresUpdatedAt)
+    }
+
+    @Test
+    fun un_retour_aux_genres_deduits_ailleurs_efface_le_choix_local_plus_ancien() = runTest {
+        val provider = FakeSyncProvider()
+        val publications = FakePublicationRepository().apply {
+            insert(publication("book-local").copy(chosenGenres = emptySet(), genresUpdatedAt = 100L))
+        }
+        upload(
+            provider,
+            payloadOf(
+                publications = listOf(
+                    com.inktone.data.backup.PublicationKeyBackup("book-distant", "hash", chosenGenres = null, genresUpdatedAt = 600L),
+                ),
+            ),
+        )
+        val fixture = Fixture(syncProvider = provider, publicationRepository = publications)
+
+        fixture.manager.synchronizeNow()
+
+        assertEquals(null, publications.getById("book-local")!!.chosenGenres)
+    }
+
+    @Test
     fun une_note_libre_supprimee_ailleurs_disparait_ici() = runTest {
         val provider = FakeSyncProvider()
         upload(provider, payloadOf(deletions = listOf(com.inktone.data.backup.TombstoneBackup("fn-1", "FREE_NOTE", deletedAt = System.currentTimeMillis() - 1000L))))

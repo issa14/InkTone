@@ -15,8 +15,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
 
 1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
-2. **P2 — Choix du genre par le lecteur** : la plupart des livres sans genre
-   n'ont aucun sujet dans leur EPUB, seul un choix manuel les classe.
 3. **P2 — Genre repris d'un autre tome de la série** : déduction sûre pour un
    livre sans genre.
 8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
@@ -108,15 +106,6 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Bibliothèque
 
-- **Choix du genre par le lecteur** : le genre est seulement déduit des sujets
-  de l'EPUB (`domain/model/Genre.kt`) et l'édition des métadonnées ne touche
-  que titre et auteurs. Sur « My library » (587 EPUB, 2026-12-15), 231 livres
-  sortent sans genre, dont 214 sans aucun sujet ; enrichir la table n'en
-  récupère que 3 ou 4. Choisir un ou plusieurs genres depuis la fiche et depuis
-  la sélection multiple, le choix primant sur la déduction (colonne, migration
-  et son test). Environ 1 à 2 jours. Les étiquettes du lecteur
-  (`domain/model/Tag.kt`) n'y suppléent pas : elles classent à la façon du
-  lecteur, hors de l'écran Genres.
 - **Genre repris d'un autre tome de la série** : un livre sans genre prendrait
   celui des autres tomes de sa série (14 livres sur « My library »). Le genre
   d'un autre livre du même auteur, écarté : peu fiable (« Huis clos » rangé en

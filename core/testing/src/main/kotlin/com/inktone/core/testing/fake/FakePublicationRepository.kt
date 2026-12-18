@@ -97,6 +97,13 @@ class FakePublicationRepository : PublicationRepository {
         }
     }
 
+    override suspend fun setChosenGenres(genresById: Map<String, Set<com.inktone.domain.model.Genre>?>, updatedAt: Long) {
+        state.value = state.value.map { publication ->
+            if (publication.id !in genresById) return@map publication
+            publication.copy(chosenGenres = genresById[publication.id], genresUpdatedAt = updatedAt)
+        }
+    }
+
     override suspend fun setDerivedSeries(
         id: String,
         normalizedKey: String?,

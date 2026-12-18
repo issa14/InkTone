@@ -41,6 +41,17 @@ class PublicationMapperTest {
     }
 
     @Test
+    fun `genres choisis - aucun genre et genres deduits restent distincts`() {
+        val none = publication(null).copy(chosenGenres = emptySet())
+        val chosen = publication(null).copy(chosenGenres = setOf(com.inktone.domain.model.Genre.POLICIER, com.inktone.domain.model.Genre.FANTASY))
+
+        assertEquals(emptySet<com.inktone.domain.model.Genre>(), none.toEntity().toDomain().chosenGenres)
+        assertEquals("FANTASY,POLICIER", chosen.toEntity().chosenGenres)
+        assertNull(publication(null).toEntity().chosenGenres)
+        assertEquals(setOf(com.inktone.domain.model.Genre.THRILLER), publication(null).toEntity().copy(chosenGenres = "THRILLER,INCONNU").toDomain().chosenGenres)
+    }
+
+    @Test
     fun `longueurs absentes restent absentes`() {
         assertNull(publication(null).toEntity().toDomain().chapterLengths)
     }

@@ -51,6 +51,8 @@ enum class AppSymbol(
     Pin(R.drawable.ic_symbol_pin_outlined, R.drawable.ic_symbol_pin_filled),
     // Étiquettes du lecteur : pleine quand le livre en porte au moins une.
     Label(R.drawable.ic_symbol_label_outlined, R.drawable.ic_symbol_label_filled),
+    // Genres choisis d'un livre.
+    Category(R.drawable.ic_symbol_category),
 
     // --- TTS — à état ---
     Speaking(R.drawable.ic_symbol_speaking_outlined, R.drawable.ic_symbol_speaking_filled),

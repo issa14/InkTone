@@ -44,6 +44,8 @@ internal fun SelectionTopBar(
     onEditTags: () -> Unit,
     onDelete: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
+    // `null` : hors des listes de l'écran Genres, l'action n'est pas proposée.
+    onEditGenres: (() -> Unit)? = null,
 ) {
     TopAppBar(
         navigationIcon = {
@@ -91,6 +93,11 @@ internal fun SelectionTopBar(
             }
             IconButton(onClick = onEditTags) {
                 AppIcon(AppSymbol.Label, contentDescription = stringResource(R.string.book_tags))
+            }
+            if (onEditGenres != null) {
+                IconButton(onClick = onEditGenres) {
+                    AppIcon(AppSymbol.Category, contentDescription = stringResource(R.string.genres_title))
+                }
             }
             IconButton(onClick = onDelete) {
                 AppIcon(AppSymbol.Delete, contentDescription = stringResource(R.string.book_remove))

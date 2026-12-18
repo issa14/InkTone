@@ -70,4 +70,15 @@ class GenreTest {
         id = "1", title = "Titre", format = PublicationFormat.EPUB, fileUri = "content://fake/1", fileHash = "hash",
         fileSize = 1L, chapterCount = 1, importDate = 0L, subjects = subjects.toList(),
     )
+
+    @Test
+    fun les_genres_choisis_priment_sur_les_sujets() {
+        val book = Publication(
+            id = "a", title = "Livre", format = PublicationFormat.EPUB, fileUri = "content://a",
+            fileHash = "hash", fileSize = 1L, chapterCount = 1, importDate = 0L, subjects = listOf("Policier"),
+        )
+        assertEquals(setOf(Genre.POLICIER), book.genres)
+        assertEquals(listOf(Genre.FANTASY, Genre.ROMANCE), book.copy(chosenGenres = setOf(Genre.ROMANCE, Genre.FANTASY)).genres.toList())
+        assertTrue(book.copy(chosenGenres = emptySet()).isInGenre(null))
+    }
 }

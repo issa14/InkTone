@@ -76,4 +76,8 @@ data class PublicationEntity(
     // dernière modification, null = jamais modifiées.
     val tags: List<String> = emptyList(),
     val tagsUpdatedAt: Long? = null,
+    // Genres choisis par le lecteur (MIGRATION_73_74) : noms séparés par des virgules, chaîne vide
+    // = aucun genre, null = genres déduits des sujets ; date du dernier choix.
+    val chosenGenres: String? = null,
+    val genresUpdatedAt: Long? = null,
 )

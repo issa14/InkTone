@@ -129,6 +129,13 @@ data class Publication(
      * modifiées. Arbitre leur propagation entre appareils, à part du titre et des auteurs.
      */
     val tagsUpdatedAt: Long? = null,
+    /**
+     * Genres choisis par le lecteur, qui priment sur ceux déduits des sujets ([genres]) ; `null` =
+     * jamais choisis. Un ensemble vide est un choix : le livre n'a aucun genre.
+     */
+    val chosenGenres: Set<Genre>? = null,
+    /** Date (ms) du dernier choix de genres ou retour à la déduction ; arbitre leur propagation entre appareils. */
+    val genresUpdatedAt: Long? = null,
 ) {
     init {
         require(title.isNotBlank()) { "title ne peut pas être vide" }

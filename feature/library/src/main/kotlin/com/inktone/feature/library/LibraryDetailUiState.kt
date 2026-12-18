@@ -56,6 +56,8 @@ data class LibraryDetailUiState(
     val selectedIds: Set<String> = emptySet(),
     /** Feuille des étiquettes ouverte, sur un livre ou sur la sélection ; `null` = fermée. */
     val tagEditor: TagEditorState? = null,
+    /** Feuille des genres (catégorie GENRE seulement), sur un livre ou sur la sélection ; `null` = fermée. */
+    val genreEditor: GenreEditorState? = null,
     /** Catégorie TAG : toutes les étiquettes de la bibliothèque, pour annoncer une fusion au renommage. */
     val libraryTags: List<String> = emptyList(),
 ) {
@@ -167,6 +169,11 @@ sealed interface LibraryDetailIntent {
     data object OpenSelectionTagEditor : LibraryDetailIntent
     data object CloseTagEditor : LibraryDetailIntent
     data class SetTag(val name: String, val tagged: Boolean) : LibraryDetailIntent
+    data class OpenGenreEditor(val publicationId: String) : LibraryDetailIntent
+    data object OpenSelectionGenreEditor : LibraryDetailIntent
+    data object CloseGenreEditor : LibraryDetailIntent
+    data class SetGenre(val genre: com.inktone.domain.model.Genre, val chosen: Boolean) : LibraryDetailIntent
+    data object RestoreDeducedGenres : LibraryDetailIntent
 
     /** Étiquette affichée (catégorie TAG) : la renommer, ou la fusionner avec une existante. */
     data class RenameTag(val newName: String) : LibraryDetailIntent

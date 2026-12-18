@@ -797,6 +797,7 @@ internal fun PublicationListRow(
     // Détail d'une série : tome terminé — tonalité secondaire et « Lu », pas de barre.
     isRead: Boolean = false,
     onEditTags: (() -> Unit)? = null,
+    onEditGenres: (() -> Unit)? = null,
 ) {
     var showActionsSheet by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
@@ -947,6 +948,7 @@ internal fun PublicationListRow(
             onShowDetails = { showDetailsSheet = true },
             onRequestDelete = { showDeleteConfirm = true },
             onEditTags = onEditTags,
+            onEditGenres = onEditGenres,
         )
     }
     if (showDetailsSheet) {

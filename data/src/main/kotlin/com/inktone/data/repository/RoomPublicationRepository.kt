@@ -3,6 +3,7 @@ package com.inktone.data.repository
 import com.inktone.data.mapper.toDomain
 import com.inktone.data.mapper.toColumn
 import com.inktone.data.mapper.toEntity
+import com.inktone.data.mapper.toGenresColumn
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
 import com.inktone.domain.model.Publication
@@ -12,6 +13,7 @@ import com.inktone.domain.model.SeriesStatus
 import com.inktone.domain.model.isFinishedAt
 import com.inktone.domain.model.Tags
 import com.inktone.domain.model.hasTag
+import com.inktone.domain.model.Genre
 import com.inktone.domain.model.isInGenre
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.infrastructure.database.dao.PublicationDao
@@ -90,6 +92,9 @@ class RoomPublicationRepository @Inject constructor(
 
     override suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long) =
         tagsDao.setTags(tagsById.mapValues { (_, tags) -> Tags.normalize(tags) }, updatedAt)
+
+    override suspend fun setChosenGenres(genresById: Map<String, Set<Genre>?>, updatedAt: Long) =
+        tagsDao.setChosenGenres(genresById.mapValues { (_, genres) -> genres?.toGenresColumn() }, updatedAt)
 
     override suspend fun setDerivedSeries(
         id: String,

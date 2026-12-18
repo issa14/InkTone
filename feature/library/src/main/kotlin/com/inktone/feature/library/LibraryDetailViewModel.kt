@@ -9,6 +9,7 @@ import com.inktone.domain.usecase.DeletePublicationUseCase
 import com.inktone.domain.usecase.ToggleFavoriteUseCase
 import com.inktone.domain.usecase.TogglePinUseCase
 import com.inktone.domain.usecase.SetPublicationReadingStatusUseCase
+import com.inktone.domain.usecase.ChooseGenresUseCase
 import com.inktone.domain.usecase.DeleteTagUseCase
 import com.inktone.domain.usecase.RenameTagUseCase
 import com.inktone.domain.usecase.TagPublicationsUseCase
@@ -55,6 +56,7 @@ class LibraryDetailViewModel @Inject constructor(
     tagPublications: TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository),
     private val renameTag: RenameTagUseCase = RenameTagUseCase(publicationRepository),
     private val deleteTag: DeleteTagUseCase = DeleteTagUseCase(publicationRepository),
+    chooseGenres: ChooseGenresUseCase = ChooseGenresUseCase(publicationRepository),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryDetailUiState())
@@ -69,6 +71,9 @@ class LibraryDetailViewModel @Inject constructor(
     private val tagEditor = TagEditorController(viewModelScope, publicationRepository.observeAll(), tagPublications, defaultDispatcher)
     private var tagEditorOnSelection = false
 
+    private val genreEditor = GenreEditorController(viewModelScope, publicationRepository.observeAll(), chooseGenres, defaultDispatcher)
+    private var genreEditorOnSelection = false
+
     /**
      * Étiquettes renommées depuis cet écran, par [tagKey] de l'ancien nom : la route garde l'ancien
      * nom, et un `Load` rejoué (rotation) doit rouvrir la nouvelle, pas une étiquette vide.
@@ -78,6 +83,9 @@ class LibraryDetailViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             tagEditor.state.collect { editor -> _state.update { it.copy(tagEditor = editor) } }
+        }
+        viewModelScope.launch {
+            genreEditor.state.collect { editor -> _state.update { it.copy(genreEditor = editor) } }
         }
     }
 
@@ -152,6 +160,21 @@ class LibraryDetailViewModel @Inject constructor(
                 tagEditor.close()
             }
             is LibraryDetailIntent.SetTag -> tagEditor.setTag(intent.name, intent.tagged)
+            is LibraryDetailIntent.OpenGenreEditor -> {
+                genreEditorOnSelection = false
+                genreEditor.open(setOf(intent.publicationId))
+            }
+            LibraryDetailIntent.OpenSelectionGenreEditor -> {
+                genreEditorOnSelection = true
+                genreEditor.open(_state.value.selectedIds)
+            }
+            LibraryDetailIntent.CloseGenreEditor -> {
+                if (genreEditorOnSelection && genreEditor.hasChanged) _state.update { it.copy(selectedIds = emptySet()) }
+                genreEditorOnSelection = false
+                genreEditor.close()
+            }
+            is LibraryDetailIntent.SetGenre -> genreEditor.setGenre(intent.genre, intent.chosen)
+            LibraryDetailIntent.RestoreDeducedGenres -> genreEditor.restoreDeduced()
             is LibraryDetailIntent.RenameTag -> renameShownTag(intent.newName)
             LibraryDetailIntent.DeleteTag -> {
                 val tag = _state.value.value

@@ -68,7 +68,7 @@ data class TombstoneBackup(
  * et ses métadonnées éditables (titre, auteurs, date de dernière édition) — la date arbitre leur
  * propagation entre appareils. Absents des sauvegardes antérieures : la métadonnée est alors
  * `null` et n'est jamais appliquée. Les étiquettes ont leur propre date : éditer le titre sur un
- * appareil et les étiquettes sur l'autre ne fait rien perdre.
+ * appareil et les étiquettes sur l'autre ne fait rien perdre ; les genres choisis aussi.
  */
 @Serializable
 data class PublicationKeyBackup(
@@ -79,6 +79,9 @@ data class PublicationKeyBackup(
     val metadataUpdatedAt: Long? = null,
     val tags: List<String> = emptyList(),
     val tagsUpdatedAt: Long? = null,
+    /** Noms des genres choisis ; `null` avec une date = retour aux genres déduits. */
+    val chosenGenres: List<String>? = null,
+    val genresUpdatedAt: Long? = null,
 )
 
 @Serializable

@@ -73,6 +73,8 @@ fun BookActionsSheet(
     onRequestDelete: () -> Unit,
     // `null` : écran sans feuille des étiquettes, l'action n'est pas proposée.
     onEditTags: (() -> Unit)? = null,
+    // `null` : hors des listes de l'écran Genres, l'action n'est pas proposée.
+    onEditGenres: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -114,6 +116,15 @@ fun BookActionsSheet(
                     // Les étiquettes déjà posées se lisent sans ouvrir la feuille.
                     supporting = publication.tags.joinToString().takeIf { it.isNotEmpty() },
                     onClick = { onDismiss(); onEditTags() },
+                )
+            }
+            if (onEditGenres != null) {
+                val genres = remember(publication.subjects, publication.chosenGenres) { publication.genres }
+                BookActionItem(
+                    label = stringResource(R.string.genres_title),
+                    icon = AppSymbol.Category,
+                    supporting = genres.map { stringResource(it.labelRes) }.joinToString().takeIf { it.isNotEmpty() },
+                    onClick = { onDismiss(); onEditGenres() },
                 )
             }
             val exportLauncher = LocalAnnotationsExport.current
@@ -276,7 +287,7 @@ fun BookDetailsSheet(
             } else {
                 DetailRow(stringResource(R.string.book_detail_chapters), publication.chapterCount.toString())
             }
-            val genres = remember(publication.subjects) { publication.genres }
+            val genres = remember(publication.subjects, publication.chosenGenres) { publication.genres }
             if (genres.isNotEmpty()) DetailRow(stringResource(R.string.genres_title), genres.map { stringResource(it.labelRes) }.joinToString())
             if (publication.tags.isNotEmpty()) DetailRow(stringResource(R.string.book_detail_tags), publication.tags.joinToString())
             DetailRow(stringResource(R.string.book_detail_imported), UiText.Date(publication.importDate, "yMMMd").resolve())

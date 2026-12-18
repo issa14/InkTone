@@ -102,6 +102,7 @@ class BackupManager @Inject constructor(
             PublicationKeyBackup(
                 it.id, it.fileHash, title = it.title, authors = it.authors, metadataUpdatedAt = it.metadataUpdatedAt,
                 tags = it.tags, tagsUpdatedAt = it.tagsUpdatedAt,
+                chosenGenres = it.chosenGenres?.map { genre -> genre.name }, genresUpdatedAt = it.genresUpdatedAt,
             )
         },
         deletions = syncTombstoneRepository.getAll().map { it.toBackup() },
@@ -156,6 +157,7 @@ class BackupManager @Inject constructor(
         val merged = merger.merge(merger.load(), payload, matcher)
         restored += merged.changed
         restored += applyRemoteTags(payload, matcher, publicationRepository)
+        restored += applyRemoteGenres(payload, matcher, publicationRepository)
         skippedOrphans += merged.skippedOrphans
         payload.pronunciationRules.forEach { backup ->
             pronunciationRuleRepository.save(backup.toDomain())

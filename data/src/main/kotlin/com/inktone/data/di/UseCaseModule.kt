@@ -85,6 +85,7 @@ import com.inktone.domain.usecase.SaveFreeNoteUseCase
 import com.inktone.domain.usecase.SynchronizeNowUseCase
 import com.inktone.domain.usecase.SearchPublicationUseCase
 import com.inktone.domain.usecase.DeletePublicationUseCase
+import com.inktone.domain.usecase.ChooseGenresUseCase
 import com.inktone.domain.usecase.DeleteTagUseCase
 import com.inktone.domain.usecase.RenameTagUseCase
 import com.inktone.domain.usecase.TagPublicationsUseCase
@@ -261,6 +262,11 @@ object UseCaseModule {
     fun provideTagPublicationsUseCase(
         publicationRepository: PublicationRepository,
     ): TagPublicationsUseCase = TagPublicationsUseCase(publicationRepository)
+
+    @Provides
+    fun provideChooseGenresUseCase(
+        publicationRepository: PublicationRepository,
+    ): ChooseGenresUseCase = ChooseGenresUseCase(publicationRepository)
 
     @Provides
     fun provideRenameTagUseCase(

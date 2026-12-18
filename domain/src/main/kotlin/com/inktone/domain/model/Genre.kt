@@ -32,8 +32,11 @@ enum class Genre {
     ROMANS,
 }
 
-/** Genres du livre, dans l'ordre de [Genre] ; vide si aucune étiquette n'en désigne un. */
-val Publication.genres: Set<Genre> get() = genresOf(subjects)
+/**
+ * Genres du livre, dans l'ordre de [Genre] : ceux choisis par le lecteur s'il en a choisi, sinon
+ * ceux que désignent ses sujets ; vide si aucun.
+ */
+val Publication.genres: Set<Genre> get() = chosenGenres?.toSortedSet() ?: genresOf(subjects)
 
 /** [value] : nom d'un [Genre] ; toute autre valeur, `null` compris, désigne les livres sans genre. */
 fun Publication.isInGenre(value: String?): Boolean {

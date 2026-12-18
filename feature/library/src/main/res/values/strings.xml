@@ -20,6 +20,8 @@
     <string name="genre_romans">Novels</string>
     <string name="genre_none">No genre</string>
     <string name="genres_title">Genres</string>
+    <string name="genre_editor_restore">Use the book’s own genres</string>
+    <string name="genre_editor_chosen">Chosen by you</string>
     <string name="genres_library_empty">Your library is empty</string>
     <plurals name="genres_book_count">
         <item quantity="one">%1$d book</item>

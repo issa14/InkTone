@@ -133,6 +133,11 @@ fun LibraryDetailScreen(
                     onEditTags = { viewModel.onIntent(LibraryDetailIntent.OpenSelectionTagEditor) },
                     onDelete = { showDeleteSelection = true },
                     scrollBehavior = topBarScrollBehavior,
+                    onEditGenres = if (state.category == LibraryDetailCategory.GENRE) {
+                        { viewModel.onIntent(LibraryDetailIntent.OpenSelectionGenreEditor) }
+                    } else {
+                        null
+                    },
                 )
             } else if (state.isSearchActive) {
                 val searchFocusRequester = remember { FocusRequester() }
@@ -278,6 +283,11 @@ fun LibraryDetailScreen(
                                         onEditMetadata = { onEditMetadata(publication.id) },
                                         isRead = state.category == LibraryDetailCategory.SERIES && publication.finishedAt != null,
                                         onEditTags = { viewModel.onIntent(LibraryDetailIntent.OpenTagEditor(publication.id)) },
+                                        onEditGenres = if (state.category == LibraryDetailCategory.GENRE) {
+                                            { viewModel.onIntent(LibraryDetailIntent.OpenGenreEditor(publication.id)) }
+                                        } else {
+                                            null
+                                        },
                                     )
                                 }
                                 is SeriesDetailRow.MissingTomes -> MissingTomesRow(row.from, row.to)
@@ -308,6 +318,14 @@ fun LibraryDetailScreen(
             state = editor,
             onSetTag = { name, tagged -> viewModel.onIntent(LibraryDetailIntent.SetTag(name, tagged)) },
             onDismiss = { viewModel.onIntent(LibraryDetailIntent.CloseTagEditor) },
+        )
+    }
+    state.genreEditor?.let { editor ->
+        GenreEditorSheet(
+            state = editor,
+            onSetGenre = { genre, chosen -> viewModel.onIntent(LibraryDetailIntent.SetGenre(genre, chosen)) },
+            onRestoreDeduced = { viewModel.onIntent(LibraryDetailIntent.RestoreDeducedGenres) },
+            onDismiss = { viewModel.onIntent(LibraryDetailIntent.CloseGenreEditor) },
         )
     }
     if (showRenameTag) {

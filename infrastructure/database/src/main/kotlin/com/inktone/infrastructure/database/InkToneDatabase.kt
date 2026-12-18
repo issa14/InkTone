@@ -49,7 +49,7 @@ import com.inktone.infrastructure.database.entity.VoiceProfileEntity
         FreeNoteEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 73, // Batterie dans la ligne de statut (MIGRATION_72_73)
+    version = 74, // Genres choisis par le lecteur (MIGRATION_73_74)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)

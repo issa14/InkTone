@@ -7,7 +7,7 @@ import androidx.room.Update
 import com.inktone.infrastructure.database.entity.PublicationEntity
 
 /**
- * Étiquettes des livres. Renommer une étiquette réécrit tous ses livres : une seule transaction,
+ * Étiquettes et genres choisis des livres. Renommer une étiquette réécrit tous ses livres : une seule transaction,
  * pour que la bibliothèque ne voie jamais un renommage à moitié fait ni ne se recalcule par livre.
  */
 @Dao
@@ -27,6 +27,15 @@ abstract class PublicationTagsDao {
         tagsById.forEach { (id, tags) ->
             val current = getById(id) ?: return@forEach
             update(current.copy(tags = tags, tagsUpdatedAt = updatedAt))
+        }
+    }
+
+    /** Genres choisis, sérialisés ([PublicationEntity.chosenGenres]) ; `null` rend la déduction. */
+    @Transaction
+    open suspend fun setChosenGenres(genresById: Map<String, String?>, updatedAt: Long) {
+        genresById.forEach { (id, genres) ->
+            val current = getById(id) ?: return@forEach
+            update(current.copy(chosenGenres = genres, genresUpdatedAt = updatedAt))
         }
     }
 }

@@ -2,6 +2,7 @@ package com.inktone.domain.repository
 
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.FilterMode
+import com.inktone.domain.model.Genre
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.SeriesStatus
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +62,9 @@ interface PublicationRepository {
      * identifiant inconnu est ignoré.
      */
     suspend fun setTags(tagsById: Map<String, List<String>>, updatedAt: Long)
+
+    /** Genres choisis par livre (`null` : retour à la déduction), tous datés de [updatedAt]. */
+    suspend fun setChosenGenres(genresById: Map<String, Set<Genre>?>, updatedAt: Long)
 
     /**
      * Écrit la forme dérivée d'une série (clé, nom affiché, statut, provenance, tome calculé,

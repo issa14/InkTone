@@ -3,6 +3,7 @@ package com.inktone.data.mapper
 import com.inktone.domain.model.ChapterHeading
 import com.inktone.domain.model.ChapterHeadings
 import com.inktone.domain.model.ChapterLengths
+import com.inktone.domain.model.Genre
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
@@ -30,6 +31,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
     metadataUpdatedAt = metadataUpdatedAt, tags = tags, tagsUpdatedAt = tagsUpdatedAt,
+    chosenGenres = chosenGenres?.toGenresColumn(), genresUpdatedAt = genresUpdatedAt,
 )
 
 fun PublicationEntity.toDomain(): Publication = Publication(
@@ -58,7 +60,15 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     metadataUpdatedAt = metadataUpdatedAt,
     // Nettoyées à la lecture : une liste écrite par une version antérieure ne fait jamais planter.
     tags = Tags.normalize(tags), tagsUpdatedAt = tagsUpdatedAt,
+    chosenGenres = chosenGenres?.let(::genresFromColumn), genresUpdatedAt = genresUpdatedAt,
 )
+
+/** Noms des genres séparés par des virgules, dans l'ordre de [Genre] ; chaîne vide = aucun genre. */
+fun Set<Genre>.toGenresColumn(): String = sorted().joinToString(",") { it.name }
+
+/** Un nom inconnu (version future rétrogradée) est ignoré, jamais un crash à la lecture. */
+fun genresFromColumn(column: String): Set<Genre> =
+    column.split(',').mapNotNullTo(sortedSetOf()) { name -> Genre.entries.firstOrNull { it.name == name } }
 
 /** CSV d'entiers, dans l'ordre de lecture (`"0,1520,8840"`). */
 fun ChapterLengths.toColumn(): String = values.joinToString(",")
