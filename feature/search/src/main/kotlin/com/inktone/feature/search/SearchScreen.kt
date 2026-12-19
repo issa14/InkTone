@@ -100,6 +100,7 @@ fun SearchScreen(
                 onValueChange = { viewModel.onIntent(SearchIntent.QueryChanged(it)) },
                 // Le titre de la barre dit déjà où l'on cherche : pas d'étiquette qui le répète.
                 placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null, tint = InkToneTextField.searchIconTint) },
                 supportingText = if (state.query.length == 1) {
                     { Text(stringResource(R.string.search_min_length)) }
                 } else {

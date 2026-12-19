@@ -107,7 +107,7 @@ internal fun TagEditorSheet(
                 shape = InkToneTextField.searchShape,
                 colors = InkToneTextField.searchColors(),
                 placeholder = { Text(stringResource(R.string.tag_editor_field)) },
-                leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null) },
+                leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null, tint = InkToneTextField.searchIconTint) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),

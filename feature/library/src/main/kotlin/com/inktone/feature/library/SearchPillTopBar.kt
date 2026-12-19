@@ -43,7 +43,6 @@ import com.inktone.core.designsystem.ReservedInsets
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
-import com.inktone.core.designsystem.cardContainer
 
 /**
  * Barre des onglets Livres et Notes : pas de titre, la recherche toujours visible en
@@ -73,7 +72,8 @@ internal fun SearchPillTopBar(
         title = {
             val colorScheme = MaterialTheme.colorScheme
             val isLight = colorScheme.background.luminance() >= 0.5f
-            val searchColors = InkToneTextField.searchColors(containerColor = colorScheme.cardContainer)
+            val searchColors = InkToneTextField.searchColors()
+            val iconTint = InkToneTextField.searchIconTint
             val searchShape = InkToneTextField.searchShape
             val interactionSource = remember { MutableInteractionSource() }
             // Champ de base habillé du décor Material : le TextField impose 56 dp de haut,
@@ -120,14 +120,14 @@ internal fun SearchPillTopBar(
                                     AppIcon(
                                         AppSymbol.Back,
                                         contentDescription = stringResource(R.string.library_search_close),
-                                        tint = if (isLight) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                        tint = iconTint,
                                     )
                                 }
                             } else {
                                 AppIcon(
                                     AppSymbol.Search,
                                     contentDescription = null,
-                                    tint = if (isLight) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    tint = iconTint,
                                 )
                             }
                         }

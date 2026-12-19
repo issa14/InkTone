@@ -153,6 +153,7 @@ fun LibraryDetailScreen(
                             onValueChange = { viewModel.onIntent(LibraryDetailIntent.SetSearchQuery(it)) },
                             modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
                             placeholder = { Text(stringResource(R.string.library_detail_search_placeholder)) },
+                            leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null, tint = InkToneTextField.searchIconTint) },
                             singleLine = true,
                         )
                     },

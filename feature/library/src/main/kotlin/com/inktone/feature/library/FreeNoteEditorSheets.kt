@@ -302,7 +302,7 @@ private fun SheetSearchField(
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null) },
+            leadingIcon = { AppIcon(AppSymbol.Search, contentDescription = null, tint = InkToneTextField.searchIconTint) },
             trailingIcon = if (query.isNotEmpty()) {
                 {
                     IconButton(onClick = { onQueryChange("") }) {

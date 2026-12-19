@@ -21,26 +21,26 @@ object InkToneTextField {
     val searchShape: Shape
         @Composable get() = MaterialTheme.shapes.extraLarge
 
-    /** Sans soulignement : il serait coupé par les coins arrondis de la pilule. */
+    /**
+     * Fond de carte, pour une même teinte dans tous les champs de recherche. Sans
+     * soulignement : il serait coupé par les coins arrondis de la pilule.
+     */
     @Composable
-    fun searchColors(containerColor: Color? = null): TextFieldColors =
-        if (containerColor == null) {
-            TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-            )
-        } else {
-            TextFieldDefaults.colors(
-                focusedContainerColor = containerColor,
-                unfocusedContainerColor = containerColor,
-                disabledContainerColor = containerColor,
-                errorContainerColor = containerColor,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-            )
-        }
+    fun searchColors(): TextFieldColors {
+        val container = MaterialTheme.colorScheme.cardContainer
+        return TextFieldDefaults.colors(
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            disabledContainerColor = container,
+            errorContainerColor = container,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
+        )
+    }
+
+    /** Teinte de la loupe (et du retour) en tête de champ : l'accent en thème clair. */
+    val searchIconTint: Color
+        @Composable get() = MaterialTheme.colorScheme.let { if (it.isLight) it.primary else it.onSurfaceVariant }
 }
