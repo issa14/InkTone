@@ -25,6 +25,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -312,7 +313,7 @@ class AudioPlaybackService : MediaLibraryService() {
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = future {
             resumeItem()?.takeIf { it.mediaId == mediaId }?.let { LibraryResult.ofItem(it, null) }
-                ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
 
         // Un contrôleur n'envoie souvent que l'identifiant : le livre de reprise reprend ses métadonnées.
