@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import com.inktone.core.testing.fake.FakePronunciationRuleRepository
 import com.inktone.domain.service.PronunciationRuleApplier
-import okhttp3.OkHttpClient
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -22,7 +21,8 @@ import java.io.File
  * déclarée `wordTimestamps` correspond au comportement observé (§8.4,
  * §8.9) : aucun adaptateur ne prétend une capacité qu'il n'a pas, et
  * aucun n'en fournit une qu'il n'a pas déclarée (jamais de
- * `WordTimestamp` inventé par interpolation, ADR-013).
+ * `WordTimestamp` inventé par interpolation, ADR-013). Edge : `EdgeTtsCapabilityTest`,
+ * dans `infrastructure/tts-edge`.
  */
 @RunWith(AndroidJUnit4::class)
 class TtsCapabilityConsistencyTest {
@@ -112,47 +112,5 @@ class TtsCapabilityConsistencyTest {
         val engine = FallbackTtsEngine(primary, fallback)
         val voiceProfile = VoiceProfile(id = "vp-fallback-fr", engine = TtsEngineId.SHERPA_ONNX, voice = "siwis", language = "fr-FR")
         assertCapabilityMatchesBehavior(engine, voiceProfile)
-    }
-
-    /**
-     * Edge TTS (Lot 14, ADR-024) : `wordTimestamps = true` est prouvé par le
-     * spike device (`Path:audio.metadata`) et doit donc produire de vrais
-     * `WordTimestamp` à la synthèse — jamais un moteur qui prétend sans
-     * fournir. Nécessite le réseau (moteur cloud) ; l'absence de réseau
-     * fait échouer le test, ce qui est un signal réel, pas un faux négatif.
-     */
-    @Test
-    fun edge_respecte_sa_capacite_wordTimestamps() {
-        val engine = EdgeTtsEngine(
-            EdgeTtsClient(OkHttpClient.Builder().build()),
-            Mp3Decoder(),
-            PronunciationRuleApplier(FakePronunciationRuleRepository()),
-            context,
-        )
-        val voiceProfile = VoiceProfile(id = "vp-edge-fr", engine = TtsEngineId.EDGE_TTS, voice = "fr-FR-VivienneNeural", language = "fr-FR")
-        assertTrue("Edge declare wordTimestamps=true (prouve par le spike)", engine.capabilities.wordTimestamps)
-        assertTrue("Edge declare offline=false (moteur cloud)", !engine.capabilities.offline)
-        assertCapabilityMatchesBehavior(engine, voiceProfile)
-    }
-
-    /** Lot Lecture anglaise : une voix Edge anglaise lit l'anglais avec ses frontières de mot. */
-    @Test
-    fun edge_lit_une_voix_anglaise_avec_ses_mots() = runTest {
-        val engine = EdgeTtsEngine(
-            EdgeTtsClient(OkHttpClient.Builder().build()),
-            Mp3Decoder(),
-            PronunciationRuleApplier(FakePronunciationRuleRepository()),
-            context,
-        )
-        val english = "Mr. Bennet replied that he had not."
-        listOf("en-US-AvaNeural", "en-US-AndrewNeural", "en-GB-SoniaNeural", "en-GB-RyanNeural").forEach { voice ->
-            val segment = engine.synthesize(
-                Sentence(index = 0, text = english, startOffset = 0, endOffset = english.length),
-                VoiceProfile(id = "vp-edge-en", engine = TtsEngineId.EDGE_TTS, voice = voice, language = "en-US"),
-            )
-            val bennet = segment.wordTimestamps.firstOrNull { it.word == "Bennet" }
-            assertTrue("$voice : « Bennet » absent des frontières ${segment.wordTimestamps.map { it.word }}", bennet != null)
-            assertTrue("$voice : « Bennet » mal placé", english.startsWith("Bennet", bennet!!.charOffset))
-        }
     }
 }

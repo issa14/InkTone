@@ -6,6 +6,7 @@ import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.service.AudioSegment
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
+import com.inktone.domain.service.TtsEngineUnreachableException
 import com.inktone.domain.service.PlaybackEvent
 import com.inktone.domain.service.TtsCapabilities
 import com.inktone.domain.service.TtsEngine
@@ -89,7 +90,7 @@ class SelectiveTtsEngineTest {
         val edge = RecordingEngine(
             TtsEngineId.EDGE_TTS,
             capabilities(TtsEngineId.EDGE_TTS),
-            failWith = UnknownHostException("dns"),
+            failWith = TtsEngineUnreachableException(UnknownHostException("dns")),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
@@ -137,11 +138,23 @@ class SelectiveTtsEngineTest {
         assertEquals(1, offline.calls)
     }
 
+    // Variante play (ADR-035) : un profil Edge hérité se lit hors ligne, marqué comme repli.
+    @Test
+    fun sans_edge_embarque_un_profil_edge_se_lit_hors_ligne_en_repli() = runTest {
+        val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX), version = 7)
+        val engine = SelectiveTtsEngine(null, offline) { error("état d'Edge consulté sans moteur Edge") }
+
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.synthesize(sentence, edgeProfile).substitutedBy)
+        assertEquals(1, offline.calls)
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.id)
+        assertEquals(7, engine.synthesisVersion(edgeProfile))
+    }
+
     // Audit UX D76 : un segment de repli ne doit pas passer pour de l'Edge.
     @Test
     fun marque_le_segment_offline_produit_a_la_place_d_edge() = runTest {
         val edge = RecordingEngine(
-            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = TtsEngineUnreachableException(UnknownHostException("hors ligne")),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
@@ -163,7 +176,7 @@ class SelectiveTtsEngineTest {
     @Test
     fun apres_un_repli_edge_reste_ecartee_jusqu_a_la_prochaine_frontiere() = runTest {
         val edge = RecordingEngine(
-            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = TtsEngineUnreachableException(UnknownHostException("hors ligne")),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
@@ -178,7 +191,7 @@ class SelectiveTtsEngineTest {
     @Test
     fun une_frontiere_de_narration_redonne_sa_chance_a_edge() = runTest {
         val edge = RecordingEngine(
-            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = TtsEngineUnreachableException(UnknownHostException("hors ligne")),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)
@@ -194,7 +207,7 @@ class SelectiveTtsEngineTest {
     @Test
     fun le_prechauffage_ne_rearme_pas_edge() = runTest {
         val edge = RecordingEngine(
-            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = UnknownHostException("hors ligne"),
+            TtsEngineId.EDGE_TTS, capabilities(TtsEngineId.EDGE_TTS), failWith = TtsEngineUnreachableException(UnknownHostException("hors ligne")),
         )
         val offline = RecordingEngine(TtsEngineId.SHERPA_ONNX, capabilities(TtsEngineId.SHERPA_ONNX))
         val engine = SelectiveTtsEngine(edge, offline, edgeAvailable)

@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.model.availableVoicesFor

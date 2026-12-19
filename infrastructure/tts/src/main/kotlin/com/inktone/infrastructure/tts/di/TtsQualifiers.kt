@@ -13,19 +13,8 @@ annotation class Palier2
 annotation class Palier1
 
 /**
- * Qualifie l'`OkHttpClient` dédié à Edge TTS (WebSocket Bing) — distinct de
- * celui de `SyncNetworkModule` (Lot 11) pour des timeouts propres à la
- * synthèse, et pour éviter un conflit de binding Hilt sur `OkHttpClient`
- * non qualifié (même raison que `@OpdsClient`, Lot 13).
- */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class EdgeTts
-
-/**
- * Qualifie l'adaptateur `TtsEngine` Edge TTS (cloud) — pour que
- * `SelectiveTtsEngine` (Lot 14) le distingue de la chaîne offline dans le
- * graphe Hilt (même principe que `@Palier1`/`@Palier2`).
+ * Qualifie l'adaptateur `TtsEngine` Edge TTS (cloud), `null` quand le module
+ * `infrastructure/tts-edge` n'est pas embarqué (variante `play`, ADR-035).
  */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

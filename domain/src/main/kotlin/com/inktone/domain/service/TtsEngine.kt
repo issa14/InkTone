@@ -52,6 +52,13 @@ interface TtsEngine {
 }
 
 /**
+ * Levée par un moteur en ligne qui n'a pas pu joindre son service (réseau), nouvelles
+ * tentatives épuisées : l'appelant peut se replier sur la chaîne hors ligne (ADR-024).
+ * Toute autre erreur est permanente et se propage telle quelle.
+ */
+class TtsEngineUnreachableException(cause: Throwable) : Exception(cause)
+
+/**
  * Segment audio synthétisé. `wordTimestamps` est vide si
  * [TtsCapabilities.wordTimestamps] est faux pour ce moteur — jamais
  * simulé par interpolation de caractères (§8.9, ADR-013).

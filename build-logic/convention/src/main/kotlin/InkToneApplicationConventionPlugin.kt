@@ -190,7 +190,7 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                     "feature:opds",
                     "data",
                     "infrastructure:database", "infrastructure:storage",
-                    "infrastructure:parser", "infrastructure:tts",
+                    "infrastructure:parser", "infrastructure:tts", "infrastructure:tts-edge",
                     "infrastructure:media", "infrastructure:worker",
                     "infrastructure:crashreporting", "infrastructure:sync",
                     "infrastructure:opds",

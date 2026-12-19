@@ -1,14 +1,12 @@
 package com.inktone.infrastructure.tts.di
 
+import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.repository.PronunciationRuleRepository
 import com.inktone.domain.service.PronunciationRuleApplier
-import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.service.TtsCapabilityCatalog
 import com.inktone.domain.service.TtsEngine
 import com.inktone.domain.service.VoiceModelDownloadService
 import com.inktone.infrastructure.tts.AndroidNativeTtsEngine
-import com.inktone.infrastructure.tts.EdgeServiceStatusStore
-import com.inktone.infrastructure.tts.EdgeTtsEngine
 import com.inktone.infrastructure.tts.FallbackTtsEngine
 import com.inktone.infrastructure.tts.InstalledTtsCapabilityCatalog
 import com.inktone.infrastructure.tts.SelectiveTtsEngine
@@ -19,12 +17,14 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import javax.inject.Singleton
 
 /**
  * Lie le contrat de domaine TtsEngine (Tache 1.7) a SelectiveTtsEngine
  * (Lot 14, ADR-024) : facade qui route selon `VoiceProfile.engine` entre
- * l'adaptateur Edge TTS (cloud, optionnel) et la chaine offline
+ * l'adaptateur Edge TTS (cloud, optionnel, fourni par `infrastructure/tts-edge`
+ * quand il est embarque, ADR-035) et la chaine offline
  * FallbackTtsEngine (Palier 2 Sherpa-ONNX -> Palier 1 Android natif,
  * ADR-021). Les trois moteurs concrets sont qualifies pour etre
  * distinguables dans le graphe Hilt : @EdgeTtsEngine/@OfflineTtsEngine
@@ -37,9 +37,9 @@ abstract class TtsModule {
     @Singleton
     abstract fun bindTtsEngine(impl: SelectiveTtsEngine): TtsEngine
 
-    @Binds
-    @EdgeEngine
-    abstract fun bindEdgeTtsEngine(impl: EdgeTtsEngine): TtsEngine
+    /** Moteurs fournis par un module facultatif (`infrastructure/tts-edge`) ; vide sans lui. */
+    @Multibinds
+    abstract fun optionalEngines(): Set<TtsEngine>
 
     @Binds
     @OfflineTtsEngine
@@ -54,9 +54,6 @@ abstract class TtsModule {
     abstract fun bindPalier1(impl: AndroidNativeTtsEngine): TtsEngine
 
     @Binds
-    abstract fun bindEdgeServiceStatusSource(impl: EdgeServiceStatusStore): EdgeServiceStatusSource
-
-    @Binds
     @Singleton
     abstract fun bindTtsCapabilityCatalog(impl: InstalledTtsCapabilityCatalog): TtsCapabilityCatalog
 
@@ -65,6 +62,11 @@ abstract class TtsModule {
     abstract fun bindVoiceModelDownloadService(impl: SherpaOnnxVoiceModelDownloadService): VoiceModelDownloadService
 
     companion object {
+        @Provides
+        @EdgeEngine
+        fun provideEdgeEngine(engines: Set<@JvmSuppressWildcards TtsEngine>): TtsEngine? =
+            engines.firstOrNull { it.id == TtsEngineId.EDGE_TTS }
+
         @Provides
         @Singleton
         fun providePronunciationRuleApplier(

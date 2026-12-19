@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

@@ -142,6 +142,7 @@ module met à jour cette table dans le même commit.
 | `infrastructure/storage` | SAF, fichiers, couvertures |
 | `infrastructure/parser` | EPUB (Readium), TXT, PDF → modèle de document |
 | `infrastructure/tts` | Moteurs TTS, alignement CTC, modèles de voix |
+| `infrastructure/tts-edge` | Edge TTS, moteur cloud facultatif (ADR-024), absent de la variante `play` (ADR-035) |
 | `infrastructure/media` | MediaSession, service audio, notifications |
 | `infrastructure/worker` | WorkManager : import, tâches de fond |
 | `infrastructure/crashreporting` | Rapport de crash opt-in, no-op sans identifiants (K10) |

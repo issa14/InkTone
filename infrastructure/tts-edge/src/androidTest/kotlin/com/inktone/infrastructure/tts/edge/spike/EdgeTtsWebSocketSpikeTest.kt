@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts.spike
+package com.inktone.infrastructure.tts.edge.spike
 
 import android.content.Context
 import android.media.MediaCodec
@@ -7,7 +7,7 @@ import android.media.MediaFormat
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.inktone.infrastructure.tts.EdgeTtsGecToken
+import com.inktone.infrastructure.tts.edge.EdgeTtsGecToken
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response

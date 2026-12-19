@@ -1,10 +1,10 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import android.content.Context
 import android.util.Log
 import com.inktone.domain.service.EdgeServiceStatus
 import com.inktone.domain.service.EdgeServiceStatusSource
-import com.inktone.infrastructure.tts.di.EdgeTts
+import com.inktone.infrastructure.tts.edge.di.EdgeTts
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex

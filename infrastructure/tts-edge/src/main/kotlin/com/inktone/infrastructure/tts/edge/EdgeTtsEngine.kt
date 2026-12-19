@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import android.content.Context
 import com.inktone.domain.model.Sentence
@@ -10,9 +10,11 @@ import com.inktone.domain.service.PlaybackEvent
 import com.inktone.domain.service.PronunciationRuleApplier
 import com.inktone.domain.service.TtsCapabilities
 import com.inktone.domain.service.TtsEngine
+import com.inktone.domain.service.TtsEngineUnreachableException
 import com.inktone.domain.service.WordTimestamp
 import com.inktone.domain.service.remapToOriginal
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import javax.inject.Inject
@@ -53,12 +55,18 @@ class EdgeTtsEngine @Inject constructor(
 
     override suspend fun synthesize(sentence: Sentence, voiceProfile: VoiceProfile): AudioSegment {
         val appliedText = pronunciationRuleApplier.apply(sentence.text)
-        val result = edgeTtsClient.synthesize(
-            text = appliedText.substitutedText,
-            voiceName = voiceProfile.voice,
-            speed = voiceProfile.speed,
-            pitch = voiceProfile.pitch,
-        )
+        val result = try {
+            edgeTtsClient.synthesize(
+                text = appliedText.substitutedText,
+                voiceName = voiceProfile.voice,
+                speed = voiceProfile.speed,
+                pitch = voiceProfile.pitch,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw if (EdgeTtsClient.isNetworkError(e)) TtsEngineUnreachableException(e) else e
+        }
         val decoded = mp3Decoder.decode(result.mp3Bytes, context.cacheDir)
         val wordTimestamps = mapEdgeWordBoundaries(result.wordBoundaries, appliedText)
         return AudioSegment(

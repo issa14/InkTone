@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import android.media.MediaCodec
 import android.media.MediaExtractor

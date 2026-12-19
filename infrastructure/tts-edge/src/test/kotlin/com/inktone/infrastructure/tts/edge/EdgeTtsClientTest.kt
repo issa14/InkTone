@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient

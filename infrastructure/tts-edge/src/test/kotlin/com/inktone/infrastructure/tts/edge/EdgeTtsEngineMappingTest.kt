@@ -1,4 +1,4 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import com.inktone.domain.service.AppliedText
 import org.junit.Assert.assertEquals

@@ -1,7 +1,7 @@
-package com.inktone.infrastructure.tts
+package com.inktone.infrastructure.tts.edge
 
 import android.util.Log
-import com.inktone.infrastructure.tts.di.EdgeTts
+import com.inktone.infrastructure.tts.edge.di.EdgeTts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

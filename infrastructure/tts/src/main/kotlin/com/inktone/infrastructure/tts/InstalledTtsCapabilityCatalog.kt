@@ -12,19 +12,20 @@ import javax.inject.Singleton
 
 /**
  * Capacités lues sur les moteurs eux-mêmes : une seule déclaration par
- * moteur, jamais recopiée ailleurs. Piper n'est pas embarqué.
+ * moteur, jamais recopiée ailleurs. Piper n'est pas embarqué ; Edge seulement
+ * dans la variante `complete` (ADR-035). Un moteur absent n'a pas de capacités.
  */
 @Singleton
 class InstalledTtsCapabilityCatalog @Inject constructor(
     @Palier2 private val sherpaOnnx: TtsEngine,
     @Palier1 private val androidNative: TtsEngine,
-    @EdgeEngine private val edge: TtsEngine,
+    @EdgeEngine private val edge: TtsEngine?,
 ) : TtsCapabilityCatalog {
 
     override fun capabilitiesOf(engine: TtsEngineId): TtsCapabilities? = when (engine) {
         TtsEngineId.SHERPA_ONNX -> sherpaOnnx.capabilities
         TtsEngineId.ANDROID_NATIVE -> androidNative.capabilities
-        TtsEngineId.EDGE_TTS -> edge.capabilities
+        TtsEngineId.EDGE_TTS -> edge?.capabilities
         TtsEngineId.PIPER -> null
     }
 }
