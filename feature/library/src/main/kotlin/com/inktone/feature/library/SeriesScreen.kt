@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.inktone.core.designsystem.InkToneEmptyState
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.InkToneTextField
 import com.inktone.core.designsystem.R as DesignR
+import com.inktone.core.designsystem.cardContainer
 import com.inktone.core.designsystem.inkToneTopAppBarColors
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.domain.model.Publication
@@ -103,9 +105,18 @@ fun SeriesScreen(
                             value = state.searchQuery,
                             onValueChange = { viewModel.onIntent(SeriesIntent.SetSearchQuery(it)) },
                             shape = InkToneTextField.searchShape,
-                            colors = InkToneTextField.searchColors(),
+                            // Même habillage que la pilule de Livres et Notes.
+                            colors = InkToneTextField.searchColors(containerColor = MaterialTheme.colorScheme.cardContainer),
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.library_series_search_placeholder)) },
+                            leadingIcon = {
+                                val colorScheme = MaterialTheme.colorScheme
+                                AppIcon(
+                                    AppSymbol.Search,
+                                    contentDescription = null,
+                                    tint = if (colorScheme.background.luminance() >= 0.5f) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                )
+                            },
                             singleLine = true,
                         )
                     }
