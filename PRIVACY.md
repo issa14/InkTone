@@ -130,16 +130,13 @@ de synthèse s'appuie sur une API Microsoft non officielle et peut cesser de
 fonctionner sans préavis. Il relève des conditions d'utilisation de Microsoft,
 qu'InkTone ne couvre pas.
 
-### 3.5 Rapports de plantage (désactivés par défaut)
+### 3.5 Rapports de plantage
 
-Le rapport de plantage utilise **Firebase Crashlytics** et n'est **jamais actif
-tant que vous ne l'avez pas activé** dans les réglages
-(`crashReportingEnabled`, `false` par défaut). Activé, il transmet à Google des
-informations techniques sur l'incident : trace d'exécution, modèle d'appareil,
-version d'Android, version de l'application. **Aucun contenu de livre, aucun
-titre, aucune position de lecture n'y figure.**
-
-Vous pouvez le désactiver à tout moment ; l'effet est immédiat.
+InkTone n'envoie aucun rapport de plantage et n'embarque aucun outil d'analyse.
+Si vous avez installé l'application depuis le Play Store et autorisé Android à
+partager ses diagnostics, Google Play peut transmettre au développeur des
+rapports de plantage anonymisés ; ce partage relève de vos réglages Android et
+de la politique de Google, pas d'InkTone.
 
 ## 4. Sauvegarde locale
 

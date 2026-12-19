@@ -103,7 +103,7 @@ Si vous distribuez une version d'InkTone, ces obligations vous incombent. Le cho
 
 - **Rien ne sort de l'appareil par défaut.** Synthèse vocale, lecture et import sont locaux.
 - **Aucun accès de masse au stockage.** Les fichiers passent exclusivement par le Storage Access Framework ; la permission `MANAGE_EXTERNAL_STORAGE` est absente, et la CI le vérifie à chaque commit.
-- **Rapport de plantage sur consentement seulement**, et sans effet si aucune configuration n'est fournie.
+- **Aucun rapport de plantage envoyé par l'app** : aucun SDK d'analyse ni de suivi n'est embarqué.
 - **Services en ligne optionnels et désactivés** : synchronisation, catalogues OPDS, voix cloud.
 
 La **sauvegarde locale est chiffrée de bout en bout** : AES/GCM, clé dérivée par PBKDF2 d'un mot de passe que vous seul connaissez. Il n'est stocké nulle part — **un mot de passe perdu rend la sauvegarde définitivement illisible**, y compris pour vous.
@@ -136,7 +136,7 @@ cd InkTone
 
 JDK 17 requis.
 
-`google-services.json` (rapport de plantage) et `local.properties` (OAuth de synchronisation) sont facultatifs : sans eux, le build reste vert et les fonctionnalités concernées se désactivent proprement.
+`local.properties` (OAuth de synchronisation) est facultatif : sans lui, le build reste vert et la synchronisation Google Drive se désactive proprement.
 
 Commandes utiles :
 

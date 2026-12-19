@@ -17,7 +17,7 @@ import org.junit.Test
  * Lot 10, Tâche 10.7 — l'onboarding est redevenu une pure présentation
  * (Tâche 10.3) : `OnboardingIntent` ne porte plus que `Complete`, envoyé
  * aussi bien par « Passer » (cartes 1/2) que par « Plus tard » ou « Importer un livre » (carte 3)
- * dans `OnboardingScreen`. `SetCrashReporting`/`StartVoiceDownload`
+ * dans `OnboardingScreen`. `StartVoiceDownload`
  * n'existent plus — cette absence est déjà prouvée par la compilation de
  * ce fichier, pas seulement par ces tests.
  */
@@ -61,8 +61,7 @@ class OnboardingViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         val after = preferencesRepository.get()
-        assertEquals(before.crashReportingEnabled, after.crashReportingEnabled)
-        assertEquals(before.theme, after.theme)
+        assertEquals(before, after.copy(hasSeenOnboarding = before.hasSeenOnboarding))
     }
 
     @Test

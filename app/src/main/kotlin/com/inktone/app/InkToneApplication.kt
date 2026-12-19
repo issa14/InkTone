@@ -5,7 +5,6 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.inktone.feature.player.system.AppShortcuts
 import com.inktone.feature.player.widget.ResumeWidgetSource
-import com.inktone.infrastructure.crashreporting.CrashReportingConsentObserver
 import com.inktone.infrastructure.database.DatabaseWarmup
 import com.inktone.infrastructure.media.PlaybackServiceLauncher
 import com.inktone.infrastructure.parser.CoverStorageMigration
@@ -35,17 +34,8 @@ class InkToneApplication : Application(), Configuration.Provider {
     // Ouverture de la base en parallèle du splash (voir DatabaseWarmup).
     @Inject lateinit var databaseWarmup: DatabaseWarmup
 
-    // K10/ADR-014 — `app` n'a pas le droit de dépendre de `domain`
-    // directement (Blueprint §12.4, checkArchitectureRules) : la logique
-    // d'observation de `UserPreferences.crashReportingEnabled` (qui
-    // référence CrashReporter/PreferencesRepository, des types domain)
-    // vit dans `infrastructure/crashreporting`
-    // (CrashReportingConsentObserver), `app` ne fait que déclencher [start].
-    @Inject lateinit var crashReportingConsentObserver: CrashReportingConsentObserver
-
-    // Lot 11, tâche 11.8 — même raison que crashReportingConsentObserver :
-    // reflète UserPreferences.syncAutoEnabled/syncWifiOnly sur
-    // SyncScheduler (WorkManager) en continu.
+    // Reflète UserPreferences.syncAutoEnabled/syncWifiOnly sur SyncScheduler
+    // (WorkManager) en continu ; `app` ne voit pas `domain` (Blueprint §12.4).
     @Inject lateinit var syncScheduleObserver: SyncScheduleObserver
 
     // P1 (plan polissage Pareto) — démarre/arrête le service foreground de la
@@ -83,15 +73,6 @@ class InkToneApplication : Application(), Configuration.Provider {
         super.onCreate()
         databaseWarmup.start(CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
-        // Observation continue, pas un chargement ponctuel au démarrage :
-        // un changement du toggle dans les Réglages
-        // (SettingsIntent.SetCrashReportingEnabled) doit prendre effet
-        // immédiatement, sans redémarrage de l'app. La méta-donnée
-        // manifest (firebase_crashlytics_collection_enabled=false)
-        // couvre la fenêtre avant ce onCreate ; cette collecte reste
-        // désactivée par défaut avec NoOpCrashReporter (le cas sans
-        // google-services.json) et n'a alors aucun effet réel.
-        crashReportingConsentObserver.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         syncScheduleObserver.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         playbackServiceLauncher.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         coverStorageMigration.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))

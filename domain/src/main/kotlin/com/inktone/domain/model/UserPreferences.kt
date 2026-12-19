@@ -20,7 +20,6 @@ data class UserPreferences(
     // d'alignement sont téléchargés à la demande. Le repli sur la voix du
     // système garantit le premier usage avant leur installation.
     val defaultTtsEngine: TtsEngineId = TtsEngineId.SHERPA_ONNX,
-    val crashReportingEnabled: Boolean = false,
     val fontFamily: FontFamily = FontFamily.DEFAULT,
     /** Identifiant d'une police importée (TTF/OTF) ; `null` = utilise [fontFamily]. */
     val customFontId: String? = null,

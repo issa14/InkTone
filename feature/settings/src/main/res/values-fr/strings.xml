@@ -94,9 +94,6 @@
     <string name="settings_use_gradients_detail">Chaque livre affiche un dégradé de couleur au lieu de sa couverture.</string>
     <string name="settings_reset">Réinitialiser les réglages</string>
     <string name="settings_reset_detail">Vos livres et vos données ne sont pas touchés.</string>
-    <string name="settings_privacy">Confidentialité</string>
-    <string name="settings_crash_reports">Rapports de plantage</string>
-    <string name="settings_crash_reports_detail">Envoie uniquement la trace d\'erreur, la version de l\'app et le modèle d\'appareil. Jamais le contenu de vos livres ni vos annotations.</string>
     <string name="settings_import_backup_message">Les signets, notes et statistiques du fichier s\'ajoutent aux vôtres. Les positions de lecture, règles et thèmes du fichier remplacent ceux de l\'appareil.</string>
     <string name="settings_import">Importer</string>
     <string name="settings_clear_cache_message">%1$s de fichiers temporaires seront supprimés. Vos livres, signets et réglages ne sont pas concernés.</string>

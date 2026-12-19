@@ -145,7 +145,6 @@ module met à jour cette table dans le même commit.
 | `infrastructure/tts-edge` | Edge TTS, moteur cloud facultatif (ADR-024), absent de la variante `play` (ADR-035) |
 | `infrastructure/media` | MediaSession, service audio, notifications |
 | `infrastructure/worker` | WorkManager : import, tâches de fond |
-| `infrastructure/crashreporting` | Rapport de crash opt-in, no-op sans identifiants (K10) |
 | `infrastructure/sync` | Fournisseurs de synchronisation |
 | `infrastructure/opds` | Client OPDS |
 | `core/designsystem` | Thème, typographie, `AppIcons`, composants de base |
@@ -287,9 +286,10 @@ copiés dans le stockage privé (ADR-028).
 
 ## 10.7 Rapport de crash (K10)
 
-Désactivé par défaut, proposé à l'onboarding, réversible dans les réglages,
-no-op gracieux sans identifiants Firebase commis. Jamais de données de lecture
-dans un rapport ni dans un log (ADR-014).
+Aucun SDK de rapport de plantage : les plantages et blocages des utilisateurs
+Play arrivent par Android vitals (Play Console), sans rien embarquer ni
+demander (ADR-036). Jamais de données de lecture dans un log. Aucun secret
+committé.
 
 ---
 
@@ -383,7 +383,7 @@ l'implémentation précédente.
 | K7 | DRM détecté à l'import, message clair | §7.11 |
 | K8 | Une requête groupée, jamais de N+1 | §6.7 |
 | K9 | Aucun moteur neuronal hors ligne ne donne de timestamps mot natifs : alignement forcé | §8.4, ADR-021 |
-| K10 | Rapport de crash opt-in, no-op sans secrets | §10.7 |
+| K10 | Aucun SDK de rapport de crash, aucun secret committé | §10.7 |
 | K11 | `subjects`, série, favori dans le modèle dès la v1 | §3.3 |
 | K12 | Aucun emoji, icônes centralisées, jamais de compensation aval | §12.5 |
 

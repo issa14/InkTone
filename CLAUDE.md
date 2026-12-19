@@ -88,7 +88,8 @@ justification : Blueprint §13.4.
 8. Progression de bibliothèque : **une requête groupée**, jamais de N+1.
 9. Sherpa-ONNX = moteur de référence pour les timestamps par mot ; Piper
    n'en fournit pas.
-10. Crash reporting **opt-in**, no-op gracieux sans secrets committés.
+10. **Aucun SDK de rapport de plantage** (ADR-036) : les plantages viennent
+    d'Android vitals (Play Console). Aucun secret committé.
 11. `seriesName`/`seriesIndex`/`isFavorite`/`subjects` font partie du
     modèle **dès la v1** — pas une évolution future.
 12. **Aucun emoji** dans le code de production ; icônes via `AppIcons`

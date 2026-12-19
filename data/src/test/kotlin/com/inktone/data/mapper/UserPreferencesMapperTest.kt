@@ -40,7 +40,6 @@ class UserPreferencesMapperTest {
     fun `un nom d'enum inconnu est ignore plutot que de faire planter la lecture`() {
         val entity = UserPreferencesEntity(
             theme = "papier-clair", fontSize = 18, defaultTtsEngine = "SHERPA_ONNX",
-            crashReportingEnabled = false,
             recentAnnotationColors = "YELLOW,VALEUR_FUTURE_INCONNUE,BLUE",
         )
 
@@ -84,7 +83,6 @@ class UserPreferencesMapperTest {
     fun `une entree de dictionnaire illisible est ignoree`() {
         val entity = UserPreferencesEntity(
             theme = "papier-clair", fontSize = 18, defaultTtsEngine = "SHERPA_ONNX",
-            crashReportingEnabled = false,
             dictionaryApps = "fr=livio.pack.lang.fr_FR/.DictionaryTextSelected;??=x/y;en=;sans-egal",
         )
 

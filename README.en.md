@@ -103,7 +103,7 @@ If you distribute a build of InkTone, these obligations are yours. The reasoning
 
 - **Nothing leaves the device by default.** Speech synthesis, reading and importing are all local.
 - **No blanket storage access.** Files go exclusively through the Storage Access Framework; the `MANAGE_EXTERNAL_STORAGE` permission is absent, and CI checks that on every commit.
-- **Crash reporting is opt-in**, and a no-op when no configuration is supplied.
+- **The app sends no crash reports**: no analytics or tracking SDK is bundled.
 - **Online services are optional and disabled**: sync, OPDS catalogues, cloud voices.
 
 The **local backup is end-to-end encrypted**: AES/GCM with a key derived through PBKDF2 from a password only you know. It is stored nowhere — **a lost password makes the backup permanently unreadable**, including to you.
@@ -136,7 +136,7 @@ cd InkTone
 
 JDK 17 required.
 
-`google-services.json` (crash reporting) and `local.properties` (sync OAuth) are optional: without them the build stays green and the matching features disable themselves cleanly.
+`local.properties` (sync OAuth) is optional: without it the build stays green and Google Drive sync disables itself cleanly.
 
 Useful commands:
 

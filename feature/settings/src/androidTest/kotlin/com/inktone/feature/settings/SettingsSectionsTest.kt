@@ -24,12 +24,12 @@ class SettingsSectionsTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun les_cinq_sections_remplacent_les_prereglages() {
+    fun les_quatre_sections_remplacent_les_prereglages() {
         composeTestRule.setContent {
             MaterialTheme { SettingsContent(preferences = UserPreferences(), onIntent = {}) }
         }
 
-        for (section in listOf(R.string.settings_narration, R.string.settings_appearance, R.string.settings_reading_habits, R.string.settings_data, R.string.settings_privacy).map { text(it) }) {
+        for (section in listOf(R.string.settings_narration, R.string.settings_appearance, R.string.settings_reading_habits, R.string.settings_data).map { text(it) }) {
             composeTestRule.onNodeWithText(section).performScrollTo()
         }
         // À propos a rejoint l'onglet Plus : la section « InkTone » qui ne contenait que lui disparaît.

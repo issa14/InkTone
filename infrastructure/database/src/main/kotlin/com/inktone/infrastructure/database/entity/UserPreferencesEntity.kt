@@ -11,7 +11,9 @@ data class UserPreferencesEntity(
     val theme: String,
     val fontSize: Int,
     val defaultTtsEngine: String,
-    val crashReportingEnabled: Boolean,
+    // Plus lue depuis le retrait de Crashlytics (ADR-036) : garder la colonne évite de
+    // reconstruire la table, SQLite ne supprimant une colonne qu'à partir d'Android 14.
+    val crashReportingEnabled: Boolean = false,
     // Plus lue : l'interface suit la langue du téléphone. Garder la colonne évite
     // de reconstruire la table (Lot Interface anglaise, critique du plan, point 7).
     val language: String = "fr",

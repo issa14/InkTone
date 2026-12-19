@@ -8,9 +8,8 @@ plugins {
 // clientId/redirectUri OAuth Google fournis séparément par Issa,
 // jamais codés en dur.
 // Lus depuis local.properties (déjà gitignoré, comme keystore
-// .properties) : absents par défaut pour quiconque clone le dépôt,
-// exactement le même patron que `firebaseConfigured` dans
-// app/build.gradle.kts. Une valeur vide rend la configuration
+// .properties) : absents par défaut pour quiconque clone le dépôt.
+// Une valeur vide rend la configuration
 // manquante explicite (GoogleAuthConfig.isConfigured) plutôt que de
 // faire planter le build ou l'app silencieusement.
 val syncLocalProperties = Properties().apply {

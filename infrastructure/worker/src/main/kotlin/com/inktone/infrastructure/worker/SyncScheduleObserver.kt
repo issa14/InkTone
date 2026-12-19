@@ -11,8 +11,7 @@ import javax.inject.Singleton
 
 /**
  * Reflète en continu `UserPreferences.syncAutoEnabled`/`syncWifiOnly` sur
- * [SyncScheduler] (tâche 11.8) — même patron que
- * `CrashReportingConsentObserver` (`infrastructure/crashreporting`) :
+ * [SyncScheduler] (tâche 11.8) :
  * `app` ne peut pas nommer `PreferencesRepository`/`SyncScheduler`
  * (types `domain`) directement, cette classe vit dans `infrastructure`
  * (autorisé à dépendre de `domain`), `app` (`InkToneApplication

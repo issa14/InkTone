@@ -20,7 +20,7 @@ Le texte destiné à l'utilisateur final est [`PRIVACY.md`](../../PRIVACY.md)
 
 ## Principe
 
-La synchronisation, les catalogues et Crashlytics sont désactivés
+La synchronisation et les catalogues sont désactivés
 par défaut ou nécessitent une configuration explicite. Le téléchargement d'une
 voix est déclenché par l'utilisateur.
 
@@ -35,7 +35,7 @@ voix est déclenché par l'utilisateur.
 | Réglages (thèmes personnalisés, règles de prononciation) | **Oui si la synchronisation est activée** | **Oui — Google Drive ou le serveur WebDAV choisi** | `customThemes`, `pronunciationRules` (`BackupManager.buildPayload`). Les textes des règles sont inclus. |
 | Texte du livre en cours de narration | Non | Non | Les moteurs de la variante `play`, Sherpa-ONNX et voix système, sont locaux. |
 | Jetons OAuth et identifiants WebDAV/OPDS | Transmis pour authentifier les requêtes | **Oui — au service auquel ils donnent accès** | Chiffrés au repos sur l'appareil. WebDAV utilise HTTPS uniquement ; un catalogue OPDS personnalisé peut être en HTTP et l'UI affiche un avertissement non désactivable. |
-| Rapports de plantage | Optionnel, **opt-in** | Oui — Google (Firebase Crashlytics), si activé | `UserPreferences.crashReportingEnabled = false` par défaut. Sans activation, l'implémentation est un no-op (`CrashReporterModule`). |
+| Rapports de plantage et diagnostics | Non | Non | Aucun SDK de rapport de plantage ni d'analyse (ADR-036). Les rapports d'Android vitals sont collectés par Google Play lui-même, hors de la déclaration de l'app. |
 | Identifiants personnels (nom, e-mail de compte InkTone) | Non | Non | Aucun système de compte propre au projet. |
 | Position, identifiant publicitaire, contacts, photos | Non | Non | Aucune permission ni SDK correspondant (`AndroidManifest.xml`, `libs.versions.toml`). |
 
@@ -57,7 +57,6 @@ Recensés dans le code, pas de mémoire :
    et les redirections HTTPS vers HTTP ne sont pas suivies.
 4. **Catalogues OPDS** (aucun par défaut) — les seules adresses ajoutées
    par l'utilisateur (`feature/opds`, `OpdsDownloadWorker`).
-5. **Rapports de plantage** (opt-in) — Firebase Crashlytics.
 
 ## Chiffrement
 

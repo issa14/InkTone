@@ -78,7 +78,6 @@ sealed interface SettingsIntent {
     data class SelectNarrationLanguage(val language: ContentLanguage) : SettingsIntent
     data class SetDefaultTtsEngine(val engine: TtsEngineId) : SettingsIntent
     data class SetActiveVoiceProfileVoice(val voice: String) : SettingsIntent
-    data class SetCrashReportingEnabled(val enabled: Boolean) : SettingsIntent
     data class SetReduceMotion(val enabled: Boolean) : SettingsIntent
     data class SetDynamicColorEnabled(val enabled: Boolean) : SettingsIntent
     data class SetReadingRulerEnabled(val enabled: Boolean) : SettingsIntent

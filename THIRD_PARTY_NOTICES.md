@@ -87,7 +87,6 @@ amont, **à revérifier à la source avant toute distribution** :
 | Brotli (`org.brotli:dec`, Google) | décompression des polices WOFF 2 des livres | MIT |
 | Apache Commons Compress | extraction des archives `.tar.bz2` des modèles de voix | Apache-2.0 |
 | `desugar_jdk_libs` (Google) | rétroportage des API Java 8+ sur minSdk 26 | **GPL-2.0 avec exception Classpath** (dérivé d'OpenJDK) — l'exception couvre la liaison, aucune contamination du code applicatif |
-| Firebase Crashlytics (Google) | rapports de plantage, **opt-in** | SDK Apache-2.0 ; le service relève des conditions Firebase |
 
 Deux points à surveiller avant publication :
 

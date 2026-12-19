@@ -57,8 +57,7 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                 // Aucune config de signature n'existait : `assembleRelease`
                 // produisait un APK/AAB non signable. Lecture conditionnelle de
                 // `keystore.properties` (gitignore, absent par defaut pour
-                // quiconque clone le depot) — meme pattern que
-                // `firebaseConfigured` plus haut : sans le fichier, la release
+                // quiconque clone le depot) : sans le fichier, la release
                 // reste NON signee mais `./gradlew build` reste vert en CI.
                 // Ne jamais committer les secrets ; ne jamais afficher leurs
                 // valeurs (CLAUDE.md).
@@ -203,7 +202,7 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                     "infrastructure:database", "infrastructure:storage",
                     "infrastructure:parser", "infrastructure:tts",
                     "infrastructure:media", "infrastructure:worker",
-                    "infrastructure:crashreporting", "infrastructure:sync",
+                    "infrastructure:sync",
                     "infrastructure:opds",
                     "core:designsystem", "core:ui", "core:common",
                 ).forEach { add("implementation", project(":$it")) }

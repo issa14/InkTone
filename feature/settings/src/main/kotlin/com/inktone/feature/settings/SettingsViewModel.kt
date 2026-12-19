@@ -185,8 +185,6 @@ class SettingsViewModel @Inject constructor(
                 is SettingsIntent.SetDefaultTtsEngine -> setDefaultTtsEngine(intent.engine)
                 is SettingsIntent.SetActiveVoiceProfileVoice ->
                     updateActiveVoiceProfile { it.copy(voice = intent.voice) }
-                is SettingsIntent.SetCrashReportingEnabled ->
-                    preferencesRepository.update { it.copy(crashReportingEnabled = intent.enabled) }
                 is SettingsIntent.SetReduceMotion -> preferencesRepository.update { it.copy(reduceMotion = intent.enabled) }
                 is SettingsIntent.SetDynamicColorEnabled ->
                     preferencesRepository.update { it.copy(dynamicColorEnabled = intent.enabled) }

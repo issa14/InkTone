@@ -89,9 +89,6 @@
     <string name="settings_use_gradients_detail">Each book shows a color gradient instead of its cover.</string>
     <string name="settings_reset">Reset settings</string>
     <string name="settings_reset_detail">Your books and data aren\'t affected.</string>
-    <string name="settings_privacy">Privacy</string>
-    <string name="settings_crash_reports">Crash reports</string>
-    <string name="settings_crash_reports_detail">Sends only the error trace, the app version and the device model. Never the content of your books or your notes.</string>
     <string name="settings_import_backup_message">Bookmarks, notes and statistics from the file are added to yours. Reading positions, rules and themes from the file replace those on the device.</string>
     <string name="settings_import">Import</string>
     <string name="settings_clear_cache_message">%1$s of temporary files will be deleted. Your books, bookmarks and settings aren\'t affected.</string>

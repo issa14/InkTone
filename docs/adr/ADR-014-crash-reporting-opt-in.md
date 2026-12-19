@@ -1,6 +1,6 @@
 # ADR-014 : Crash reporting en opt-in explicite
 
-**Status :** Accepted
+**Status :** Superseded by ADR-036 (2026-12-19)
 **Date :** 2026-07-26
 
 ## Context

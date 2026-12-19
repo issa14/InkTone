@@ -34,7 +34,6 @@ include(":infrastructure:tts")
 include(":infrastructure:tts-edge")
 include(":infrastructure:media")
 include(":infrastructure:worker")
-include(":infrastructure:crashreporting")
 include(":infrastructure:sync")
 include(":infrastructure:opds")
 
