@@ -38,6 +38,8 @@ data class SettingsUiState(
     // Moteurs qui appliquent réellement l'intonation (TtsCapabilities
     // .pitchControl) : le curseur ne s'affiche que pour eux.
     val pitchEngines: Set<TtsEngineId> = emptySet(),
+    // Moteurs embarqués dans cette variante (Edge absent de `play`, ADR-035) : seuls proposés au choix.
+    val availableEngines: List<TtsEngineId> = emptyList(),
     // Maintenance des couvertures (audit UI P1-17, venue de la Bibliothèque) :
     // progression pendant la reconstruction, puis bilan de la dernière opération.
     val coverRegeneration: CoverProgress? = null,

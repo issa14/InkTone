@@ -118,7 +118,7 @@ Known and accepted open points:
 
 - **Instrumented tests do not execute in CI.** Room migrations, DAOs and Compose accessibility require an emulator or a physical device; they are run and verified manually before every sensitive merge. CI does **compile** them (the `assembleDebugAndroidTest` step), which keeps them runnable, and covers the build, JVM tests, architecture rules and the regression guards.
 - **The OAuth consent screen for Google Drive sync is in "Testing" state** on Google's side: refresh tokens expire after 7 days there. Moving it to Production is planned before the Play release.
-- **The Edge voices rely on an unofficial Microsoft API** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Never chosen by default, they may stop working without notice; some voices in the catalogue are already no longer rendered by the service.
+- **The Edge voices rely on an unofficial Microsoft API** ([ADR-024](docs/adr/ADR-024-edge-tts-optional-cloud-engine.md)). Never chosen by default, they may stop working without notice; some voices in the catalogue are already no longer rendered by the service. They are left out of the `play` variant published on the Play Store ([ADR-035](docs/adr/ADR-035-variante-play-sans-edge.md)).
 
 This repository enforces a strict rule: no document claims a feature is finished without the commit, file or test that proves it. To find out where things actually stand, read the code and `git log` — never a summary.
 
@@ -131,7 +131,7 @@ git clone https://github.com/issa14/InkTone.git
 cd InkTone
 # drop app/libs/sherpa-onnx-1.13.4.aar in place (see instructions above)
 ./gradlew build          # compile, unit tests, architecture rules
-./gradlew :app:installDebug
+./gradlew :app:installCompleteDebug
 ```
 
 JDK 17 required.

@@ -2,6 +2,8 @@ package com.inktone.infrastructure.tts.di
 
 import com.inktone.domain.model.TtsEngineId
 import com.inktone.domain.repository.PronunciationRuleRepository
+import com.inktone.domain.service.EdgeServiceStatus
+import com.inktone.domain.service.EdgeServiceStatusSource
 import com.inktone.domain.service.PronunciationRuleApplier
 import com.inktone.domain.service.TtsCapabilityCatalog
 import com.inktone.domain.service.TtsEngine
@@ -41,6 +43,10 @@ abstract class TtsModule {
     @Multibinds
     abstract fun optionalEngines(): Set<TtsEngine>
 
+    /** État du service Edge, fourni avec son moteur ; vide sans lui. */
+    @Multibinds
+    abstract fun edgeServiceStatusSources(): Set<EdgeServiceStatusSource>
+
     @Binds
     @OfflineTtsEngine
     abstract fun bindOfflineTtsEngine(impl: FallbackTtsEngine): TtsEngine
@@ -66,6 +72,12 @@ abstract class TtsModule {
         @EdgeEngine
         fun provideEdgeEngine(engines: Set<@JvmSuppressWildcards TtsEngine>): TtsEngine? =
             engines.firstOrNull { it.id == TtsEngineId.EDGE_TTS }
+
+        // Sans Edge embarqué (variante play, ADR-035), un profil Edge hérité se lit hors ligne
+        // et le lecteur le dit, comme lorsqu'Edge est coupée à distance.
+        @Provides
+        fun provideEdgeServiceStatusSource(sources: Set<@JvmSuppressWildcards EdgeServiceStatusSource>): EdgeServiceStatusSource =
+            sources.firstOrNull() ?: EdgeServiceStatusSource { EdgeServiceStatus(enabled = false) }
 
         @Provides
         @Singleton

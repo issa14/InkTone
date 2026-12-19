@@ -4,10 +4,15 @@
 Toute case cochée ci-dessous doit rester traçable à un fichier précis
 (`CLAUDE.md` §« le code fait foi »).
 
-> Les transmissions vers Google Drive, WebDAV, Microsoft Edge-TTS et les
-> catalogues choisis par l'utilisateur sont des transferts vers ces services,
-> même si leur activation est volontaire et que l'espace de synchronisation
-> appartient à l'utilisateur.
+> Les transmissions vers Google Drive, WebDAV et les catalogues choisis par
+> l'utilisateur sont des transferts vers ces services, même si leur activation
+> est volontaire et que l'espace de synchronisation appartient à l'utilisateur.
+
+**Ce formulaire décrit la variante `play`**, la seule publiée sur le Play Store
+(ADR-035) : elle ne compile pas `infrastructure/tts-edge`, donc aucune voix
+Edge et aucun transfert vers Microsoft. La variante `complete`, distribuée hors
+Play Store, ajoute la voix cloud Edge-TTS : voir la section « Variante
+`complete` » en fin de document.
 
 Le texte destiné à l'utilisateur final est [`PRIVACY.md`](../../PRIVACY.md)
 (racine du dépôt, lié depuis l'écran À propos —
@@ -15,7 +20,7 @@ Le texte destiné à l'utilisateur final est [`PRIVACY.md`](../../PRIVACY.md)
 
 ## Principe
 
-La synchronisation, les catalogues, Edge-TTS et Crashlytics sont désactivés
+La synchronisation, les catalogues et Crashlytics sont désactivés
 par défaut ou nécessitent une configuration explicite. Le téléchargement d'une
 voix est déclenché par l'utilisateur.
 
@@ -28,7 +33,7 @@ voix est déclenché par l'utilisateur.
 | Progression et statistiques de lecture | **Oui si la synchronisation est activée** | **Oui — Google Drive ou le serveur WebDAV choisi** | `readingStates` et `readingSessions` (`BackupManager.buildPayload`). Hors synchronisation, ces données restent locales. |
 | Identifiants de publications et suppressions | **Oui si la synchronisation est activée** | **Oui — Google Drive ou le serveur WebDAV choisi** | Identifiants locaux, empreintes SHA-256 des fichiers et marqueurs de suppression (`publications`, `deletions` dans `BackupPayload`). Aucun fichier complet n'est transmis. |
 | Réglages (thèmes personnalisés, règles de prononciation) | **Oui si la synchronisation est activée** | **Oui — Google Drive ou le serveur WebDAV choisi** | `customThemes`, `pronunciationRules` (`BackupManager.buildPayload`). Les textes des règles sont inclus. |
-| Texte du livre en cours de narration | **Oui si Edge-TTS est activé** | **Oui — Microsoft** | `EdgeTtsClient` ouvre `wss://speech.platform.bing.com/...` et envoie le texte à synthétiser. Les moteurs Sherpa-ONNX et voix système sont locaux. |
+| Texte du livre en cours de narration | Non | Non | Les moteurs de la variante `play`, Sherpa-ONNX et voix système, sont locaux. |
 | Jetons OAuth et identifiants WebDAV/OPDS | Transmis pour authentifier les requêtes | **Oui — au service auquel ils donnent accès** | Chiffrés au repos sur l'appareil. WebDAV utilise HTTPS uniquement ; un catalogue OPDS personnalisé peut être en HTTP et l'UI affiche un avertissement non désactivable. |
 | Rapports de plantage | Optionnel, **opt-in** | Oui — Google (Firebase Crashlytics), si activé | `UserPreferences.crashReportingEnabled = false` par défaut. Sans activation, l'implémentation est un no-op (`CrashReporterModule`). |
 | Identifiants personnels (nom, e-mail de compte InkTone) | Non | Non | Aucun système de compte propre au projet. |
@@ -52,12 +57,7 @@ Recensés dans le code, pas de mémoire :
    et les redirections HTTPS vers HTTP ne sont pas suivies.
 4. **Catalogues OPDS** (aucun par défaut) — les seules adresses ajoutées
    par l'utilisateur (`feature/opds`, `OpdsDownloadWorker`).
-5. **Voix cloud Edge-TTS** (opt-in) — `speech.platform.bing.com`
-   (`EdgeTtsClient`). Quand Edge est sélectionné, l'app consulte aussi un
-   Gist public hébergé sur `gist.githubusercontent.com`, au plus une fois par
-   jour, pour lire l'état du service. Cette requête ne transmet pas le texte
-   du livre.
-6. **Rapports de plantage** (opt-in) — Firebase Crashlytics.
+5. **Rapports de plantage** (opt-in) — Firebase Crashlytics.
 
 ## Chiffrement
 
@@ -87,7 +87,17 @@ données locales, pas les données distantes.
 
 ## Permission `INTERNET`
 
-Déclarée (Tâche 9.2.2) et nécessaire aux accès réseau listés ci-dessus, y compris la lecture de l'état
-Edge sur Gist lorsqu'Edge est sélectionné.
+Déclarée (Tâche 9.2.2) et nécessaire aux accès réseau listés ci-dessus.
 Aucune permission de stockage large : `MANAGE_EXTERNAL_STORAGE` est
 interdite et vérifiée en CI (K5, `scripts/check-no-manage-external-storage.sh`).
+
+## Variante `complete` (hors Play Store)
+
+Elle ajoute la voix cloud Edge-TTS (opt-in, ADR-024) :
+
+- **Texte du livre en cours de narration** : collecté et partagé avec Microsoft
+  quand Edge est sélectionné. `EdgeTtsClient` ouvre
+  `wss://speech.platform.bing.com/...` et envoie le texte à synthétiser.
+- **État du service** : l'app consulte aussi un Gist public hébergé sur
+  `gist.githubusercontent.com`, au plus une fois par jour. Cette requête ne
+  transmet pas le texte du livre.

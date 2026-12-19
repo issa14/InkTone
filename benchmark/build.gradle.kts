@@ -14,6 +14,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Mesures et profil de référence sur la variante d'Issa ; `play` n'en a pas (ADR-035).
+        missingDimensionStrategy("distribution", "complete")
         // P3 (plan polissage Pareto) — le suppressErrors=DEBUGGABLE qui
         // masquait la mesure sur un build debogable est retire : :app
         // expose desormais un build type `benchmark` non debuggable (voir

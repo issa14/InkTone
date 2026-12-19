@@ -46,7 +46,7 @@ WebDAV, et ne révoque pas l'autorisation Google côté serveur.
 Les fichiers complets de vos livres restent là où vous les avez rangés :
 InkTone les lit, ne les déplace pas et ne les téléverse jamais. Toutefois,
 la synchronisation peut transmettre les courts extraits et contextes décrits
-ci-dessous ; Edge-TTS transmet le texte lu si vous choisissez cette voix.
+ci-dessous ; Edge-TTS, hors Play Store, transmet le texte lu si vous choisissez cette voix.
 
 ## 3. Connexions réseau
 
@@ -112,7 +112,10 @@ avertissement non désactivable, mais le trafic vers ce catalogue n'est pas
 chiffré : n'utilisez ce mode que pour un serveur de confiance sur votre réseau
 local. Préférez HTTPS, surtout si vous fournissez des identifiants.
 
-### 3.4 Voix cloud Edge-TTS (désactivée par défaut)
+### 3.4 Voix cloud Edge-TTS (désactivée par défaut, hors Play Store)
+
+La version publiée sur le Play Store ne contient pas ce moteur. Seule la
+version distribuée en dehors du Play Store le propose.
 
 Ce moteur optionnel s'appuie sur un service Microsoft
 (`speech.platform.bing.com`). **Si vous l'activez, le texte à lire est envoyé à

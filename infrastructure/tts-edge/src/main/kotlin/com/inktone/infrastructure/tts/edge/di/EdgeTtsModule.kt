@@ -23,5 +23,6 @@ abstract class EdgeTtsModule {
     abstract fun bindEdgeTtsEngine(impl: EdgeTtsEngine): TtsEngine
 
     @Binds
+    @IntoSet
     abstract fun bindEdgeServiceStatusSource(impl: EdgeServiceStatusStore): EdgeServiceStatusSource
 }

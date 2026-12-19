@@ -80,10 +80,6 @@ android {
         }
     }
 
-    // Le build `benchmark` embarque le même Baseline Profile que la release : sans lui,
-    // les mesures portent sur du code interprété que l'app publiée n'exécute pas.
-    sourceSets.getByName("benchmark").baselineProfiles.srcDir("src/release/generated/baselineProfiles")
-
     // Tache 9.3 : trouve par la mesure reelle de la taille de l'AAB
     // (196 Mo, tres au-dessus du budget Blueprint §11.2 <= 60 Mo) -
     // libonnxruntime.so pese ~20-33 Mo PAR ABI et etait embarque pour
@@ -166,7 +162,10 @@ dependencies {
 // build : par défaut le plugin câble `generateBaselineProfile` (donc
 // `connectedNonMinified*AndroidTest`) dans `check`/`build`, ce qui fait échouer
 // `./gradlew build` sans appareil. La génération reste manuelle
-// (`./gradlew :app:generateReleaseBaselineProfile`, appareil requis).
+// (`./gradlew :app:generateBaselineProfile`, appareil requis).
+// mergeIntoMain : le profil va dans `src/main`, que toutes les variantes lisent ; `play`
+// (ADR-035) et le build `benchmark` publient et mesurent ainsi le même code précompilé.
 baselineProfile {
     automaticGenerationDuringBuild = false
+    mergeIntoMain = true
 }

@@ -112,6 +112,18 @@ class SettingsViewModelTest {
         playbackSession,
     )
 
+    // ADR-035 : la variante play n'embarque pas Edge, le sélecteur ne le propose pas.
+    @Test
+    fun `seuls les moteurs embarques sont proposes au choix`() = runTest {
+        val vm = viewModel(
+            ttsCapabilityCatalog = FakeTtsCapabilityCatalog(
+                installedEngines = setOf(TtsEngineId.SHERPA_ONNX, TtsEngineId.ANDROID_NATIVE),
+            ),
+        )
+
+        assertEquals(listOf(TtsEngineId.SHERPA_ONNX, TtsEngineId.ANDROID_NATIVE), vm.state.value.availableEngines)
+    }
+
     @Test
     fun `l intonation n est proposee que pour les moteurs qui l appliquent`() = runTest {
         // Audit UX A16 : le curseur s'affichait quel que soit le moteur.

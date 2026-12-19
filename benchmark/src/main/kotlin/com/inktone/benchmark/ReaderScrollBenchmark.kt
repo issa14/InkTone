@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
  * sa bibliothèque. Procédure sûre, l'app installée en mise à jour :
  *
  * ```
- * ./gradlew :app:installBenchmark :benchmark:assembleBenchmarkBenchmark
+ * ./gradlew :app:installCompleteBenchmark :benchmark:assembleBenchmarkBenchmark
  * adb install -r -t benchmark/build/outputs/apk/benchmarkBenchmark/benchmark-benchmarkBenchmark.apk
  * adb shell am instrument -w -e class com.inktone.benchmark.ReaderScrollBenchmark \
  *   com.inktone.benchmark/androidx.test.runner.AndroidJUnitRunner

@@ -275,8 +275,8 @@ bandeau de diagnostic visible, TopAppBar affichant l'état courant.
 #### 4. Build et déploiement
 
 ```bash
-./gradlew :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleCompleteDebug
+adb install -r app/build/outputs/apk/complete/debug/app-complete-debug.apk
 adb shell am start -n com.inktone.app/.MainActivity
 ```
 

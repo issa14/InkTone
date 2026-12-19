@@ -142,6 +142,7 @@ fun SettingsScreen(
                 isPreviewing = state.isPreviewing,
                 previewError = state.previewError,
                 pitchEngines = state.pitchEngines,
+                availableEngines = state.availableEngines,
                 coverRegeneration = state.coverRegeneration,
                 coverStatus = state.coverStatus,
                 watchedFolder = watchedFolder,
@@ -175,6 +176,7 @@ internal fun SettingsContent(
     isPreviewing: Boolean = false,
     previewError: UiText? = null,
     pitchEngines: Set<TtsEngineId> = emptySet(),
+    availableEngines: List<TtsEngineId> = emptyList(),
     coverRegeneration: CoverProgress? = null,
     coverStatus: UiText? = null,
     watchedFolder: WatchedFolderUiState = WatchedFolderUiState(),
@@ -487,7 +489,7 @@ internal fun SettingsContent(
         if (showEnginePicker) {
             PickerDialog(
                 title = stringResource(R.string.settings_voice_type),
-                options = TtsEngineId.entries.filter { it != TtsEngineId.PIPER },
+                options = availableEngines,
                 selected = selectedEngine,
                 label = { stringResource(ttsEngineLabel(it)) },
                 onSelect = { onIntent(SettingsIntent.SetDefaultTtsEngine(it)); showEnginePicker = false },

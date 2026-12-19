@@ -62,6 +62,17 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                 // reste NON signee mais `./gradlew build` reste vert en CI.
                 // Ne jamais committer les secrets ; ne jamais afficher leurs
                 // valeurs (CLAUDE.md).
+                // ADR-035 : `complete` embarque Edge TTS (API Microsoft non officielle) ; `play`,
+                // la variante publiée sur le Play Store, ne le compile pas du tout.
+                flavorDimensions += DISTRIBUTION
+                productFlavors {
+                    create("complete") {
+                        dimension = DISTRIBUTION
+                        isDefault = true
+                    }
+                    create("play") { dimension = DISTRIBUTION }
+                }
+
                 val keystoreProperties = Properties().apply {
                     val file = rootProject.file("keystore.properties")
                     if (file.exists()) file.inputStream().use { load(it) }
@@ -190,12 +201,13 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                     "feature:opds",
                     "data",
                     "infrastructure:database", "infrastructure:storage",
-                    "infrastructure:parser", "infrastructure:tts", "infrastructure:tts-edge",
+                    "infrastructure:parser", "infrastructure:tts",
                     "infrastructure:media", "infrastructure:worker",
                     "infrastructure:crashreporting", "infrastructure:sync",
                     "infrastructure:opds",
                     "core:designsystem", "core:ui", "core:common",
                 ).forEach { add("implementation", project(":$it")) }
+                add("completeImplementation", project(":infrastructure:tts-edge"))
 
                 add("implementation", "com.google.dagger:hilt-android:2.52")
                 add("ksp", "com.google.dagger:hilt-android-compiler:2.52")
@@ -244,6 +256,11 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
             // jour publiée : son rapport de dépendances (exigé par la Play
             // Console) reste intact.
             extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+                // `play` ne sert qu'à publier et à vérifier la publication : ni mesures ni profil
+                // de référence, que `complete` produit (et le build complet garde sa taille).
+                beforeVariants(selector().withFlavor(DISTRIBUTION to "play")) { variantBuilder ->
+                    if (variantBuilder.buildType !in setOf("debug", "release")) variantBuilder.enable = false
+                }
                 beforeVariants(selector().all()) { variantBuilder ->
                     if (variantBuilder.name != "release") {
                         variantBuilder.dependenciesInfo.includedInApk = false
@@ -254,3 +271,5 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
         }
     }
 }
+
+private const val DISTRIBUTION = "distribution"

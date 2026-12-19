@@ -100,6 +100,7 @@ class SettingsViewModel @Inject constructor(
             pitchEngines = TtsEngineId.entries
                 .filter { ttsCapabilityCatalog.capabilitiesOf(it)?.pitchControl == true }
                 .toSet(),
+            availableEngines = TtsEngineId.entries.filter { ttsCapabilityCatalog.capabilitiesOf(it) != null },
         ),
     )
     private var previewJob: Job? = null
