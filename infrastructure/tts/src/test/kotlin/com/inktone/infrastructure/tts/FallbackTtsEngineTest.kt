@@ -117,6 +117,25 @@ class FallbackTtsEngineTest {
         assertEquals(TtsEngineId.SHERPA_ONNX, engine.id)
     }
 
+    /** Voix installée pendant que le lecteur restait ouvert : la narration suivante la reprend. */
+    @Test
+    fun la_frontiere_de_narration_suivante_retente_le_palier_2() = runTest {
+        val primary = FakeTtsEngine(TtsEngineId.SHERPA_ONNX, capabilities(wordTimestamps = false), shouldFail = true)
+        val fallback = FakeTtsEngine(TtsEngineId.ANDROID_NATIVE, capabilities(wordTimestamps = true))
+        val engine = FallbackTtsEngine(primary, fallback)
+
+        engine.synthesize(sentence, voiceProfile)
+        primary.shouldFail = false
+        engine.synthesize(sentence, voiceProfile)
+        assertEquals("entre deux frontières, la voix ne change pas", 1, primary.callCount)
+
+        engine.onNarrationBoundary()
+        engine.synthesize(sentence, voiceProfile)
+
+        assertEquals(2, primary.callCount)
+        assertEquals(TtsEngineId.SHERPA_ONNX, engine.id)
+    }
+
     /**
      * Bug réel corrigé (audit UX D41) : la chaîne offline essayait toujours
      * Sherpa-ONNX d'abord, quel que soit le moteur du profil. « Voix

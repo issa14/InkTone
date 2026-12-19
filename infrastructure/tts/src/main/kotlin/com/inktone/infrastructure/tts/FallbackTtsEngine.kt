@@ -22,9 +22,11 @@ import javax.inject.Singleton
  * natif), bascule vers `AndroidNativeTtsEngine` plutôt que de crasher ou
  * d'interrompre la lecture (Blueprint §8.12, jamais d'interruption
  * brutale). Une fois un échec observé, reste sur le Palier 1 pour les
- * phrases suivantes, jusqu'au prochain [warmUp] — cohérent avec la « détection
- * au runtime » déjà actée par ADR-021 : inutile de retenter le Palier 2
- * phrase par phrase si le device/modèle ne le supporte pas.
+ * phrases suivantes, jusqu'au prochain [warmUp] ou à la prochaine frontière de
+ * narration ([onNarrationBoundary]) — cohérent avec la « détection au runtime »
+ * déjà actée par ADR-021 : inutile de retenter le Palier 2 phrase par phrase si
+ * le device/modèle ne le supporte pas. La frontière suffit à reprendre une voix
+ * installée pendant que le lecteur restait ouvert.
  *
  * `capabilities`/`id` reflètent TOUJOURS le moteur réellement actif,
  * jamais figés à la construction — §8.9 ("un moteur ne fait jamais
@@ -112,6 +114,12 @@ class FallbackTtsEngine @Inject constructor(
         fallenBack = false
         primary.warmUp(language)
         fallback.warmUp(language)
+    }
+
+    override fun onNarrationBoundary() {
+        fallenBack = false
+        primary.onNarrationBoundary()
+        fallback.onNarrationBoundary()
     }
 
     private companion object {
