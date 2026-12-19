@@ -1,6 +1,6 @@
 # Politique de confidentialité — InkTone
 
-**Dernière mise à jour : 11 décembre 2026 · Version 1.1.1**
+**Dernière mise à jour : 19 décembre 2026**
 
 InkTone est un lecteur d'ebooks avec synthèse vocale, conçu pour fonctionner
 sans connexion. Ce document décrit précisément ce que l'application collecte,
@@ -36,6 +36,7 @@ l'application, et n'est jamais transmis sans action de votre part :
 | Bibliothèque | titres, auteurs, séries, étiquettes, couvertures des livres importés |
 | Position de lecture | chapitre et emplacement exact dans le texte, par ouvrage |
 | Signets, annotations, surlignages | vos marques et leurs notes |
+| Notes libres | les notes que vous rédigez, et les citations qu'elles reprennent |
 | Statistiques de lecture | durées de lecture et d'écoute, séries de jours, horaires d'activité |
 | Réglages | thème, taille du texte, voix, vitesse, règles de prononciation |
 
@@ -154,10 +155,12 @@ nulle part.
 
 | Permission | Pourquoi |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS, utiliser Edge-TTS ou envoyer un rapport de plantage opt-in |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS ou, hors Play Store, utiliser Edge-TTS |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | poursuivre la narration écran éteint |
+| `FOREGROUND_SERVICE_DATA_SYNC` | poursuivre le téléchargement et l'installation d'une voix hors de l'application |
 | `POST_NOTIFICATIONS` | afficher les contrôles de lecture et la progression d'un import |
 | `WAKE_LOCK` | empêcher la mise en veille pendant la narration |
+| `VIBRATE` | confirmer d'une courte vibration la secousse qui prolonge le minuteur de sommeil |
 | `RECEIVE_BOOT_COMPLETED` | replanifier les tâches différées après un redémarrage |
 
 InkTone ne demande **aucune** permission d'accès aux contacts, à la
