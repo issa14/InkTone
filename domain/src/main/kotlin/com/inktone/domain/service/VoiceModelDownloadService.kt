@@ -26,6 +26,12 @@ interface VoiceModelDownloadService : ReplacedVoiceSource {
      */
     fun installVoiceModel(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress>
 
+    /** Téléchargement de [language] arrêté avec des octets déjà reçus, que la reprise garde ; `null` sinon. */
+    fun pausedDownload(language: ContentLanguage = ContentLanguage.FRENCH): VoiceDownloadProgress.Paused?
+
+    /** Efface les octets reçus pour [language] : après une annulation, tout repart de zéro. */
+    fun discardDownload(language: ContentLanguage = ContentLanguage.FRENCH)
+
     /**
      * Lot 20 — vrai si la voix neuronale de [language] est **réellement installée et
      * exploitable** (modèles TTS + alignement CTC présents et prêts).
@@ -52,6 +58,8 @@ sealed interface VoiceDownloadProgress {
     /** Téléchargement accepté, en attente d'un réseau non facturé (Wi-Fi) ; état de l'ordonnanceur seulement. */
     data object WaitingForUnmeteredNetwork : VoiceDownloadProgress
     data class InProgress(val bytesDownloaded: Long, val totalBytes: Long) : VoiceDownloadProgress
+    /** Arrêté par la lectrice ; la reprise repart de [bytesDownloaded]. */
+    data class Paused(val bytesDownloaded: Long, val totalBytes: Long) : VoiceDownloadProgress
     /** Archives téléchargées, décompression en cours : plusieurs minutes, sans progression mesurable. */
     data object Installing : VoiceDownloadProgress
     data object Complete : VoiceDownloadProgress

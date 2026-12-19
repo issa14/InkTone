@@ -111,6 +111,8 @@ sealed interface SettingsIntent {
     // Retour Issa (vérification device) : le téléchargement doit pouvoir
     // être annulé en cours de route, pas seulement lancé.
     object CancelVoiceDownload : SettingsIntent
+    /** Arrête le téléchargement en gardant ce qui est reçu ; `StartVoiceDownload` le reprend. */
+    object PauseVoiceDownload : SettingsIntent
     // Conservé pour compatibilité — remplacé fonctionnellement par SetAccessibilityPreset
     object ApplyAccessibilityPreset : SettingsIntent
 

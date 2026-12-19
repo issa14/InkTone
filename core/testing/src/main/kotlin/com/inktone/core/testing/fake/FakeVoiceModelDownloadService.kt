@@ -14,11 +14,21 @@ class FakeVoiceModelDownloadService(
     private val installed: Boolean = true,
     private val replacedVoice: Boolean = false,
     private val alignmentInstalled: Boolean = installed,
+    /** Octets déjà reçus d'un téléchargement arrêté, effacés par [discardDownload]. */
+    private var paused: VoiceDownloadProgress.Paused? = null,
 ) : VoiceModelDownloadService {
+    var discardCount = 0
+        private set
+
     override fun downloadVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> =
         flowOf(*progressSequence.toTypedArray())
     override fun installVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> =
         flowOf(VoiceDownloadProgress.Installing, VoiceDownloadProgress.Complete)
+    override fun pausedDownload(language: ContentLanguage): VoiceDownloadProgress.Paused? = paused
+    override fun discardDownload(language: ContentLanguage) {
+        discardCount++
+        paused = null
+    }
     override fun isVoiceInstalled(language: ContentLanguage): Boolean = installed
     override fun hasReplacedVoice(language: ContentLanguage): Boolean = replacedVoice
     override fun isAlignmentInstalled(): Boolean = alignmentInstalled

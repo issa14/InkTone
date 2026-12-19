@@ -263,6 +263,7 @@ internal fun SettingsContent(
                 onStart = { onIntent(SettingsIntent.StartVoiceDownload) },
                 onStartOnMobileData = { onIntent(SettingsIntent.StartVoiceDownloadOnMobileData) },
                 onCancel = { onIntent(SettingsIntent.CancelVoiceDownload) },
+                onPause = { onIntent(SettingsIntent.PauseVoiceDownload) },
             )
             // Lot 6 — vitesse : même cible VoiceProfile.speed que le panneau Voix du lecteur (Tâche 3d).
             InkToneSlider(
@@ -689,6 +690,7 @@ private fun VoiceDownloadRow(
     onStart: () -> Unit,
     onStartOnMobileData: () -> Unit,
     onCancel: () -> Unit,
+    onPause: () -> Unit,
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
     val english = language == ContentLanguage.ENGLISH
@@ -701,6 +703,12 @@ private fun VoiceDownloadRow(
                 is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
                     stringResource(
                         R.string.settings_download_progress,
+                        megabytesText(progress.bytesDownloaded),
+                        megabytesText(progress.totalBytes),
+                    )
+                is com.inktone.domain.service.VoiceDownloadProgress.Paused ->
+                    stringResource(
+                        R.string.settings_download_paused,
                         megabytesText(progress.bytesDownloaded),
                         megabytesText(progress.totalBytes),
                     )
@@ -731,8 +739,23 @@ private fun VoiceDownloadRow(
                     }
                 }
             is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
-                OutlinedButton(onClick = onCancel) {
-                    Text(stringResource(R.string.settings_cancel_download))
+                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+                    OutlinedButton(onClick = onPause) {
+                        Text(stringResource(R.string.settings_pause_download))
+                    }
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.settings_cancel_download))
+                    }
+                }
+            // La reprise repart des octets reçus, sans redemander l'accord déjà donné.
+            is com.inktone.domain.service.VoiceDownloadProgress.Paused ->
+                Row(horizontalArrangement = Arrangement.spacedBy(InkToneSpacing.sm)) {
+                    OutlinedButton(onClick = onStart) {
+                        Text(stringResource(R.string.settings_resume_download))
+                    }
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.settings_cancel_download))
+                    }
                 }
             // Plusieurs minutes sans progression mesurable : la barre dit que le travail avance.
             com.inktone.domain.service.VoiceDownloadProgress.Installing ->

@@ -575,6 +575,25 @@ class SettingsViewModelTest {
         assertEquals(null, vm.state.value.voiceDownloadProgress)
     }
 
+    @Test
+    fun `PauseVoiceDownload arrete la tache de fond et affiche la pause`() = runTest {
+        val scheduler = FakeVoiceModelDownloadScheduler()
+        val vm = viewModel(
+            voiceModelDownloadService = FakeVoiceModelDownloadService(emptyList(), installed = false),
+            voiceModelDownloadScheduler = scheduler,
+        )
+        scheduler.progressFlow.value = com.inktone.domain.service.VoiceDownloadProgress.InProgress(50, 100)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onIntent(SettingsIntent.PauseVoiceDownload)
+        scheduler.progressFlow.value = com.inktone.domain.service.VoiceDownloadProgress.Paused(50, 100)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, scheduler.pauseCount)
+        assertEquals(0, scheduler.cancelCount)
+        assertEquals(com.inktone.domain.service.VoiceDownloadProgress.Paused(50, 100), vm.state.value.voiceDownloadProgress)
+    }
+
     // ADR-031 : un ancien utilisateur d'upmc a l'alignement mais pas siwis ; seule la voix reste à télécharger.
     @Test
     fun `l alignement deja installe est signale meme sans voix installee`() = runTest {

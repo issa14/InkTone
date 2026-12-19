@@ -127,6 +127,9 @@
     <string name="settings_english_voice_offer">English natural voice (Kristin) · %1$s</string>
     <string name="settings_natural_voice_offer">Natural voice (Siwis) · %1$s</string>
     <string name="settings_cancel_download">Cancel download</string>
+    <string name="settings_download_paused">Paused: %1$s / %2$s</string>
+    <string name="settings_pause_download">Pause</string>
+    <string name="settings_resume_download">Resume</string>
     <string name="settings_natural_voice_missing">The natural voice is not installed: the device voice reads instead.</string>
     <string name="settings_voice_not_installed">%1$s · not installed</string>
     <string name="settings_download_waiting_wifi">Waiting for Wi-Fi. The download will start on its own.</string>

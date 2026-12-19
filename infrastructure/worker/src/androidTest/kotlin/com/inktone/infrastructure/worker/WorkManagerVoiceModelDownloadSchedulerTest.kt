@@ -13,6 +13,7 @@ import androidx.work.impl.WorkManagerImpl
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
+import com.inktone.core.testing.fake.FakeVoiceModelDownloadService
 import com.inktone.domain.service.VoiceDownloadProgress
 import com.inktone.domain.valueobject.ContentLanguage
 import kotlinx.coroutines.flow.first
@@ -40,7 +41,7 @@ class WorkManagerVoiceModelDownloadSchedulerTest {
 
     @Test
     fun start_attend_un_reseau_non_facture_et_le_signale() = runBlocking {
-        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager)
+        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager, FakeVoiceModelDownloadService(installed = false))
 
         scheduler.start(ContentLanguage.FRENCH)
 
@@ -50,7 +51,7 @@ class WorkManagerVoiceModelDownloadSchedulerTest {
 
     @Test
     fun accord_pour_le_reseau_mobile_remplace_le_travail_en_attente() = runBlocking {
-        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager)
+        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager, FakeVoiceModelDownloadService(installed = false))
         scheduler.start(ContentLanguage.FRENCH)
 
         scheduler.start(ContentLanguage.FRENCH, allowMetered = true)
@@ -60,8 +61,23 @@ class WorkManagerVoiceModelDownloadSchedulerTest {
     }
 
     @Test
+    fun la_pause_garde_les_octets_recus_et_l_annulation_les_efface() = runBlocking {
+        val service = FakeVoiceModelDownloadService(installed = false, paused = VoiceDownloadProgress.Paused(84, 169))
+        val scheduler = WorkManagerVoiceModelDownloadScheduler(workManager, service)
+        scheduler.start(ContentLanguage.FRENCH)
+
+        scheduler.pause(ContentLanguage.FRENCH)
+        assertEquals(VoiceDownloadProgress.Paused(84, 169), scheduler.progress(ContentLanguage.FRENCH).first())
+        assertEquals(0, service.discardCount)
+
+        scheduler.cancel(ContentLanguage.FRENCH)
+        assertEquals(1, service.discardCount)
+        assertEquals(null, scheduler.progress(ContentLanguage.FRENCH).first())
+    }
+
+    @Test
     fun l_installation_suit_le_telechargement_sans_contrainte_reseau() {
-        WorkManagerVoiceModelDownloadScheduler(workManager).start(ContentLanguage.FRENCH)
+        WorkManagerVoiceModelDownloadScheduler(workManager, FakeVoiceModelDownloadService(installed = false)).start(ContentLanguage.FRENCH)
 
         assertEquals(NetworkType.UNMETERED, requiredNetwork())
         assertEquals(NetworkType.NOT_REQUIRED, requiredNetwork(WorkManagerVoiceModelDownloadScheduler.TAG_INSTALL))

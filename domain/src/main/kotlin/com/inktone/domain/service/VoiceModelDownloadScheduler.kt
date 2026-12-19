@@ -17,8 +17,11 @@ interface VoiceModelDownloadScheduler {
      */
     fun start(language: ContentLanguage = ContentLanguage.FRENCH, allowMetered: Boolean = false)
 
-    /** Annule le téléchargement en cours de la voix de [language]. */
+    /** Annule le téléchargement de la voix de [language] et efface ce qui en était reçu. */
     fun cancel(language: ContentLanguage = ContentLanguage.FRENCH)
+
+    /** Arrête le téléchargement de la voix de [language] en gardant ce qui est reçu ; [start] le reprend. */
+    fun pause(language: ContentLanguage = ContentLanguage.FRENCH)
 
     /** Progression du dernier téléchargement de la voix de [language], `null` si aucun n'est en cours ni n'a abouti. */
     fun progress(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress?>

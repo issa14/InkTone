@@ -15,6 +15,8 @@ class FakeVoiceModelDownloadScheduler : VoiceModelDownloadScheduler {
         private set
     var cancelCount = 0
         private set
+    var pauseCount = 0
+        private set
 
     var lastLanguage: ContentLanguage? = null
         private set
@@ -30,5 +32,9 @@ class FakeVoiceModelDownloadScheduler : VoiceModelDownloadScheduler {
 
     override fun cancel(language: ContentLanguage) {
         cancelCount++
+    }
+
+    override fun pause(language: ContentLanguage) {
+        pauseCount++
     }
 }

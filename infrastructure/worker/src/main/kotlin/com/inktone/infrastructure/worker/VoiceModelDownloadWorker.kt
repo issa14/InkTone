@@ -45,7 +45,8 @@ class VoiceModelDownloadWorker @AssistedInject constructor(
                 VoiceDownloadProgress.Complete -> result = Result.success()
                 is VoiceDownloadProgress.Failed -> result = Result.failure(workDataOf(KEY_ERROR to progress.message))
                 // Propres à l'ordonnanceur ou à l'installation : le téléchargement ne les émet pas.
-                VoiceDownloadProgress.WaitingForUnmeteredNetwork, VoiceDownloadProgress.Installing -> Unit
+                VoiceDownloadProgress.WaitingForUnmeteredNetwork, VoiceDownloadProgress.Installing,
+                is VoiceDownloadProgress.Paused -> Unit
             }
         }
         return result

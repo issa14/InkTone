@@ -10,7 +10,10 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.inktone.domain.service.VoiceDownloadProgress
 import com.inktone.domain.service.VoiceModelDownloadScheduler
+import com.inktone.domain.service.VoiceModelDownloadService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +21,7 @@ import javax.inject.Singleton
 @Singleton
 class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
     private val workManager: WorkManager,
+    private val downloadService: VoiceModelDownloadService,
 ) : VoiceModelDownloadScheduler {
 
     override fun start(language: ContentLanguage, allowMetered: Boolean) {
@@ -40,12 +44,21 @@ class WorkManagerVoiceModelDownloadScheduler @Inject constructor(
         workManager.beginUniqueWork(workName(language), policy, download).then(install).enqueue()
     }
 
+    // Effacé avant l'arrêt : l'état du travail annulé ne doit pas trouver de morceau et passer pour une pause.
     override fun cancel(language: ContentLanguage) {
+        downloadService.discardDownload(language)
         workManager.cancelUniqueWork(workName(language))
     }
 
+    override fun pause(language: ContentLanguage) {
+        workManager.cancelUniqueWork(workName(language))
+    }
+
+    // Sans travail actif, les octets déjà reçus disent une pause, y compris après un redémarrage.
     override fun progress(language: ContentLanguage): Flow<VoiceDownloadProgress?> =
-        workManager.getWorkInfosForUniqueWorkFlow(workName(language)).map(::voiceDownloadProgressOf)
+        workManager.getWorkInfosForUniqueWorkFlow(workName(language))
+            .map { infos -> voiceDownloadProgressOf(infos) ?: downloadService.pausedDownload(language) }
+            .flowOn(Dispatchers.IO)
 
     internal companion object {
         const val TAG_DOWNLOAD = "voice-model-download-step"

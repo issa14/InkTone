@@ -115,6 +115,16 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
         emit(VoiceDownloadProgress.Complete)
     }
 
+    override fun pausedDownload(language: ContentLanguage): VoiceDownloadProgress.Paused? {
+        val archives = missingArchives(language).orEmpty()
+        val received = archives.sumOf { voiceModelDownloader.downloadedBytes(it.fileName, it.subDir) }
+        return if (received > 0L) VoiceDownloadProgress.Paused(received, archives.sumOf { it.size }) else null
+    }
+
+    override fun discardDownload(language: ContentLanguage) {
+        missingArchives(language).orEmpty().forEach { voiceModelDownloader.discard(it.fileName, it.subDir) }
+    }
+
     /** Archives à télécharger puis installer pour [language] ; `null` si aucune voix ne la lit. */
     private fun missingArchives(language: ContentLanguage): List<ModelArchive>? {
         val voice = SherpaVoice.forLanguage(language) ?: return null

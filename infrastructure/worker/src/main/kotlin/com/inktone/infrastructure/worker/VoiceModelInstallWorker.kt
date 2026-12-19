@@ -35,7 +35,7 @@ class VoiceModelInstallWorker @AssistedInject constructor(
                 is VoiceDownloadProgress.Failed ->
                     result = Result.failure(workDataOf(VoiceModelDownloadWorker.KEY_ERROR to progress.message))
                 VoiceDownloadProgress.Installing, is VoiceDownloadProgress.InProgress,
-                VoiceDownloadProgress.WaitingForUnmeteredNetwork -> Unit
+                VoiceDownloadProgress.WaitingForUnmeteredNetwork, is VoiceDownloadProgress.Paused -> Unit
             }
         }
         return result

@@ -226,6 +226,7 @@ class SettingsViewModel @Inject constructor(
                 is SettingsIntent.StartVoiceDownload -> startVoiceDownload(allowMetered = false)
                 is SettingsIntent.StartVoiceDownloadOnMobileData -> startVoiceDownload(allowMetered = true)
                 is SettingsIntent.CancelVoiceDownload -> cancelVoiceDownload()
+                is SettingsIntent.PauseVoiceDownload -> voiceModelDownloadScheduler.pause(_state.value.narrationLanguage)
 
                 // Lot 6, Palier B — carte Données
                 is SettingsIntent.RefreshCacheSize -> refreshCacheSize()
