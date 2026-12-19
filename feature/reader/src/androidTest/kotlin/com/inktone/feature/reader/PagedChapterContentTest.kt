@@ -361,7 +361,7 @@ class PagedChapterContentTest {
                     },
                     hasPreviousChapter = current > 0,
                     onCurrentLineY = {},
-                    onManualPageChange = { sentence = it },
+                    onManualPageChange = { index, _ -> sentence = index },
                 )
             }
         }
@@ -418,7 +418,7 @@ class PagedChapterContentTest {
                     hasPreviousChapter = current > 0,
                     hasNextChapter = current < chapters.lastIndex,
                     onCurrentLineY = {},
-                    onManualPageChange = { sentence = it },
+                    onManualPageChange = { index, _ -> sentence = index },
                 )
             }
         }

@@ -22,11 +22,8 @@ private fun text(id: Int, vararg args: Any): String =
     InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /**
- * Tâche 3c.6, test 6 — les 3 actions (Copier · Surligner · Note) émettent
- * leur intent ; « Note » persiste réellement un texte (vérifié côté
- * ViewModel par `ReaderViewModelBookmarkToggleTest`, ici on vérifie que
- * le popup transmet bien le texte saisi). Signet volontairement absent
- * du popup (cible confirmée).
+ * Les actions de premier niveau (Copier · Surligner · Note) émettent leur
+ * intent. Signet volontairement absent du popup (cible confirmée).
  */
 class SelectionActionPopupTest {
 
@@ -42,7 +39,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -65,7 +62,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { color, kind -> highlighted = color to kind },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = { dismissed = true },
             )
         }
@@ -86,7 +83,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = { dismissed = true },
             )
         }
@@ -109,7 +106,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { color, _ -> highlightedColor = color },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -133,7 +130,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { color, _ -> highlightedColors += color },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -154,7 +151,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { color, _ -> highlightedColor = color },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -178,7 +175,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { color, _ -> highlightedColor = color },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -207,7 +204,7 @@ class SelectionActionPopupTest {
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, kind -> highlightedKind = kind },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -218,48 +215,23 @@ class SelectionActionPopupTest {
         assertEquals(AnnotationKind.UNDERLINE, highlightedKind)
     }
 
+    /** « Note » surligne puis ouvre la saisie partagée avec la carte d'une annotation, hors de la bulle. */
     @Test
-    fun note_saisie_puis_enregistree_transmet_le_texte() {
-        var savedContent: String? = null
+    fun note_transmet_onAddNote() {
+        var noteRequested = false
         composeTestRule.setContent {
             SelectionActionPopup(
                 selectedText = "Un passage sélectionné.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { content, _, _ -> savedContent = content },
+                onAddNote = { noteRequested = true },
                 onDismiss = {},
             )
         }
 
         composeTestRule.onNodeWithText(text(R.string.selection_note)).performClick()
-        composeTestRule.onNodeWithText(text(R.string.selection_note)).performTextInput("Ma note de lecture")
-        composeTestRule.onNodeWithText(text(R.string.selection_save)).performClick()
 
-        assertEquals("Ma note de lecture", savedContent)
-    }
-
-    /** Audit UX D52 : la couleur d'une note se choisit sans créer de surlignage. */
-    @Test
-    fun la_couleur_choisie_en_mode_note_va_a_la_note_sans_rien_surligner() {
-        var highlighted = false
-        var savedColor: AnnotationColor? = null
-        composeTestRule.setContent {
-            SelectionActionPopup(
-                selectedText = "Un passage sélectionné.",
-                selectionBoundsInWindow = someBounds,
-                onHighlight = { _, _ -> highlighted = true },
-                onSaveNote = { _, color, _ -> savedColor = color },
-                onDismiss = {},
-            )
-        }
-
-        composeTestRule.onNodeWithText(text(R.string.selection_note)).performClick()
-        composeTestRule.onNodeWithContentDescription(text(R.string.annotation_color_named, text(R.string.annotation_color_blue))).performClick()
-        composeTestRule.onNodeWithText(text(R.string.selection_note)).performTextInput("Ma note de lecture")
-        composeTestRule.onNodeWithText(text(R.string.selection_save)).performClick()
-
-        assertEquals(false, highlighted)
-        assertEquals(AnnotationColor.BLUE, savedColor)
+        assertTrue(noteRequested)
     }
 
     /** Audit UX D50 (partie page) : l'action n'apparaît que lorsqu'une extension est possible. */
@@ -272,7 +244,7 @@ class SelectionActionPopupTest {
                 selectedText = "mot",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
                 onExtend = onExtend,
             )
@@ -292,7 +264,7 @@ class SelectionActionPopupTest {
                 selectedText = "",
                 selectionBoundsInWindow = null,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -308,7 +280,7 @@ class SelectionActionPopupTest {
                 selectedText = selected,
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -325,7 +297,7 @@ class SelectionActionPopupTest {
                 selectedText = "Il était une fois un roi.",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
@@ -343,7 +315,7 @@ class SelectionActionPopupTest {
                 selectedText = "chandelier",
                 selectionBoundsInWindow = someBounds,
                 onHighlight = { _, _ -> },
-                onSaveNote = { _, _, _ -> },
+                onAddNote = {},
                 onDismiss = {},
             )
         }
