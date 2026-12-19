@@ -70,7 +70,7 @@ class SherpaOnnxReplacedVoiceTest {
 
     @Test
     fun siwis_installee_supprime_l_ancienne_voix() = runBlocking {
-        val progress = service.downloadVoiceModel(ContentLanguage.FRENCH).toList()
+        val progress = service.installVoiceModel(ContentLanguage.FRENCH).toList()
 
         assertEquals(VoiceDownloadProgress.Complete, progress.last())
         assertFalse("dossier upmc encore présent", upmcDir.exists())

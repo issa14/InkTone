@@ -142,6 +142,33 @@ class TarBz2ExtractorTest {
     }
 
     @Test
+    fun `une installation annulee s arrete et ne laisse rien en place`() {
+        val archive = File.createTempFile("model", ".tar.bz2")
+        val parent = File.createTempFile("parent", "").also { it.delete(); it.mkdirs() }
+        val target = File(parent, "vits-piper-fr_FR-upmc-medium")
+        try {
+            writeTarBz2(archive, mapOf("fr_FR-upmc-medium.onnx" to ByteArray(200_000) { (it % 251).toByte() }))
+            var blocks = 0
+
+            try {
+                TarBz2Extractor.extractAtomically(archive, target, checkCancelled = {
+                    if (++blocks > 3) throw java.util.concurrent.CancellationException("annulée")
+                })
+                fail("l'annulation doit interrompre la décompression")
+            } catch (expected: java.util.concurrent.CancellationException) {
+                // Seul compte l'état du disque ensuite.
+            }
+
+            assertEquals("arrêtée dès l'annulation, pas en fin d'archive", 4, blocks)
+            assertFalse(target.exists())
+            assertTrue("aucun répertoire temporaire ne doit subsister", parent.list()!!.isEmpty())
+        } finally {
+            archive.delete()
+            parent.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `une archive tronquee ne laisse aucun modele partiel dans le repertoire cible`() {
         // Équivalent testable d'une extraction interrompue : avant, les
         // fichiers déjà écrits restaient dans le répertoire cible, et le

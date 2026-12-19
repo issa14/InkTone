@@ -5,10 +5,14 @@ import com.inktone.domain.service.VoiceDownloadProgress
 import com.inktone.domain.service.VoiceModelDownloadService
 import com.inktone.domain.valueobject.ContentLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -33,10 +37,12 @@ import javax.inject.Singleton
  *    téléchargé, vérifié, extrait vers `CtcModelPaths.dir` (surlignage
  *    mot à mot réel).
  *
- * Progression **globale** (somme des octets des deux archives) ; chaque
- * modèle déjà prêt est sauté (reprise après interruption). L'état
- * « installée » n'est vrai que si les deux `isReady` le sont — jamais
- * avant.
+ * Deux temps : le téléchargement des archives (réseau), puis leur
+ * installation (décompression, sans réseau), lancés par deux travaux
+ * distincts pour qu'une coupure du Wi-Fi n'interrompe pas la seconde.
+ * Progression **globale** du téléchargement (somme des octets des deux
+ * archives) ; chaque modèle déjà prêt est sauté. L'état « installée »
+ * n'est vrai que si les deux `isReady` le sont — jamais avant.
  *
  * URL/hash lus depuis l'API GitHub Releases (digest), jamais calculés à
  * la main sur un fichier téléchargé sans vérification indépendante.
@@ -53,56 +59,89 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
 ) : VoiceModelDownloadService {
 
     override fun downloadVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> = flow {
-        val voice = SherpaVoice.forLanguage(language)
-        if (voice == null) {
+        val archives = missingArchives(language) ?: run {
             emit(VoiceDownloadProgress.Failed("Aucune voix neuronale pour cette langue."))
             return@flow
         }
-        val voiceFiles = modelPaths.filesFor(voice)
-        val voiceRemaining = if (voiceFiles.isReady) 0L else voice.archiveSize
-        val ctcRemaining = if (ctcModelPaths.isReady) 0L else CTC_ARCHIVE_SIZE
-        val total = voiceRemaining + ctcRemaining
-        if (total == 0L) {
-            deleteReplacedVoices(voice)
-            emit(VoiceDownloadProgress.Complete)
+        val total = archives.sumOf { it.size }
+        var done = 0L
+        for (archive in archives) {
+            var failure: VoiceDownloadProgress.Failed? = null
+            voiceModelDownloader.downloadVoiceModel(archive.url, archive.sha256, archive.fileName, archive.subDir)
+                .collect { progress ->
+                    when (progress) {
+                        is DownloadProgress.InProgress ->
+                            emit(VoiceDownloadProgress.InProgress(done + progress.bytesDownloaded, total))
+                        is DownloadProgress.Complete -> Unit
+                        is DownloadProgress.Failed -> failure = VoiceDownloadProgress.Failed(progress.message)
+                        is DownloadProgress.VerificationFailed ->
+                            failure = VoiceDownloadProgress.Failed("Empreinte invalide (attendu ${progress.expectedHash})")
+                    }
+                }
+            failure?.let {
+                emit(it)
+                return@flow
+            }
+            done += archive.size
+            emit(VoiceDownloadProgress.InProgress(done, total))
+        }
+        emit(VoiceDownloadProgress.Complete)
+    }
+
+    override fun installVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> = flow {
+        val voice = SherpaVoice.forLanguage(language)
+        val archives = missingArchives(language)
+        if (voice == null || archives == null) {
+            emit(VoiceDownloadProgress.Failed("Aucune voix neuronale pour cette langue."))
             return@flow
         }
-        var done = 0L
-
-        if (voiceRemaining > 0L) {
-            val ok = downloadAndExtract(
-                url = voice.archiveUrl,
-                sha256 = voice.archiveSha256,
-                fileName = voice.archiveFileName,
-                subDir = "voices",
-                archiveSize = voice.archiveSize,
-                targetDir = voiceFiles.dir,
-                total = total,
-                done = done,
-            ) { newDone -> done = newDone }
-            if (!ok) return@flow
+        if (archives.isNotEmpty()) {
+            emit(VoiceDownloadProgress.Installing)
+            // Une installation annulée finit d'écrire son buffer avant de s'arrêter : la
+            // suivante attend qu'elle ait rendu son dossier temporaire, jamais deux à la fois.
+            val failure = installMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    archives.firstNotNullOfOrNull { archive -> install(archive) }
+                }
+            }
+            failure?.let {
+                emit(it)
+                return@flow
+            }
+            // Préchauffage : le premier usage TTS ne paie pas le chargement froid des modèles (budget §11.2).
+            withContext(Dispatchers.IO) { ttsEngine.warmUp(language) }
         }
-
-        if (ctcRemaining > 0L) {
-            val ok = downloadAndExtract(
-                url = CTC_ARCHIVE_URL,
-                sha256 = CTC_ARCHIVE_SHA256,
-                fileName = CTC_ARCHIVE_FILE_NAME,
-                subDir = "models",
-                archiveSize = CTC_ARCHIVE_SIZE,
-                targetDir = ctcModelPaths.dir,
-                total = total,
-                done = done,
-            ) { newDone -> done = newDone }
-            if (!ok) return@flow
-        }
-
-        // Lot 20 — préchauffage : charge les deux modèles ONNX (TTS +
-        // aligneur) hors du premier usage, pour tenir le budget §11.2.
-        withContext(Dispatchers.IO) { ttsEngine.warmUp(language) }
-
         deleteReplacedVoices(voice)
         emit(VoiceDownloadProgress.Complete)
+    }
+
+    /** Archives à télécharger puis installer pour [language] ; `null` si aucune voix ne la lit. */
+    private fun missingArchives(language: ContentLanguage): List<ModelArchive>? {
+        val voice = SherpaVoice.forLanguage(language) ?: return null
+        val voiceFiles = modelPaths.filesFor(voice)
+        return listOfNotNull(
+            ModelArchive(voice.archiveUrl, voice.archiveSha256, voice.archiveFileName, "voices", voice.archiveSize, voiceFiles.dir)
+                .takeUnless { voiceFiles.isReady },
+            ModelArchive(CTC_ARCHIVE_URL, CTC_ARCHIVE_SHA256, CTC_ARCHIVE_FILE_NAME, "models", CTC_ARCHIVE_SIZE, ctcModelPaths.dir)
+                .takeUnless { ctcModelPaths.isReady },
+        )
+    }
+
+    /** Extrait [archive] puis la supprime ; l'échec, jamais silencieux, est rendu à l'appelant. */
+    private fun CoroutineScope.install(archive: ModelArchive): VoiceDownloadProgress.Failed? {
+        val file = voiceModelDownloader.archiveFile(archive.fileName, archive.subDir)
+        if (!file.exists()) return VoiceDownloadProgress.Failed("Archive du modèle absente : relancez le téléchargement.")
+        return try {
+            TarBz2Extractor.extractAtomically(file, archive.targetDir, stripRoot = true, checkCancelled = { ensureActive() })
+            // Posé en dernier : sans lui, l'installation n'est pas tenue pour complète (audit UX D71).
+            InstallMarker.write(archive.targetDir, archive.sha256)
+            file.delete()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            VoiceDownloadProgress.Failed("Extraction du modèle impossible : ${e.message}")
+        }
     }
 
     // Seulement une fois la nouvelle voix prête : avant, l'ancienne reste le seul repère
@@ -123,63 +162,16 @@ class SherpaOnnxVoiceModelDownloadService @Inject constructor(
         return modelPaths.filesFor(voice).isReady && ctcModelPaths.isReady
     }
 
-    /**
-     * Télécharge, vérifie puis extrait une archive dans [targetDir].
-     * Émet la progression (octets globaux) au fil du téléchargement.
-     * @return faux (et une erreur `Failed` émise) en cas d'échec —
-     *   jamais d'échec silencieux ni d'archive partielle conservée.
-     */
-    private suspend fun FlowCollector<VoiceDownloadProgress>.downloadAndExtract(
-        url: String,
-        sha256: String,
-        fileName: String,
-        subDir: String,
-        archiveSize: Long,
-        targetDir: File,
-        total: Long,
-        done: Long,
-        onDoneUpdate: (Long) -> Unit,
-    ): Boolean {
-        var step = false
-        voiceModelDownloader.downloadVoiceModel(url, sha256, fileName, subDir).collect { progress ->
-            when (progress) {
-                is DownloadProgress.InProgress ->
-                    emit(VoiceDownloadProgress.InProgress(done + progress.bytesDownloaded, total))
-                is DownloadProgress.Complete -> {
-                    // L'archive vérifiée est déjà sur disque (chemin fourni
-                    // par le téléchargeur) — extraction + suppression.
-                    val extracted = try {
-                        withContext(Dispatchers.IO) {
-                            TarBz2Extractor.extractAtomically(progress.modelFile, targetDir, stripRoot = true)
-                            // Posé en dernier : sans lui, l'installation n'est pas tenue pour complète (audit UX D71).
-                            InstallMarker.write(targetDir, sha256)
-                            progress.modelFile.delete()
-                            true
-                        }
-                    } catch (e: Exception) {
-                        emit(VoiceDownloadProgress.Failed("Extraction du modèle impossible : ${e.message}"))
-                        false
-                    }
-                    if (!extracted) {
-                        step = true
-                        return@collect
-                    }
-                    val newDone = done + archiveSize
-                    onDoneUpdate(newDone)
-                    emit(VoiceDownloadProgress.InProgress(newDone, total))
-                }
-                is DownloadProgress.Failed -> {
-                    emit(VoiceDownloadProgress.Failed(progress.message))
-                    step = true
-                }
-                is DownloadProgress.VerificationFailed -> {
-                    emit(VoiceDownloadProgress.Failed("Empreinte invalide (attendu ${progress.expectedHash})"))
-                    step = true
-                }
-            }
-        }
-        return !step
-    }
+    private class ModelArchive(
+        val url: String,
+        val sha256: String,
+        val fileName: String,
+        val subDir: String,
+        val size: Long,
+        val targetDir: File,
+    )
+
+    private val installMutex = Mutex()
 
     private companion object {
         const val CTC_ARCHIVE_URL =

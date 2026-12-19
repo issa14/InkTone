@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -705,6 +706,8 @@ private fun VoiceDownloadRow(
                     )
                 com.inktone.domain.service.VoiceDownloadProgress.WaitingForUnmeteredNetwork ->
                     stringResource(R.string.settings_download_waiting_wifi)
+                com.inktone.domain.service.VoiceDownloadProgress.Installing ->
+                    stringResource(R.string.settings_download_installing)
                 is com.inktone.domain.service.VoiceDownloadProgress.Failed -> stringResource(R.string.settings_download_failed)
                 com.inktone.domain.service.VoiceDownloadProgress.Complete ->
                     stringResource(if (english) R.string.settings_english_voice_installed else R.string.settings_natural_voice_installed)
@@ -730,6 +733,15 @@ private fun VoiceDownloadRow(
             is com.inktone.domain.service.VoiceDownloadProgress.InProgress ->
                 OutlinedButton(onClick = onCancel) {
                     Text(stringResource(R.string.settings_cancel_download))
+                }
+            // Plusieurs minutes sans progression mesurable : la barre dit que le travail avance.
+            com.inktone.domain.service.VoiceDownloadProgress.Installing ->
+                Column {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(InkToneSpacing.sm))
+                    OutlinedButton(onClick = onCancel) {
+                        Text(stringResource(R.string.settings_cancel_download))
+                    }
                 }
             com.inktone.domain.service.VoiceDownloadProgress.Complete -> Unit
             // null (jamais lancé) ou Failed (réessayer) : bouton de téléchargement.

@@ -12,8 +12,19 @@ import kotlinx.coroutines.flow.Flow
  * passage.
  */
 interface VoiceModelDownloadService : ReplacedVoiceSource {
-    /** Télécharge et installe la voix neuronale de [language] et le modèle d'alignement. */
+    /**
+     * Télécharge, sans les installer, les archives vérifiées de la voix neuronale de
+     * [language] et du modèle d'alignement qui manquent. Émet `Complete` une fois les
+     * archives sur le disque.
+     */
     fun downloadVoiceModel(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress>
+
+    /**
+     * Installe les archives téléchargées par [downloadVoiceModel], sans réseau : une coupure
+     * du Wi-Fi n'interrompt plus une décompression de plusieurs minutes. Annulable ; une
+     * installation annulée ne laisse rien de partiel. Émet `Installing` puis `Complete`.
+     */
+    fun installVoiceModel(language: ContentLanguage = ContentLanguage.FRENCH): Flow<VoiceDownloadProgress>
 
     /**
      * Lot 20 — vrai si la voix neuronale de [language] est **réellement installée et
@@ -41,6 +52,8 @@ sealed interface VoiceDownloadProgress {
     /** Téléchargement accepté, en attente d'un réseau non facturé (Wi-Fi) ; état de l'ordonnanceur seulement. */
     data object WaitingForUnmeteredNetwork : VoiceDownloadProgress
     data class InProgress(val bytesDownloaded: Long, val totalBytes: Long) : VoiceDownloadProgress
+    /** Archives téléchargées, décompression en cours : plusieurs minutes, sans progression mesurable. */
+    data object Installing : VoiceDownloadProgress
     data object Complete : VoiceDownloadProgress
     data class Failed(val message: String) : VoiceDownloadProgress
 }

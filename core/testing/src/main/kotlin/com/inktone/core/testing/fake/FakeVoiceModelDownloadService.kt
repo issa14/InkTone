@@ -17,6 +17,8 @@ class FakeVoiceModelDownloadService(
 ) : VoiceModelDownloadService {
     override fun downloadVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> =
         flowOf(*progressSequence.toTypedArray())
+    override fun installVoiceModel(language: ContentLanguage): Flow<VoiceDownloadProgress> =
+        flowOf(VoiceDownloadProgress.Installing, VoiceDownloadProgress.Complete)
     override fun isVoiceInstalled(language: ContentLanguage): Boolean = installed
     override fun hasReplacedVoice(language: ContentLanguage): Boolean = replacedVoice
     override fun isAlignmentInstalled(): Boolean = alignmentInstalled

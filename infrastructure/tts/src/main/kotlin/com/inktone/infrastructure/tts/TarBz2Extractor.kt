@@ -29,19 +29,28 @@ import java.io.FileInputStream
  *   vérifiée en amont par [VoiceModelDownloader]).
  * @param targetDir répertoire de destination (créé si absent).
  * @param stripRoot retire le premier segment de chaque chemin.
+ * @param checkCancelled appelé à chaque bloc écrit : lève pour arrêter une
+ *   décompression de plusieurs minutes, qui sinon continue après l'annulation
+ *   de son travail.
  * @return la liste des fichiers extraits.
  * @throws TarBz2ExtractionException en cas de chemin non contrôlé ou
  *   d'archive invalide — jamais d'écriture partielle silencieuse.
  */
 object TarBz2Extractor {
 
-    fun extract(archiveFile: File, targetDir: File, stripRoot: Boolean = true): List<File> {
+    fun extract(
+        archiveFile: File,
+        targetDir: File,
+        stripRoot: Boolean = true,
+        checkCancelled: () -> Unit = {},
+    ): List<File> {
         targetDir.mkdirs()
         val extracted = mutableListOf<File>()
         BZip2CompressorInputStream(FileInputStream(archiveFile)).use { bz2 ->
             TarArchiveInputStream(bz2).use { tar ->
                 var entry: TarArchiveEntry? = tar.nextTarEntry
                 while (entry != null) {
+                    checkCancelled()
                     val name = entry.name.removePrefix("/")
                     if (name.isBlank()) {
                         entry = tar.nextTarEntry
@@ -77,6 +86,7 @@ object TarBz2Extractor {
                             val buffer = ByteArray(BUFFER_SIZE)
                             var read = tar.read(buffer)
                             while (read >= 0) {
+                                checkCancelled()
                                 out.write(buffer, 0, read)
                                 read = tar.read(buffer)
                             }
@@ -106,13 +116,18 @@ object TarBz2Extractor {
      * de l'extraction ; en cas d'échec, il reste en place et le répertoire
      * temporaire est supprimé.
      */
-    fun extractAtomically(archiveFile: File, targetDir: File, stripRoot: Boolean = true) {
+    fun extractAtomically(
+        archiveFile: File,
+        targetDir: File,
+        stripRoot: Boolean = true,
+        checkCancelled: () -> Unit = {},
+    ) {
         val parent = targetDir.absoluteFile.parentFile
             ?: throw TarBz2ExtractionException("Répertoire cible sans parent : $targetDir")
         val staging = File(parent, targetDir.name + STAGING_SUFFIX)
         staging.deleteRecursively()
         try {
-            extract(archiveFile, staging, stripRoot)
+            extract(archiveFile, staging, stripRoot, checkCancelled)
             targetDir.deleteRecursively()
             if (!staging.renameTo(targetDir)) {
                 throw TarBz2ExtractionException("Installation du modèle impossible : $targetDir")

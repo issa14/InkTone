@@ -3,6 +3,7 @@
     <!-- Notification du téléchargement de la voix -->
     <string name="voice_download_channel_name">Voice download</string>
     <string name="voice_download_title">Downloading the natural voice</string>
+    <string name="voice_install_title">Installing the natural voice</string>
     <!-- Notification du dossier surveillé, vérifié en tâche de fond -->
     <string name="watched_folder_channel_name">Watched folder</string>
     <plurals name="watched_folder_new_books">

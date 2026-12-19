@@ -44,7 +44,7 @@ class VoiceModelDownloader @Inject constructor(@ApplicationContext private val c
         fileName: String,
         subDir: String = "voices",
     ): Flow<DownloadProgress> = flow {
-        val targetFile = File(context.filesDir, "$subDir/$fileName")
+        val targetFile = archiveFile(fileName, subDir)
         if (targetFile.exists() && verifyHash(targetFile, expectedSha256)) {
             emit(DownloadProgress.Complete(targetFile))
             return@flow
@@ -100,6 +100,9 @@ class VoiceModelDownloader @Inject constructor(@ApplicationContext private val c
 
         emit(DownloadProgress.Complete(targetFile))
     }.flowOn(Dispatchers.IO)
+
+    /** Emplacement de l'archive [fileName] une fois téléchargée et vérifiée. */
+    fun archiveFile(fileName: String, subDir: String = "voices"): File = File(context.filesDir, "$subDir/$fileName")
 
     private fun verifyHash(file: File, expectedSha256: String) = computeHash(file) == expectedSha256
 
