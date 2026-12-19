@@ -61,7 +61,11 @@ class WatchedFolderWorker @AssistedInject constructor(
                 }
             }
             .build()
-        runCatching { notifications.notify(NOTIFICATION_ID, notification) }
+        try {
+            notifications.notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Permission retirée entre la vérification et l'envoi : la notification est seulement perdue.
+        }
     }
 
     companion object {

@@ -6,6 +6,8 @@
          déclaré ici, à côté du worker, pour que le lint du module le voie. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Livres arrivés dans le dossier surveillé (WatchedFolderWorker). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
         <service
