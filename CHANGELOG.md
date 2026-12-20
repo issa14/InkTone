@@ -3,6 +3,101 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.2] — 2026-12-20
+
+Près de quatre-vingt-dix commits depuis la 1.1.1 : rendu fidèle de la mise en
+page des livres, lecteur plus réglable, accès à la narration hors de l'app,
+fiche du livre complétée. La mise à jour depuis la 1.1.1 garde bibliothèque,
+positions et notes : chaque migration de la base a son test.
+
+### Mise en page des livres
+
+- **Polices intégrées** au livre rendues (WOFF et WOFF 2 compris), et
+  **polices TTF et OTF** importables pour la lecture.
+- Tailles de police, petites capitales, casse et chasse fixe du CSS ;
+  sélecteurs composés appliqués selon leur spécificité.
+- Espaces verticaux, marges des sections, retraits (de début, de fin,
+  suspendus, en pourcentage) et espaces autour des titres et des images.
+- Couleurs du livre rendues, lisibles sur chaque thème.
+- Puces et numéros des listes, tableaux en grille (cellules fusionnées
+  comprises), formules MathML en ligne.
+- Sens d'écriture du livre : texte et tour des pages de droite à gauche.
+- Un EPUB à mise en page fixe (bande dessinée, livre d'échecs) est signalé à
+  l'import : il est affiché recomposé.
+
+### Lecture
+
+- **Double page en paysage** pour les EPUB en mode Pages.
+- Espacement des paragraphes, espacement des lettres et graisse du texte ;
+  le mode sombre du système peut piloter le thème de lecture.
+- **Zones d'appui** au choix : bords, bords larges ou lecture à une main.
+- Luminosité réglée par un glissement au bord gauche, en option.
+- Orientation verrouillable pour le seul lecteur.
+- Ligne de statut : temps d'écoute restant du chapitre, niveau de batterie,
+  heure au format 12 ou 24 h du téléphone.
+- **Visionneuse d'image** : un appui long sur une illustration l'ouvre en
+  plein écran, avec zoom.
+- Carte d'une annotation complète au toucher : note lisible sur place,
+  couleur et type changés d'un appui, Lire d'ici, Copier, Partager ;
+  suppression annulable.
+- Menu de sélection réorganisé : Lire d'ici au premier niveau, Rechercher
+  dans le livre.
+- La bonne page s'affiche au compteur en revenant au chapitre précédent ; la
+  ligne en haut de l'écran est retenue à la bascule défilement/pages.
+
+### Notes
+
+- **Partage d'un passage en image** : une carte avec la citation, la
+  couverture, le titre et l'auteur.
+- **Export des annotations** d'un livre en page HTML ou en Markdown.
+
+### Narration
+
+- Narration reprise depuis la carte média du système ou le bouton du casque,
+  même après fermeture de l'app (session Media3).
+- Minuterie « fin du chapitre » ; en fin de minuteur, la voix baisse
+  progressivement et une secousse du téléphone prolonge la durée.
+- **Téléchargement de la voix** : reprise là où il s'était arrêté, pause et
+  annulation ; l'installation devient une étape visible et annulable.
+- Une voix neuronale installée pendant la lecture sert dès le prochain
+  changement de chapitre ou saut, sans redémarrer l'app.
+
+### Hors de l'app
+
+- **Widget Reprendre** sur l'écran d'accueil, avec un bouton de narration.
+- Tuile **Narration** dans les réglages rapides.
+- Raccourcis **Reprendre** et **Écouter** sur l'icône de l'app.
+
+### Bibliothèque
+
+- **Dossier surveillé** : ses nouveaux livres s'importent seuls, à
+  l'ouverture de l'app et toutes les 6 h.
+- **Étiquettes** personnelles (« Prêté », « Club de lecture »).
+- Genres choisis à la main ; un tome sans genre reprend celui de sa série.
+- Couverture choisie dans la galerie photos.
+- Fiche du livre complétée depuis **Open Library**, sur réglage coupé par
+  défaut : seuls le titre, le premier auteur et la langue partent.
+- Fiche du livre hiérarchisée ; l'en-tête des actions d'un livre y mène.
+- Même barre de recherche sur tous les écrans.
+
+### Synchronisation et confidentialité
+
+- Sur un nouveau téléphone, les positions, signets et notes d'un livre
+  reviennent dès sa réimportation après la synchronisation.
+- **Crashlytics retiré** : l'app n'embarque plus aucun SDK de rapport de
+  plantage ([ADR-036](docs/adr/ADR-036-retrait-de-crashlytics.md)). Politique de confidentialité réalignée
+  sur les permissions et les données actuelles.
+
+### Limites connues de cette version
+
+- **`arm64-v8a` uniquement.**
+- **Les tests instrumentés ne s'exécutent pas en intégration continue** : ils
+  y sont compilés et restent vérifiés manuellement sur appareil.
+- **L'écran de consentement OAuth Google Drive est en état « Test »** : les
+  jetons de rafraîchissement expirent au bout de 7 jours.
+- **Les voix Edge s'appuient sur une API Microsoft non officielle** et peuvent
+  cesser de fonctionner sans préavis.
+
 ## [1.1.1] — 2026-12-13
 
 Plus de deux cent cinquante commits depuis la 1.1.0 : lecture et interface en

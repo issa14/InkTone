@@ -33,10 +33,12 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 **Lire**
 - EPUB, PDF et texte brut, importés depuis n'importe quel dossier de l'appareil
-- Défilement continu ou mode paginé
+- Défilement continu ou mode paginé, double page en paysage
+- Mise en page du livre respectée : polices intégrées, retraits, listes, tableaux, sens d'écriture ; polices TTF et OTF importables
 - Taille de texte, interligne, marges, police et thème de lecture réglables
 - Luminosité propre au lecteur, indépendante du réglage système
 - Signets, annotations et surlignages, recherche plein texte, table des matières
+- Zones d'appui, orientation et luminosité au bord de la page réglables
 - Sélection libre au caractère ; « Définir » et « Demander à l'IA » vers le dictionnaire ou l'assistant installé de votre choix
 - Notes de bas de page ouvertes en fenêtre, sans quitter la page
 - PDF : défilement continu ou double page en paysage, au choix pour chaque livre ; mode Texte qui remet le contenu en forme ; sommaire intégré, miniatures pour aller à une page ; sélection et surlignage du texte ; annotations du fichier affichées
@@ -48,13 +50,15 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 - Vitesse réglable, hauteur de voix pour les voix système et Edge
 - Règles de prononciation personnalisées, au mot entier si besoin
 - La narration continue écran éteint, pilotable depuis la notification et l'écran verrouillé
-- Minuteur de sommeil
+- Minuteur de sommeil, ou fin du chapitre
+- Widget, tuile des réglages rapides et raccourcis de l'icône pour reprendre sans ouvrir l'app
 
 **Organiser**
 - Quatre onglets : **Lecture** (livre en cours, objectif du jour, livres récents), **Livres**, **Notes**, **Plus**
 - Écran Séries avec progression et détail par tomes ; genres, favoris, épinglage
 - Titre, auteurs, série et tome corrigeables ; sélection multiple
-- Notes libres, rattachées ou non à un livre, avec citations de passages
+- Notes libres, rattachées ou non à un livre, avec citations de passages ; annotations exportées en HTML ou Markdown, passages partagés en image
+- Étiquettes personnelles ; dossier surveillé dont les nouveaux livres s'importent seuls
 - Filtres, tris et trois dispositions d'affichage
 - Catalogues OPDS (1 et 2) et sites web pour découvrir et importer de nouveaux ouvrages
 
@@ -71,7 +75,7 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 ## Installation
 
-**La version 1.1.1 est disponible : [1.1.1](https://github.com/issa14/InkTone/releases/tag/v1.1.1)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
+**La version 1.1.2 est disponible : [1.1.2](https://github.com/issa14/InkTone/releases/tag/v1.1.2)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
 
 Deux points valables pour cette version : la synchronisation Google Drive se délie d'elle-même au bout de 7 jours (l'écran de consentement OAuth est encore en état « Test » côté Google, ce sera levé avant la publication), et l'APK ne fonctionne que sur `arm64-v8a`.
 
@@ -112,7 +116,7 @@ Le détail complet de ce qui est collecté, envoyé et stocké est dans la [poli
 
 ## État du projet
 
-Version `1.1.1` publiée le 13 décembre 2026 ([release v1.1.1](https://github.com/issa14/InkTone/releases/tag/v1.1.1)), après la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
+Version `1.1.2` publiée le 20 décembre 2026 ([release v1.1.2](https://github.com/issa14/InkTone/releases/tag/v1.1.2)), après la `1.1.1` du 13 décembre, la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
 
 Points ouverts, connus et assumés :
 
