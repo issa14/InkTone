@@ -27,14 +27,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
   jamais et la cible en attente expire (`armPendingHighlight`). Constaté le
   2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
   « Page 27 / 682 »).
-- **Données d'un livre importé après la synchronisation pas rattachées** :
-  `SyncNowManager` garde en mémoire la version de chaque instantané distant
-  fusionné (`mergedRemoteVersions`) et ne le relit plus tant qu'il ne change
-  pas, même si des données y étaient restées sans livre local. Sur un nouveau
-  téléphone synchronisé avant la réimportation des EPUB, les positions, signets et
-  notes des livres importés ensuite ne reviennent qu'au redémarrage du
-  processus, l'ancien appareil ne republiant plus. Repéré à la lecture du
-  code le 2026-12-19.
 
 ## Manques
 

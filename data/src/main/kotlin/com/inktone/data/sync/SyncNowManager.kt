@@ -141,8 +141,14 @@ class SyncNowManager @Inject constructor(
     /** Empreinte du dernier instantané téléversé, ou null avant le premier envoi de ce processus. */
     @Volatile private var lastUploadedHash: String? = null
 
-    /** Version (date, taille) de chaque instantané distant déjà fusionné : inchangé, il n'est ni retéléchargé ni refusionné. */
-    private val mergedRemoteVersions = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Long>>()
+    /**
+     * Version (date, taille) de chaque instantané distant déjà fusionné, et empreintes de ses livres
+     * encore absents d'ici : inchangé, il n'est ni retéléchargé ni refusionné, sauf si l'un de ces
+     * livres a été importé depuis (ses données y attendent leur livre).
+     */
+    private val mergedRemoteVersions = java.util.concurrent.ConcurrentHashMap<String, MergedSnapshot>()
+
+    private data class MergedSnapshot(val version: Pair<Long, Long>, val missingFileHashes: Set<String>)
 
     private fun sha256Hex(text: String): String =
         java.security.MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") { "%02x".format(it) }
@@ -167,10 +173,18 @@ class SyncNowManager @Inject constructor(
         // automatique : on ne tranche seul que si UN SEUL appareil a bougé
         // depuis ce moment (décision 5).
         val lastSyncAt = syncAccountRepository.get()?.lastSyncAt ?: 0L
+        // Lu une seule fois, et seulement si un instantané inchangé attend un livre absent.
+        var localFileHashes: Set<String>? = null
+        suspend fun anyNowInLibrary(hashes: Set<String>): Boolean {
+            if (hashes.isEmpty()) return false
+            val local = localFileHashes ?: publicationRepository.observeAll().first().mapTo(HashSet()) { it.fileHash }.also { localFileHashes = it }
+            return hashes.any { it in local }
+        }
 
         for (file in remoteFiles) {
             val version = file.modifiedAt to file.sizeBytes
-            if (mergedRemoteVersions[file.name] == version) continue
+            val merged = mergedRemoteVersions[file.name]
+            if (merged != null && merged.version == version && !anyNowInLibrary(merged.missingFileHashes)) continue
             val bytes = syncProvider.download(file.name) ?: continue
             val payload = runCatching { backupJson.decodeFromString(BackupPayload.serializer(), bytes.decodeToString()) }.getOrNull() ?: continue
             val remoteDeviceId = file.name.removePrefix(SNAPSHOT_PREFIX).removeSuffix(SNAPSHOT_SUFFIX)
@@ -251,8 +265,10 @@ class SyncNowManager @Inject constructor(
                     }
                 }
             }
-            // Fusionné en entier : tant que ce fichier ne change pas, il n'est plus retéléchargé (audit UX D62).
-            mergedRemoteVersions[file.name] = version
+            // Fusionné en entier : tant que ce fichier ne change pas et qu'aucun de ses livres absents
+            // n'est importé, il n'est plus retéléchargé (audit UX D62).
+            val missingFileHashes = payload.publications.filter { matcher.localIdOf(it.id) == null }.mapTo(HashSet()) { it.fileHash }
+            mergedRemoteVersions[file.name] = MergedSnapshot(version, missingFileHashes)
         }
 
         // Les tombes assez anciennes ont eu le temps de se propager à tous les appareils.

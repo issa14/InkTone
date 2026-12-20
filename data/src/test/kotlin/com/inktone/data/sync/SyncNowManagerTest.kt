@@ -965,6 +965,47 @@ class SyncNowManagerTest {
         assertEquals(8, conflict.remote.chapterIndex)
     }
 
+    /** Nouveau téléphone synchronisé avant la réimportation des livres : leurs données attendaient sur l'instantané de l'ancien. */
+    @Test
+    fun un_livre_importe_apres_la_fusion_recupere_les_donnees_de_l_instantane_inchange() = runTest {
+        val syncProvider = FakeSyncProvider()
+        val remotePayload = payloadOf(
+            bookmarks = listOf(
+                com.inktone.data.backup.BookmarkBackup(
+                    id = "signet-b", publicationId = "id-distant",
+                    locator = com.inktone.data.backup.LocatorBackup("ch3.xhtml", 3, null, 0), createdAt = 0L,
+                ),
+            ),
+            publications = listOf(com.inktone.data.backup.PublicationKeyBackup(id = "id-distant", fileHash = "empreinte")),
+        ).copy(
+            readingStates = listOf(
+                com.inktone.data.backup.ReadingStateBackup(
+                    publicationId = "id-distant", locator = com.inktone.data.backup.LocatorBackup("ch8.xhtml", 8, null, 0), lastReadAt = 200L,
+                ),
+            ),
+        )
+        upload(syncProvider, remotePayload)
+        val fixture = Fixture(syncProvider = syncProvider)
+        fixture.manager.synchronizeNow()
+        assertTrue(fixture.bookmarkRepository.observeAll().first().isEmpty())
+
+        fixture.publicationRepository.insert(
+            Publication(
+                id = "id-local", title = "Le Livre", format = PublicationFormat.EPUB, fileUri = "content://local",
+                fileHash = "empreinte", fileSize = 10, chapterCount = 20, importDate = 0L,
+            ),
+        )
+        fixture.manager.synchronizeNow()
+
+        assertEquals(listOf("id-local"), fixture.bookmarkRepository.observeAll().first().map { it.publicationId })
+        assertEquals(8, fixture.readingStateRepository.get("id-local")?.locator?.chapterIndex)
+
+        // Rattaché : l'instantané inchangé n'est plus retéléchargé.
+        val downloads = syncProvider.downloadedNames.count { it == REMOTE_SNAPSHOT }
+        fixture.manager.synchronizeNow()
+        assertEquals(downloads, syncProvider.downloadedNames.count { it == REMOTE_SNAPSHOT })
+    }
+
     @Test
     fun l_instantane_televerse_porte_l_empreinte_de_chaque_livre() = runTest {
         val publicationRepository = FakePublicationRepository().apply {
