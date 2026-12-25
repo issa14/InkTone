@@ -3,6 +3,24 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.3] — 2026-12-25
+
+Mise à jour depuis les réglages et partage des longs passages. La mise à jour
+depuis la 1.1.2 garde bibliothèque, positions et notes ; la base ne change pas.
+
+### Ajouté
+
+- **Mise à jour depuis les réglages** (hors Play Store) : recherche à la
+  demande, notes de version, téléchargement et installation (ADR-037). Elle
+  sert à partir de la version qui suit la 1.1.3.
+- **Enregistrer dans la galerie** les images d'un passage partagé, à partir
+  d'Android 10.
+
+### Corrigé
+
+- Le partage d'un long passage en image ne le coupe plus : la carte s'allonge,
+  puis le passage se répartit sur plusieurs cartes numérotées.
+
 ## [1.1.2] — 2026-12-20
 
 Près de quatre-vingt-dix commits depuis la 1.1.1 : rendu fidèle de la mise en

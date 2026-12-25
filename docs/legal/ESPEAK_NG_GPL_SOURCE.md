@@ -19,7 +19,7 @@ Les liens ci-dessous épinglent les mêmes révisions que le build sherpa-onnx
 
 | Composant | Révision source | Licence |
 |---|---|---|
-| InkTone | tag [`v1.1.2`](https://github.com/issa14/InkTone/tree/v1.1.2) | MIT |
+| InkTone | tag [`v1.1.3`](https://github.com/issa14/InkTone/tree/v1.1.3) | MIT |
 | sherpa-onnx et son intégration Android | commit [`142807252687d81b40d6315f23470a1512a00de3`](https://github.com/k2-fsa/sherpa-onnx/tree/142807252687d81b40d6315f23470a1512a00de3), tag `v1.13.4` | Apache-2.0 |
 | espeak-ng | commit [`ed530aa113046142eb5115cf2fc9157854d0ffe1`](https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1), épinglé par `cmake/espeak-ng-for-piper.cmake` | GPL-3.0-or-later |
 | piper-phonemize | commit [`f3ff95afc03640bc1399e113e83361192a2fafb4`](https://github.com/csukuangfj/piper-phonemize/tree/f3ff95afc03640bc1399e113e83361192a2fafb4), épinglé par `cmake/piper-phonemize.cmake` | MIT |

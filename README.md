@@ -75,7 +75,7 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 ## Installation
 
-**La version 1.1.2 est disponible : [1.1.2](https://github.com/issa14/InkTone/releases/tag/v1.1.2)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
+**La version 1.1.3 est disponible : [1.1.3](https://github.com/issa14/InkTone/releases/tag/v1.1.3)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
 
 Deux points valables pour cette version : la synchronisation Google Drive se délie d'elle-même au bout de 7 jours (l'écran de consentement OAuth est encore en état « Test » côté Google, ce sera levé avant la publication), et l'APK ne fonctionne que sur `arm64-v8a`.
 
@@ -116,7 +116,7 @@ Le détail complet de ce qui est collecté, envoyé et stocké est dans la [poli
 
 ## État du projet
 
-Version `1.1.2` publiée le 20 décembre 2026 ([release v1.1.2](https://github.com/issa14/InkTone/releases/tag/v1.1.2)), après la `1.1.1` du 13 décembre, la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
+Version `1.1.3` publiée le 25 décembre 2026 ([release v1.1.3](https://github.com/issa14/InkTone/releases/tag/v1.1.3)), après la `1.1.2` du 20 décembre, la `1.1.1` du 13 décembre, la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
 
 Points ouverts, connus et assumés :
 
