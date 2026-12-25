@@ -114,8 +114,16 @@
     <string name="quote_card_preview">Aperçu de l\'image partagée</string>
     <string name="quote_card_include_note">Inclure ma note</string>
     <string name="quote_card_share_text">Partager le texte</string>
-    <string name="quote_card_share_image">Partager l\'image</string>
     <string name="quote_card_style_light">Clair</string>
     <string name="quote_card_style_sepia">Sépia</string>
     <string name="quote_card_style_dark">Sombre</string>
+    <plurals name="quote_card_share_images">
+        <item quantity="one">Partager l\'image</item>
+        <item quantity="other">Partager les %1$d images</item>
+    </plurals>
+    <string name="quote_card_preview_page">Aperçu de l\'image %1$d sur %2$d</string>
+    <string name="quote_card_pages">%1$d / %2$d</string>
+    <string name="quote_card_truncated">Passage trop long : coupé après %1$d images. Partagez le texte pour l\'envoyer en entier.</string>
+    <string name="quote_card_save">Enregistrer dans la galerie</string>
+    <string name="quote_card_saved">Enregistré dans Pictures/InkTone</string>
 </resources>
