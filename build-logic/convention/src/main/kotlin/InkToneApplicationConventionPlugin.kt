@@ -261,6 +261,11 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                 beforeVariants(selector().withFlavor(DISTRIBUTION to "play")) { variantBuilder ->
                     if (variantBuilder.buildType !in setOf("debug", "release")) variantBuilder.enable = false
                 }
+                // GitHub ne publie que `complete` : -Pinktone.completeOnly épargne le temps et le
+                // disque de `play` avant une release. La CI construit les deux.
+                if (rootProject.hasProperty("inktone.completeOnly")) {
+                    beforeVariants(selector().withFlavor(DISTRIBUTION to "play")) { it.enable = false }
+                }
                 beforeVariants(selector().all()) { variantBuilder ->
                     if (variantBuilder.name != "release") {
                         variantBuilder.dependenciesInfo.includedInApk = false
