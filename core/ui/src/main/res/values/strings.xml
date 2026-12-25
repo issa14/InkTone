@@ -119,8 +119,9 @@
     <string name="quote_card_style_light">Light</string>
     <string name="quote_card_style_sepia">Sepia</string>
     <string name="quote_card_style_dark">Dark</string>
+    <string name="quote_card_share_image">Share image</string>
     <plurals name="quote_card_share_images">
-        <item quantity="one">Share image</item>
+        <item quantity="one">Share %1$d image</item>
         <item quantity="other">Share %1$d images</item>
     </plurals>
     <string name="quote_card_preview_page">Preview of image %1$d of %2$d</string>

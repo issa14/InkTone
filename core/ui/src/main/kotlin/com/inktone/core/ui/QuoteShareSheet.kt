@@ -148,7 +148,13 @@ fun QuoteShareSheet(
                     modifier = Modifier.weight(1f),
                 ) {
                     val count = cards?.pages?.size ?: 1
-                    Text(pluralStringResource(R.plurals.quote_card_share_images, count, count))
+                    Text(
+                        if (count == 1) {
+                            stringResource(R.string.quote_card_share_image)
+                        } else {
+                            pluralStringResource(R.plurals.quote_card_share_images, count, count)
+                        },
+                    )
                 }
             }
             // Android 10 et plus : écrire dans la galerie n'y demande aucune permission.

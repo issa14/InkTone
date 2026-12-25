@@ -117,8 +117,9 @@
     <string name="quote_card_style_light">Clair</string>
     <string name="quote_card_style_sepia">Sépia</string>
     <string name="quote_card_style_dark">Sombre</string>
+    <string name="quote_card_share_image">Partager l\'image</string>
     <plurals name="quote_card_share_images">
-        <item quantity="one">Partager l\'image</item>
+        <item quantity="one">Partager %1$d image</item>
         <item quantity="other">Partager les %1$d images</item>
     </plurals>
     <string name="quote_card_preview_page">Aperçu de l\'image %1$d sur %2$d</string>
