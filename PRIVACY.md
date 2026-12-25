@@ -131,7 +131,16 @@ de synthèse s'appuie sur une API Microsoft non officielle et peut cesser de
 fonctionner sans préavis. Il relève des conditions d'utilisation de Microsoft,
 qu'InkTone ne couvre pas.
 
-### 3.5 Rapports de plantage
+### 3.5 Mises à jour de l'application (hors Play Store)
+
+La version distribuée en dehors du Play Store peut se mettre à jour depuis les
+réglages. Quand vous touchez « Rechercher une mise à jour », et seulement alors,
+InkTone lit la liste des publications du projet sur `api.github.com` ; si vous
+demandez l'installation, il télécharge l'APK depuis GitHub. Aucune donnée
+personnelle n'accompagne ces requêtes. La version du Play Store ne contient pas
+cette fonction.
+
+### 3.6 Rapports de plantage
 
 InkTone n'envoie aucun rapport de plantage et n'embarque aucun outil d'analyse.
 Si vous avez installé l'application depuis le Play Store et autorisé Android à
@@ -156,6 +165,7 @@ nulle part.
 | Permission | Pourquoi |
 |---|---|
 | `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS ou, hors Play Store, utiliser Edge-TTS |
+| `REQUEST_INSTALL_PACKAGES` (hors Play Store) | installer une mise à jour que vous avez demandée |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | poursuivre la narration écran éteint |
 | `FOREGROUND_SERVICE_DATA_SYNC` | poursuivre le téléchargement et l'installation d'une voix hors de l'application |
 | `POST_NOTIFICATIONS` | afficher les contrôles de lecture et la progression d'un import |

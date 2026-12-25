@@ -239,4 +239,19 @@
         <item quantity="many">%d nouveaux livres, import en cours</item>
         <item quantity="other">%d nouveaux livres, import en cours</item>
     </plurals>
+    <string name="settings_application">Application</string>
+    <string name="settings_update_check">Rechercher une mise à jour</string>
+    <string name="settings_update_version">Version %1$s</string>
+    <string name="settings_update_checking">Recherche en cours…</string>
+    <string name="settings_update_up_to_date">InkTone est à jour (version %1$s)</string>
+    <string name="settings_update_available">Version %1$s disponible</string>
+    <string name="settings_update_install_size">Installer (%1$s)</string>
+    <string name="settings_update_install">Installer</string>
+    <string name="settings_update_notes">Notes de version</string>
+    <string name="settings_update_downloading">Téléchargement de la %1$s : %2$s sur %3$s</string>
+    <string name="settings_update_cancel">Annuler</string>
+    <string name="settings_update_retry">Réessayer</string>
+    <string name="settings_update_check_failed">Recherche impossible. Vérifiez votre connexion.</string>
+    <string name="settings_update_download_failed">Le téléchargement a échoué.</string>
+    <string name="settings_update_invalid_file">Le fichier reçu n\'est pas une mise à jour valide.</string>
 </resources>

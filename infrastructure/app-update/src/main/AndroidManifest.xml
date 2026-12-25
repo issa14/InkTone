@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ADR-037 : ouvrir l'installateur sur la mise à jour téléchargée. Dans ce module
+         seul, pour que la variante play ne la déclare pas. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- Sous-classe dédiée : deux <provider> ne peuvent pas partager la classe FileProvider. -->
+        <provider
+            android:name="com.inktone.infrastructure.appupdate.AppUpdateFileProvider"
+            android:authorities="${applicationId}.appupdate"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/app_update_paths" />
+        </provider>
+    </application>
+</manifest>

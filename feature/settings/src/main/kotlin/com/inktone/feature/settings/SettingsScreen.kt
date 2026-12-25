@@ -106,6 +106,7 @@ import com.inktone.domain.model.voiceLabel
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     watchedFolderViewModel: WatchedFolderViewModel = hiltViewModel(),
+    appUpdateViewModel: AppUpdateViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
@@ -116,6 +117,8 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val watchedFolder by watchedFolderViewModel.state.collectAsStateWithLifecycle()
+
+    val appUpdateState by appUpdateViewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -148,6 +151,8 @@ fun SettingsScreen(
                 watchedFolder = watchedFolder,
                 onWatchedFolderIntent = watchedFolderViewModel::onIntent,
                 onIntent = viewModel::onIntent,
+                appUpdate = appUpdateViewModel.installedVersion?.let { AppUpdateUi(it, appUpdateState) },
+                onAppUpdateAction = appUpdateViewModel::onAction,
                 dataOperationResult = dataOperationResult,
                 onDismissDataOperationResult = onDismissDataOperationResult,
                 onExportData = onExportData,
@@ -182,6 +187,8 @@ internal fun SettingsContent(
     watchedFolder: WatchedFolderUiState = WatchedFolderUiState(),
     onWatchedFolderIntent: (WatchedFolderIntent) -> Unit = {},
     onIntent: (SettingsIntent) -> Unit,
+    appUpdate: AppUpdateUi? = null,
+    onAppUpdateAction: (AppUpdateAction) -> Unit = {},
     dataOperationResult: DataOperationResult? = null,
     onDismissDataOperationResult: () -> Unit = {},
     onExportData: () -> Unit = {},
@@ -463,6 +470,12 @@ internal fun SettingsContent(
                 tint = MaterialTheme.colorScheme.error,
                 onClick = { showResetConfirm = true },
             )
+        }
+
+        if (appUpdate != null) {
+            SectionGroup(stringResource(R.string.settings_application)) {
+                AppUpdateRows(appUpdate, onAppUpdateAction)
+            }
         }
 
         // ── Dialogues ──────────────────────────────────────────────────────────

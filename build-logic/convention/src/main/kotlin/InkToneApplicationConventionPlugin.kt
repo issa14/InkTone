@@ -207,6 +207,7 @@ class InkToneApplicationConventionPlugin : Plugin<Project> {
                     "core:designsystem", "core:ui", "core:common",
                 ).forEach { add("implementation", project(":$it")) }
                 add("completeImplementation", project(":infrastructure:tts-edge"))
+                add("completeImplementation", project(":infrastructure:app-update"))
 
                 add("implementation", "com.google.dagger:hilt-android:2.52")
                 add("ksp", "com.google.dagger:hilt-android-compiler:2.52")

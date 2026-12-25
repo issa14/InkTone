@@ -147,6 +147,7 @@ module met à jour cette table dans le même commit.
 | `infrastructure/worker` | WorkManager : import, tâches de fond |
 | `infrastructure/sync` | Fournisseurs de synchronisation |
 | `infrastructure/opds` | Client OPDS |
+| `infrastructure/app-update` | Mise à jour de l'app depuis les releases GitHub (ADR-037), absent de la variante `play` |
 | `core/designsystem` | Thème, typographie, `AppIcons`, composants de base |
 | `core/ui` | Composants et utilitaires Compose partagés (`UiText`) |
 | `core/common` | Utilitaires |

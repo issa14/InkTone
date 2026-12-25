@@ -36,6 +36,7 @@ include(":infrastructure:media")
 include(":infrastructure:worker")
 include(":infrastructure:sync")
 include(":infrastructure:opds")
+include(":infrastructure:app-update")
 
 include(":feature:library")
 include(":feature:reader")
