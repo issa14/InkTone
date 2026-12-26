@@ -15,6 +15,8 @@ import com.inktone.domain.usecase.AnnotationPassage
 data class LibraryItemsUiState(
     val items: List<LibraryItem> = emptyList(),
     val searchQuery: String = "",
+    /** Requête de [items], qui arrivent après [searchQuery]. */
+    val displayedQuery: String = "",
     val isSearchExpanded: Boolean = false,
     val filter: LibraryItemFilter = LibraryItemFilter.ALL,
     val sortOrder: LibraryItemSortOrder = LibraryItemSortOrder.CHRONOLOGICAL,

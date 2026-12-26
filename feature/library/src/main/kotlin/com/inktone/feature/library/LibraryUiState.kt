@@ -63,6 +63,8 @@ data class LibraryUiState(
      */
     val filterCounts: LibraryCounts? = null,
     val displayedPublications: List<Publication> = emptyList(),
+    /** Requête de [displayedPublications] : elle suit [searchQuery] après le délai de frappe. */
+    val displayedQuery: String = "",
     /**
      * Livres sélectionnés ; non vide = mode sélection. Toujours parmi [displayedPublications] :
      * un livre qui quitte l'affichage (filtre, recherche, suppression) quitte la sélection.
@@ -157,7 +159,7 @@ internal fun List<Publication>.filterAndSort(
 internal fun LibraryUiState.withDerivedFields(genreNames: GenreNames): LibraryUiState {
     val displayed = publications.filterAndSort(searchQuery, selectedFormats, sortOrder, genreNames)
     val selected = if (selectedIds.isEmpty()) selectedIds else selectedIds.intersect(displayed.mapTo(HashSet()) { it.id })
-    return copy(displayedPublications = displayed, selectedIds = selected)
+    return copy(displayedPublications = displayed, displayedQuery = searchQuery, selectedIds = selected)
 }
 
 /**

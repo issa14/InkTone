@@ -109,4 +109,21 @@ class LibraryViewModelSearchTest {
         assertEquals("", viewModel.state.value.searchQuery)
         assertEquals(setOf("1", "2"), viewModel.state.value.displayedPublications.map { it.id }.toSet())
     }
+
+    @Test
+    fun la_requete_affichee_ne_change_qu_avec_ses_resultats() = runTest {
+        val repository = FakePublicationRepository()
+        repository.insert(publication("1", "Dune"))
+        repository.insert(publication("2", "Germinal"))
+        val viewModel = viewModel(repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onIntent(LibraryIntent.SetSearchQuery("dune"))
+        assertEquals("les résultats ne sont pas encore là", "", viewModel.state.value.displayedQuery)
+        assertEquals(2, viewModel.state.value.displayedPublications.size)
+
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("dune", viewModel.state.value.displayedQuery)
+        assertEquals(listOf("1"), viewModel.state.value.displayedPublications.map { it.id })
+    }
 }

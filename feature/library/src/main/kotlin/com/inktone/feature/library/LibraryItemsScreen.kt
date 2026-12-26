@@ -199,6 +199,7 @@ fun LibraryItemsScreen(
                 )
                 else -> {
                     val listState = rememberLazyListState()
+                    ScrollToTopOnNewQuery(state.displayedQuery) { listState.requestScrollToItem(0) }
 
                     // AUDIT_REACTIVITE_UX §6.1 — la requête est bornée
                     // (LibraryItemsViewModel.visibleLimit) ; ce déclencheur

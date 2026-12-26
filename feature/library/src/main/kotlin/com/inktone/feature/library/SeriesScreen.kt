@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -158,8 +159,11 @@ private fun SeriesContent(
     val cardWidth = (maxWidth - InkToneSpacing.screenHorizontal * 2 - InkToneSpacing.md * (columns - 1)) / columns
     val stackRoom = cardWidth - InkToneSpacing.md * 2 - StackSpread * 2
     val coverWidth = (stackRoom * StackCoverFraction).coerceIn(44.dp, stackRoom)
+    val gridState = rememberLazyGridState()
+    ScrollToTopOnNewQuery(state.searchQuery) { gridState.requestScrollToItem(0) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
+        state = gridState,
         contentPadding = PaddingValues(
             horizontal = InkToneSpacing.screenHorizontal,
             vertical = InkToneSpacing.sm,

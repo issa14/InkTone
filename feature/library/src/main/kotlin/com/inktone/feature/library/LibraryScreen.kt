@@ -498,14 +498,8 @@ private fun LibraryContent(
     // rangée étirée sur tablette ou en paysage éloigne le titre de ses actions.
     val listColumns = listColumnsFor(maxWidth)
 
-    // Fermer la recherche ramène la grille en haut : sinon elle reste calée sur le
-    // premier résultat, et les livres qui le précèdent passent au-dessus de l'écran.
     val gridState = rememberLazyGridState()
-    var wasSearching by remember { mutableStateOf(state.isSearchActive) }
-    LaunchedEffect(state.isSearchActive) {
-        if (wasSearching && !state.isSearchActive) gridState.scrollToItem(0)
-        wasSearching = state.isSearchActive
-    }
+    ScrollToTopOnNewQuery(state.displayedQuery) { gridState.requestScrollToItem(0) }
 
     when (state.layoutMode) {
         LibraryLayoutMode.GRID_COVERS -> {

@@ -47,9 +47,9 @@ class LibraryItemsViewModel @Inject constructor(
             _state.map { LibraryItemsQueryKey(it.filter, it.searchQuery, it.sortOrder, it.visibleLimit) }
                 .distinctUntilChanged()
                 .flatMapLatest { key ->
-                    libraryItemRepository.observe(key.filter, key.searchQuery, key.sortOrder, key.limit)
+                    libraryItemRepository.observe(key.filter, key.searchQuery, key.sortOrder, key.limit).map { key.searchQuery to it }
                 }
-                .collect { items -> _state.value = _state.value.copy(items = items, isLoading = false) }
+                .collect { (query, items) -> _state.value = _state.value.copy(items = items, displayedQuery = query, isLoading = false) }
         }
     }
 
