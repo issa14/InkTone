@@ -267,7 +267,7 @@
     <string name="library_import_progress">Import en cours · %1$d/%2$d</string>
     <string name="library_import_running">Import en cours…</string>
     <string name="library_import_pending">Import en attente…</string>
-    <string name="library_empty_formats">Livres numériques, PDF et textes, depuis votre téléphone.</string>
+    <string name="library_empty_formats">Livres numériques, PDF, BD et documents, depuis votre téléphone.</string>
     <string name="library_empty_importing_message">Vos livres apparaîtront ici une fois l\'import terminé.</string>
     <string name="library_empty_no_results">Aucun résultat</string>
     <string name="library_empty_no_match">Aucun livre ne correspond à « %1$s ».</string>

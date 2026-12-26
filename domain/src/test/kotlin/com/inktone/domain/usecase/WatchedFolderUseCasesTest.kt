@@ -151,7 +151,11 @@ class WatchedFolderUseCasesTest {
     fun seuls_les_formats_lus_par_l_import_comptent() {
         assertTrue(isImportableFileName("Dune.EPUB"))
         assertTrue(isImportableFileName("notes.txt"))
+        assertTrue(isImportableFileName("Le phare.fb2.zip"))
         assertFalse(isImportableFileName("couverture.jpg"))
-        assertFalse(isImportableFileName("livre.mobi"))
+        assertFalse("un document de travail n'entre pas tout seul dans la bibliothèque", isImportableFileName("facture.docx"))
+        assertFalse(isImportableFileName("courrier.odt"))
+        assertTrue(isImportableFileName("livre.mobi"))
+        assertFalse(isImportableFileName("livre.kfx"))
     }
 }

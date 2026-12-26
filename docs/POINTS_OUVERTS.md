@@ -54,13 +54,17 @@ découlent pour la plupart.
 ### Formats
 
 `detectPublicationFormat` (`domain/model/PublicationFormatDetection.kt`) et le
-filtre « Ouvrir avec » du manifeste connaissent EPUB, PDF, TXT et CBZ.
+filtre « Ouvrir avec » du manifeste connaissent EPUB, PDF, TXT, CBZ et les
+documents convertis (`ConvertibleDocument`).
 
-- **MOBI et AZW3 sans DRM** : les anciennes bibliothèques Kindle ; Moon+,
-  ReadEra et KOReader les ouvrent.
+- **KFX** : le format récent d'Amazon n'est pas lu ; un livre avec DRM ne le
+  sera jamais. Les `.mobi`, `.azw` et `.azw3` sans DRM sont convertis.
 - **Bandes dessinées CBR** (archives RAR) : refusées à l'import, y compris sous
   l'extension `.cbz` ; il faudrait un décodeur RAR.
-- **Autres formats texte** : FB2, DOCX, HTML, Markdown, RTF.
+- **Documents convertis à l'import** (`infrastructure/parser/.../convert/`) :
+  les images distantes d'une page web, et les images WMF ou EMF d'un RTF ou d'un
+  document Word, n'y entrent pas ; d'un `.doc` de Word 6 ou 95, seul le texte est lu ; une correction
+  du convertisseur ne vaut que pour les prochains imports.
 
 ### Réglages de lecture
 

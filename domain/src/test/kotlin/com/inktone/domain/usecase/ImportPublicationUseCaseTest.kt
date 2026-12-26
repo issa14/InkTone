@@ -9,6 +9,8 @@ import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.DocumentModel
+import com.inktone.domain.service.ConvertibleDocument
+import com.inktone.domain.service.DocumentConversion
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
 import kotlinx.coroutines.async
@@ -361,4 +363,58 @@ class ImportPublicationUseCaseTest {
         assertEquals(1, publicationRepository.getById(publication.id)?.locatorAnchorVersion)
         assertEquals(1, publicationRepository.getById(publication.id)?.chapterLengths?.values?.size)
     }
+
+    @Test
+    fun `un document converti devient un EPUB, reconnu a son fichier d'origine`() = runTest {
+        val storage = FakeFileStorageService()
+        val epub = java.io.File.createTempFile("conversion", ".epub")
+        val importPublication = convertingImport(storage) { _, kind, title ->
+            assertEquals(ConvertibleDocument.FB2, kind)
+            assertEquals("Le phare", title)
+            DocumentConversion.Success(epub)
+        }
+
+        val publication = (importPublication("content://fake/Le phare.fb2.zip") as ImportResult.Success).publication
+
+        assertEquals(com.inktone.domain.model.PublicationFormat.EPUB, publication.format)
+        assertEquals(storage.computeSha256("content://fake/Le phare.fb2.zip"), publication.fileHash)
+        assertTrue(publication.fileUri.endsWith(".epub"))
+        assertTrue("le fichier temporaire est supprimé", !epub.exists())
+        assertTrue(importPublication("content://fake/Le phare.fb2.zip") is ImportResult.Duplicate)
+    }
+
+    @Test
+    fun `un document illisible est refuse sans rien garder`() = runTest {
+        val importPublication = convertingImport(FakeFileStorageService()) { _, _, _ -> DocumentConversion.Unreadable }
+
+        assertTrue(importPublication("content://fake/abime.docx") is ImportResult.Corrupted)
+    }
+
+    @Test
+    fun `un livre Kindle protege est annonce comme tel`() = runTest {
+        val importPublication = convertingImport(FakeFileStorageService()) { _, _, _ -> DocumentConversion.DrmProtected }
+
+        assertTrue(importPublication("content://fake/achat.azw") is ImportResult.DrmProtected)
+    }
+
+    private fun convertingImport(
+        storage: FakeFileStorageService,
+        convert: (String, ConvertibleDocument, String) -> DocumentConversion,
+    ) = ImportPublicationUseCase(
+        publicationParser = FakePublicationParser(
+            result = ParseResult.Success(
+                documentModel = DocumentModel(chapters = emptyList(), tableOfContents = emptyList(), resources = emptyList()),
+                isDrmProtected = false,
+                metadata = PublicationMetadata(title = "Titre"),
+            ),
+        ),
+        publicationRepository = FakePublicationRepository(),
+        fileStorageService = storage,
+        searchService = FakeSearchService(),
+        chapterParser = FakeChapterParser(),
+        currentParserVersion = 1,
+        documentConverter = object : com.inktone.domain.service.DocumentConverter {
+            override suspend fun toEpub(fileUri: String, kind: ConvertibleDocument, fallbackTitle: String) = convert(fileUri, kind, fallbackTitle)
+        },
+    )
 }

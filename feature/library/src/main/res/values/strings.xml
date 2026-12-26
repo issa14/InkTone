@@ -255,7 +255,7 @@
     <string name="library_import_progress">Importing · %1$d/%2$d</string>
     <string name="library_import_running">Importing…</string>
     <string name="library_import_pending">Import waiting…</string>
-    <string name="library_empty_formats">E-books, PDFs and text files, from your phone.</string>
+    <string name="library_empty_formats">E-books, PDFs, comics and documents, from your phone.</string>
     <string name="library_empty_importing_message">Your books will appear here once the import is done.</string>
     <string name="library_empty_no_results">No results</string>
     <string name="library_empty_no_match">No book matches “%1$s”.</string>

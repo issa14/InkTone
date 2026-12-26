@@ -253,9 +253,11 @@ object UseCaseModule {
         fileStorageService: FileStorageService,
         searchService: SearchService,
         chapterParser: ChapterParser,
+        documentConverter: com.inktone.domain.service.DocumentConverter,
     ): ImportPublicationUseCase = ImportPublicationUseCase(
         publicationParser, publicationRepository, fileStorageService, searchService, chapterParser,
         currentParserVersion = com.inktone.data.preanalysis.FilePreAnalysisStore.PARSER_VERSION,
+        documentConverter = documentConverter,
     )
 
     @Provides

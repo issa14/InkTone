@@ -38,6 +38,11 @@ dependencies {
     implementation(libs.jsoup)
     // Accès direct aux pages d'une BD (CBZ) par descripteur, sans extraire l'archive.
     implementation(libs.commons.compress)
+    // Markdown converti en EPUB à l'import.
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.tables)
+    implementation(libs.commonmark.strikethrough)
+    implementation(libs.commonmark.footnotes)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     androidTestImplementation(libs.androidx.test.ext.junit)

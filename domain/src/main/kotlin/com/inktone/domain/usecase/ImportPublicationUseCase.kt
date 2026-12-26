@@ -9,6 +9,9 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.ChapterParser
+import com.inktone.domain.service.ConvertibleDocument
+import com.inktone.domain.service.DocumentConversion
+import com.inktone.domain.service.DocumentConverter
 import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.service.PublicationMetadata
@@ -44,6 +47,7 @@ class ImportPublicationUseCase(
     private val searchService: SearchService,
     private val chapterParser: ChapterParser,
     private val currentParserVersion: Int,
+    private val documentConverter: DocumentConverter? = null,
 ) {
     // Protege la section verification+insertion (Tache 6.3, K2) : plusieurs
     // invocations concurrentes de la meme instance (ImportWorker parallelise,
@@ -70,12 +74,34 @@ class ImportPublicationUseCase(
         // audit UX D55) : le fichier d'origine n'est plus lu qu'ici. Tout ce
         // qui suit, analyse comprise, travaille sur la copie.
         val originalName = fileStorageService.getFileName(fileUri) ?: fileUri
+        val convertible = documentConverter?.let { ConvertibleDocument.of(originalName) }
+        if (convertible != null) return importConverted(fileUri, originalName, convertible, hash)
         val header = fileStorageService.openInputStream(fileUri)?.use { it.readNBytes(SNIFF_BYTES) } ?: ByteArray(0)
         // Le format détecté donne son extension à la copie : tout le reste (analyse,
         // lecture) choisit son parseur par elle (audit UX D23).
         val fileName = "${originalName.substringBeforeLast('.', originalName)}.${detectPublicationFormat(originalName, header).fileExtension}"
         val storedUri = fileStorageService.copyToLibrary(fileUri, fileName, hash)
-            ?: return ImportResult.Corrupted("Impossible de copier le livre dans l'application (espace insuffisant ?)")
+            ?: return ImportResult.Corrupted(COPY_FAILED)
+        return importCopy(fileUri, storedUri, fileName, hash)
+    }
+
+    /** Le livre est l'EPUB tiré du document ; son empreinte reste celle du fichier d'origine, qu'un second import reconnaît. */
+    private suspend fun importConverted(fileUri: String, originalName: String, kind: ConvertibleDocument, hash: String): ImportResult {
+        val title = originalName.substringBeforeLast('.').removeSuffix(".fb2")
+        val epub = when (val conversion = documentConverter?.toEpub(fileUri, kind, title)) {
+            is DocumentConversion.Success -> conversion.epub
+            DocumentConversion.DrmProtected -> return ImportResult.DrmProtected("Livre protégé par DRM")
+            DocumentConversion.Unreadable, null -> return ImportResult.Corrupted("Document illisible ou vide")
+        }
+        val storedUri = try {
+            fileStorageService.copyToLibrary("file://${epub.absolutePath}", "$title.epub", hash)
+        } finally {
+            withContext(NonCancellable) { epub.delete() }
+        } ?: return ImportResult.Corrupted(COPY_FAILED)
+        return importCopy(fileUri, storedUri, "$title.epub", hash)
+    }
+
+    private suspend fun importCopy(fileUri: String, storedUri: String, fileName: String, hash: String): ImportResult {
         val result = try {
             importStored(fileUri, storedUri, fileName, hash)
         } catch (e: Throwable) {
@@ -309,6 +335,8 @@ class ImportPublicationUseCase(
         else -> PublicationFormat.EPUB
     }
 }
+
+private const val COPY_FAILED = "Impossible de copier le livre dans l'application (espace insuffisant ?)"
 
 sealed interface ImportResult {
     /** [isFixedLayout] : importé, mais affiché recomposé (voir `PublicationMetadata.isFixedLayout`). */

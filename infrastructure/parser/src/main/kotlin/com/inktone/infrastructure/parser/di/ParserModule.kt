@@ -6,6 +6,7 @@ import com.inktone.domain.service.CoverImageInspector
 import com.inktone.infrastructure.parser.AndroidChosenCoverStore
 import com.inktone.infrastructure.parser.BitmapCoverImageInspector
 import com.inktone.domain.service.PreAnalysisBuilder
+import com.inktone.domain.service.DocumentConverter
 import com.inktone.domain.service.EpubResourceResolver
 import com.inktone.domain.service.FixedPageRenderer
 import com.inktone.domain.service.PublicationParser
@@ -15,8 +16,8 @@ import com.inktone.infrastructure.parser.EpubChapterParser
 import com.inktone.infrastructure.parser.CompositeChapterParser
 import com.inktone.infrastructure.parser.CompositePreAnalysisBuilder
 import com.inktone.infrastructure.parser.JsoupChapterParser
-import com.inktone.infrastructure.parser.PdfPageRendererImpl
 import com.inktone.infrastructure.parser.ReadiumResourceResolver
+import com.inktone.infrastructure.parser.convert.EpubDocumentConverter
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -43,6 +44,10 @@ abstract class ParserModule {
     @Binds
     @Singleton
     abstract fun bindPublicationParser(impl: CompositePublicationParser): PublicationParser
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentConverter(impl: EpubDocumentConverter): DocumentConverter
 
     @Binds
     @Singleton

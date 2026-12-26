@@ -242,6 +242,7 @@ private fun LicensesEntry(versionName: String) {
                 LicenseRow(stringResource(R.string.about_license_inktone), "MIT")
                 LicenseRow(stringResource(R.string.about_license_readium), "BSD-3-Clause")
                 LicenseRow(stringResource(R.string.about_license_pdfium), "BSD-3-Clause")
+                LicenseRow("commonmark-java (Markdown)", "BSD-2-Clause")
                 // CC-BY-4.0 impose cette attribution dans l'application distribuée.
                 LicenseRow(stringResource(R.string.about_license_siwis), "CC-BY-4.0")
                 LicenseRow(stringResource(R.string.about_license_nemo), "CC-BY-4.0")

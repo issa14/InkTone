@@ -1,5 +1,7 @@
 package com.inktone.domain.model
 
+import com.inktone.domain.service.ConvertibleDocument
+
 /** Dossier dont les nouveaux livres s'importent seuls, choisi par le Storage Access Framework (K5). */
 data class WatchedFolder(
     val treeUri: String,
@@ -24,8 +26,12 @@ data class FolderDocument(
     }
 }
 
-/** Le nom désigne un format que l'import sait lire : le dossier peut contenir bien d'autres fichiers. */
+/**
+ * Le nom désigne un livre que l'import sait lire. Les autres documents convertibles (Word, page web,
+ * Markdown) s'importent à la demande seulement : un dossier surveillé en contient souvent qui n'ont rien d'un livre.
+ */
 fun isImportableFileName(fileName: String): Boolean {
     val name = fileName.lowercase()
-    return PublicationFormat.entries.any { name.endsWith(".${it.fileExtension}") }
+    return PublicationFormat.entries.any { name.endsWith(".${it.fileExtension}") } ||
+        ConvertibleDocument.of(name) in setOf(ConvertibleDocument.FB2, ConvertibleDocument.KINDLE)
 }

@@ -849,12 +849,17 @@ private fun NavHostController.leaveReader() {
 }
 
 /**
- * Types proposés au sélecteur d'import. Bien des fournisseurs de fichiers ne typent pas une BD :
- * sans les deux derniers, elle y serait grisée.
+ * Types proposés au sélecteur d'import. Android ne connaît pas l'extension `.fb2`, et bien des
+ * fournisseurs de fichiers ne typent aucun livre : sans les deux derniers, ils y seraient grisés.
  */
 private val IMPORT_MIME_TYPES = arrayOf(
     "application/epub+zip", "text/plain", "application/pdf",
     "application/vnd.comicbook+zip", "application/x-cbz",
+    "text/html", "text/markdown",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword", "application/vnd.oasis.opendocument.text", "application/rtf", "text/rtf",
+    "application/x-fictionbook+xml", "application/x-fictionbook",
+    "application/x-mobipocket-ebook", "application/vnd.amazon.ebook", "application/vnd.amazon.mobi8-ebook",
     "application/zip", "application/octet-stream",
 )
 
