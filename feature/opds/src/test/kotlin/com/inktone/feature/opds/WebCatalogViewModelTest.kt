@@ -114,7 +114,7 @@ class WebCatalogViewModelTest {
         val effects = collectEffects(vm)
         dispatcher.scheduler.advanceUntilIdle()
 
-        vm.onIntent(WebCatalogIntent.DownloadRequested("https://ex.com/livre.mobi", "livre.mobi", "application/x-mobipocket-ebook"))
+        vm.onIntent(WebCatalogIntent.DownloadRequested("https://ex.com/bd.cbr", "bd.cbr", "application/x-cbr"))
         dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(scheduler.enqueued.isEmpty())

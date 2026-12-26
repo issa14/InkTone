@@ -6,6 +6,7 @@ import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFeedParser
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFetchResult
+import com.inktone.domain.service.OpdsFileResult
 import com.inktone.domain.service.OpdsHttpClient
 import com.inktone.domain.service.OpdsParseResult
 import com.inktone.domain.service.WebDownloadContext
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Lot 13, tâche 13.2.8 — non-régression du garde-fou anti-boucle de pagination (décision actée §14). */
 class BrowseOpdsFeedUseCaseTest {
@@ -21,8 +23,11 @@ class BrowseOpdsFeedUseCaseTest {
         override suspend fun fetch(url: String, catalogId: String?): OpdsFetchResult =
             if (failing) OpdsFetchResult.Failure(OpdsFailureReason.NOT_FOUND, "404") else OpdsFetchResult.Success("<feed/>", url)
 
-        override suspend fun download(url: String, catalogId: String?, webContext: WebDownloadContext?): OpdsDownloadResult =
+        override suspend fun download(url: String, catalogId: String?): OpdsDownloadResult =
             OpdsDownloadResult.Success(ByteArray(0))
+
+        override suspend fun downloadToFile(url: String, catalogId: String?, target: File, webContext: WebDownloadContext?): OpdsFileResult =
+            OpdsFileResult.Success(fileName = null, mimeType = null)
     }
 
     private class FakeParser : OpdsFeedParser {

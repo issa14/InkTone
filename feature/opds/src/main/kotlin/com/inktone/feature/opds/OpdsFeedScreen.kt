@@ -61,6 +61,7 @@ import com.inktone.core.designsystem.InkToneErrorState
 import com.inktone.core.designsystem.withBottomBarInset
 import com.inktone.core.ui.resolve
 import com.inktone.domain.model.OpdsItem
+import com.inktone.domain.model.downloadableFormatLabel
 import com.inktone.domain.service.OpdsHttpClient
 
 /**
@@ -331,7 +332,7 @@ private fun BookDetailSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    formatLabel(item.mimeType)?.let {
+                    downloadableFormatLabel(item.mimeType, item.acquisitionHref)?.let {
                         Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -344,10 +345,4 @@ private fun BookDetailSheet(
             Spacer(Modifier.height(InkToneSpacing.xl))
         }
     }
-}
-
-private fun formatLabel(mimeType: String): String? = when {
-    mimeType.contains("epub", ignoreCase = true) -> "EPUB"
-    mimeType.contains("pdf", ignoreCase = true) -> "PDF"
-    else -> null
 }

@@ -75,6 +75,6 @@
     <string name="opds_web_refresh">Refresh page</string>
     <string name="opds_web_open_in_browser">Open in browser</string>
     <string name="opds_web_no_browser">No browser can open this page.</string>
-    <string name="opds_web_unsupported_format">Unsupported format: InkTone reads EPUB, PDF and TXT books.</string>
+    <string name="opds_web_unsupported_format">Unsupported format. InkTone reads EPUB, PDF, MOBI, FB2, DOC, DOCX, CBZ and TXT files, among others.</string>
     <string name="opds_web_not_downloadable">InkTone can\'t take this file. Open the page in your browser.</string>
 </resources>

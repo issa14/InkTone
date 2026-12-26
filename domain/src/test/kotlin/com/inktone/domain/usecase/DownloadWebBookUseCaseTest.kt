@@ -41,8 +41,15 @@ class DownloadWebBookUseCaseTest {
     }
 
     @Test
-    fun un_mobi_est_refuse_sans_rien_lancer() {
+    fun un_mobi_est_accepte() {
         val result = download("https://ex.com/livre.mobi", "livre.mobi", "application/x-mobipocket-ebook", "web-1")
+
+        assertTrue(result is WebBookDownloadResult.Scheduled)
+    }
+
+    @Test
+    fun un_cbr_est_refuse_sans_rien_lancer() {
+        val result = download("https://ex.com/bd.cbr", "bd.cbr", "application/x-cbr", "web-1")
 
         assertEquals(WebBookDownloadResult.UnsupportedFormat, result)
         assertTrue(scheduler.enqueued.isEmpty())

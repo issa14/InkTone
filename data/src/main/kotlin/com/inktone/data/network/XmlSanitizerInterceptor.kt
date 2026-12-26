@@ -22,7 +22,9 @@ class XmlSanitizerInterceptor : Interceptor {
         val contentType = response.header("Content-Type").orEmpty()
         val isXmlLike = contentType.contains("xml", ignoreCase = true) ||
             contentType.contains("atom", ignoreCase = true)
-        if (!isXmlLike) return response
+        // Un livre dont le type contient « xml » (FB2, DOCX) n'est pas un flux : le relire l'abîmerait.
+        val isBook = BOOK_MARKERS.any { contentType.contains(it, ignoreCase = true) }
+        if (!isXmlLike || isBook) return response
 
         val body = response.body ?: return response
         val sanitized = UNESCAPED_AMPERSAND.replace(body.string(), "&amp;")
@@ -37,6 +39,7 @@ class XmlSanitizerInterceptor : Interceptor {
     }
 
     private companion object {
+        val BOOK_MARKERS = listOf("fb2", "fictionbook", "openxmlformats")
         val UNESCAPED_AMPERSAND = Regex("&(?!amp;|lt;|gt;|quot;|apos;|#x?[0-9a-fA-F]+;)")
     }
 }

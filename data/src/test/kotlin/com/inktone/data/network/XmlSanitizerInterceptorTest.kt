@@ -55,6 +55,12 @@ class XmlSanitizerInterceptorTest {
     }
 
     @Test
+    fun ne_touche_pas_un_livre_dont_le_type_contient_xml() {
+        assertEquals("a & b", body("application/fb2+xml", "a & b"))
+        assertEquals("a & b", body("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "a & b"))
+    }
+
+    @Test
     fun ne_touche_pas_un_corps_binaire_epub() {
         assertEquals("raw&bytes", body("application/epub+zip", "raw&bytes"))
     }

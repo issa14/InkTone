@@ -1,6 +1,7 @@
 package com.inktone.domain.usecase
 
 import com.inktone.domain.model.OpdsItem
+import com.inktone.domain.model.downloadableFormatLabel
 import com.inktone.domain.service.OpdsDownloadScheduler
 import com.inktone.domain.service.OpdsFailureReason
 
@@ -14,7 +15,7 @@ sealed interface DownloadOpdsBookResult {
  * Demande le téléchargement d'un livre OPDS (Lot 13, ADR-023) — ne
  * renvoie jamais le fichier, seulement un identifiant de travail
  * WorkManager (UX non bloquante). Vérifie `mimeType`/`acquisitionHref`
- * **avant** de lancer quoi que ce soit : lien indirect ou MIME hors EPUB et PDF
+ * **avant** de lancer quoi que ce soit : lien indirect ou format que l'import ne lit pas
  * → [OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION], pas de tentative de
  * téléchargement vouée à l'échec.
  */
@@ -28,7 +29,7 @@ class DownloadOpdsBookUseCase(
                 "Ce livre n'a pas de lien de téléchargement direct.",
             )
         }
-        if (item.mimeType.isNotBlank() && SUPPORTED_MIME_MARKERS.none { item.mimeType.contains(it, ignoreCase = true) }) {
+        if (item.mimeType.isNotBlank() && downloadableFormatLabel(item.mimeType, item.acquisitionHref) == null) {
             return DownloadOpdsBookResult.Failure(
                 OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION,
                 "Format non supporté : ${item.mimeType}",
@@ -36,10 +37,5 @@ class DownloadOpdsBookUseCase(
         }
         val workId = scheduler.enqueue(item.acquisitionHref, catalogId, item.title)
         return DownloadOpdsBookResult.Scheduled(workId)
-    }
-
-    private companion object {
-        // L'import sait lire l'EPUB et le PDF ; le worker en déduit l'extension (audit UX D64).
-        val SUPPORTED_MIME_MARKERS = listOf("epub", "pdf")
     }
 }

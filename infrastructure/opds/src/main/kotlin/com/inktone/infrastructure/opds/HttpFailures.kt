@@ -18,11 +18,13 @@ internal fun failureReasonOf(code: Int): OpdsFailureReason = when (code) {
 
 /**
  * Motif d'une exception de requête : une adresse mal formée ou une boucle de redirections
- * (ProtocolException) ne sont pas des pannes réseau.
+ * (ProtocolException) ne sont pas des pannes réseau. Une réponse coupée en route, que la même
+ * exception signale, en est une.
  */
 internal fun failureReasonOf(error: Exception): OpdsFailureReason = when (error) {
     is IllegalArgumentException -> OpdsFailureReason.INVALID_ADDRESS
-    is ProtocolException -> OpdsFailureReason.SERVER_ERROR
+    is ProtocolException ->
+        if (error.message == "unexpected end of stream") OpdsFailureReason.NETWORK else OpdsFailureReason.SERVER_ERROR
     else -> OpdsFailureReason.NETWORK
 }
 

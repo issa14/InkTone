@@ -3,6 +3,7 @@ package com.inktone.infrastructure.opds
 import android.util.Xml
 import com.inktone.domain.model.OpdsFeed
 import com.inktone.domain.model.OpdsItem
+import com.inktone.domain.model.downloadPreference
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFeedParser
 import com.inktone.domain.service.OpdsParseResult
@@ -121,8 +122,9 @@ class XmlOpdsFeedParser @Inject constructor() : OpdsFeedParser {
                                     type?.contains("opds", ignoreCase = true) == true
                                 when {
                                     isAcquisition -> {
-                                        // Préfère le lien EPUB direct s'il y a plusieurs liens d'acquisition.
-                                        if (entryAcqHref == null || (isEpub(type) && !isEpub(entryAcqType))) {
+                                        // Plusieurs fichiers pour un livre : le premier du format le plus agréable à lire.
+                                        val current = entryAcqHref
+                                        if (current == null || downloadPreference(type, resolved.orEmpty()) < downloadPreference(entryAcqType, current)) {
                                             entryAcqHref = resolved
                                             entryAcqType = type
                                         }
@@ -200,7 +202,6 @@ class XmlOpdsFeedParser @Inject constructor() : OpdsFeedParser {
         else -> null
     }
 
-    private fun isEpub(type: String?): Boolean = type?.contains("epub", ignoreCase = true) == true
 
     private fun resolve(baseUrl: String, href: String): String = try {
         java.net.URI.create(baseUrl).resolve(href).toString()

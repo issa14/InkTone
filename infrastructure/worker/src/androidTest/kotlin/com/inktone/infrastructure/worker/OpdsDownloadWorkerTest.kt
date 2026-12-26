@@ -16,19 +16,29 @@ import com.inktone.core.testing.fake.FakePublicationParser
 import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeSearchService
 import com.inktone.core.testing.fake.FakeSeriesRecomputeScheduler
+import com.inktone.domain.model.Chapter
+import com.inktone.domain.model.ChapterContent
+import com.inktone.domain.model.DocumentModel
+import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.service.FileStorageService
 import com.inktone.domain.service.OpdsDownloadFailure
 import com.inktone.domain.service.OpdsDownloadObserver
 import com.inktone.domain.service.OpdsDownloadResult
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsHttpClient
+import com.inktone.domain.service.ParseResult
+import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.WebDownloadContext
 import com.inktone.domain.usecase.ImportPublicationUseCase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /** Lot 13, tâche 13.3.5 — succès et échec réseau du téléchargement OPDS (le pipeline d'import réel, pas mocké). */
 @RunWith(AndroidJUnit4::class)
@@ -51,10 +61,14 @@ class OpdsDownloadWorkerTest {
         )
     }
 
-    private fun importUseCase() = ImportPublicationUseCase(
-        publicationParser = FakePublicationParser(),
-        publicationRepository = FakePublicationRepository(),
-        fileStorageService = FakeFileStorageService(),
+    private fun importUseCase(
+        publications: FakePublicationRepository = FakePublicationRepository(),
+        fileStorage: FileStorageService = FakeFileStorageService(),
+        parser: FakePublicationParser = FakePublicationParser(),
+    ) = ImportPublicationUseCase(
+        publicationParser = parser,
+        publicationRepository = publications,
+        fileStorageService = fileStorage,
         searchService = FakeSearchService(),
         chapterParser = FakeChapterParser(),
         currentParserVersion = 1,
@@ -102,8 +116,46 @@ class OpdsDownloadWorkerTest {
         assertEquals(1, observer.published.size)
         assertTrue(observer.published.first().success)
         assertEquals("Le Livre", observer.published.first().bookTitle)
+        // Le livre vit ailleurs que dans le fichier reçu, comme un document converti : rien ne reste.
+        assertFalse(File(context.getExternalFilesDir(null), "opds_downloads/${worker.id}").exists())
         // publicationId non nul : le pipeline d'import réel a inséré une publication.
         assertTrue(observer.published.first().publicationId != null)
+    }
+
+    @Test
+    fun une_bd_garde_son_format_et_le_titre_du_catalogue() = runTest {
+        val publications = FakePublicationRepository()
+        // Comme le vrai stockage : un fichier de l'application n'est pas recopié.
+        val keptInPlace = object : FileStorageService by FakeFileStorageService() {
+            override suspend fun copyToLibrary(uri: String, fileName: String, fileHash: String): String = uri
+            override suspend fun getFileName(uri: String): String? = android.net.Uri.parse(uri).lastPathSegment
+        }
+        val onePageParser = FakePublicationParser(
+            ParseResult.Success(
+                documentModel = DocumentModel(
+                    chapters = listOf(Chapter(0, "page-1.png", null, ChapterContent.Rich(emptyList()))),
+                    tableOfContents = emptyList(), resources = emptyList(),
+                ),
+                isDrmProtected = false,
+                metadata = PublicationMetadata(title = null),
+            ),
+        )
+        val http = FakeOpdsHttpClient().apply {
+            announcedFileName = "12.cbz"
+            onDownload = { _, _ -> OpdsDownloadResult.Success("PK".toByteArray()) }
+        }
+
+        buildWorker(
+            http, importUseCase(publications, keptInPlace, onePageParser), FakeOpdsDownloadObserver(),
+            extraInput = arrayOf(OpdsDownloadWorker.KEY_ACQUISITION_HREF to "https://ex.com/get/12", OpdsDownloadWorker.KEY_BOOK_TITLE to "Tome 1 : l'île / le port"),
+        ).doWork()
+
+        val book = publications.observeAll().first().single()
+        assertEquals(PublicationFormat.CBZ, book.format)
+        assertEquals("Tome 1 l'île le port", book.title)
+        val fileUri = book.fileUri
+        assertEquals("Tome 1 l'île le port.cbz", android.net.Uri.parse(fileUri).lastPathSegment)
+        assertEquals("PK", context.contentResolver.openInputStream(android.net.Uri.parse(fileUri))!!.use { it.readBytes() }.decodeToString())
     }
 
     @Test

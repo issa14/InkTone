@@ -44,15 +44,26 @@ class DownloadOpdsBookUseCaseTest {
     }
 
     @Test
-    fun un_mime_hors_epub_et_pdf_est_rejete_sans_planifier() = runTest {
+    fun un_format_que_l_import_ne_lit_pas_est_rejete_sans_planifier() = runTest {
         val scheduler = FakeOpdsDownloadScheduler()
         val useCase = DownloadOpdsBookUseCase(scheduler)
 
-        val result = useCase(book("application/x-mobipocket-ebook"), "cat-1")
+        val result = useCase(book("application/x-cbr", acquisitionHref = "https://ex.com/bd.cbr"), "cat-1")
 
         assertTrue(result is DownloadOpdsBookResult.Failure)
         assertEquals(OpdsFailureReason.NON_DOWNLOADABLE_ACQUISITION, (result as DownloadOpdsBookResult.Failure).reason)
         assertEquals(0, scheduler.enqueued.size)
+    }
+
+    @Test
+    fun une_bd_et_un_livre_kindle_sont_planifies() = runTest {
+        val scheduler = FakeOpdsDownloadScheduler()
+        val useCase = DownloadOpdsBookUseCase(scheduler)
+
+        assertTrue(useCase(book("application/x-cbz", "https://ex.com/get/cbz/12"), "cat-1") is DownloadOpdsBookResult.Scheduled)
+        assertTrue(useCase(book("application/x-mobipocket-ebook", "https://ex.com/get/mobi/12"), "cat-1") is DownloadOpdsBookResult.Scheduled)
+        // Type générique : l'adresse porte le format.
+        assertTrue(useCase(book("application/zip", "https://ex.com/file/tome-1.cbz"), "cat-1") is DownloadOpdsBookResult.Scheduled)
     }
 
     @Test

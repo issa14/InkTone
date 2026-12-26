@@ -1,5 +1,6 @@
 package com.inktone.domain.usecase
 
+import com.inktone.domain.model.downloadableFormatLabel
 import com.inktone.domain.service.OpdsDownloadScheduler
 import com.inktone.domain.service.WebDownloadContext
 
@@ -7,7 +8,7 @@ import com.inktone.domain.service.WebDownloadContext
 sealed interface WebBookDownloadResult {
     data class Scheduled(val workId: String, val bookTitle: String) : WebBookDownloadResult
 
-    /** Fichier d'un format que l'import ne lit pas (MOBI, AZW3, ZIP…). */
+    /** Fichier d'un format que l'import ne lit pas (CBR, ZIP…). */
     data object UnsupportedFormat : WebBookDownloadResult
 
     /** Adresse hors `http(s)` (`blob:`, `data:`) : le téléchargement en tâche de fond ne peut pas la suivre. */
@@ -35,25 +36,13 @@ class DownloadWebBookUseCase(
     ): WebBookDownloadResult {
         val scheme = url.substringBefore(':').lowercase()
         if (scheme != "http" && scheme != "https") return WebBookDownloadResult.NotDownloadable
-        if (!isSupported(fileName, mimeType)) return WebBookDownloadResult.UnsupportedFormat
+        if (downloadableFormatLabel(mimeType, fileName) == null) return WebBookDownloadResult.UnsupportedFormat
 
         val title = bookTitleOf(fileName)
         val workId = scheduler.enqueue(url, catalogId, title, WebDownloadContext(pageUrl, userAgent))
         return WebBookDownloadResult.Scheduled(workId, title)
     }
 
-    private fun isSupported(fileName: String, mimeType: String?): Boolean {
-        val extension = fileName.substringAfterLast('.', missingDelimiterValue = "").lowercase()
-        if (extension in SUPPORTED_EXTENSIONS) return true
-        val mime = mimeType.orEmpty().substringBefore(';').trim().lowercase()
-        return mime in SUPPORTED_MIME_TYPES
-    }
-
     private fun bookTitleOf(fileName: String): String =
         fileName.substringBeforeLast('.').replace('_', ' ').trim().ifBlank { fileName }
-
-    private companion object {
-        val SUPPORTED_EXTENSIONS = setOf("epub", "pdf", "txt")
-        val SUPPORTED_MIME_TYPES = setOf("application/epub+zip", "application/pdf", "text/plain")
-    }
 }

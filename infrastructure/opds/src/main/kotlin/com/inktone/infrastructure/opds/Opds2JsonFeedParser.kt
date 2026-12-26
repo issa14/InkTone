@@ -2,6 +2,7 @@ package com.inktone.infrastructure.opds
 
 import com.inktone.domain.model.OpdsFeed
 import com.inktone.domain.model.OpdsItem
+import com.inktone.domain.model.downloadPreference
 import com.inktone.domain.service.OpdsFailureReason
 import com.inktone.domain.service.OpdsFeedParser
 import com.inktone.domain.service.OpdsParseResult
@@ -65,11 +66,8 @@ class Opds2JsonFeedParser @Inject constructor() : OpdsFeedParser {
         val acquisitions = linksOf(publication["links"], baseUrl).filter { link ->
             link.rels.any { it.startsWith(ACQUISITION_REL) }
         }
-        // EPUB d'abord, puis PDF : les formats que l'import sait lire.
-        val acquisition = acquisitions.firstOrNull { it.type.orEmpty().contains("epub", ignoreCase = true) }
-            ?: acquisitions.firstOrNull { it.type.orEmpty().contains("pdf", ignoreCase = true) }
-            ?: acquisitions.firstOrNull()
-            ?: return null
+        // Le format le plus agréable à lire parmi ceux que l'import connaît, sinon le premier.
+        val acquisition = acquisitions.minByOrNull { downloadPreference(it.type, it.href) } ?: return null
         return OpdsItem.Book(
             title = title,
             authors = contributorNames(metadata["author"]),
