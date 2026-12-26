@@ -183,7 +183,8 @@ import com.inktone.feature.reader.rendering.BookBlockItem
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
 import com.inktone.feature.reader.rendering.EpubImageFetcher
 import com.inktone.feature.reader.rendering.EpubImageKeyer
-import com.inktone.feature.reader.selection.launchDictionary
+import com.inktone.core.ui.launchDictionary
+import com.inktone.core.ui.textAppLabel
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
@@ -1895,28 +1896,16 @@ SelectionActionPopup(
                         viewModel.onIntent(ReaderIntent.SetFreeSelection(extended.first, extended.last))
                     }
                 },
-                dictionaryApp = state.dictionaryApps[state.contentLanguage],
+                dictionaryChoice = state.dictionaryChoices[state.contentLanguage],
                 assistantApp = state.assistantApp,
-                onDefineOffline = if (state.hasOfflineDictionary) {
-                    { term ->
-                        val charOffset = freeSelectedRange.first
-                        clearSelectionAndPopup()
-                        viewModel.onIntent(ReaderIntent.LookUpWord(term, charOffset))
-                    }
-                } else {
-                    null
+                hasDefinitions = state.installedDictionaries.any { it.defines(state.declaredLanguage) },
+                onDefineInBook = { term ->
+                    val charOffset = freeSelectedRange.first
+                    clearSelectionAndPopup()
+                    viewModel.onIntent(ReaderIntent.LookUpWord(term, charOffset))
                 },
-                onDownloadDictionary = if (state.hasOfflineDictionary) {
-                    null
-                } else {
-                    {
-                        clearSelectionAndPopup()
-                        onOpenDictionaryCatalog()
-                    }
-                },
-                onDictionaryAppChosen = { component ->
-                    viewModel.onIntent(ReaderIntent.ChooseDictionaryApp(state.contentLanguage, component))
-                },
+                onDefineElsewhere = { term -> viewModel.onIntent(ReaderIntent.RememberWord(term, freeSelectedRange.first)) },
+                onDictionaryChosen = { choice -> viewModel.onIntent(ReaderIntent.ChooseDictionary(state.contentLanguage, choice)) },
                 onAssistantAppChosen = { component -> viewModel.onIntent(ReaderIntent.ChooseAssistantApp(component)) },
             )
 }
@@ -2590,13 +2579,17 @@ SelectionActionPopup(
             )
         }
         state.dictionaryLookup?.let { lookup ->
-            val externalDictionary = state.dictionaryApps[state.contentLanguage]
+            val externalDictionary = state.dictionaryChoices[state.contentLanguage]?.app
+            val install by viewModel.dictionaryInstall.collectAsStateWithLifecycle()
             DictionarySheet(
                 lookup = lookup,
                 onLookUp = { viewModel.onIntent(ReaderIntent.LookUpWord(it)) },
                 onBack = { viewModel.onIntent(ReaderIntent.PreviousDictionaryWord) },
                 onDismiss = { viewModel.onIntent(ReaderIntent.CloseDictionary) },
-                onOpenExternal = externalDictionary?.let { app -> { launchDictionary(context, app, lookup.term) } },
+                externalName = remember(externalDictionary) { externalDictionary?.let { textAppLabel(context, it) } },
+                onOpenExternal = { externalDictionary?.let { launchDictionary(context, it, lookup.term) } },
+                install = install,
+                onInstall = { viewModel.onIntent(ReaderIntent.InstallDictionary(it)) },
                 onDownload = {
                     viewModel.onIntent(ReaderIntent.CloseDictionary)
                     onOpenDictionaryCatalog()

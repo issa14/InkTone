@@ -21,6 +21,7 @@ class InstallOnlineDictionaryUseCaseTest {
 
     private val useCase = InstallOnlineDictionaryUseCase(
         object : OnlineDictionaryCatalog {
+            override fun definitions() = emptyList<OnlineDictionary>()
             override suspend fun list() = emptyList<OnlineDictionary>()
             override suspend fun download(dictionary: OnlineDictionary, onProgress: (Float) -> Unit) = download
             override suspend fun discard(localUri: String) { discarded += localUri }
@@ -29,7 +30,7 @@ class InstallOnlineDictionaryUseCaseTest {
             override fun observe() = flowOf(emptyList<InstalledDictionary>())
             override suspend fun import(uris: List<String>) = import.also { imported += uris }
             override suspend fun delete(id: String) = Unit
-            override suspend fun lookup(forms: List<String>) = emptyList<DictionaryEntry>()
+            override suspend fun lookup(forms: List<String>, language: String?) = emptyList<DictionaryEntry>()
         },
     )
     private val dictionary = OnlineDictionary("fra-spa", "fr", "es", 1, 1, "https://a", "0")

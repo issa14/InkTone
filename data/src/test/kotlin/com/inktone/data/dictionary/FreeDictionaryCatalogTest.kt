@@ -20,7 +20,7 @@ import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 
-class FreeDictCatalogTest {
+class FreeDictionaryCatalogTest {
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -32,7 +32,7 @@ class FreeDictCatalogTest {
         val url = chain.request().url.newBuilder().scheme("http").host(server.hostName).port(server.port).build()
         chain.proceed(chain.request().newBuilder().url(url).build())
     }.build()
-    private val catalog by lazy { FreeDictCatalog(client, folder.root, "https://freedict.example/catalog.json") }
+    private val catalog by lazy { FreeDictionaryCatalog(client, folder.root, "https://freedict.example/catalog.json") }
 
     @After
     fun tearDown() = server.shutdown()

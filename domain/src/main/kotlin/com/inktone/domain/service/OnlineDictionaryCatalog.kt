@@ -5,7 +5,10 @@ import com.inktone.domain.model.OnlineDictionary
 /** Catalogue de dictionnaires libres, contacté seulement au geste du lecteur. */
 interface OnlineDictionaryCatalog {
 
-    /** Dictionnaires proposés, ou `null` si le service est injoignable. */
+    /** Dictionnaires de définitions, connus sans réseau. */
+    fun definitions(): List<OnlineDictionary>
+
+    /** Dictionnaires de traduction, ou `null` si le service est injoignable. */
     suspend fun list(): List<OnlineDictionary>?
 
     /**

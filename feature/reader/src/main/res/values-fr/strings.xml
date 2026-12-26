@@ -190,7 +190,6 @@
     <string name="selection_ask_ai">Demander à l\'IA</string>
     <string name="selection_pick_dictionary">Chercher avec</string>
     <string name="selection_pick_assistant">Demander à</string>
-    <string name="selection_no_dictionary">Aucune application de ce téléphone ne peut chercher un mot. Installez une application de dictionnaire.</string>
     <string name="selection_no_assistant">Aucune application d\'IA sur ce téléphone (Claude, ChatGPT, Gemini…).</string>
     <string name="selection_change_dictionary">Changer de dictionnaire</string>
     <string name="selection_change_assistant">Changer d\'application d\'IA</string>
@@ -255,5 +254,11 @@
     <string name="dictionary_not_found">Ce mot n\'est dans aucun de vos dictionnaires.</string>
     <string name="dictionary_download">Télécharger un dictionnaire hors ligne</string>
     <string name="dictionary_previous_word">Revenir au mot précédent</string>
-    <string name="dictionary_open_other_app">Chercher dans une autre application</string>
+    <string name="dictionary_in_book">InkTone, dans la page</string>
+    <string name="dictionary_open_in">Ouvrir l\'application «\u00A0%1$s\u00A0»</string>
+    <string name="dictionary_translation">Traduction</string>
+    <string name="dictionary_offer">Pour lire la définition ici, même sans réseau, téléchargez le dictionnaire\u00A0: %1$s, %2$s.</string>
+    <string name="dictionary_offer_download">Télécharger</string>
+    <string name="dictionary_offer_unreachable">Téléchargement interrompu. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="dictionary_offer_failed">Installation impossible. Vérifiez qu\'il reste de la place sur le téléphone, puis réessayez.</string>
 </resources>

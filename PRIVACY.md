@@ -143,9 +143,10 @@ cette fonction.
 
 ### 3.6 Dictionnaires à télécharger
 
-Quand vous ouvrez la liste des dictionnaires à télécharger, InkTone la lit sur
-`freedict.org`, puis télécharge depuis `download.freedict.org` ceux que vous
-choisissez. Aucune donnée personnelle n'accompagne ces requêtes. Les mots que
+Quand vous ouvrez la liste des dictionnaires à télécharger, InkTone lit celle des
+traductions sur `freedict.org`. Il télécharge ceux que vous choisissez depuis
+`github.com` pour les définitions, depuis `download.freedict.org` pour les
+traductions. Aucune donnée personnelle n'accompagne ces requêtes. Les mots que
 vous cherchez ensuite ne quittent pas le téléphone.
 
 ### 3.7 Rapports de plantage

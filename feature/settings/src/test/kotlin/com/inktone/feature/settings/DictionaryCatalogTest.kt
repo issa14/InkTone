@@ -32,6 +32,7 @@ class DictionaryCatalogTest {
         var dictionaries: List<OnlineDictionary>? = null
         val download = CompletableDeferred<DictionaryDownload>()
         val requested = mutableListOf<String>()
+        override fun definitions() = listOf(OnlineDictionary("fr", "fr", "fr", 1_000, 10, "https://a", "0"))
         override suspend fun list() = dictionaries
         override suspend fun download(dictionary: OnlineDictionary, onProgress: (Float) -> Unit): DictionaryDownload {
             requested += dictionary.id
@@ -73,6 +74,7 @@ class DictionaryCatalogTest {
             catalog, InstallOnlineDictionaryUseCase(catalog, EmptyDictionaryRepository), EmptyDictionaryRepository, FakePublicationRepository(),
         )
         assertTrue(viewModel.state.value.isUnreachable)
+        assertEquals("les définitions restent proposées", listOf("fr"), viewModel.state.value.definitions.map { it.id })
 
         catalog.dictionaries = listOf(dictionary("en", "fr"), dictionary("de", "fr"))
         viewModel.onIntent(DictionaryCatalogIntent.Retry)

@@ -26,4 +26,10 @@ class VocabularyWordTest {
         assertEquals("lumière lumière lumière…", excerpt)
         assertTrue(excerpt.length <= 31)
     }
+
+    @Test
+    fun `la prononciation en tete s efface et les sens se separent`() {
+        val excerpt = entry("\\faʁ\\\n<p><b>Nom</b></p><ol><li>Tour.</li><li>Projecteur.</li></ol>", isHtml = true).definitionExcerpt()
+        assertEquals("Nom Tour. · Projecteur.", excerpt)
+    }
 }

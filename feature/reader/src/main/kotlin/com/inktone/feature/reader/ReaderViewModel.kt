@@ -54,7 +54,11 @@ import com.inktone.domain.repository.EmptyDictionaryRepository
 import com.inktone.domain.repository.EmptyVocabularyRepository
 import com.inktone.domain.repository.VocabularyRepository
 import com.inktone.domain.model.VocabularyWord
-import com.inktone.domain.model.DictionaryEntry
+import com.inktone.domain.model.DictionaryInstallOutcome
+import com.inktone.domain.model.OnlineDictionary
+import com.inktone.domain.model.bareDictionaryWord
+import com.inktone.domain.service.OnlineDictionaryCatalog
+import com.inktone.domain.usecase.InstallOnlineDictionaryUseCase
 import com.inktone.domain.model.definitionExcerpt
 import com.inktone.domain.repository.EmptyImportedFontRepository
 import com.inktone.domain.repository.ImportedFontRepository
@@ -186,6 +190,9 @@ class ReaderViewModel @Inject constructor(
     private val importedFontRepository: ImportedFontRepository = EmptyImportedFontRepository,
     private val dictionaryRepository: DictionaryRepository = EmptyDictionaryRepository,
     private val vocabularyRepository: VocabularyRepository = EmptyVocabularyRepository,
+    // Null dans les tests qui ne portent pas sur le dictionnaire à télécharger : rien n'est proposé.
+    private val dictionaryCatalog: OnlineDictionaryCatalog? = null,
+    private val installDictionary: InstallOnlineDictionaryUseCase? = null,
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -204,6 +211,10 @@ class ReaderViewModel @Inject constructor(
     private val _highlightedWordRange = MutableStateFlow<IntRange?>(null)
     val highlightedWordRange: StateFlow<IntRange?> = _highlightedWordRange.asStateFlow()
 
+    // À part de l'état : l'avancement arrive d'un autre fil, plusieurs fois par seconde.
+    private val _dictionaryInstall = MutableStateFlow(DictionaryInstall())
+    val dictionaryInstall: StateFlow<DictionaryInstall> = _dictionaryInstall.asStateFlow()
+
     init {
         // Tache 9bis.3.6 - reglage global (UserPreferences.readingRulerEnabled,
         // Tache 9bis.5), pas une cascade overrides/preferences comme
@@ -212,7 +223,7 @@ class ReaderViewModel @Inject constructor(
         // dans LibraryViewModel).
         viewModelScope.launch {
             dictionaryRepository.observe().collect { dictionaries ->
-                _state.value = _state.value.copy(hasOfflineDictionary = dictionaries.isNotEmpty())
+                _state.value = _state.value.copy(installedDictionaries = dictionaries)
             }
         }
 
@@ -480,6 +491,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.LookUpWord -> _state.value.dictionaryLookup.let { current ->
                 lookUpWord(intent.term, previousTerms = current?.let { it.previousTerms + it.term }.orEmpty(), charOffset = intent.charOffset)
             }
+            is ReaderIntent.RememberWord -> rememberWord(intent.term, intent.charOffset)
+            is ReaderIntent.InstallDictionary -> installOffered(intent.dictionary)
             ReaderIntent.PreviousDictionaryWord -> _state.value.dictionaryLookup?.previousTerms?.let { terms ->
                 if (terms.isNotEmpty()) lookUpWord(terms.last(), previousTerms = terms.dropLast(1))
             }
@@ -610,8 +623,8 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetStatusLineShowsBattery -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(statusLineShowsBattery = intent.enabled) }
             }
-            is ReaderIntent.ChooseDictionaryApp -> viewModelScope.launch {
-                preferencesRepository.update { it.copy(dictionaryApps = it.dictionaryApps + (intent.language to intent.component)) }
+            is ReaderIntent.ChooseDictionary -> viewModelScope.launch {
+                preferencesRepository.update { it.copy(dictionaryChoices = it.dictionaryChoices + (intent.language to intent.choice)) }
             }
             is ReaderIntent.ChooseAssistantApp -> viewModelScope.launch {
                 preferencesRepository.update { it.copy(assistantApp = intent.component) }
@@ -1204,7 +1217,7 @@ class ReaderViewModel @Inject constructor(
                         effectiveSettings = effectiveSettings,
                         resolvedTheme = resolvedTheme,
                         importedFonts = _state.value.importedFonts,
-                        hasOfflineDictionary = _state.value.hasOfflineDictionary,
+                        installedDictionaries = _state.value.installedDictionaries,
                         // B.1 — restaure le mode de lecture persisté
                         readingMode = if (prefs.readingMode == "PAGED") ReadingMode.PAGED else ReadingMode.SCROLL,
                         currentOverrides = restored?.overrides,
@@ -1212,6 +1225,7 @@ class ReaderViewModel @Inject constructor(
                         // Lot 12, tache 12.9 — jamais reporte avant ce lot.
                         publicationFormat = publication.format,
                         contentLanguage = publication.contentLanguage,
+                        declaredLanguage = ContentLanguage.parse(publication.language)?.code,
                         cropsPdfMargins = publication.cropsPdfMargins,
                         pdfLayout = publication.pdfLayout,
                         showsPdfSpreads = publication.showsPdfSpreads,
@@ -2513,34 +2527,90 @@ class ReaderViewModel @Inject constructor(
 
     private var dictionaryJob: Job? = null
 
+    /** Place du mot affiché, gardée pour le chercher de nouveau une fois le dictionnaire proposé installé. */
+    private var lookupOffset: Int? = null
+
     private fun lookUpWord(term: String, previousTerms: List<String>, charOffset: Int? = null) {
         val word = term.trim()
         if (word.isEmpty()) return
         dictionaryJob?.cancel()
+        lookupOffset = charOffset
         // Relevé tout de suite : la page peut avoir tourné quand l'article arrive.
         val source = charOffset?.let(::vocabularySource)
+        val forms = lookupForms(word, charOffset)
         _state.value = _state.value.copy(dictionaryLookup = DictionaryLookup(word, previousTerms = previousTerms))
         dictionaryJob = viewModelScope.launch {
-            val entries = dictionaryRepository.lookup(dictionaryLookupForms(word, _state.value.contentLanguage))
-            _state.value = _state.value.copy(dictionaryLookup = _state.value.dictionaryLookup?.copy(entries = entries))
+            val entries = dictionaryRepository.lookup(forms, _state.value.declaredLanguage)
+            val offer = missingDefinitions()
+            _state.value = _state.value.copy(dictionaryLookup = _state.value.dictionaryLookup?.copy(entries = entries, offer = offer))
             val entry = entries.firstOrNull()
             if (entry != null && source != null) {
-                vocabularyRepository.remember(source(entry))
+                vocabularyRepository.remember(source(entry.headword, entry.definitionExcerpt()))
             }
         }
     }
 
-    /** Fabrique du mot à retenir, avec la phrase, le livre et la place où il est cherché. */
-    private fun vocabularySource(charOffset: Int): ((DictionaryEntry) -> VocabularyWord)? {
+    /** Dictionnaire de définitions de la langue du livre, s'il existe et n'est pas installé. */
+    private suspend fun missingDefinitions(): OnlineDictionary? {
+        val language = _state.value.let { it.declaredLanguage ?: it.contentLanguage.code }
+        val dictionary = dictionaryCatalog?.definitions()?.firstOrNull { it.sourceLanguage == language } ?: return null
+        // Lu à la source : l'état peut ignorer encore celui qui vient de s'installer.
+        return dictionary.takeUnless { it.isInstalledIn(dictionaryRepository.observe().first()) }
+    }
+
+    /** La majuscule d'un début de phrase ne dit pas un nom propre : le mot commun est essayé d'abord. */
+    private fun lookupForms(word: String, charOffset: Int?): List<String> {
+        val language = _state.value.contentLanguage
+        val forms = dictionaryLookupForms(word, language)
+        val opensSentence = charOffset != null && sentenceAt(charOffset)?.let { it.text.take(charOffset - it.startOffset).none(Char::isLetter) } == true
+        return if (opensSentence) (dictionaryLookupForms(word.replaceFirstChar(Char::lowercaseChar), language) + forms).distinct() else forms
+    }
+
+    private fun rememberWord(term: String, charOffset: Int) {
+        val source = vocabularySource(charOffset) ?: return
+        val forms = lookupForms(term, charOffset).ifEmpty { return }
+        val language = _state.value.contentLanguage
+        viewModelScope.launch {
+            val entry = dictionaryRepository.lookup(forms, _state.value.declaredLanguage).firstOrNull()
+            val headword = entry?.headword ?: bareDictionaryWord(forms.first(), language)
+            val definition = entry?.definitionExcerpt()
+                // Le sens déjà connu du carnet n'est pas remplacé par rien.
+                ?: vocabularyRepository.observe().first().firstOrNull { it.headword == headword }?.definition.orEmpty()
+            vocabularyRepository.remember(source(headword, definition))
+        }
+    }
+
+    private fun installOffered(dictionary: OnlineDictionary) {
+        val install = installDictionary ?: return
+        if (_dictionaryInstall.value.progress != null) return
+        _dictionaryInstall.value = DictionaryInstall(progress = 0f)
+        viewModelScope.launch {
+            val outcome = install(dictionary) { progress -> _dictionaryInstall.value = DictionaryInstall(progress = progress) }
+            _dictionaryInstall.value = DictionaryInstall(
+                failure = when (outcome) {
+                    DictionaryInstallOutcome.Installed -> null
+                    DictionaryInstallOutcome.Unreachable -> UiText(R.string.dictionary_offer_unreachable)
+                    DictionaryInstallOutcome.Failed -> UiText(R.string.dictionary_offer_failed)
+                },
+            )
+            val shown = _state.value.dictionaryLookup
+            if (outcome == DictionaryInstallOutcome.Installed && shown != null) lookUpWord(shown.term, shown.previousTerms, lookupOffset)
+        }
+    }
+
+    private fun sentenceAt(charOffset: Int) = _state.value.currentChapter?.sentences?.firstOrNull { charOffset in it.startOffset until it.endOffset }
+
+    /** Fabrique du mot à retenir (mot-vedette, sens), avec la phrase, le livre et la place où il est cherché. */
+    private fun vocabularySource(charOffset: Int): ((String, String) -> VocabularyWord)? {
         val live = _state.value
         val chapter = live.currentChapter ?: return null
-        val sentence = chapter.sentences.firstOrNull { charOffset in it.startOffset until it.endOffset }?.text?.trim()
+        val sentence = sentenceAt(charOffset)?.text?.trim()
         val locator = Locator(resourceHref = chapter.href, chapterIndex = live.currentChapterIndex, charOffset = charOffset)
         val publicationId = currentPublicationId
-        return { entry ->
+        return { headword, definition ->
             VocabularyWord(
-                headword = entry.headword,
-                definition = entry.definitionExcerpt(),
+                headword = headword,
+                definition = definition,
                 sentence = sentence,
                 bookTitle = live.title,
                 publicationId = publicationId,
@@ -2928,7 +2998,7 @@ class ReaderViewModel @Inject constructor(
         reduceMotion = preferences.reduceMotion,
         autoScrollSpeed = preferences.autoScrollSpeed,
         recentAnnotationColors = preferences.recentAnnotationColors,
-        dictionaryApps = preferences.dictionaryApps,
+        dictionaryChoices = preferences.dictionaryChoices,
         assistantApp = preferences.assistantApp,
     )
 

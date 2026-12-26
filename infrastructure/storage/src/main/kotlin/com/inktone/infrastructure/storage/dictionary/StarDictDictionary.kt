@@ -45,13 +45,20 @@ internal class StarDictDictionary private constructor(
     /** Articles de la première des [forms] connue, comme mot-vedette ou comme synonyme. */
     fun lookup(forms: List<String>): List<DictionaryEntry> {
         for (form in forms) {
-            // La casse exacte d'abord : « Mars » n'est pas « mars », mais les deux peuvent servir.
-            val positions = (index.find(form).sortedByDescending { index.wordAt(it) == form } + synonymPositions(form)).distinct()
-            val entries = positions.take(MAX_ENTRIES).mapNotNull(::entryAt)
-            if (entries.isNotEmpty()) return entries
+            val entries = (index.find(form) + synonymPositions(form)).distinct().take(MAX_CANDIDATES).mapNotNull(::entryAt)
+            if (entries.isNotEmpty()) return entries.sortedWith(byRelevance(form)).take(MAX_ENTRIES)
         }
         return emptyList()
     }
+
+    /**
+     * La casse exacte d'abord : « Mars » n'est pas « mars », mais les deux peuvent servir. Puis le nom commun
+     * avant le nom propre, et l'article le plus fourni avant une simple variante (« œil » avant « oeil »).
+     */
+    private fun byRelevance(form: String) = compareBy<DictionaryEntry>(
+        { if (it.headword == form) 0 else if (it.headword.first().isUpperCase()) 2 else 1 },
+        { -it.definition.length },
+    )
 
     private fun synonymPositions(form: String): List<Int> {
         val file = synonyms ?: return emptyList()
@@ -74,7 +81,8 @@ internal class StarDictDictionary private constructor(
             .joinToString(if (isHtml) "<br>" else "\n")
             .trim()
         if (definition.isEmpty()) return null
-        return DictionaryEntry(index.wordAt(position), info.name, definition, isHtml)
+        val headword = index.wordAt(position).ifEmpty { return null }
+        return DictionaryEntry(headword, info.name, definition, isHtml, isTranslation = installed.languages?.isTranslation == true)
     }
 
     override fun close() = data.close()
@@ -89,6 +97,7 @@ internal class StarDictDictionary private constructor(
         private const val DATA = "articles.dict"
         private const val DATA_ZIPPED = "articles.dict.dz"
         private const val MAX_ENTRIES = 8
+        private const val MAX_CANDIDATES = 24
         private const val MAX_ENTRY_BYTES = 4 shl 20
 
         fun open(directory: File): StarDictDictionary {

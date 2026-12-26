@@ -17,7 +17,10 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.EffectiveReadingSettings
 import com.inktone.domain.model.FontFamily
+import com.inktone.domain.model.DictionaryChoice
 import com.inktone.domain.model.DictionaryEntry
+import com.inktone.domain.model.InstalledDictionary
+import com.inktone.domain.model.OnlineDictionary
 import com.inktone.domain.model.ImportedFont
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
@@ -102,9 +105,9 @@ data class ReaderUiState(
     // Lot 22, tâche 12 — réglage global (UserPreferences.recentAnnotationColors),
     // observé en continu, même patron que readerMarginStep/isTextJustified.
     val recentAnnotationColors: List<AnnotationColor> = emptyList(),
-    // Applications de « Définir » (une par langue de livre) et « Demander à l'IA » du menu de
-    // sélection, réglages globaux ; composant Android aplati (`paquet/classe`).
-    val dictionaryApps: Map<ContentLanguage, String> = emptyMap(),
+    // Réglages globaux du menu de sélection : « Définir », par langue de livre, et « Demander à
+    // l'IA » (composant Android aplati, `paquet/classe`).
+    val dictionaryChoices: Map<ContentLanguage, DictionaryChoice> = emptyMap(),
     val assistantApp: String? = null,
     val bookmarks: List<Bookmark> = emptyList(),
     val isBookmarkListVisible: Boolean = false,
@@ -140,8 +143,9 @@ data class ReaderUiState(
     val narrationError: UiText? = null,
     /** Texte de la note de bas de page affichée en fenêtre (audit UX D15), ou null. */
     val footnote: Footnote? = null,
-    /** Au moins un dictionnaire hors ligne : « Définir » répond dans le livre. */
-    val hasOfflineDictionary: Boolean = false,
+    val installedDictionaries: List<InstalledDictionary> = emptyList(),
+    /** Langue déclarée du livre, même si l'app ne sait pas la lire à voix haute ; `null` si elle est inconnue. */
+    val declaredLanguage: String? = null,
     /** Mot affiché par la feuille du dictionnaire, ou null. */
     val dictionaryLookup: DictionaryLookup? = null,
     /** Normal, ou Détour : la position affichée n'est pas écrite (lot Détour, `ReadingNavigationReducer`). */
@@ -473,7 +477,13 @@ sealed interface ReaderIntent {
      * [charOffset] : place du mot dans le chapitre, absente d'un renvoi suivi d'un article à l'autre.
      */
     data class LookUpWord(val term: String, val charOffset: Int? = null) : ReaderIntent
+
+    /** Mot cherché dans une autre application : retenu au carnet, avec le sens que l'app en connaît s'il y en a un. */
+    data class RememberWord(val term: String, val charOffset: Int) : ReaderIntent
     data object PreviousDictionaryWord : ReaderIntent
+
+    /** Installe le dictionnaire proposé par la fenêtre, puis y cherche de nouveau le mot. */
+    data class InstallDictionary(val dictionary: OnlineDictionary) : ReaderIntent
     data object CloseDictionary : ReaderIntent
     data object ToggleToc : ReaderIntent
     data object PlayCurrentSentence : ReaderIntent
@@ -736,8 +746,8 @@ sealed interface ReaderIntent {
     data class SetBrightnessSwipeEnabled(val enabled: Boolean) : ReaderIntent
     data class SetReaderOrientation(val orientation: ReaderOrientation) : ReaderIntent
 
-    /** Application dictionnaire retenue pour les livres en [language] (menu de sélection). */
-    data class ChooseDictionaryApp(val language: ContentLanguage, val component: String) : ReaderIntent
+    /** Dictionnaire retenu pour les livres en [language] (menu de sélection). */
+    data class ChooseDictionary(val language: ContentLanguage, val choice: DictionaryChoice) : ReaderIntent
 
     /** Application d'IA retenue pour « Demander à l'IA » (menu de sélection). */
     data class ChooseAssistantApp(val component: String) : ReaderIntent
@@ -841,9 +851,14 @@ data class Footnote(val text: String, val source: ReaderIntent.OpenLink? = null)
  *
  * @param entries articles trouvés ; `null` pendant la recherche, vide si aucun dictionnaire ne connaît le mot.
  * @param previousTerms mots quittés en suivant un renvoi, le plus récent en dernier.
+ * @param offer dictionnaire de définitions de la langue du livre, quand il n'est pas installé.
  */
 data class DictionaryLookup(
     val term: String,
     val entries: List<DictionaryEntry>? = null,
     val previousTerms: List<String> = emptyList(),
+    val offer: OnlineDictionary? = null,
 )
+
+/** Installation demandée depuis la fenêtre du dictionnaire : [progress] de 0 à 1, `null` une fois finie, [failure] si elle a échoué. */
+data class DictionaryInstall(val progress: Float? = null, val failure: UiText? = null)

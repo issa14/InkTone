@@ -39,7 +39,7 @@ data class VocabularyWord(
 
 /** Définition en une ligne de texte simple, coupée entre deux mots : de quoi se rappeler le sens. */
 fun DictionaryEntry.definitionExcerpt(maxLength: Int = 240): String {
-    val text = if (isHtml) definition.replace(INLINE_TAG, "").replace(HTML_TAG, " ").replaceHtmlEntities() else definition
+    val text = if (isHtml) definition.trimStart().replace(PRONUNCIATION, "").replace(NEXT_ITEM, " · ").replace(INLINE_TAG, "").replace(HTML_TAG, " ").replaceHtmlEntities() else definition
     val line = text.replace(BLANKS, " ").trim().removePrefix(headword).trimStart(' ', ',', ':', '-', '–', '—')
     if (line.length <= maxLength) return line
     return line.take(maxLength).substringBeforeLast(' ').trimEnd(',', ';', ':', ' ') + "…"
@@ -58,6 +58,10 @@ private fun Int.asCharacter(): String? = takeIf(Character::isValidCodePoint)?.le
 
 // Une balise de mise en forme ne sépare pas deux mots, une balise de bloc si.
 private val INLINE_TAG = Regex("</?(?:a|abbr|b|em|font|i|small|span|strong|sub|sup|u)(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
+private val NEXT_ITEM = Regex("</li>\\s*<li>", RegexOption.IGNORE_CASE)
+
+// « \dɔʁ.miʁ\ », en tête des articles tirés du Wiktionnaire : elle n'aide pas à se rappeler le sens.
+private val PRONUNCIATION = Regex("^\\\\[^\\\\\\s][^\\\\\\n]*\\\\\\s*")
 private val HTML_TAG = Regex("<[^>]*>")
 private val HTML_ENTITY = Regex("&(#x[0-9A-Fa-f]+|#\\d+|[a-z]+);")
 private val BLANKS = Regex("\\s+")

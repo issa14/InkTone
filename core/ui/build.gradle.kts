@@ -33,6 +33,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // Sélecteur d'emplacement des exports (ACTION_CREATE_DOCUMENT, `TextFileExport.kt`).
     implementation("androidx.activity:activity-compose:1.9.1")
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit)
     androidTestImplementation("androidx.test:runner:1.6.2")

@@ -5,6 +5,7 @@ import com.inktone.domain.model.AppTheme
 import com.inktone.domain.model.DarkModePresetBackup
 import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.AnnotationColor
+import com.inktone.domain.model.DictionaryChoice
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.valueobject.ContentLanguage
 import com.inktone.infrastructure.database.entity.UserPreferencesEntity
@@ -66,16 +67,17 @@ class UserPreferencesMapperTest {
     @Test
     fun `les applications Definir et Demander a l'IA font l'aller-retour`() {
         val original = UserPreferences(
-            dictionaryApps = mapOf(
-                ContentLanguage.FRENCH to "livio.pack.lang.fr_FR/.DictionaryTextSelected",
-                ContentLanguage.ENGLISH to "livio.pack.lang.en_US/.DictionaryTextSelected",
+            dictionaryChoices = mapOf(
+                ContentLanguage.FRENCH to DictionaryChoice("livio.pack.lang.fr_FR/.DictionaryTextSelected", inBook = false),
+                ContentLanguage.ENGLISH to DictionaryChoice("livio.pack.lang.en_US/.DictionaryTextSelected", inBook = true),
+                ContentLanguage("de") to DictionaryChoice(null, inBook = true),
             ),
             assistantApp = "com.anthropic.claude/.deeplink.DeepLinkActivity",
         )
 
         val roundTripped = original.toEntity().toDomain()
 
-        assertEquals(original.dictionaryApps, roundTripped.dictionaryApps)
+        assertEquals(original.dictionaryChoices, roundTripped.dictionaryChoices)
         assertEquals(original.assistantApp, roundTripped.assistantApp)
     }
 
@@ -87,8 +89,8 @@ class UserPreferencesMapperTest {
         )
 
         assertEquals(
-            mapOf(ContentLanguage.FRENCH to "livio.pack.lang.fr_FR/.DictionaryTextSelected"),
-            entity.toDomain().dictionaryApps,
+            mapOf(ContentLanguage.FRENCH to DictionaryChoice("livio.pack.lang.fr_FR/.DictionaryTextSelected", inBook = false)),
+            entity.toDomain().dictionaryChoices,
         )
     }
 }

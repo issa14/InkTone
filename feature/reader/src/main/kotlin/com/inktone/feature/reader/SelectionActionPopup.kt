@@ -10,10 +10,11 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -53,12 +54,13 @@ import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.R as DesignR
 import com.inktone.domain.model.AnnotationColor
 import com.inktone.domain.model.AnnotationKind
-import com.inktone.feature.reader.selection.TextApp
+import com.inktone.core.ui.TextApp
+import com.inktone.core.ui.launchAssistant
+import com.inktone.core.ui.launchDictionary
+import com.inktone.core.ui.queryAssistantApps
+import com.inktone.core.ui.queryDictionaryApps
+import com.inktone.domain.model.DictionaryChoice
 import com.inktone.feature.reader.selection.isDefinable
-import com.inktone.feature.reader.selection.launchAssistant
-import com.inktone.feature.reader.selection.launchDictionary
-import com.inktone.feature.reader.selection.queryAssistantApps
-import com.inktone.feature.reader.selection.queryDictionaryApps
 
 /**
  * Tâche 3c.4 — remplace `AnnotationColorPicker` en position fixe basse
@@ -114,18 +116,19 @@ fun SelectionActionPopup(
     // Audit UX D50 (partie page) : non nul quand une sélection laissée sur une
     // autre page peut être étendue jusqu'au mot qui vient d'être choisi.
     onExtend: (() -> Unit)? = null,
-    // Applications retenues (composant `paquet/classe`) pour « Définir », selon la langue du
-    // livre, et pour « Demander à l'IA » ; `null` : la première utilisation les fait choisir.
-    dictionaryApp: String? = null,
+    // Ce qu'ouvre « Définir » pour la langue du livre, et l'application retenue pour « Demander à
+    // l'IA » ; `null` : la première utilisation fait choisir.
+    dictionaryChoice: DictionaryChoice? = null,
     assistantApp: String? = null,
-    onDictionaryAppChosen: (String) -> Unit = {},
+    onDictionaryChosen: (DictionaryChoice) -> Unit = {},
     onAssistantAppChosen: (String) -> Unit = {},
     // `null` : le livre n'a rien de narrable, ou la recherche n'est pas offerte ici.
     onReadAloud: (() -> Unit)? = null,
-    // Un dictionnaire hors ligne est installé : « Définir » répond dans le livre.
-    onDefineOffline: ((String) -> Unit)? = null,
-    // Ouvre le catalogue de dictionnaires ; proposé tant qu'aucun n'est installé.
-    onDownloadDictionary: (() -> Unit)? = null,
+    // Un dictionnaire de définitions est installé : sans choix du lecteur, « Définir » répond dans le livre.
+    hasDefinitions: Boolean = false,
+    onDefineInBook: (String) -> Unit = {},
+    // Le mot part vers l'application choisie : le carnet le retient quand même.
+    onDefineElsewhere: (String) -> Unit = {},
     onSearchInBook: (() -> Unit)? = null,
     // Ouvre la feuille de partage (image ou texte) ; `null` : partage du texte, directement.
     onShare: ((text: String, message: String) -> Unit)? = null,
@@ -148,12 +151,15 @@ fun SelectionActionPopup(
     }
     // Une application retenue puis désinstallée ne se lance plus : on la fait choisir à nouveau.
     val define: () -> Unit = {
-        if (onDefineOffline != null) {
-            onDefineOffline(term)
-        } else if (dictionaryApp != null && launchDictionary(context, dictionaryApp, term)) {
-            onDismiss()
-        } else {
-            mode = SelectionPopupMode.DICTIONARY_PICKER
+        val app = dictionaryChoice?.app
+        when {
+            // Le choix du lecteur passe avant tout dictionnaire installé dans InkTone.
+            dictionaryChoice?.inBook ?: hasDefinitions -> onDefineInBook(term)
+            app != null && launchDictionary(context, app, term) -> {
+                onDefineElsewhere(term)
+                onDismiss()
+            }
+            else -> mode = SelectionPopupMode.DICTIONARY_PICKER
         }
     }
     val askAssistant: () -> Unit = {
@@ -290,10 +296,9 @@ fun SelectionActionPopup(
                         PopupActionButton(icon = AppSymbol.Search, label = stringResource(R.string.selection_search_in_book), onClick = onSearchInBook)
                     }
                     // Le choix fait à la première utilisation se change ici, sans détour par les Réglages.
-                    // Avec un dictionnaire hors ligne, c'est aussi le chemin vers une autre application.
-                    if ((dictionaryApp != null || onDefineOffline != null) && isDefinable(selectedText)) {
+                    if ((dictionaryChoice != null || hasDefinitions) && isDefinable(selectedText)) {
                         TextButton(onClick = { mode = SelectionPopupMode.DICTIONARY_PICKER }) {
-                            Text(stringResource(if (onDefineOffline != null) R.string.dictionary_open_other_app else R.string.selection_change_dictionary))
+                            Text(stringResource(R.string.selection_change_dictionary))
                         }
                     }
                     if (assistantApp != null) {
@@ -309,15 +314,27 @@ fun SelectionActionPopup(
 
                 SelectionPopupMode.DICTIONARY_PICKER -> TextAppPicker(
                     title = stringResource(R.string.selection_pick_dictionary),
-                    emptyMessage = stringResource(R.string.selection_no_dictionary),
+                    emptyMessage = null,
                     apps = remember { queryDictionaryApps(context) },
-                    selected = dictionaryApp,
+                    selected = dictionaryChoice?.app?.takeUnless { dictionaryChoice.inBook },
                     onPick = { app ->
-                        onDictionaryAppChosen(app.component)
-                        if (launchDictionary(context, app.component, term)) onDismiss()
+                        onDictionaryChosen(DictionaryChoice(app.component, inBook = false))
+                        if (launchDictionary(context, app.component, term)) {
+                            onDefineElsewhere(term)
+                            onDismiss()
+                        }
                     },
                     onBack = { mode = SelectionPopupMode.ACTIONS },
-                    onDownload = onDownloadDictionary,
+                    leading = {
+                        PickerRow(
+                            label = stringResource(R.string.dictionary_in_book),
+                            isSelected = dictionaryChoice?.inBook ?: hasDefinitions,
+                            icon = { AppIcon(AppSymbol.Dictionary, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        ) {
+                            onDictionaryChosen(DictionaryChoice(dictionaryChoice?.app, inBook = true))
+                            onDefineInBook(term)
+                        }
+                    },
                 )
 
                 SelectionPopupMode.ASSISTANT_PICKER -> TextAppPicker(
@@ -357,12 +374,13 @@ private fun CompactActionButton(icon: AppSymbol, label: String, onClick: () -> U
 @Composable
 private fun TextAppPicker(
     title: String,
-    emptyMessage: String,
+    /** `null` quand [leading] offre toujours un choix. */
+    emptyMessage: String?,
     apps: List<TextApp>,
     selected: String?,
     onPick: (TextApp) -> Unit,
     onBack: () -> Unit,
-    onDownload: (() -> Unit)? = null,
+    leading: @Composable () -> Unit = {},
 ) {
     Column(modifier = Modifier.padding(InkToneSpacing.sm).width(popupContentWidth(InkToneSpacing.sm))) {
         Text(
@@ -370,7 +388,7 @@ private fun TextAppPicker(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs),
         )
-        if (apps.isEmpty() && onDownload == null) {
+        if (apps.isEmpty() && emptyMessage != null) {
             Text(
                 emptyMessage,
                 style = MaterialTheme.typography.bodyMedium,
@@ -378,42 +396,42 @@ private fun TextAppPicker(
             )
         }
         Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+            leading()
             apps.forEach { app ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { onPick(app) }
-                        .padding(InkToneSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (app.icon != null) {
-                        Image(app.icon, contentDescription = null, modifier = Modifier.size(32.dp))
-                    } else {
-                        Spacer(Modifier.size(32.dp))
-                    }
-                    Text(
-                        app.label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = InkToneSpacing.md).weight(1f),
-                    )
-                    if (app.component == selected) {
-                        AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-        if (onDownload != null) {
-            TextButton(onClick = onDownload) {
-                AppIcon(AppSymbol.Download, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
-                Text(stringResource(R.string.dictionary_download))
+                PickerRow(
+                    label = app.label,
+                    isSelected = app.component == selected,
+                    icon = { app.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp)) } },
+                ) { onPick(app) }
             }
         }
         TextButton(onClick = onBack) {
             AppIcon(AppSymbol.Back, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
             Text(stringResource(DesignR.string.common_back))
+        }
+    }
+}
+
+@Composable
+private fun PickerRow(label: String, isSelected: Boolean, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .padding(InkToneSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { icon() }
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = InkToneSpacing.md).weight(1f),
+        )
+        if (isSelected) {
+            AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

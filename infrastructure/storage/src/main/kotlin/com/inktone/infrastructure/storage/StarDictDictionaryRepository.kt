@@ -52,7 +52,7 @@ class StarDictDictionaryRepository @Inject constructor(
         installed.value = installed()
     }
 
-    override suspend fun lookup(forms: List<String>): List<DictionaryEntry> = onLibrary { lookup(forms) }
+    override suspend fun lookup(forms: List<String>, language: String?): List<DictionaryEntry> = onLibrary { lookup(forms, language) }
 
     private suspend fun <T> onLibrary(action: StarDictLibrary.() -> T): T =
         withContext(Dispatchers.IO) { mutex.withLock { library.action() } }

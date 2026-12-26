@@ -17,8 +17,11 @@ interface DictionaryRepository {
 
     suspend fun delete(id: String)
 
-    /** Articles de chaque dictionnaire pour la première des [forms] qu'il connaît. */
-    suspend fun lookup(forms: List<String>): List<DictionaryEntry>
+    /**
+     * Articles de chaque dictionnaire pour la première des [forms] qu'il connaît, les définitions avant les
+     * traductions. Ceux d'une autre langue que [language] se taisent : « pain » n'est pas une douleur en français.
+     */
+    suspend fun lookup(forms: List<String>, language: String?): List<DictionaryEntry>
 }
 
 object EmptyDictionaryRepository : DictionaryRepository {
@@ -26,5 +29,5 @@ object EmptyDictionaryRepository : DictionaryRepository {
     override suspend fun import(uris: List<String>): Result<List<InstalledDictionary>> =
         Result.failure(UnsupportedOperationException("Aucun stockage de dictionnaires configuré"))
     override suspend fun delete(id: String) = Unit
-    override suspend fun lookup(forms: List<String>): List<DictionaryEntry> = emptyList()
+    override suspend fun lookup(forms: List<String>, language: String?): List<DictionaryEntry> = emptyList()
 }

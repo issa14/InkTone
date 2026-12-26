@@ -9,8 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -20,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,8 +39,12 @@ import androidx.compose.ui.text.fromHtml
 import com.inktone.core.designsystem.AppIcon
 import com.inktone.core.designsystem.AppSymbol
 import com.inktone.core.designsystem.InkToneSpacing
+import com.inktone.core.ui.fileSizeText
+import com.inktone.core.ui.resolve
 import com.inktone.domain.model.DictionaryEntry
+import com.inktone.domain.model.OnlineDictionary
 import java.net.URLDecoder
+import java.util.Locale
 
 /**
  * Définition d'un mot par les dictionnaires hors ligne, sans quitter la page. Un renvoi de l'article
@@ -49,13 +57,16 @@ internal fun DictionarySheet(
     onLookUp: (String) -> Unit,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
-    /** Autre application de dictionnaire déjà choisie ; `null` : aucune. */
-    onOpenExternal: (() -> Unit)?,
+    /** Nom de l'application de dictionnaire déjà choisie ; `null` : aucune. */
+    externalName: String?,
+    onOpenExternal: () -> Unit,
+    install: DictionaryInstall,
+    onInstall: (OnlineDictionary) -> Unit,
     /** Ouvre le catalogue, proposé quand aucun dictionnaire ne connaît le mot. */
     onDownload: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
-        DictionaryContent(lookup, onLookUp, onBack, onOpenExternal, onDownload)
+        DictionaryContent(lookup, onLookUp, onBack, externalName, onOpenExternal, install, onInstall, onDownload)
     }
 }
 
@@ -64,7 +75,10 @@ internal fun DictionaryContent(
     lookup: DictionaryLookup,
     onLookUp: (String) -> Unit,
     onBack: () -> Unit,
-    onOpenExternal: (() -> Unit)?,
+    externalName: String? = null,
+    onOpenExternal: () -> Unit = {},
+    install: DictionaryInstall = DictionaryInstall(),
+    onInstall: (OnlineDictionary) -> Unit = {},
     onDownload: () -> Unit = {},
 ) {
     Column(
@@ -84,26 +98,66 @@ internal fun DictionaryContent(
             }
         }
         val entries = lookup.entries
-        when {
-            entries == null -> Text(lookup.term, style = MaterialTheme.typography.headlineSmall)
-            entries.isEmpty() -> {
-                Text(lookup.term, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    stringResource(R.string.dictionary_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                TextButton(onClick = onDownload) { Text(stringResource(R.string.dictionary_download)) }
-            }
-            else -> entries.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider()
-                DictionaryArticle(entry, onLookUp)
+        val (translations, definitions) = entries.orEmpty().partition { it.isTranslation }
+        if (definitions.isEmpty()) {
+            Text(lookup.term, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            when {
+                entries == null -> Unit
+                lookup.offer != null -> DictionaryOffer(lookup.offer, install, onInstall)
+                translations.isEmpty() -> {
+                    Notice(stringResource(R.string.dictionary_not_found))
+                    TextButton(onClick = onDownload) { Text(stringResource(R.string.dictionary_download)) }
+                }
             }
         }
-        if (onOpenExternal != null && entries != null) {
-            TextButton(onClick = onOpenExternal) { Text(stringResource(R.string.dictionary_open_other_app)) }
+        definitions.forEachIndexed { index, entry ->
+            if (index > 0) HorizontalDivider()
+            DictionaryArticle(entry, onLookUp)
         }
+        if (translations.isNotEmpty()) {
+            HorizontalDivider()
+            Text(
+                stringResource(R.string.dictionary_translation),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            translations.forEach { DictionaryArticle(it, onLookUp) }
+        }
+        if (externalName != null && entries != null) {
+            TextButton(onClick = onOpenExternal) { Text(stringResource(R.string.dictionary_open_in, externalName)) }
+        }
+    }
+}
+
+@Composable
+private fun Notice(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = color,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** Le dictionnaire qui manque pour répondre s'installe ici : le mot est cherché de nouveau dès qu'il est prêt. */
+@Composable
+private fun DictionaryOffer(dictionary: OnlineDictionary, install: DictionaryInstall, onInstall: (OnlineDictionary) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    Notice(
+        stringResource(
+            R.string.dictionary_offer,
+            Locale.forLanguageTag(dictionary.sourceLanguage).getDisplayLanguage(locale),
+            fileSizeText(dictionary.sizeBytes).resolve(),
+        ),
+    )
+    install.failure?.let { Notice(it.resolve(), color = MaterialTheme.colorScheme.error) }
+    val progress = install.progress
+    when {
+        progress == null -> Button(onClick = { onInstall(dictionary) }) { Text(stringResource(R.string.dictionary_offer_download)) }
+        // Tout est reçu : reste l'installation, sans durée connue.
+        progress >= 1f -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        else -> LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -116,7 +170,7 @@ private fun DictionaryArticle(entry: DictionaryEntry, onLookUp: (String) -> Unit
             AnnotatedString(entry.definition)
         } else {
             AnnotatedString.fromHtml(
-                withListMarkers(entry.definition),
+                withListMarkers(withInlineSynonyms(entry.definition)),
                 linkStyles = TextLinkStyles(SpanStyle(color = linkColor)),
                 linkInteractionListener = LinkInteractionListener { link ->
                     val url = (link as? LinkAnnotation.Url)?.url.orEmpty()
@@ -139,6 +193,15 @@ internal fun dictionaryLinkTarget(url: String): String? {
     val raw = url.substring("bword://".length).trimEnd('/')
     // « + » est un caractère du mot, pas une espace : seul le codage en pourcentage est défait.
     return runCatching { URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw).takeIf { it.isNotBlank() }
+}
+
+private val SYNONYMS = Regex("<p><b>((?:Synonym|Antonym)[^<]*)</b></p>\\s*<ol>((?:(?!<ol|</ol>).)*)</ol>", RegexOption.DOT_MATCHES_ALL)
+private val LIST_ITEM = Regex("<li>(.*?)</li>", RegexOption.DOT_MATCHES_ALL)
+
+/** Les synonymes tiennent sur une ligne : une liste numérotée, comme celle des sens, les ferait prendre pour des sens. */
+internal fun withInlineSynonyms(html: String): String = SYNONYMS.replace(html) { match ->
+    val words = LIST_ITEM.findAll(match.groupValues[2]).joinToString(", ") { it.groupValues[1].trim() }
+    "<p><b>${match.groupValues[1]}</b><br>$words</p>"
 }
 
 private val HTML_TAG = Regex("<(/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>")

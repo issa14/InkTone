@@ -8,6 +8,7 @@ import com.inktone.domain.model.FontFamily
 import com.inktone.domain.model.PageTapZones
 import com.inktone.domain.model.ReaderOrientation
 import com.inktone.domain.model.TtsEngineId
+import com.inktone.domain.model.DictionaryChoice
 import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.toHex
 import com.inktone.domain.valueobject.ContentLanguage
@@ -55,7 +56,7 @@ fun UserPreferences.toEntity(): UserPreferencesEntity = UserPreferencesEntity(
     statusLineShowsBattery = statusLineShowsBattery,
     onlineMetadataEnabled = onlineMetadataEnabled,
     statusLineShowsClock = statusLineShowsClock,
-    dictionaryApps = encodeDictionaryApps(dictionaryApps),
+    dictionaryApps = encodeDictionaryChoices(dictionaryChoices),
     assistantApp = assistantApp,
     letterSpacingEm = letterSpacingEm,
     fontWeightStep = fontWeightStep,
@@ -114,7 +115,7 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     statusLineShowsBattery = statusLineShowsBattery,
     onlineMetadataEnabled = onlineMetadataEnabled,
     statusLineShowsClock = statusLineShowsClock,
-    dictionaryApps = decodeDictionaryApps(dictionaryApps),
+    dictionaryChoices = decodeDictionaryChoices(dictionaryApps),
     assistantApp = assistantApp?.takeIf { it.isNotBlank() },
     letterSpacingEm = letterSpacingEm,
     fontWeightStep = fontWeightStep,
@@ -122,14 +123,21 @@ fun UserPreferencesEntity.toDomain(): UserPreferences = UserPreferences(
     darkReadingTheme = darkReadingTheme,
 )
 
-// `fr=paquet/classe;en=paquet/classe` : un nom de composant Android ne contient ni `=` ni `;`.
-private fun encodeDictionaryApps(apps: Map<ContentLanguage, String>): String =
-    apps.entries.sortedBy { it.key.code }.joinToString(";") { (language, component) -> "${language.code}=$component" }
+// `fr=paquet/classe;en=*paquet/classe`, l'étoile disant qu'InkTone répond et que l'application reste
+// à portée (`*` seule : aucune) : un nom de composant Android ne contient ni `=`, ni `;`, ni `*`.
+private fun encodeDictionaryChoices(choices: Map<ContentLanguage, DictionaryChoice>): String =
+    choices.entries.sortedBy { it.key.code }.joinToString(";") { (language, choice) ->
+        "${language.code}=${if (choice.inBook) IN_BOOK else ""}${choice.app.orEmpty()}"
+    }
 
 // Une entrée illisible est ignorée, comme les couleurs récentes : jamais d'échec de lecture des préférences.
-private fun decodeDictionaryApps(encoded: String): Map<ContentLanguage, String> =
+private fun decodeDictionaryChoices(encoded: String): Map<ContentLanguage, DictionaryChoice> =
     encoded.split(";").mapNotNull { entry ->
         val language = ContentLanguage.parse(entry.substringBefore('=', ""))
-        val component = entry.substringAfter('=', "")
-        if (language == null || component.isBlank()) null else language to component
+        val value = entry.substringAfter('=', "")
+        val inBook = value.startsWith(IN_BOOK)
+        val app = value.removePrefix(IN_BOOK).takeIf { it.isNotBlank() }
+        if (language == null || !inBook && app == null) null else language to DictionaryChoice(app, inBook)
     }.toMap()
+
+private const val IN_BOOK = "*"

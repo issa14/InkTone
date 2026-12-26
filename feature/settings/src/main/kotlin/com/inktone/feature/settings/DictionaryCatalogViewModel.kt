@@ -22,7 +22,9 @@ import java.text.Normalizer
 import javax.inject.Inject
 
 data class DictionaryCatalogUiState(
-    /** `null` tant que la liste n'est pas arrivée, ou si elle n'a pas pu l'être ([isUnreachable]). */
+    /** Connus sans réseau : toujours proposés, même si la liste des traductions n'arrive pas. */
+    val definitions: List<OnlineDictionary> = emptyList(),
+    /** Traductions. `null` tant que la liste n'est pas arrivée, ou si elle n'a pas pu l'être ([isUnreachable]). */
     val dictionaries: List<OnlineDictionary>? = null,
     val isUnreachable: Boolean = false,
     val installed: List<InstalledDictionary> = emptyList(),
@@ -50,7 +52,7 @@ class DictionaryCatalogViewModel @Inject constructor(
     publicationRepository: PublicationRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(DictionaryCatalogUiState())
+    private val _state = MutableStateFlow(DictionaryCatalogUiState(definitions = catalog.definitions()))
     val state: StateFlow<DictionaryCatalogUiState> = _state.asStateFlow()
 
     init {

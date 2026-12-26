@@ -24,8 +24,11 @@ import java.util.Locale
 import java.util.MissingResourceException
 import javax.inject.Inject
 
-/** Dictionnaires bilingues libres du projet FreeDict, au format StarDict. */
-class FreeDictCatalog internal constructor(
+/**
+ * Dictionnaires libres au format StarDict : définitions de reader.dict, tirées du Wiktionnaire et
+ * recopiées dans les publications d'InkTone, et traductions du projet FreeDict.
+ */
+class FreeDictionaryCatalog internal constructor(
     private val client: OkHttpClient,
     private val cacheDir: File,
     private val catalogUrl: String,
@@ -33,6 +36,8 @@ class FreeDictCatalog internal constructor(
 
     @Inject
     constructor(@MetadataClient client: OkHttpClient, @ApplicationContext context: Context) : this(client, context.cacheDir, CATALOG_URL)
+
+    override fun definitions(): List<OnlineDictionary> = DEFINITIONS
 
     override suspend fun list(): List<OnlineDictionary>? = withContext(Dispatchers.IO) {
         try {
@@ -49,7 +54,7 @@ class FreeDictCatalog internal constructor(
 
     override suspend fun download(dictionary: OnlineDictionary, onProgress: (Float) -> Unit): DictionaryDownload =
         withContext(Dispatchers.IO) {
-            val file = File(cacheDir, "$FILE_PREFIX${System.nanoTime()}.tar.xz")
+            val file = File(cacheDir, "$FILE_PREFIX${System.nanoTime()}")
             // Restes d'un téléchargement interrompu par la mort du processus.
             cacheDir.listFiles { other -> other.name.startsWith(FILE_PREFIX) }?.forEach { it.delete() }
             var isReady = false
@@ -95,6 +100,19 @@ class FreeDictCatalog internal constructor(
     private companion object {
         const val CATALOG_URL = "https://freedict.org/freedict-database.json"
         const val FILE_PREFIX = "dictionary-"
+
+        // La copie ne change pas : l'édition d'origine est remplacée plusieurs fois par mois, sans empreinte.
+        val DEFINITIONS = listOf(
+            OnlineDictionary(
+                id = "reader.dict-fr",
+                sourceLanguage = "fr",
+                targetLanguage = "fr",
+                wordCount = 521_025,
+                sizeBytes = 32_974_157,
+                url = "https://github.com/issa14/InkTone/releases/download/dico-fr-1/reader.dict-fr-fr.zip",
+                checksum = "ab549bd5aa827aa00ce4941a4ba07a90f75257b9072da9175ead98d2a47605d373b51015506f39b77d927f51de172bf24dcec87156c3c1db6d2b4090de1c836f",
+            ),
+        )
     }
 }
 

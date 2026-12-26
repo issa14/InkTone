@@ -171,6 +171,30 @@ class StarDictLibraryTest {
         assertEquals("Voir <a href=\"bword://b\">b</a>", library.lookup(listOf("a")).single().definition)
     }
 
+    private fun named(bookName: String, words: List<Pair<String, String>>, synonyms: List<Pair<String, Int>> = emptyList()) = files(words, synonyms)
+        .mapValues { (name, bytes) -> if (name.endsWith(".ifo")) String(bytes).replace(Regex("bookname=.*"), "bookname=$bookName").toByteArray() else bytes }
+
+    @Test
+    fun `les definitions precedent les traductions, et une autre langue se tait`() {
+        library.import(listOf(source("a.zip", zip(named("FreeDict (fr-en)", listOf("pain" to "bread"))))))
+        library.import(listOf(source("b.zip", zip(named("FreeDict (en-fr)", listOf("pain" to "douleur"))))))
+        library.import(listOf(source("c.zip", zip(named("reader.dict FR", listOf("pain" to "Aliment."))))))
+
+        val french = library.lookup(listOf("pain"), "fr")
+        assertEquals(listOf("Aliment." to false, "bread" to true), french.map { it.definition to it.isTranslation })
+        assertEquals(listOf("douleur"), library.lookup(listOf("pain"), "en").map { it.definition })
+        assertEquals(3, library.lookup(listOf("pain")).size)
+    }
+
+    @Test
+    fun `le nom commun precede le nom propre, et l article fourni une simple variante`() {
+        val words = listOf("Cheval" to "Signe du zodiaque chinois.", "cheval" to "Mammifère.", "oeil" to "Variante.", "œil" to "Organe de la vue.")
+        library.import(listOf(source("d.zip", zip(files(words, synonyms = listOf("chevaux" to 0, "chevaux" to 1, "yeux" to 2, "yeux" to 3), sort = false)))))
+
+        assertEquals(listOf("cheval", "Cheval"), library.lookup(listOf("Chevaux")).map { it.headword })
+        assertEquals(listOf("œil", "oeil"), library.lookup(listOf("yeux")).map { it.headword })
+    }
+
     private fun source(name: String, bytes: ByteArray) = DictionarySource(name) { bytes.inputStream() }
 
     /** Fichiers StarDict bruts ; un synonyme cite le rang de son mot dans [words]. */

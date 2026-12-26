@@ -30,8 +30,9 @@ internal class StarDictLibrary(
 
     fun installed(): List<InstalledDictionary> = dictionaries().map { it.installed }.sortedBy { it.name.lowercase() }
 
-    fun lookup(forms: List<String>): List<DictionaryEntry> = dictionaries()
-        .sortedBy { it.installed.name.lowercase() }
+    fun lookup(forms: List<String>, language: String? = null): List<DictionaryEntry> = dictionaries()
+        .filter { it.installed.covers(language) }
+        .sortedWith(compareBy({ it.installed.languages?.isTranslation == true }, { it.installed.name.lowercase() }))
         // Un dictionnaire abîmé ne prive pas le lecteur des autres.
         .flatMap { runCatching { it.lookup(forms) }.getOrDefault(emptyList()) }
 

@@ -80,9 +80,9 @@ documents convertis (`ConvertibleDocument`).
 
 ### Dictionnaire et traduction
 
-- **Dictionnaire français de définitions à télécharger** : FreeDict, seule source
-  proposée (`FreeDictCatalog`), n'a que des dictionnaires bilingues ; un
-  dictionnaire français-français s'ajoute encore par fichier.
+- **Dictionnaire anglais de définitions** : seul le français se télécharge
+  (`FreeDictionaryCatalog.DEFINITIONS`, copie d'une édition de reader.dict dans
+  la release `dico-fr-1`, à republier pour en suivre les mises à jour).
 - **Wikipédia et traduction dans le livre** : renvois vers une autre app
   (`ACTION_PROCESS_TEXT`, `selection/SelectionTextApps.kt`), sans aperçu en
   fenêtre.

@@ -59,4 +59,10 @@ class DictionaryLookupFormsTest {
     fun `une selection sans lettre ne donne rien`() {
         assertEquals(emptyList<String>(), french(" … "))
     }
+
+    @Test
+    fun `le mot nu perd son elision et sa ponctuation, pas sa forme`() {
+        assertEquals("arbres", bareDictionaryWord("« l’arbres,", ContentLanguage.FRENCH))
+        assertEquals("cat", bareDictionaryWord("cat’s", ContentLanguage.ENGLISH))
+    }
 }

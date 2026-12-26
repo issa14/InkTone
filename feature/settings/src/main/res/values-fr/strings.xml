@@ -256,9 +256,19 @@
     <string name="settings_update_invalid_file">Le fichier reçu n\'est pas une mise à jour valide.</string>
     <!-- Dictionnaires hors ligne -->
     <string name="settings_dictionaries">Dictionnaires hors ligne</string>
-    <string name="dictionaries_intro">Sélectionnez un mot dans un livre, puis «\u00A0Définir\u00A0»\u00A0: la définition s\'affiche sans quitter la page, même sans réseau. Vous pouvez aussi ajouter les vôtres, au format StarDict\u00A0: une archive (.zip, .tar.gz, .tar.bz2 ou .tar.xz), ou les fichiers .ifo, .idx et .dict sélectionnés ensemble.</string>
+    <string name="dictionaries_intro">Sélectionnez un mot dans un livre, puis «\u00A0Définir\u00A0». InkTone montre le sens sans quitter la page, même sans réseau, avec un dictionnaire de définitions à télécharger. Vous pouvez aussi ajouter les vôtres, au format StarDict\u00A0: une archive (.zip, .tar.gz, .tar.bz2 ou .tar.xz), ou les fichiers .ifo, .idx et .dict sélectionnés ensemble.</string>
+    <string name="dictionaries_define_with">Définir avec</string>
+    <string name="dictionaries_books_in">Livres en %1$s</string>
+    <string name="dictionaries_in_book">InkTone, dans la page</string>
+    <string name="dictionaries_choose_later">À choisir à la première utilisation</string>
+    <string name="dictionaries_kind_definitions">Définitions · %1$s</string>
+    <string name="dictionaries_kind_translation">Traduction · %1$s</string>
+    <string name="dictionary_catalog_definitions">Définitions</string>
+    <string name="dictionary_catalog_definitions_detail">Le sens des mots, expliqué dans leur langue. Tirées du Wiktionnaire par reader.dict (CC BY-SA 4.0).</string>
+    <string name="dictionary_catalog_translations">Traductions</string>
+    <string name="dictionary_catalog_translations_detail">Le mot dans une autre langue. Dictionnaires libres du projet FreeDict.</string>
     <string name="dictionaries_download">Télécharger un dictionnaire</string>
-    <string name="dictionary_catalog_intro">Dictionnaires bilingues libres du projet FreeDict, tirés pour la plupart du Wiktionnaire. Une fois installés, ils fonctionnent sans réseau.</string>
+    <string name="dictionary_catalog_intro">Une fois installés, ces dictionnaires fonctionnent sans réseau.</string>
     <string name="dictionary_catalog_unreachable">La liste des dictionnaires n\'a pas pu être chargée. Vérifiez votre connexion.</string>
     <string name="dictionary_catalog_retry">Réessayer</string>
     <string name="dictionary_catalog_search">Chercher une langue</string>

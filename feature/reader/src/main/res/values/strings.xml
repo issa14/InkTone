@@ -190,7 +190,6 @@
     <string name="selection_ask_ai">Ask AI</string>
     <string name="selection_pick_dictionary">Look up with</string>
     <string name="selection_pick_assistant">Ask with</string>
-    <string name="selection_no_dictionary">No app on this phone can look up a word. Install a dictionary app.</string>
     <string name="selection_no_assistant">No AI app found on this phone (Claude, ChatGPT, Gemini…).</string>
     <string name="selection_change_dictionary">Change dictionary</string>
     <string name="selection_change_assistant">Change AI app</string>
@@ -255,5 +254,11 @@
     <string name="dictionary_not_found">This word isn\'t in any of your dictionaries.</string>
     <string name="dictionary_download">Download an offline dictionary</string>
     <string name="dictionary_previous_word">Back to the previous word</string>
-    <string name="dictionary_open_other_app">Look up in another app</string>
+    <string name="dictionary_in_book">InkTone, on the page</string>
+    <string name="dictionary_open_in">Open the “%1$s” app</string>
+    <string name="dictionary_translation">Translation</string>
+    <string name="dictionary_offer">To read the definition here, even offline, download the dictionary: %1$s, %2$s.</string>
+    <string name="dictionary_offer_download">Download</string>
+    <string name="dictionary_offer_unreachable">Download interrupted. Check your connection and try again.</string>
+    <string name="dictionary_offer_failed">Installation failed. Check that your phone has enough space left, then try again.</string>
 </resources>

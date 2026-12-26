@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,9 +51,9 @@ fun DictionaryCatalogScreen(viewModel: DictionaryCatalogViewModel = hiltViewMode
 internal fun DictionaryCatalogContent(state: DictionaryCatalogUiState, onIntent: (DictionaryCatalogIntent) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val languageName = remember(locale) { { code: String -> Locale.forLanguageTag(code).getDisplayLanguage(locale) } }
-    val entries = remember(state.dictionaries, state.query, state.bookLanguages, locale) {
-        state.dictionaries?.let { catalogEntries(it, state.query, state.bookLanguages, locale.language, languageName) }
-    }
+    fun shown(dictionaries: List<OnlineDictionary>) = catalogEntries(dictionaries, state.query, state.bookLanguages, locale.language, languageName)
+    val definitions = remember(state.definitions, state.query, state.bookLanguages, locale) { shown(state.definitions) }
+    val translations = remember(state.dictionaries, state.query, state.bookLanguages, locale) { state.dictionaries?.let(::shown) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -70,6 +71,14 @@ internal fun DictionaryCatalogContent(state: DictionaryCatalogUiState, onIntent:
                 modifier = Modifier.padding(horizontal = InkToneSpacing.xs),
             )
         }
+        item { SearchField(state.query, onQueryChange = { onIntent(DictionaryCatalogIntent.Search(it)) }) }
+        if (definitions.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.dictionary_catalog_definitions), stringResource(R.string.dictionary_catalog_definitions_detail)) }
+            items(definitions, key = { it.id }) { CatalogItem(it, state, onIntent) }
+        }
+        if (translations == null || translations.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.dictionary_catalog_translations), stringResource(R.string.dictionary_catalog_translations_detail)) }
+        }
         when {
             state.isUnreachable -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(InkToneSpacing.md)) {
@@ -79,29 +88,32 @@ internal fun DictionaryCatalogContent(state: DictionaryCatalogUiState, onIntent:
                     }
                 }
             }
-            entries == null -> item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-            else -> {
-                item { SearchField(state.query, onQueryChange = { onIntent(DictionaryCatalogIntent.Search(it)) }) }
-                if (entries.isEmpty()) item { Notice(stringResource(R.string.dictionary_catalog_no_match)) }
-                items(entries, key = { it.id }) { dictionary ->
-                    val isInstalling = state.installingId == dictionary.id
-                    CatalogRow(
-                        dictionary = dictionary,
-                        name = stringResource(
-                            R.string.dictionary_catalog_pair,
-                            languageName(dictionary.sourceLanguage).replaceFirstChar { it.titlecase(locale) },
-                            languageName(dictionary.targetLanguage),
-                        ),
-                        isInstalled = dictionary.isInstalledIn(state.installed),
-                        progress = state.progress.takeIf { isInstalling },
-                        canInstall = state.installingId == null,
-                        message = state.message?.takeIf { state.failedId == dictionary.id }?.resolve(),
-                        onInstall = { onIntent(DictionaryCatalogIntent.Install(dictionary)) },
-                    )
-                }
-            }
+            translations == null -> item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            translations.isEmpty() && definitions.isEmpty() -> item { Notice(stringResource(R.string.dictionary_catalog_no_match)) }
+            else -> items(translations, key = { it.id }) { CatalogItem(it, state, onIntent) }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(title: String, detail: String) {
+    Column(Modifier.padding(start = InkToneSpacing.xs, end = InkToneSpacing.xs, top = InkToneSpacing.sm)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CatalogItem(dictionary: OnlineDictionary, state: DictionaryCatalogUiState, onIntent: (DictionaryCatalogIntent) -> Unit) {
+    CatalogRow(
+        dictionary = dictionary,
+        name = dictionaryTitle(dictionary.languages),
+        isInstalled = dictionary.isInstalledIn(state.installed),
+        progress = state.progress.takeIf { state.installingId == dictionary.id },
+        canInstall = state.installingId == null,
+        message = state.message?.takeIf { state.failedId == dictionary.id }?.resolve(),
+        onInstall = { onIntent(DictionaryCatalogIntent.Install(dictionary)) },
+    )
 }
 
 @Composable

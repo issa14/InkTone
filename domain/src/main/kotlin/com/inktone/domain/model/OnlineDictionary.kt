@@ -1,7 +1,7 @@
 package com.inktone.domain.model
 
 /**
- * Dictionnaire bilingue proposé au téléchargement. Les langues sont des étiquettes BCP 47
+ * Dictionnaire proposé au téléchargement, de définitions si ses deux langues sont la même. Les langues sont des étiquettes BCP 47
  * (`fr`, ou `ast` sans code à deux lettres) ; [checksum] est l'empreinte SHA-512 du fichier.
  */
 data class OnlineDictionary(
@@ -21,9 +21,9 @@ data class OnlineDictionary(
         require(url.startsWith("https://")) { "un dictionnaire ne se télécharge qu'en HTTPS" }
     }
 
-    /** FreeDict termine le nom de chaque dictionnaire par ses deux langues : `(fr-es)`. */
-    fun isInstalledIn(installed: List<InstalledDictionary>): Boolean =
-        installed.any { "FreeDict" in it.name && it.name.trimEnd().endsWith("($sourceLanguage-$targetLanguage)") }
+    val languages: DictionaryLanguages get() = DictionaryLanguages(sourceLanguage, targetLanguage)
+
+    fun isInstalledIn(installed: List<InstalledDictionary>): Boolean = installed.any { it.languages == languages }
 }
 
 /** Issue d'une installation demandée depuis le catalogue. */

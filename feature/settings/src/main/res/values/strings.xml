@@ -248,9 +248,19 @@
     <string name="settings_update_invalid_file">The downloaded file is not a valid update.</string>
     <!-- Dictionnaires hors ligne -->
     <string name="settings_dictionaries">Offline dictionaries</string>
-    <string name="dictionaries_intro">Select a word in a book, then “Define”: the definition appears without leaving the page, even offline. You can also add your own dictionaries in StarDict format: an archive (.zip, .tar.gz, .tar.bz2 or .tar.xz), or the .ifo, .idx and .dict files selected together.</string>
+    <string name="dictionaries_intro">Select a word in a book, then “Define”. With a definitions dictionary to download, InkTone shows the meaning without leaving the page, even offline. You can also add your own dictionaries in StarDict format: an archive (.zip, .tar.gz, .tar.bz2 or .tar.xz), or the .ifo, .idx and .dict files selected together.</string>
+    <string name="dictionaries_define_with">Define with</string>
+    <string name="dictionaries_books_in">Books in %1$s</string>
+    <string name="dictionaries_in_book">InkTone, on the page</string>
+    <string name="dictionaries_choose_later">Chosen on first use</string>
+    <string name="dictionaries_kind_definitions">Definitions · %1$s</string>
+    <string name="dictionaries_kind_translation">Translation · %1$s</string>
+    <string name="dictionary_catalog_definitions">Definitions</string>
+    <string name="dictionary_catalog_definitions_detail">What words mean, explained in their own language. Drawn from Wiktionary by reader.dict (CC BY-SA 4.0).</string>
+    <string name="dictionary_catalog_translations">Translations</string>
+    <string name="dictionary_catalog_translations_detail">The word in another language. Free dictionaries from the FreeDict project.</string>
     <string name="dictionaries_download">Download a dictionary</string>
-    <string name="dictionary_catalog_intro">Free bilingual dictionaries from the FreeDict project, mostly drawn from Wiktionary. Once installed, they work offline.</string>
+    <string name="dictionary_catalog_intro">Once installed, these dictionaries work offline.</string>
     <string name="dictionary_catalog_unreachable">The list of dictionaries couldn\'t be loaded. Check your connection.</string>
     <string name="dictionary_catalog_retry">Try again</string>
     <string name="dictionary_catalog_search">Search for a language</string>

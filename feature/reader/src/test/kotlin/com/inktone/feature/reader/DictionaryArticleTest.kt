@@ -28,4 +28,10 @@ class DictionaryArticleTest {
         assertEquals("<b>Mot</b> : sens.", withListMarkers("<b>Mot</b> : sens."))
         assertEquals("<li>seul</li>", withListMarkers("<li>seul</li>"))
     }
+
+    @Test
+    fun `les synonymes tiennent sur une ligne, les sens restent numerotes`() {
+        val html = "<p><b>Verbe</b></p><ol><li>Reposer.</li></ol><p><b>Synonymes</b></p><ol><li>pioncer</li><li><i>ronfler</i></li></ol>"
+        assertEquals("<p><b>Verbe</b></p><ol><li>Reposer.</li></ol><p><b>Synonymes</b><br>pioncer, <i>ronfler</i></p>", withInlineSynonyms(html))
+    }
 }
