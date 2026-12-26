@@ -23,7 +23,7 @@
 
 ## What it is
 
-InkTone reads your ebooks — EPUB, PDF, plain text — and reads them **out loud**, with a neural voice running on the device and a highlight that stays in step with it, word by word.
+InkTone reads your ebooks — EPUB, PDF, DRM-free Kindle, documents — and reads them **out loud**, with a neural voice running on the device and a highlight that stays in step with it, word by word.
 
 Everything works without a connection: importing, reading, speech synthesis. Online services exist, but they are optional and off by default.
 
@@ -32,14 +32,16 @@ The project is built French-first — voices, interface, sentence segmentation �
 ## Features
 
 **Read**
-- EPUB, PDF and plain text, imported from any folder on the device
+- EPUB, PDF, plain text and CBZ comics; FB2, DRM-free Kindle, Word, ODT, RTF, HTML and Markdown converted to EPUB on import
+- Import from any folder on the device
 - Continuous scrolling or paged mode, two-page spread in landscape
 - The book's own layout honoured: embedded fonts, indents, lists, tables, writing direction; TTF and OTF fonts can be imported
 - Adjustable text size, line height, margins, typeface and reading theme
 - Reader-only brightness, independent of the system setting
 - Bookmarks, annotations and highlights, full-text search, table of contents
 - Adjustable tap zones, orientation and edge-swipe brightness
-- Free character-level selection; "Define" and "Ask AI" hand the passage to the dictionary or assistant app of your choice
+- Free character-level selection; "Define" in a pop-up, with offline dictionaries to download, or in the app of your choice; "Ask AI" hands the passage to your installed assistant
+- Vocabulary notebook: the words you looked up, their sentence and spaced reviews
 - Footnotes open in a pop-up, without leaving the page
 - PDF: continuous scrolling or a two-page spread in landscape, chosen per book; a Text mode that reflows the content; built-in outline and thumbnails to jump to a page; text selection and highlighting; the file's own annotations shown
 
@@ -75,7 +77,7 @@ The project is built French-first — voices, interface, sentence segmentation �
 
 ## Installation
 
-**Version 1.1.3 is available: [1.1.3](https://github.com/issa14/InkTone/releases/tag/v1.1.3)** — a signed APK that installs over earlier versions without losing the library. No Play Store listing yet.
+**Version 1.1.4 is available: [1.1.4](https://github.com/issa14/InkTone/releases/tag/v1.1.4)** — a signed APK that installs over earlier versions without losing the library. No Play Store listing yet.
 
 Two things to know about this version: Google Drive sync unlinks itself after 7 days (the OAuth consent screen is still in "Testing" state on Google's side; this will be lifted before publication), and the APK only runs on `arm64-v8a`.
 
@@ -88,7 +90,7 @@ Otherwise, see [Building from source](#building-from-source).
 | Android | 8.0 (API 26) or later |
 | CPU | **`arm64-v8a` only** — the native speech code is built for that architecture alone. 32-bit devices and x86 emulators are not supported. |
 | Storage | ~65 MB for the app, plus any neural voices downloaded separately |
-| Connection | needed only to download a voice, browse an OPDS catalogue, or sync |
+| Connection | needed only to download a voice or a dictionary, browse an OPDS catalogue, or sync |
 
 ## Voices and models
 
@@ -116,7 +118,7 @@ A full account of what is collected, sent and stored is in the [privacy policy](
 
 ## Project status
 
-Version `1.1.3` was published on 25 December 2026 ([v1.1.3 release](https://github.com/issa14/InkTone/releases/tag/v1.1.3)), after `1.1.2` on 20 December, `1.1.1` on 13 December, `1.1.0` on 3 December and `1.0.0` on 12 September 2026. The full list of changes is in the [changelog](CHANGELOG.md) (in French).
+Version `1.1.4` was published on 26 December 2026 ([v1.1.4 release](https://github.com/issa14/InkTone/releases/tag/v1.1.4)), after `1.1.3` on 25 December, `1.1.2` on 20 December, `1.1.1` on 13 December, `1.1.0` on 3 December and `1.0.0` on 12 September 2026. The full list of changes is in the [changelog](CHANGELOG.md) (in French).
 
 Known and accepted open points:
 

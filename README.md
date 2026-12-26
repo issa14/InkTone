@@ -23,7 +23,7 @@
 
 ## Ce que c'est
 
-InkTone lit vos livres numériques — EPUB, PDF, texte brut — et les lit **à voix haute**, avec une voix neuronale qui tourne sur l'appareil et un surlignage synchronisé mot par mot.
+InkTone lit vos livres numériques — EPUB, PDF, Kindle sans DRM, documents — et les lit **à voix haute**, avec une voix neuronale qui tourne sur l'appareil et un surlignage synchronisé mot par mot.
 
 Tout fonctionne sans connexion : l'import, la lecture, la synthèse vocale. Les services en ligne existent, mais ils sont optionnels et désactivés par défaut.
 
@@ -32,14 +32,16 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 ## Fonctionnalités
 
 **Lire**
-- EPUB, PDF et texte brut, importés depuis n'importe quel dossier de l'appareil
+- EPUB, PDF, texte brut et bandes dessinées CBZ ; FB2, Kindle sans DRM, Word, ODT, RTF, HTML et Markdown convertis en EPUB à l'import
+- Import depuis n'importe quel dossier de l'appareil
 - Défilement continu ou mode paginé, double page en paysage
 - Mise en page du livre respectée : polices intégrées, retraits, listes, tableaux, sens d'écriture ; polices TTF et OTF importables
 - Taille de texte, interligne, marges, police et thème de lecture réglables
 - Luminosité propre au lecteur, indépendante du réglage système
 - Signets, annotations et surlignages, recherche plein texte, table des matières
 - Zones d'appui, orientation et luminosité au bord de la page réglables
-- Sélection libre au caractère ; « Définir » et « Demander à l'IA » vers le dictionnaire ou l'assistant installé de votre choix
+- Sélection libre au caractère ; « Définir » dans une fenêtre, avec des dictionnaires hors ligne à télécharger, ou dans l'application de votre choix ; « Demander à l'IA » vers l'assistant installé
+- Carnet de vocabulaire : les mots cherchés, leur phrase et des révisions espacées
 - Notes de bas de page ouvertes en fenêtre, sans quitter la page
 - PDF : défilement continu ou double page en paysage, au choix pour chaque livre ; mode Texte qui remet le contenu en forme ; sommaire intégré, miniatures pour aller à une page ; sélection et surlignage du texte ; annotations du fichier affichées
 
@@ -75,7 +77,7 @@ Le projet est pensé francophone d'abord — voix, interface, découpage des phr
 
 ## Installation
 
-**La version 1.1.3 est disponible : [1.1.3](https://github.com/issa14/InkTone/releases/tag/v1.1.3)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
+**La version 1.1.4 est disponible : [1.1.4](https://github.com/issa14/InkTone/releases/tag/v1.1.4)** — APK signé, qui s'installe par-dessus les versions précédentes sans perdre la bibliothèque. Pas encore de fiche Play Store.
 
 Deux points valables pour cette version : la synchronisation Google Drive se délie d'elle-même au bout de 7 jours (l'écran de consentement OAuth est encore en état « Test » côté Google, ce sera levé avant la publication), et l'APK ne fonctionne que sur `arm64-v8a`.
 
@@ -88,7 +90,7 @@ Sinon, voir [Compiler depuis les sources](#compiler-depuis-les-sources).
 | Android | 8.0 (API 26) minimum |
 | Processeur | **`arm64-v8a` uniquement** — le code natif de synthèse n'est compilé que pour cette architecture. Les appareils 32 bits et les émulateurs x86 ne sont pas pris en charge. |
 | Espace disque | ~65 Mo pour l'application, plus les voix neuronales téléchargées séparément |
-| Connexion | requise uniquement pour télécharger une voix, parcourir un catalogue OPDS ou synchroniser |
+| Connexion | requise uniquement pour télécharger une voix ou un dictionnaire, parcourir un catalogue OPDS ou synchroniser |
 
 ## Voix et modèles
 
@@ -116,7 +118,7 @@ Le détail complet de ce qui est collecté, envoyé et stocké est dans la [poli
 
 ## État du projet
 
-Version `1.1.3` publiée le 25 décembre 2026 ([release v1.1.3](https://github.com/issa14/InkTone/releases/tag/v1.1.3)), après la `1.1.2` du 20 décembre, la `1.1.1` du 13 décembre, la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
+Version `1.1.4` publiée le 26 décembre 2026 ([release v1.1.4](https://github.com/issa14/InkTone/releases/tag/v1.1.4)), après la `1.1.3` du 25 décembre, la `1.1.2` du 20 décembre, la `1.1.1` du 13 décembre, la `1.1.0` du 3 décembre et la `1.0.0` du 12 septembre 2026. Le détail des changements est dans le [journal des modifications](CHANGELOG.md).
 
 Points ouverts, connus et assumés :
 

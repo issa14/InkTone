@@ -3,6 +3,50 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.4] — 2026-12-26
+
+Nouveaux formats de livres, dictionnaires hors ligne et carnet de vocabulaire.
+La mise à jour depuis la 1.1.3 garde bibliothèque, positions et notes : chaque
+migration de la base a son test.
+
+### Formats
+
+- **Bandes dessinées CBZ** : une page à la fois, en continu ou en double page ;
+  titre, série et sens de lecture lus dans `ComicInfo.xml`, sens réglable livre
+  par livre. Les archives RAR (CBR) sont refusées à l'import.
+- **Documents convertis en EPUB à l'import** : FB2, Word (.docx et .doc), ODT,
+  RTF, HTML, Markdown et livres Kindle sans DRM, avec sommaire, images, tableaux
+  et notes. Un dossier surveillé n'importe seul que les formats de livres.
+- Les catalogues en ligne téléchargent tous ces formats, et choisissent le plus
+  agréable à lire quand un livre en propose plusieurs.
+
+### Dictionnaire et vocabulaire
+
+- **« Définir » dans le livre** : la définition s'affiche dans une fenêtre, sans
+  réseau. Dictionnaires de définitions français et anglais (tirés du
+  Wiktionnaire), traductions FreeDict ou fichiers StarDict ; une application du
+  téléphone reste possible, au choix pour chaque langue.
+- **Carnet de vocabulaire** : les mots cherchés, leur sens et leur phrase, avec
+  des révisions espacées. Il suit la sauvegarde et la synchronisation.
+
+### Lecture
+
+- Une note s'affiche entière dans une fenêtre, même quand le livre la masque
+  dans la page.
+- Un tableau trop large s'ouvre en plein écran, où il défile dans les deux sens.
+- Exposants et indices posés par la feuille de style du livre.
+- Un résultat de recherche est mis en valeur dans un PDF.
+
+### Corrigé
+
+- La fin d'un chapitre riche en séparateurs ne manque plus en mode Pages.
+- Un livre ouvert pendant son import reste lisible.
+- Un EPUB aux balises trop imbriquées ne fait plus planter l'analyse.
+- L'écoute reprend le dernier livre à texte, jamais une bande dessinée.
+- Une recherche dans la bibliothèque montre ses premiers résultats.
+- La barre d'onglets n'est plus trop haute avec la navigation par gestes.
+- Deux textes de l'accueil restaient en français dans l'interface anglaise.
+
 ## [1.1.3] — 2026-12-25
 
 Mise à jour depuis les réglages et partage des longs passages. La mise à jour
