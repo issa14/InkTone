@@ -39,6 +39,19 @@ class PagePartsTest {
     }
 
     @Test
+    fun `un separateur qui porte un espace le garde, sauf au bord de la page`() {
+        val invisible = ChapterTextMeasurer.PARAGRAPH_SEPARATOR_INVISIBLE
+        val text = "Avant${invisible}A B${invisible}Apres"
+        val only = row(6..8)
+        val spaces = mapOf(5 to 12f, 9 to 7f)
+        assertEquals(
+            listOf(PagePart.Text(0..4), PagePart.Gap(12f), PagePart.Row(only), PagePart.Gap(7f), PagePart.Text(10..14)),
+            pageParts(0..14, listOf(only), text, spaces = spaces),
+        )
+        assertEquals(listOf(PagePart.Row(only)), pageParts(5..9, listOf(only), text, spaces = spaces))
+    }
+
+    @Test
     fun `une rangee hors de la page est ignoree`() {
         val text = "A B\nSuite"
         assertEquals(listOf(PagePart.Text(4..8)), pageParts(4..8, listOf(row(0..2)), text))

@@ -326,17 +326,19 @@ private fun TableRowBlock(
     val paddingDp = with(density) { (emPx(baseTextStyle, density) * TABLE_ROW_PADDING_EM).toDp() }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val columns = tableLayouts.columns(block, constraints.maxWidth, baseTextStyle)
+        val openTable = LocalTableViewer.current?.takeIf { columns.isCut }?.let { open -> { open(block.tableRow!!.tableId) } }
         val rowStart = block.globalOffsetRange.first
         val rtl = block.direction == BlockDirection.RTL
         val ruleGaps = remember(columns, block.tableRow, rtl) { columns.spansOf(block.tableRow!!.continuedColumns, rtl) }
         Box(
             modifier = Modifier
-                .width(with(density) { columns.totalWidth.toDp() })
+                .width(with(density) { columns.visibleWidth.toDp() })
+                .cutTableEdge(columns.isCut, rtl, emPx(baseTextStyle, density))
                 .drawBehind { drawTableRules(ruleColor, isFirstRow, ruleGaps) }
                 .padding(vertical = paddingDp),
         ) {
             for (cell in block.tableRow!!.cells) {
-                if (cell.start == cell.end) continue
+                if (cell.start == cell.end || !columns.isVisible(cell)) continue
                 val cellText = remember(rowText, cell) { rowText.subSequence(cell.start, cell.end) }
                 ParagraphBlockText(
                     blockText = cellText,
@@ -353,7 +355,8 @@ private fun TableRowBlock(
                     freeSelectedRange = freeSelectedRange,
                     onFreeSelectionChanged = onFreeSelectionChanged,
                     onFreeSelectionCleared = onFreeSelectionCleared,
-                    onClick = onClick,
+                    onClick = openTable ?: onClick,
+                    clickLabel = if (openTable != null) stringResource(R.string.table_viewer_open) else null,
                     onAnnotationTapped = onAnnotationTapped,
                     isReadingRulerEnabled = isReadingRulerEnabled,
                     onCurrentLineY = onCurrentLineY,
@@ -451,9 +454,10 @@ private fun ParagraphBlockText(
     isReadingRulerEnabled: Boolean,
     onCurrentLineY: (Dp) -> Unit,
     modifier: Modifier = Modifier,
+    clickLabel: String? = null,
 ) {
     val onLinkTapped = LocalLinkTapHandler.current
-    val toggleControlsLabel = stringResource(R.string.block_toggle_controls)
+    val toggleControlsLabel = clickLabel ?: stringResource(R.string.block_toggle_controls)
     val selectLabel = stringResource(R.string.block_select)
     var textLayoutResult by remember(blockOffsetRange) { mutableStateOf<TextLayoutResult?>(null) }
     val selectionColor = LocalTextSelectionColors.current.backgroundColor

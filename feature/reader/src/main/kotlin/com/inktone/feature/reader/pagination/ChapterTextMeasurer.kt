@@ -28,6 +28,7 @@ import com.inktone.feature.reader.rendering.measureTableRowHeight
 import com.inktone.feature.reader.rendering.measureTableColumns
 import com.inktone.feature.reader.rendering.forTableCell
 import com.inktone.feature.reader.rendering.emPx
+import com.inktone.feature.reader.rendering.TABLE_OUTER_GAP_EM
 import com.inktone.feature.reader.rendering.TABLE_ROW_PADDING_EM
 import com.inktone.feature.reader.rendering.TABLE_COLUMN_GAP_EM
 import com.inktone.domain.model.TableCell
@@ -83,6 +84,9 @@ data class MeasuredTableRow(
     val isFirstRow: Boolean,
     /** Étendues où le filet du bas s'interrompt : cellules qui continuent dans la rangée suivante. */
     val ruleGapsPx: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    /** Tableau coupé au bord de la page, qu'un appui ouvre en grand ; `null` s'il tient. */
+    val cutTableId: Int? = null,
+    val isRtl: Boolean = false,
 )
 
 /** Cellule non vide d'une [MeasuredTableRow], à [xPx] du bord de début du tableau. */
@@ -408,7 +412,7 @@ class ChapterTextMeasurer(
             shift += height - (lines[cursor - 1].bottom - lines[first].top)
             measuredRows += MeasuredTableRow(
                 offsetRange = rowStart until rowEnd,
-                cells = row.tableRow!!.cells.filter { it.start < it.end }.map { cell ->
+                cells = row.tableRow!!.cells.filter { it.start < it.end && columns.isVisible(it) }.map { cell ->
                     PlacedTableCell(
                         (rowStart + cell.start) until (rowStart + cell.end),
                         columns.cellX(cell, rtl = row.direction == BlockDirection.RTL),
@@ -418,9 +422,11 @@ class ChapterTextMeasurer(
                 },
                 heightPx = height,
                 paddingPx = padding,
-                widthPx = columns.totalWidth,
+                widthPx = columns.visibleWidth,
                 isFirstRow = row in firstRows,
                 ruleGapsPx = columns.spansOf(row.tableRow!!.continuedColumns, rtl = row.direction == BlockDirection.RTL),
+                isRtl = row.direction == BlockDirection.RTL,
+                cutTableId = row.tableRow!!.tableId.takeIf { columns.isCut },
             )
         }
         while (cursor < lines.size) result += lines[cursor++].shiftedBy(shift)
@@ -634,7 +640,9 @@ class ChapterTextMeasurer(
                     nextBlock is BookBlock.ParagraphBlock && nextBlock.tableRow != null
                 val bookSpaceAfter = nextBlock?.spaceBefore?.takeUnless { imageBetween }?.inEm(columnWidthEm)?.takeIf { it > 0f }
                 val userSpaceAfter = if (next != null && !imageBetween && !isSameTable && paragraphSpacingEm > 0f) paragraphSpacingEm else 0f
-                val spaceAfter = maxOf(bookSpaceAfter ?: 0f, userSpaceAfter).takeIf { it > 0f }
+                val entersOrLeavesTable = ((block as? BookBlock.ParagraphBlock)?.tableRow != null) != ((nextBlock as? BookBlock.ParagraphBlock)?.tableRow != null)
+                val tableSpaceAfter = if (next != null && !imageBetween && entersOrLeavesTable) TABLE_OUTER_GAP_EM else 0f
+                val spaceAfter = maxOf(bookSpaceAfter ?: 0f, userSpaceAfter, tableSpaceAfter).takeIf { it > 0f }
                 val appendSeparator = { if (nextBlock != null && spaceAfter == null) append(separatorBetween(block, nextBlock)) }
                 val blockStartInBatch = length
                 onBlockStart(originalIndex, blockStartInBatch)

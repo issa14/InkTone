@@ -1,5 +1,7 @@
 package com.inktone.feature.reader.rendering
 
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,5 +54,20 @@ class LinkTargetTest {
     @Test
     fun un_lien_sans_fragment_n_a_pas_d_ancre() {
         assertEquals(LinkTarget.Chapter(2, null), resolve("notes.xhtml"))
+    }
+
+    @Test
+    fun `un lien de tableau se touche a son adresse`() {
+        val text = buildAnnotatedString {
+            append("voir ")
+            appendLinkable("notes.xhtml#n1") { append("1") }
+        }
+        val tapped = mutableListOf<String>()
+
+        val link = text.withClickableLinks { tapped += it }.getLinkAnnotations(0, text.length).single()
+        (link.item as LinkAnnotation.Clickable).let { it.linkInteractionListener!!.onClick(it) }
+
+        assertEquals(5 to 6, link.start to link.end)
+        assertEquals(listOf("notes.xhtml#n1"), tapped)
     }
 }

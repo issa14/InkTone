@@ -213,14 +213,15 @@ class ChapterTextMeasurerTest {
 
         val result = measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 400)
 
-        assertEquals("le texte reste celui du parseur", "$before\n$rowText\n$after", result.annotatedString.text)
+        assertEquals("le texte reste celui du parseur", "$before\n$rowText\n$after", result.annotatedString.text.replace(ChapterTextMeasurer.PARAGRAPH_SEPARATOR_INVISIBLE, '\n'))
         val measured = result.tableRows.single()
         assertEquals(row.globalOffsetRange, measured.offsetRange)
         val rowLine = result.lines.single { it.startOffset == measured.offsetRange.first }
         assertEquals(measured.heightPx, rowLine.bottom - rowLine.top, 0.01f)
         assertTrue("la longue cellule passe sur plusieurs lignes", measured.heightPx > 2 * (result.lines.first().bottom - result.lines.first().top))
-        assertEquals(3, result.lines.size)
-        assertEquals("les lignes qui suivent se décalent", rowLine.bottom, result.lines.last().top, 0.01f)
+        assertEquals("trois lignes et les deux écarts autour du tableau", 5, result.lines.size)
+        assertEquals("les lignes qui suivent se décalent", rowLine.bottom, result.lines[3].top, 0.01f)
+        assertEquals("chaque écart sera dessiné à sa hauteur", setOf(before.length, afterStart - 1), result.separatorSpaces().filterValues { it > 0f }.keys)
         val (short, long) = measured.cells
         assertEquals(0f, short.xPx)
         assertTrue("les colonnes ne se chevauchent pas", long.xPx >= short.xPx + short.widthPx)

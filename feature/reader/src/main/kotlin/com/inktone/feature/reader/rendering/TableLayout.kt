@@ -2,6 +2,14 @@ package com.inktone.feature.reader.rendering
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -20,10 +28,40 @@ internal const val TABLE_COLUMN_GAP_EM = 1f
 /** Marge au-dessus et au-dessous du texte d'une rangée, en em : place des filets qui les séparent. */
 internal const val TABLE_ROW_PADDING_EM = 0.3f
 
+/** Écart minimal entre un tableau et le texte voisin, en em : ses filets ne touchent pas les lignes. */
+internal const val TABLE_OUTER_GAP_EM = 0.6f
+
+/** Part de la page que prend au plus une colonne d'un tableau qui la dépasse : la suivante se devine. */
+private const val OVERFLOWING_COLUMN_SHARE = 0.45f
+
+/** Largeur de l'estompe au bord d'un tableau coupé, en em. */
+private const val CUT_FADE_EM = 2.5f
+
+/** Coupe le tableau au bord de la page en l'estompant : il continue, un appui l'ouvre en grand. */
+internal fun Modifier.cutTableEdge(isCut: Boolean, rtl: Boolean, emPx: Float): Modifier = if (!isCut) this else {
+    clipToBounds()
+        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val fade = emPx * CUT_FADE_EM
+            val from = if (rtl) fade else size.width - fade
+            val to = if (rtl) 0f else size.width
+            drawRect(Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = from, endX = to), blendMode = BlendMode.DstIn)
+        }
+}
+
 /** Colonnes d'un tableau, en px depuis son bord de début. */
 @Immutable
-data class TableColumns(val starts: List<Float>, val widths: List<Float>) {
+data class TableColumns(
+    val starts: List<Float>,
+    val widths: List<Float>,
+    /** Place où le tableau s'affiche ; plus étroite que lui, elle n'en montre que les premières colonnes. */
+    val visibleWidth: Float = starts.last() + widths.last(),
+) {
     fun cellStart(cell: TableCell): Float = starts[cell.column]
+
+    /** Vrai si [cell] commence dans la page ; au-delà, elle n'est ni dessinée ni comptée dans la hauteur. */
+    fun isVisible(cell: TableCell): Boolean = cellStart(cell) < visibleWidth
 
     /** Largeur de [cell], colonnes fusionnées et écarts entre elles compris. */
     fun cellWidth(cell: TableCell): Float {
@@ -33,9 +71,12 @@ data class TableColumns(val starts: List<Float>, val widths: List<Float>) {
 
     val totalWidth: Float get() = starts.last() + widths.last()
 
+    /** Le tableau dépasse la page : il s'y coupe au bord, et s'ouvre en grand ([LocalTableViewer]). */
+    val isCut: Boolean get() = totalWidth > visibleWidth
+
     /** Bord gauche de [cell] : les colonnes d'un tableau écrit de droite à gauche partent de la droite. */
     fun cellX(cell: TableCell, rtl: Boolean): Float =
-        if (rtl) totalWidth - cellStart(cell) - cellWidth(cell) else cellStart(cell)
+        if (rtl) visibleWidth - cellStart(cell) - cellWidth(cell) else cellStart(cell)
 
     /** Étendues horizontales des colonnes [ranges] (`TableRow.continuedColumns`), où le filet s'interrompt. */
     fun spansOf(ranges: List<IntRange>, rtl: Boolean): List<ClosedFloatingPointRange<Float>> = ranges.map { range ->
@@ -49,9 +90,10 @@ data class TableColumns(val starts: List<Float>, val widths: List<Float>) {
  * Largeurs de colonnes à la manière d'un navigateur, d'après la largeur la plus étroite que
  * prend chacune (son mot le plus long) et la plus large (ses lignes sans retour) : la plus large
  * si tout tient, sinon la place restante partagée selon ce que chaque colonne gagnerait à
- * s'élargir, sinon les largeurs minimales réduites d'un même rapport.
+ * s'élargir. Des mots trop longs pour tenir ensemble ne se coupent pas : les colonnes débordent, à
+ * leur largeur naturelle bornée à [overflowLimit].
  */
-internal fun distributeColumnWidths(minWidths: List<Float>, maxWidths: List<Float>, available: Float): List<Float> {
+internal fun distributeColumnWidths(minWidths: List<Float>, maxWidths: List<Float>, available: Float, overflowLimit: Float): List<Float> {
     val sumMin = minWidths.sum()
     val sumMax = maxWidths.sum()
     return when {
@@ -61,15 +103,19 @@ internal fun distributeColumnWidths(minWidths: List<Float>, maxWidths: List<Floa
             val flex = sumMax - sumMin
             minWidths.indices.map { minWidths[it] + if (flex > 0f) slack * (maxWidths[it] - minWidths[it]) / flex else 0f }
         }
-        sumMin > 0f -> minWidths.map { it * available / sumMin }
-        else -> minWidths.map { available / minWidths.size }
+        else -> naturalColumnWidths(minWidths, maxWidths, overflowLimit)
     }
 }
+
+/** Largeur naturelle de chaque colonne, bornée à [limit] sauf si son mot le plus long la dépasse. */
+internal fun naturalColumnWidths(minWidths: List<Float>, maxWidths: List<Float>, limit: Float): List<Float> =
+    minWidths.zip(maxWidths) { min, max -> maxOf(min, minOf(max, limit)) }
 
 /**
  * Colonnes du tableau formé de [rows], toutes du même [com.inktone.domain.model.TableRow.tableId],
  * dans [availableWidth] px. Une cellule fusionnée élargit au besoin, à parts égales, les colonnes
- * qu'elle couvre.
+ * qu'elle couvre. Avec [maxColumnWidth], chaque colonne prend plutôt sa largeur naturelle, bornée
+ * ainsi, quelle que soit la place.
  */
 internal fun measureTableColumns(
     rows: List<BookBlock.ParagraphBlock>,
@@ -78,6 +124,7 @@ internal fun measureTableColumns(
     measurer: TextMeasurer,
     availableWidth: Float,
     gapPx: Float,
+    maxColumnWidth: Float? = null,
 ): TableColumns {
     val columnCount = rows.first().tableRow!!.columnCount
     val minWidths = FloatArray(columnCount)
@@ -107,13 +154,16 @@ internal fun measureTableColumns(
     }
     for (i in 0 until columnCount) maxWidths[i] = maxOf(maxWidths[i], minWidths[i])
 
-    val widths = distributeColumnWidths(
-        minWidths.toList(),
-        maxWidths.toList(),
-        (availableWidth - gapPx * (columnCount - 1)).coerceAtLeast(columnCount.toFloat()),
-    )
+    val available = (availableWidth - gapPx * (columnCount - 1)).coerceAtLeast(columnCount.toFloat())
+    val widths = if (maxColumnWidth != null) {
+        naturalColumnWidths(minWidths.toList(), maxWidths.toList(), maxColumnWidth)
+    } else {
+        distributeColumnWidths(minWidths.toList(), maxWidths.toList(), available, overflowLimit = availableWidth * OVERFLOWING_COLUMN_SHARE)
+    }
     val starts = widths.runningFold(0f) { start, width -> start + width + gapPx }.dropLast(1)
-    return TableColumns(starts, widths)
+    val total = starts.last() + widths.last()
+    // Tolérance d'arrondi : un tableau qui remplit juste la page n'est pas coupé.
+    return TableColumns(starts, widths, visibleWidth = if (total > availableWidth + 1f) availableWidth else total)
 }
 
 /**
@@ -130,7 +180,7 @@ internal fun TextStyle.forTableCell(cell: TableCell): TextStyle = copy(
     textIndent = null,
 )
 
-/** Hauteur d'une rangée : sa cellule la plus haute, marges comprises. */
+/** Hauteur d'une rangée : sa cellule visible la plus haute, marges comprises. */
 internal fun measureTableRowHeight(
     row: BookBlock.ParagraphBlock,
     columns: TableColumns,
@@ -139,7 +189,7 @@ internal fun measureTableRowHeight(
     measurer: TextMeasurer,
     paddingPx: Float,
 ): Float {
-    val tallest = row.tableRow!!.cells.filter { it.start < it.end }.maxOfOrNull { cell ->
+    val tallest = row.tableRow!!.cells.filter { it.start < it.end && columns.isVisible(it) }.maxOfOrNull { cell ->
         val width = columns.cellWidth(cell).toInt().coerceAtLeast(1)
         measurer.measure(cellText(cell), style.forTableCell(cell), constraints = Constraints(maxWidth = width)).size.height.toFloat()
     } ?: 0f

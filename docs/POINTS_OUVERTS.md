@@ -32,8 +32,8 @@ découlent pour la plupart.
   tableau ou une illustration reste aplati, une rangée par ligne de texte
   (`gridTableBlocks`). Une cellule fusionnée sur plusieurs rangées
   (`rowspan`) se pose dans la première, sans centrage vertical. Un tableau
-  trop large pour l'écran réduit ses colonnes au lieu de défiler
-  horizontalement.
+  trop large se coupe au bord de la page et s'ouvre en grand (`TableViewer`) :
+  la narration n'y surligne pas les cellules hors de la page.
 - **Formules MathML sur une ligne** : `collectMath` les écrit comme un
   lecteur d'écran (`x2 + (a + b)/2`, exposants et indices en styles). Rien
   d'une mise en page à deux dimensions : barre de fraction, bornes empilées

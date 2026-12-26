@@ -4,10 +4,14 @@ import com.inktone.feature.reader.pagination.PageColumn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import com.inktone.feature.reader.pagination.pageParts
+import com.inktone.feature.reader.pagination.separatorSpaces
 import com.inktone.feature.reader.pagination.PagePart
 import com.inktone.feature.reader.rendering.forTableCell
 import com.inktone.feature.reader.rendering.drawTableRules
+import com.inktone.feature.reader.rendering.LocalTableViewer
 import com.inktone.feature.reader.rendering.TABLE_RULE_ALPHA
+import com.inktone.feature.reader.rendering.cutTableEdge
+import com.inktone.feature.reader.rendering.emPx
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.takeOrElse
@@ -1214,8 +1218,9 @@ private fun PagedTextFlow(
     onClick: () -> Unit,
     onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
 ) {
+    val spaces = remember(measurement) { measurement.separatorSpaces() }
     val parts = remember(measurement, offsetRange) {
-        pageParts(offsetRange, measurement.tableRows, measurement.annotatedString, measurement.narrowedBlocks)
+        pageParts(offsetRange, measurement.tableRows, measurement.annotatedString, measurement.narrowedBlocks, spaces)
     }
     val density = LocalDensity.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1247,8 +1252,11 @@ private fun PagedTextFlow(
                     } ?: Modifier.fillMaxWidth(),
                 )
 
+                is PagePart.Gap -> Spacer(Modifier.height(with(density) { part.heightPx.toDp() }))
+
                 is PagePart.Row -> {
                     val row = part.row
+                    val openTable = LocalTableViewer.current?.let { open -> row.cutTableId?.let { id -> { open(id) } } }
                     val ruleColor = textStyle.color.takeOrElse { Color.Gray }.copy(alpha = TABLE_RULE_ALPHA)
                     var rowTopPx by remember(row) { mutableStateOf(0f) }
                     Box(
@@ -1256,6 +1264,7 @@ private fun PagedTextFlow(
                             .width(with(density) { row.widthPx.toDp() })
                             .height(with(density) { row.heightPx.toDp() })
                             .onGloballyPositioned { rowTopPx = it.positionInParent().y }
+                            .cutTableEdge(row.cutTableId != null, row.isRtl, emPx(textStyle, density))
                             .drawBehind { drawTableRules(ruleColor, row.isFirstRow, row.ruleGapsPx) }
                             .padding(vertical = with(density) { row.paddingPx.toDp() }),
                     ) {
@@ -1278,7 +1287,8 @@ private fun PagedTextFlow(
                                 onFreeSelectionChanged = onFreeSelectionChanged,
                                 onFreeSelectionCleared = onFreeSelectionCleared,
                                 onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
-                                onClick = onClick,
+                                onClick = openTable ?: onClick,
+                                clickLabel = if (openTable != null) stringResource(R.string.table_viewer_open) else null,
                                 onAnnotationTapped = onAnnotationTapped,
                                 modifier = Modifier
                                     .offset { IntOffset(placed.xPx.roundToInt(), 0) }
@@ -1314,6 +1324,7 @@ private fun PagedTextSegment(
     onClick: () -> Unit,
     onAnnotationTapped: (Annotation, Rect?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier.fillMaxWidth(),
+    clickLabel: String? = null,
 ) {
     val linkColor = LocalLinkColor.current
     val bookColors = LocalBookTextColors.current
@@ -1348,6 +1359,7 @@ private fun PagedTextSegment(
             onFreeSelectionCleared = onFreeSelectionCleared,
             onSelectionStartedAwayFrom = onSelectionStartedAwayFrom,
             onClick = onClick,
+            clickLabel = clickLabel,
             fillAvailableHeight = false,
             annotations = annotations,
             chapterIndex = chapterIndex,
@@ -1383,6 +1395,8 @@ private fun PageBlock(
     onFreeSelectionCleared: () -> Unit,
     onSelectionStartedAwayFrom: (IntRange) -> Unit,
     onClick: () -> Unit,
+    /** Ce que fait l'appui, pour TalkBack, quand il ne bascule pas les commandes. */
+    clickLabel: String? = null,
     fillAvailableHeight: Boolean = true,
     // Pages d'aperçu (seuil de chapitre) : rien à toucher, d'où les valeurs par défaut.
     annotations: List<Annotation> = emptyList(),
@@ -1450,7 +1464,7 @@ private fun PageBlock(
         }
     }
     val selectionColor = LocalTextSelectionColors.current.backgroundColor
-    val toggleControlsLabel = stringResource(R.string.block_toggle_controls)
+    val toggleControlsLabel = clickLabel ?: stringResource(R.string.block_toggle_controls)
     val selectLabel = stringResource(R.string.block_select)
 
     /** Nouvelle sélection sur cette page ; une sélection restée sur une autre page peut y être étendue (D50). */

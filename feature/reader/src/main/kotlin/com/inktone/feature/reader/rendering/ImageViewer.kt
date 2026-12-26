@@ -153,7 +153,7 @@ internal fun ImageViewer(publicationId: String, href: String, alt: String?, onDi
 
 /** La visionneuse occupe tout l'écran, encoche comprise ; les barres système reviennent d'un glissement. */
 @Composable
-private fun ImmersiveDialogWindow() {
+internal fun ImmersiveDialogWindow() {
     val view = LocalView.current
     DisposableEffect(view) {
         val window = (view.parent as? DialogWindowProvider)?.window

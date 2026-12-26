@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.AnnotatedString.Builder
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import com.inktone.feature.reader.justifiedBoundingBox
 
@@ -57,6 +59,16 @@ internal inline fun Builder.appendLinkable(href: String?, block: () -> Unit) {
         block()
     } finally {
         pop()
+    }
+}
+
+/** Texte dont les liens se touchent d'eux-mêmes : pour un texte simple, hors de la page et de ses gestes. */
+internal fun AnnotatedString.withClickableLinks(onTap: (String) -> Unit): AnnotatedString {
+    val links = getStringAnnotations(LINK_ANNOTATION_TAG, 0, length)
+    if (links.isEmpty()) return this
+    return buildAnnotatedString {
+        append(this@withClickableLinks)
+        links.forEach { link -> addLink(LinkAnnotation.Clickable(LINK_ANNOTATION_TAG) { onTap(link.item) }, link.start, link.end) }
     }
 }
 

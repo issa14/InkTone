@@ -7,20 +7,26 @@ class TableLayoutTest {
 
     @Test
     fun `des colonnes qui tiennent gardent leur largeur naturelle`() {
-        assertEquals(listOf(40f, 60f), distributeColumnWidths(listOf(10f, 20f), listOf(40f, 60f), available = 300f))
+        assertEquals(listOf(40f, 60f), distributeColumnWidths(listOf(10f, 20f), listOf(40f, 60f), available = 300f, overflowLimit = 0f))
     }
 
     @Test
     fun `la place restante va aux colonnes qui gagnent le plus a s'elargir`() {
-        val widths = distributeColumnWidths(listOf(10f, 20f), listOf(20f, 220f), available = 130f)
+        val widths = distributeColumnWidths(listOf(10f, 20f), listOf(20f, 220f), available = 130f, overflowLimit = 0f)
         assertEquals(130f, widths.sum(), 0.01f)
         // 100 px à partager : 10 de manque pour la première, 200 pour la seconde.
         assertEquals(10f + 100f * 10f / 210f, widths[0], 0.01f)
     }
 
     @Test
-    fun `des colonnes trop larges meme au plus etroit se reduisent d'un meme rapport`() {
-        assertEquals(listOf(25f, 75f), distributeColumnWidths(listOf(50f, 150f), listOf(60f, 300f), available = 100f))
+    fun `des colonnes trop larges meme au plus etroit debordent sans couper leurs mots`() {
+        assertEquals(listOf(60f, 150f, 80f), distributeColumnWidths(listOf(50f, 150f, 10f), listOf(60f, 300f, 200f), available = 100f, overflowLimit = 80f))
+        assertEquals(true, TableColumns(listOf(0f, 70f), listOf(60f, 150f), visibleWidth = 100f).isCut)
+    }
+
+    @Test
+    fun `en grand, une colonne garde sa largeur naturelle, bornee sauf pour un mot plus long`() {
+        assertEquals(listOf(40f, 100f, 130f), naturalColumnWidths(listOf(10f, 20f, 130f), listOf(40f, 900f, 200f), limit = 100f))
     }
 
     @Test

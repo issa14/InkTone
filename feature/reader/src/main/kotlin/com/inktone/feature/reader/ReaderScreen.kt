@@ -8,6 +8,8 @@ import com.inktone.feature.reader.rendering.LocalBookFonts
 import com.inktone.feature.reader.rendering.LocalTextColumnWidthPx
 import com.inktone.feature.reader.rendering.BookFonts
 import com.inktone.feature.reader.rendering.LocalTableLayouts
+import com.inktone.feature.reader.rendering.LocalTableViewer
+import com.inktone.feature.reader.rendering.TableViewer
 import com.inktone.feature.reader.rendering.TableLayouts
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.inktone.domain.model.PageTapZones
@@ -1253,7 +1255,10 @@ fun ReaderScreen(
         // Survit à la rotation : tourner le téléphone garde l'image ouverte, en paysage.
         var viewedImageHref by rememberSaveable { mutableStateOf<String?>(null) }
         var viewedImageAlt by rememberSaveable { mutableStateOf<String?>(null) }
+        // Un renvoi suivi depuis le tableau mène ailleurs : la fenêtre se referme avec le départ en détour.
+        var viewedTableId by rememberSaveable(state.currentChapterIndex, state.navigationMode == NavigationMode.Normal) { mutableStateOf<Int?>(null) }
         CompositionLocalProvider(
+            LocalTableViewer provides { viewedTableId = it },
             LocalImageLoader provides (epubImageLoader ?: LocalImageLoader.current),
             LocalImageViewer provides { href, alt ->
                 viewedImageHref = href
@@ -1276,6 +1281,21 @@ fun ReaderScreen(
                 alt = viewedImageAlt,
                 onDismiss = { viewedImageHref = null },
             )
+        }
+        viewedTableId?.let { tableId ->
+            val rows = remember(tableId, state.currentChapter) {
+                (state.currentChapter?.content as? ChapterContent.Rich)?.blocks.orEmpty()
+                    .filterIsInstance<BookBlock.ParagraphBlock>().filter { it.tableRow?.tableId == tableId }
+            }
+            if (rows.isNotEmpty()) {
+                TableViewer(
+                    rows = rows,
+                    baseTextStyle = pagination.baseTextStyle.copy(color = ThemeColors.text(state.resolvedTheme)),
+                    fonts = bookFonts,
+                    background = ThemeColors.background(state.resolvedTheme),
+                    onDismiss = { viewedTableId = null },
+                )
+            }
         }
         // Colonne bornée et centrée sur écran large (audit UI P1-5). La borne
         // s'applique à la zone mesurée elle-même : pagination et rendu en
