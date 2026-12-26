@@ -1166,6 +1166,14 @@ class JsoupChapterParserTest {
         assertEquals(listOf("Deuxième."), passage(html, "n2"))
     }
 
+    @Test
+    fun `les listes de reperes pour machines ne s'affichent pas`() {
+        val nav = { type: String, text: String -> "<nav epub:type=\"$type\"><ol><li><a href=\"a\">$text</a></li></ol></nav>" }
+        val html = "<html><body>${nav("toc", "Chapitre")}${nav("page-list", "12")}${nav("landmarks", "Début")}</body></html>"
+
+        assertEquals(listOf("Chapitre"), paragraphs(parse(html)).map { it.richText.plainText })
+    }
+
     // ---- Paragraphes sous une balise en ligne ou un conteneur secondaire ----
 
     @Test

@@ -101,6 +101,7 @@ class JsoupChapterParser {
     ): Chapter {
         val document = Jsoup.parse(inputStream, "UTF-8", baseUrl)
         val body = document.body()
+        limitNesting(body)
         val fonts = applyStyles(document, chapterHref, loadStyleSheet, fragment)
 
         // Ancres collectées seulement pour un chapitre entier : un fragment fait repartir les offsets de 0.
@@ -196,7 +197,7 @@ class JsoupChapterParser {
             var effect = sheet.effectFor(element)
             element.attr("style").takeIf { it.isNotBlank() }?.let { effect = effect.overriddenBy(parseDeclarations(it)) }
             applyFontFamily(element, effect)
-            if (effect.hidden == true || element.hasAttr("hidden")) {
+            if (effect.hidden == true || element.hasAttr("hidden") || isMachineNavigation(element)) {
                 hidden += element
                 continue
             }
@@ -413,6 +414,10 @@ class JsoupChapterParser {
         }
         return resolved.joinToString("/")
     }
+
+    /** Listes d'un sommaire EPUB 3 faites pour les machines : numéros de page du livre imprimé, repères. */
+    private fun isMachineNavigation(element: Element): Boolean =
+        element.normalName() == "nav" && element.attr("epub:type") in setOf("page-list", "landmarks")
 
     /**
      * Trouve l'élément cible d'un fragment (ancre `id` ou `a[name]`).

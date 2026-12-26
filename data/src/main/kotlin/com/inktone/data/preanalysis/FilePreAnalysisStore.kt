@@ -200,8 +200,8 @@ class FilePreAnalysisStore @Inject constructor(
          * 37 : couleurs du texte.
          * 38 : polices intégrées en WOFF 2.
          * 39 : un bloc par paragraphe sous une balise en ligne (`<font>`, `<span>`, `<a>`) et dans
-         *     `<aside>`, `<header>`, `<dd>`… Les offsets de ces livres changent et les positions sont
-         *     ré-ancrées par leur contexte (ADR-027). Exposants et indices
+         *     `<aside>`, `<header>`, `<dd>`… ; imbrication bornée. Les offsets de ces livres changent
+         *     et les positions sont ré-ancrées par leur contexte (ADR-027). Exposants et indices
          *     posés par `vertical-align`.
          */
         const val PARSER_VERSION = 39
