@@ -51,6 +51,11 @@ import com.inktone.domain.repository.BookmarkRepository
 import com.inktone.domain.model.dictionaryLookupForms
 import com.inktone.domain.repository.DictionaryRepository
 import com.inktone.domain.repository.EmptyDictionaryRepository
+import com.inktone.domain.repository.EmptyVocabularyRepository
+import com.inktone.domain.repository.VocabularyRepository
+import com.inktone.domain.model.VocabularyWord
+import com.inktone.domain.model.DictionaryEntry
+import com.inktone.domain.model.definitionExcerpt
 import com.inktone.domain.repository.EmptyImportedFontRepository
 import com.inktone.domain.repository.ImportedFontRepository
 import com.inktone.domain.repository.PreferencesRepository
@@ -180,6 +185,7 @@ class ReaderViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     private val importedFontRepository: ImportedFontRepository = EmptyImportedFontRepository,
     private val dictionaryRepository: DictionaryRepository = EmptyDictionaryRepository,
+    private val vocabularyRepository: VocabularyRepository = EmptyVocabularyRepository,
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -472,7 +478,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.OpenNote -> openNote(intent)
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
             is ReaderIntent.LookUpWord -> _state.value.dictionaryLookup.let { current ->
-                lookUpWord(intent.term, previousTerms = current?.let { it.previousTerms + it.term }.orEmpty())
+                lookUpWord(intent.term, previousTerms = current?.let { it.previousTerms + it.term }.orEmpty(), charOffset = intent.charOffset)
             }
             ReaderIntent.PreviousDictionaryWord -> _state.value.dictionaryLookup?.previousTerms?.let { terms ->
                 if (terms.isNotEmpty()) lookUpWord(terms.last(), previousTerms = terms.dropLast(1))
@@ -2507,14 +2513,40 @@ class ReaderViewModel @Inject constructor(
 
     private var dictionaryJob: Job? = null
 
-    private fun lookUpWord(term: String, previousTerms: List<String>) {
+    private fun lookUpWord(term: String, previousTerms: List<String>, charOffset: Int? = null) {
         val word = term.trim()
         if (word.isEmpty()) return
         dictionaryJob?.cancel()
+        // Relevé tout de suite : la page peut avoir tourné quand l'article arrive.
+        val source = charOffset?.let(::vocabularySource)
         _state.value = _state.value.copy(dictionaryLookup = DictionaryLookup(word, previousTerms = previousTerms))
         dictionaryJob = viewModelScope.launch {
             val entries = dictionaryRepository.lookup(dictionaryLookupForms(word, _state.value.contentLanguage))
             _state.value = _state.value.copy(dictionaryLookup = _state.value.dictionaryLookup?.copy(entries = entries))
+            val entry = entries.firstOrNull()
+            if (entry != null && source != null) {
+                vocabularyRepository.remember(source(entry))
+            }
+        }
+    }
+
+    /** Fabrique du mot à retenir, avec la phrase, le livre et la place où il est cherché. */
+    private fun vocabularySource(charOffset: Int): ((DictionaryEntry) -> VocabularyWord)? {
+        val live = _state.value
+        val chapter = live.currentChapter ?: return null
+        val sentence = chapter.sentences.firstOrNull { charOffset in it.startOffset until it.endOffset }?.text?.trim()
+        val locator = Locator(resourceHref = chapter.href, chapterIndex = live.currentChapterIndex, charOffset = charOffset)
+        val publicationId = currentPublicationId
+        return { entry ->
+            VocabularyWord(
+                headword = entry.headword,
+                definition = entry.definitionExcerpt(),
+                sentence = sentence,
+                bookTitle = live.title,
+                publicationId = publicationId,
+                locator = locator,
+                lookedUpAt = System.currentTimeMillis(),
+            )
         }
     }
 

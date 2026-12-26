@@ -1897,8 +1897,9 @@ SelectionActionPopup(
                 assistantApp = state.assistantApp,
                 onDefineOffline = if (state.hasOfflineDictionary) {
                     { term ->
+                        val charOffset = freeSelectedRange.first
                         clearSelectionAndPopup()
-                        viewModel.onIntent(ReaderIntent.LookUpWord(term))
+                        viewModel.onIntent(ReaderIntent.LookUpWord(term, charOffset))
                     }
                 } else {
                     null

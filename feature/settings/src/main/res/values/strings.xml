@@ -272,4 +272,28 @@
         <item quantity="one">%1$,d word</item>
         <item quantity="other">%1$,d words</item>
     </plurals>
+    <string name="plus_vocabulary">Vocabulary</string>
+    <string name="plus_vocabulary_summary">Words you looked up</string>
+    <plurals name="plus_vocabulary_to_review">
+        <item quantity="one">%1$d word to review</item>
+        <item quantity="other">%1$d words to review</item>
+    </plurals>
+    <string name="vocabulary_empty">No words yet. Words you look up while reading, with an offline dictionary, are kept here with their sentence.</string>
+    <plurals name="vocabulary_review_start">
+        <item quantity="one">Review %1$d word</item>
+        <item quantity="other">Review %1$d words</item>
+    </plurals>
+    <string name="vocabulary_review_progress">%1$d of %2$d</string>
+    <string name="vocabulary_review_reveal">Show meaning</string>
+    <string name="vocabulary_review_forgotten">Forgot</string>
+    <string name="vocabulary_review_known">Knew it</string>
+    <string name="vocabulary_review_done">Review finished</string>
+    <plurals name="vocabulary_review_result">
+        <item quantity="one">%1$d of %2$d word known the first time. It will come back later.</item>
+        <item quantity="other">%1$d of %2$d words known the first time. Forgotten ones come back tomorrow, the others later.</item>
+    </plurals>
+    <string name="vocabulary_review_close">Back to the list</string>
+    <string name="vocabulary_share">Share the list</string>
+    <string name="vocabulary_open_book">Open the book at this word</string>
+    <string name="vocabulary_delete">Delete “%1$s”</string>
 </resources>

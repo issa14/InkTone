@@ -84,6 +84,10 @@ object DictionariesRoute
 @Serializable
 object DictionaryCatalogRoute
 
+/** Mots cherchés pendant la lecture, ouverts depuis Plus. */
+@Serializable
+object VocabularyRoute
+
 @Serializable
 object StatisticsRoute
 

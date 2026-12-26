@@ -46,6 +46,7 @@ fun PlusScreen(
     onOpenCatalogs: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit = {},
+    onOpenVocabulary: () -> Unit = {},
     viewModel: PlusViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,6 +82,8 @@ fun PlusScreen(
                     state.stats?.let { readDaysText(it).resolve() } ?: "…",
                     onOpenJournal,
                 )
+                InkToneEntryDivider()
+                InkToneEntryRow(AppSymbol.Article, stringResource(R.string.plus_vocabulary), vocabularyText(state.wordsToReview).resolve(), onOpenVocabulary)
             }
             EntryGroup(stringResource(R.string.plus_library)) {
                 InkToneEntryRow(
@@ -145,6 +148,11 @@ private fun libraryText(counts: LibraryCounts): UiText {
     } else {
         UiText.Plural(R.plurals.plus_books_finished, counts.finished, listOf(books, counts.finished))
     }
+}
+
+private fun vocabularyText(toReview: Int): UiText = when (toReview) {
+    0 -> UiText(R.string.plus_vocabulary_summary)
+    else -> UiText.Plural(R.plurals.plus_vocabulary_to_review, toReview)
 }
 
 private fun catalogText(count: Int): UiText = when (count) {

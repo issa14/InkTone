@@ -99,6 +99,7 @@ import com.inktone.feature.search.SearchScreen
 import com.inktone.feature.settings.AboutViewModel
 import com.inktone.feature.settings.DictionariesScreen
 import com.inktone.feature.settings.DictionaryCatalogScreen
+import com.inktone.feature.settings.VocabularyScreen
 import com.inktone.feature.settings.PronunciationRulesScreen
 import com.inktone.feature.settings.SettingsScreen
 import com.inktone.feature.settings.PlusScreen
@@ -603,6 +604,24 @@ fun InkToneNavHost(
                 DictionaryCatalogScreen()
             }
         }
+        composable<VocabularyRoute> {
+            BackScaffold(title = stringResource(R.string.vocabulary_title), onBack = navController::popBackStack) {
+                VocabularyScreen(
+                    onNavigateToReader = { publicationId, resourceHref, chapterIndex, charOffset ->
+                        navController.navigate(
+                            ReaderRoute(
+                                publicationId = publicationId,
+                                targetResourceHref = resourceHref,
+                                targetChapterIndex = chapterIndex,
+                                targetCharOffset = charOffset,
+                                flashOnArrival = true,
+                                asDetour = true,
+                            ),
+                        )
+                    },
+                )
+            }
+        }
         composable<PlusRoute> {
             PlusScreen(
                 onOpenStatistics = { navController.navigate(StatisticsRoute) },
@@ -615,6 +634,7 @@ fun InkToneNavHost(
                 onOpenCatalogs = { navController.navigate(OpdsRoute()) },
                 onOpenSettings = openSettings,
                 onOpenAbout = { navController.navigate(AboutRoute) },
+                onOpenVocabulary = { navController.navigate(VocabularyRoute) },
             )
         }
         composable<StatisticsRoute> {

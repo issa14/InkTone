@@ -86,8 +86,6 @@ documents convertis (`ConvertibleDocument`).
 - **Wikipédia et traduction dans le livre** : renvois vers une autre app
   (`ACTION_PROCESS_TEXT`, `selection/SelectionTextApps.kt`), sans aperçu en
   fenêtre.
-- **Carnet de vocabulaire** : les mots cherchés ne sont pas retenus (Kindle,
-  « Vocabulary Builder »).
 
 ### Narration
 

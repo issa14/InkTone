@@ -1181,3 +1181,26 @@ val MIGRATION_77_78 = object : Migration(77, 78) {
         db.execSQL("ALTER TABLE `publications` ADD COLUMN `readsRightToLeft` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Carnet de vocabulaire : les mots cherchés dans le dictionnaire hors ligne. */
+val MIGRATION_78_79 = object : Migration(78, 79) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vocabulary_words` (
+                `headword` TEXT NOT NULL, `definition` TEXT NOT NULL, `sentence` TEXT, `bookTitle` TEXT,
+                `publicationId` TEXT, `resourceHref` TEXT, `chapterIndex` INTEGER, `charOffset` INTEGER,
+                `lookedUpAt` INTEGER NOT NULL, PRIMARY KEY(`headword`)
+            )
+            """.trimIndent(),
+        )
+    }
+}
+
+/** Rappels espacés du carnet : un mot déjà retenu n'a encore jamais été révisé. */
+val MIGRATION_79_80 = object : Migration(79, 80) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `vocabulary_words` ADD COLUMN `reviewStreak` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `vocabulary_words` ADD COLUMN `nextReviewAt` INTEGER NOT NULL DEFAULT 0")
+    }
+}

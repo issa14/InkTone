@@ -15,6 +15,8 @@ data class PlusUiState(
     val catalogCount: Int = 0,
     /** `null` avant le premier chargement de la bibliothèque. */
     val library: LibraryCounts? = null,
+    /** Mots du carnet à réviser maintenant. */
+    val wordsToReview: Int = 0,
 )
 
 /** Aperçu du mois en cours, pour les lignes Statistiques et Calendrier de lecture. */

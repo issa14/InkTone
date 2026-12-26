@@ -8,6 +8,7 @@ import com.inktone.infrastructure.database.dao.AnnotationDao
 import com.inktone.infrastructure.database.dao.SyncTombstoneDao
 import com.inktone.infrastructure.database.entity.SyncTombstoneEntity
 import com.inktone.infrastructure.database.dao.BookmarkDao
+import com.inktone.infrastructure.database.dao.VocabularyDao
 import com.inktone.infrastructure.database.dao.CatalogDao
 import com.inktone.infrastructure.database.dao.CustomThemeDao
 import com.inktone.infrastructure.database.dao.FreeNoteDao
@@ -41,6 +42,7 @@ import com.inktone.infrastructure.database.entity.UserPreferencesEntity
 import com.inktone.infrastructure.database.entity.VoiceProfileEntity
 import com.inktone.infrastructure.database.entity.WatchedFolderDocumentEntity
 import com.inktone.infrastructure.database.entity.WatchedFolderEntity
+import com.inktone.infrastructure.database.entity.VocabularyWordEntity
 
 @Database(
     entities = [
@@ -50,9 +52,10 @@ import com.inktone.infrastructure.database.entity.WatchedFolderEntity
         ImportResultEntity::class, CustomThemeEntity::class, PendingConflictEntity::class,
         CatalogEntity::class, SyncTombstoneEntity::class, SentenceIndexRangeEntity::class,
         FreeNoteEntity::class, WatchedFolderEntity::class, WatchedFolderDocumentEntity::class,
+        VocabularyWordEntity::class,
     ],
     views = [LibraryItemView::class],
-    version = 78, // Sens de lecture des pages fixes (MIGRATION_77_78)
+    version = 80, // Révision du vocabulaire (MIGRATION_79_80)
     exportSchema = true, // condition du harnais de migration — Tâche 2.4
 )
 @TypeConverters(StringListConverter::class)
@@ -62,6 +65,7 @@ abstract class InkToneDatabase : RoomDatabase() {
     abstract fun readingStateDao(): ReadingStateDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookmarkDao(): BookmarkDao
+    abstract fun vocabularyDao(): VocabularyDao
     abstract fun annotationDao(): AnnotationDao
     abstract fun voiceProfileDao(): VoiceProfileDao
     abstract fun userPreferencesDao(): UserPreferencesDao

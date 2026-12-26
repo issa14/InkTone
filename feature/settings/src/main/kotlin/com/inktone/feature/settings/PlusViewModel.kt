@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.repository.OpdsCatalogRepository
+import com.inktone.domain.model.dueForReview
 import com.inktone.domain.repository.SyncAccountRepository
+import com.inktone.domain.repository.VocabularyRepository
 import com.inktone.domain.model.LibraryCounts
 import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.ObserveLibraryCountsUseCase
@@ -38,6 +40,7 @@ class PlusViewModel @Inject constructor(
     syncAccountRepository: SyncAccountRepository,
     opdsCatalogRepository: OpdsCatalogRepository,
     observeLibraryCounts: ObserveLibraryCountsUseCase,
+    vocabularyRepository: VocabularyRepository,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
     private val clock: Clock,
 ) : ViewModel() {
@@ -54,8 +57,9 @@ class PlusViewModel @Inject constructor(
                 syncAccountRepository.observe(),
                 opdsCatalogRepository.observeAll().map { it.size },
                 observeLibraryCounts(),
-            ) { stats, account, catalogCount, library ->
-                buildState(stats, account, catalogCount, library)
+                vocabularyRepository.observe().map { it.dueForReview(clock.millis()).size },
+            ) { stats, account, catalogCount, library, wordsToReview ->
+                buildState(stats, account, catalogCount, library, wordsToReview)
             }.flowOn(dispatcher).collect { _state.value = it }
         }
     }
@@ -65,6 +69,7 @@ class PlusViewModel @Inject constructor(
         account: SyncAccount?,
         catalogCount: Int,
         library: LibraryCounts,
+        wordsToReview: Int,
     ) = PlusUiState(
         isLoading = false,
         stats = stats?.let { result ->
@@ -85,5 +90,6 @@ class PlusViewModel @Inject constructor(
         },
         catalogCount = catalogCount,
         library = library,
+        wordsToReview = wordsToReview,
     )
 }

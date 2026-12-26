@@ -39,7 +39,7 @@ class TopLevelDestinationTest {
         listOf(
             SettingsRoute::class, PronunciationRulesRoute::class, DictionariesRoute::class, DictionaryCatalogRoute::class, ThemeGalleryRoute::class,
             ThemeStudioRoute::class, SyncRoute::class, OpdsRoute::class, AboutRoute::class,
-            ReadingJournalRoute::class,
+            ReadingJournalRoute::class, VocabularyRoute::class,
         ).forEach { assertFalse(it.simpleName, it in allRoutes) }
     }
 

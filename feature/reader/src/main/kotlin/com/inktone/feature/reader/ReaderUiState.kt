@@ -468,8 +468,11 @@ sealed interface ReaderIntent {
     /** Appel de note vers un chapitre du livre : la note s'affiche en fenêtre, sans quitter la page. */
     data class OpenNote(val chapterIndex: Int, val fragment: String) : ReaderIntent
     data object DismissFootnote : ReaderIntent
-    /** Cherche [term] dans les dictionnaires hors ligne ; depuis un article ouvert, garde le mot quitté. */
-    data class LookUpWord(val term: String) : ReaderIntent
+    /**
+     * Cherche [term] dans les dictionnaires hors ligne ; depuis un article ouvert, garde le mot quitté.
+     * [charOffset] : place du mot dans le chapitre, absente d'un renvoi suivi d'un article à l'autre.
+     */
+    data class LookUpWord(val term: String, val charOffset: Int? = null) : ReaderIntent
     data object PreviousDictionaryWord : ReaderIntent
     data object CloseDictionary : ReaderIntent
     data object ToggleToc : ReaderIntent

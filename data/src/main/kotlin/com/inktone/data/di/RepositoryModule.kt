@@ -13,6 +13,7 @@ import com.inktone.data.repository.InMemoryOpdsDownloadObserver
 import com.inktone.data.repository.InMemorySyncOperationTracker
 import com.inktone.data.repository.RoomAnnotationRepository
 import com.inktone.data.repository.RoomBookmarkRepository
+import com.inktone.data.repository.RoomVocabularyRepository
 import com.inktone.data.repository.RoomFreeNoteRepository
 import com.inktone.data.repository.RoomWatchedFolderRepository
 import com.inktone.data.repository.RoomSyncTombstoneRepository
@@ -37,6 +38,7 @@ import com.inktone.data.sync.SyncNowManager
 import com.inktone.data.ttscache.TtsSegmentCacheImpl
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.repository.VocabularyRepository
 import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.WatchedFolderRepository
 import com.inktone.domain.repository.ConflictQueueRepository
@@ -74,6 +76,7 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun bindReadingStateRepository(impl: RoomReadingStateRepository): ReadingStateRepository
     @Binds @Singleton abstract fun bindReadingSessionRepository(impl: RoomReadingSessionRepository): ReadingSessionRepository
     @Binds @Singleton abstract fun bindBookmarkRepository(impl: RoomBookmarkRepository): BookmarkRepository
+    @Binds @Singleton abstract fun bindVocabularyRepository(impl: RoomVocabularyRepository): VocabularyRepository
     @Binds @Singleton abstract fun bindFreeNoteRepository(impl: RoomFreeNoteRepository): FreeNoteRepository
     @Binds @Singleton abstract fun bindWatchedFolderRepository(impl: RoomWatchedFolderRepository): WatchedFolderRepository
     @Binds @Singleton abstract fun bindOnlineDictionaryCatalog(impl: FreeDictCatalog): OnlineDictionaryCatalog

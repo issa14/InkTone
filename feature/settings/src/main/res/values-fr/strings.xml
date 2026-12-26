@@ -281,4 +281,29 @@
         <item quantity="many">%1$,d mots</item>
         <item quantity="other">%1$,d mots</item>
     </plurals>
+    <string name="plus_vocabulary">Vocabulaire</string>
+    <string name="plus_vocabulary_summary">Les mots cherchés</string>
+    <plurals name="plus_vocabulary_to_review">
+        <item quantity="one">%1$d mot à réviser</item>
+        <item quantity="many">%1$d mots à réviser</item>
+        <item quantity="other">%1$d mots à réviser</item>
+    </plurals>
+    <string name="vocabulary_empty">Aucun mot pour l’instant. Les mots cherchés pendant la lecture, avec un dictionnaire hors ligne, sont gardés ici avec leur phrase.</string>
+    <plurals name="vocabulary_review_start">
+        <item quantity="one">Réviser %1$d mot</item>
+        <item quantity="other">Réviser %1$d mots</item>
+    </plurals>
+    <string name="vocabulary_review_progress">%1$d sur %2$d</string>
+    <string name="vocabulary_review_reveal">Voir le sens</string>
+    <string name="vocabulary_review_forgotten">Oublié</string>
+    <string name="vocabulary_review_known">Je savais</string>
+    <string name="vocabulary_review_done">Révision terminée</string>
+    <plurals name="vocabulary_review_result">
+        <item quantity="one">%1$d mot sur %2$d su du premier coup. Il reviendra plus tard.</item>
+        <item quantity="other">%1$d mots sur %2$d sus du premier coup. Les oubliés reviennent demain, les autres plus tard.</item>
+    </plurals>
+    <string name="vocabulary_review_close">Revenir à la liste</string>
+    <string name="vocabulary_share">Partager la liste</string>
+    <string name="vocabulary_open_book">Ouvrir le livre à ce mot</string>
+    <string name="vocabulary_delete">Supprimer « %1$s »</string>
 </resources>

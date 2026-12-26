@@ -2702,6 +2702,40 @@ class DatabaseMigrationTest {
         v78.close()
     }
 
+    /** Le carnet naît vide, et un mot y survit à la suppression de son livre. */
+    @Test
+    fun migration_78_vers_79_ajoute_carnet_de_vocabulaire() {
+        helper.createDatabase(TEST_DB_NAME, 78).close()
+
+        val v79 = helper.runMigrationsAndValidate(TEST_DB_NAME, 79, true, MIGRATION_78_79)
+
+        v79.execSQL("INSERT INTO vocabulary_words (headword, definition, publicationId, lookedUpAt) VALUES ('phare', 'Tour', 'livre-absent', 1)")
+        v79.query("SELECT headword, sentence FROM vocabulary_words").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("phare", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+        v79.close()
+    }
+
+    /** Un mot retenu avant les révisions est gardé, à réviser dès maintenant. */
+    @Test
+    fun migration_79_vers_80_ajoute_revision_du_vocabulaire() {
+        val v79 = helper.createDatabase(TEST_DB_NAME, 79)
+        v79.execSQL("INSERT INTO vocabulary_words (headword, definition, lookedUpAt) VALUES ('phare', 'Tour', 1)")
+        v79.close()
+
+        val v80 = helper.runMigrationsAndValidate(TEST_DB_NAME, 80, true, MIGRATION_79_80)
+
+        v80.query("SELECT definition, reviewStreak, nextReviewAt FROM vocabulary_words WHERE headword = 'phare'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Tour", cursor.getString(0))
+            assertEquals(0, cursor.getInt(1))
+            assertEquals(0L, cursor.getLong(2))
+        }
+        v80.close()
+    }
+
     /** Les tables du dossier surveillé naissent vides : rien n'est surveillé sans choix du lecteur. */
     @Test
     fun migration_75_vers_76_ajoute_dossier_surveille() {

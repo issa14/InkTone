@@ -27,4 +27,5 @@
     <string name="search_title_this_book">Search this book</string>
     <string name="dictionaries_title">Dictionaries</string>
     <string name="dictionary_catalog_title">Download a dictionary</string>
+    <string name="vocabulary_title">Vocabulary</string>
 </resources>

@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.service.PublicationMetadata
 import com.inktone.domain.service.ParseResult
 import com.inktone.domain.model.DocumentModel
@@ -36,6 +37,9 @@ import com.inktone.domain.model.StyledText
 import com.inktone.domain.model.BookBlock
 import com.inktone.domain.model.ChapterContent
 import com.inktone.domain.model.Chapter
+import kotlinx.coroutines.flow.flowOf
+import com.inktone.domain.repository.VocabularyRepository
+import com.inktone.domain.model.VocabularyWord
 import com.inktone.core.testing.fake.FakeChapterParser
 import com.inktone.core.testing.fake.FakeEpubResourceResolver
 import com.inktone.core.testing.fake.FakeVoiceProfileRepository
@@ -58,6 +62,14 @@ class ReaderViewModelDictionaryTest {
         override suspend fun delete(id: String) = Unit
         override suspend fun lookup(forms: List<String>): List<DictionaryEntry> =
             listOfNotNull(forms.firstOrNull { it in articles }?.let { DictionaryEntry(it, "Dico", articles.getValue(it)) })
+    }
+
+    private val remembered = mutableListOf<VocabularyWord>()
+    private val vocabulary = object : VocabularyRepository {
+        override fun observe() = flowOf(remembered.toList())
+        override suspend fun remember(word: VocabularyWord) { remembered += word }
+        override suspend fun setReview(headword: String, review: com.inktone.domain.model.VocabularyReview) = Unit
+        override suspend fun delete(headword: String) = Unit
     }
 
     private val chapter = Chapter(
@@ -106,6 +118,7 @@ class ReaderViewModelDictionaryTest {
                 FakeReadingSessionRepository(),
             ),
             dictionaryRepository = dictionaries,
+            vocabularyRepository = vocabulary,
         ))
     }
 
@@ -137,6 +150,41 @@ class ReaderViewModelDictionaryTest {
         try {
             assertEquals("livre", viewModel.state.value.publicationId)
             assertEquals(true, viewModel.state.value.hasOfflineDictionary)
+        } finally {
+            viewModel.cancelCheckpointTimerForTest()
+            dispatcher.scheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun un_mot_trouve_est_retenu_avec_sa_phrase_et_sa_place() = runTest(dispatcher) {
+        publicationRepository.insert(
+            Publication(
+                id = "livre", title = "Livre", format = PublicationFormat.EPUB,
+                fileUri = "content://livre", fileHash = "hash", fileSize = 100,
+                chapterCount = 1, importDate = 0L,
+            ),
+        )
+        val viewModel = createViewModel()
+        dispatcher.scheduler.runCurrent()
+        viewModel.onIntent(ReaderIntent.OpenPublication("livre"))
+        dispatcher.scheduler.runCurrent()
+        try {
+            viewModel.onIntent(ReaderIntent.LookUpWord("arbre", charOffset = 13))
+            dispatcher.scheduler.runCurrent()
+            // Ni un mot absent du dictionnaire, ni un renvoi suivi dans un article n'entrent au carnet.
+            viewModel.onIntent(ReaderIntent.LookUpWord("xyz", charOffset = 13))
+            dispatcher.scheduler.runCurrent()
+            viewModel.onIntent(ReaderIntent.LookUpWord("végétal"))
+            dispatcher.scheduler.runCurrent()
+
+            val word = remembered.single()
+            assertEquals("arbre", word.headword)
+            assertEquals("Végétal.", word.definition)
+            assertEquals("Un arbre tombe.", word.sentence)
+            assertEquals("Livre", word.bookTitle)
+            assertEquals("livre", word.publicationId)
+            assertEquals(Locator(resourceHref = "ch0.xhtml", chapterIndex = 0, charOffset = 13), word.locator)
         } finally {
             viewModel.cancelCheckpointTimerForTest()
             dispatcher.scheduler.runCurrent()

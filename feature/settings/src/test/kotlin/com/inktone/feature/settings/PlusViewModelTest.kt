@@ -6,6 +6,7 @@ import com.inktone.core.testing.fake.FakePublicationRepository
 import com.inktone.core.testing.fake.FakeReadingSessionRepository
 import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.core.testing.fake.FakeSyncAccountRepository
+import com.inktone.core.testing.fake.FakeVocabularyRepository
 import com.inktone.domain.model.OpdsCatalog
 import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.model.ReadingState
@@ -16,6 +17,8 @@ import com.inktone.domain.model.ReadingMode
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.model.SyncAccount
 import com.inktone.domain.model.SyncProviderId
+import com.inktone.domain.model.VocabularyReview
+import com.inktone.domain.model.VocabularyWord
 import com.inktone.domain.usecase.GetStatisticsUseCase
 import com.inktone.domain.usecase.ObserveLibraryCountsUseCase
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +52,7 @@ class PlusViewModelTest {
     private val syncAccount = FakeSyncAccountRepository()
     private val catalogs = FakeOpdsCatalogRepository()
     private val readingStates = FakeReadingStateRepository()
+    private val vocabulary = FakeVocabularyRepository()
 
     @Before
     fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -61,6 +65,7 @@ class PlusViewModelTest {
         syncAccount,
         catalogs,
         ObserveLibraryCountsUseCase(publications, readingStates),
+        vocabulary,
         dispatcher,
         clock,
     )
@@ -113,6 +118,14 @@ class PlusViewModelTest {
         // Un échec l'emporte sur la date de la dernière réussite.
         syncAccount.save(account(lastSyncAt = 1_000L, failed = true))
         vm.state.first { it.sync == PlusSyncStatus.Failed }
+    }
+
+    @Test
+    fun mots_a_reviser_sans_ceux_qui_attendent_encore() = runTest {
+        vocabulary.remember(VocabularyWord("phare", "tour lumineuse", null, null, null, null, lookedUpAt = 0L))
+        vocabulary.remember(VocabularyWord("houle", "ondulation", null, null, null, null, lookedUpAt = 0L, review = VocabularyReview(1, now.toEpochMilli() + 1)))
+
+        assertEquals(1, viewModel().loaded().wordsToReview)
     }
 
     @Test
