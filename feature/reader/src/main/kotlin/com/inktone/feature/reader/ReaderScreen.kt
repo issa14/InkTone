@@ -1191,11 +1191,13 @@ fun ReaderScreen(
         // voir ChapterPaginationState) : c'est ce qui rend le flash fiable
         // même sur un chapitre long où la mesure complète prend du temps.
         val pendingHighlightTarget = state.pendingHighlightTarget
-        LaunchedEffect(pendingHighlightTarget, pagination.measurement, state.currentChapterIndex) {
+        LaunchedEffect(pendingHighlightTarget, pagination.measurement, state.currentChapterIndex, state.currentChapter, state.isFixedPageReady) {
             val target = pendingHighlightTarget ?: return@LaunchedEffect
             val chapter = state.currentChapter ?: return@LaunchedEffect
             if (chapter.index != target.chapterIndex) return@LaunchedEffect
-            if (pagination.isMeasurementComplete(chapter)) {
+            // Une page de PDF n'a pas de pagination de texte à attendre : son texte suffit.
+            val isLaidOut = if (isPdf) state.isFixedPageReady && chapter.sentences.isNotEmpty() else pagination.isMeasurementComplete(chapter)
+            if (isLaidOut) {
                 viewModel.onIntent(ReaderIntent.ChapterLayoutCompleted(chapter.index))
             }
         }
