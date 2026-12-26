@@ -35,6 +35,15 @@ class ObserveResumePublicationUseCase(
         combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
             publications.resumePublication(states)
         }.distinctUntilChanged()
+
+    /**
+     * Livre dont reprendre l'écoute : la même règle, sans les livres qui n'ont rien à lire à voix
+     * haute. « Écouter » après une bande dessinée relance le livre d'avant plutôt que rien.
+     */
+    fun toListen(): Flow<Publication?> =
+        combine(publicationRepository.observeAll(), readingStateRepository.observeAll()) { publications, states ->
+            publications.filter { it.format.canHaveText }.resumePublication(states)
+        }.distinctUntilChanged()
 }
 
 /**

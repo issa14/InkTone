@@ -1,9 +1,13 @@
 package com.inktone.domain.usecase
 
+import com.inktone.core.testing.fake.FakePublicationRepository
+import com.inktone.core.testing.fake.FakeReadingStateRepository
 import com.inktone.domain.model.Publication
 import com.inktone.domain.model.PublicationFormat
 import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.model.ReadingState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -72,5 +76,16 @@ class ResumePublicationTest {
         val livres = listOf(pdf("autre", 1_000L), pdf("relu", 3_000L))
 
         assertEquals("relu", livres.resumePublication(listOf(position("autre", 1), position("relu", 0)))?.id)
+    }
+
+    @Test
+    fun ecouter_apres_une_bande_dessinee_reprend_le_livre_d_avant() = runTest {
+        val publications = FakePublicationRepository()
+        publications.insert(publication("roman", 1_000L))
+        publications.insert(publication("bd", 2_000L).copy(format = PublicationFormat.CBZ))
+        val resume = ObserveResumePublicationUseCase(publications, FakeReadingStateRepository())
+
+        assertEquals("bd", resume().first()?.id)
+        assertEquals("roman", resume.toListen().first()?.id)
     }
 }

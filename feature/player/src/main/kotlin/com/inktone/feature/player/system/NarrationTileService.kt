@@ -41,7 +41,7 @@ class NarrationTileService : TileService() {
             combine(
                 playbackSession.sessionState,
                 playbackSession.metadata,
-                observeResumePublication(),
+                observeResumePublication.toListen(),
             ) { state, metadata, resume ->
                 resumePublicationId = resume?.id
                 val narrating = state != PlaybackSessionState.IDLE && state != PlaybackSessionState.ERROR

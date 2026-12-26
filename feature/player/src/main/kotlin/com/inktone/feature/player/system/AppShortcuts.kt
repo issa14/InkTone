@@ -11,7 +11,7 @@ import com.inktone.feature.player.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,37 +35,41 @@ class AppShortcuts @Inject constructor(
 
     fun start(scope: CoroutineScope) {
         scope.launch {
-            observeResumePublication()
-                .map { it?.title?.cleanedForDisplay() }
+            combine(observeResumePublication(), observeResumePublication.toListen()) { toRead, toListen ->
+                toRead?.title?.cleanedForDisplay() to toListen?.title?.cleanedForDisplay()
+            }
                 .distinctUntilChanged()
-                .collect(::publish)
+                .collect { (toRead, toListen) -> publish(toRead, toListen) }
         }
     }
 
-    private fun publish(title: String?) {
-        if (title == null) {
+    /** Un livre à écouter est aussi un livre à lire : sans [toRead], il n'y a aucun raccourci. */
+    private fun publish(toRead: String?, toListen: String?) {
+        if (toRead == null) {
             ShortcutManagerCompat.removeAllDynamicShortcuts(context)
             return
         }
         ShortcutManagerCompat.setDynamicShortcuts(
             context,
-            listOf(
+            listOfNotNull(
                 shortcut(
                     id = "resume",
                     action = AppShortcutActions.RESUME_READING,
                     shortLabel = context.getString(R.string.shortcut_resume_short),
-                    longLabel = context.getString(R.string.shortcut_resume_long, title),
+                    longLabel = context.getString(R.string.shortcut_resume_long, toRead),
                     icon = R.drawable.ic_shortcut_resume,
                     rank = 0,
                 ),
-                shortcut(
-                    id = "listen",
-                    action = AppShortcutActions.LISTEN,
-                    shortLabel = context.getString(R.string.shortcut_listen_short),
-                    longLabel = context.getString(R.string.shortcut_listen_long, title),
-                    icon = R.drawable.ic_shortcut_listen,
-                    rank = 1,
-                ),
+                toListen?.let { title ->
+                    shortcut(
+                        id = "listen",
+                        action = AppShortcutActions.LISTEN,
+                        shortLabel = context.getString(R.string.shortcut_listen_short),
+                        longLabel = context.getString(R.string.shortcut_listen_long, title),
+                        icon = R.drawable.ic_shortcut_listen,
+                        rank = 1,
+                    )
+                },
             ),
         )
     }

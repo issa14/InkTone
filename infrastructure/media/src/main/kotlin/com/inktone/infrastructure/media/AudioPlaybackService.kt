@@ -203,7 +203,7 @@ class AudioPlaybackService : MediaLibraryService() {
 
     /** Le livre de reprise, tel que le système le montre et le relance (ADR-034). */
     private suspend fun resumeItem(): MediaItem? {
-        val publication = observeResumePublication().first() ?: return null
+        val publication = observeResumePublication.toListen().first() ?: return null
         val metadata = MediaMetadata.Builder()
             .setTitle(publication.title.cleanedForDisplay())
             .setArtist(publication.authors.cleanedAuthorsForDisplay().ifBlank { null })

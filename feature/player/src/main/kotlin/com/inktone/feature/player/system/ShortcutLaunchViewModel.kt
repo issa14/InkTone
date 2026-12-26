@@ -39,12 +39,13 @@ class ShortcutLaunchViewModel @Inject constructor(
 
     fun onIntent(intent: ShortcutLaunchIntent) {
         viewModelScope.launch {
-            val publicationId = observeResumePublication().first()?.id
             when (intent) {
-                ShortcutLaunchIntent.ResumeReading ->
+                ShortcutLaunchIntent.ResumeReading -> {
+                    val publicationId = observeResumePublication().first()?.id
                     _effects.send(publicationId?.let(ShortcutLaunchEffect::OpenReader) ?: ShortcutLaunchEffect.ShowReadingTab)
+                }
                 ShortcutLaunchIntent.Listen -> {
-                    publicationId?.let(playbackSession::listenTo)
+                    observeResumePublication.toListen().first()?.id?.let(playbackSession::listenTo)
                     _effects.send(ShortcutLaunchEffect.ShowReadingTab)
                 }
             }
