@@ -802,7 +802,7 @@ fun InkToneNavHost(
         if (currentTab != null) {
             InkToneNavigationBar(
                 modifier = Modifier
-                    .windowInsetsPadding(ReservedInsets.navigationBars)
+                    .windowInsetsPadding(ReservedInsets.floatingBar)
                     .graphicsLayer { alpha = tabBarAlpha },
                 selected = currentTab,
                 onSelect = { tab ->
