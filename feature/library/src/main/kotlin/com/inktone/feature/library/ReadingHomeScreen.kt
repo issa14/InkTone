@@ -234,7 +234,7 @@ private fun HomeCard(
             publication = finished,
             progressPercent = state.progressMap[finished.id],
             colors = colors,
-            label = "Vous avez terminé",
+            label = stringResource(R.string.home_finished_label),
             isFinished = true,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(finished.id)) },
         ) {
@@ -245,7 +245,7 @@ private fun HomeCard(
             publication = suggested,
             progressPercent = null,
             colors = colors,
-            label = "Prêt à commencer",
+            label = stringResource(R.string.home_suggested_label),
             isStarted = false,
             onOpen = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
         ) {

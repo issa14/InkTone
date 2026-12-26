@@ -178,6 +178,8 @@
     <string name="home_recently_opened">Récemment ouverts</string>
     <string name="home_continue">Continuer</string>
     <string name="home_choose_book">Choisir un livre</string>
+    <string name="home_finished_label">Vous avez terminé</string>
+    <string name="home_suggested_label">Prêt à commencer</string>
     <string name="home_start">Commencer</string>
     <string name="home_open_book">Ouvrir le livre</string>
     <string name="home_pause">Pause</string>
