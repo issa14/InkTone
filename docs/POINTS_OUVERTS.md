@@ -20,14 +20,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
 10. **P3 — Le reste des manques**, selon l'usage : formats, rendu, annotations,
     liseuses à encre électronique.
 
-## Défauts
-
-- **Aucune mise en valeur sur un EPUB à une page par fichier** : un résultat
-  de recherche y est bien atteint, mais `ChapterLayoutCompleted` n'arrive
-  jamais et la cible en attente expire (`armPendingHighlight`). Constaté le
-  2026-12-11 sur « L'Attentat » (fichiers `page-N`, ligne d'état
-  « Page 27 / 682 »).
-
 ## Manques
 
 Repérés en comparant le code au haut de gamme (Kindle, Apple Books, Kobo,

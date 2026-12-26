@@ -202,6 +202,13 @@ internal fun measurableOffsetCount(chapter: Chapter?): Int {
 }
 
 /**
+ * Vrai si cette mesure couvre tout [chapter]. Se compare aux offsets mesurables, pas aux phrases :
+ * un bloc sans phrase produit lui aussi un offset, et un préfixe passerait pour le chapitre entier.
+ */
+internal fun ChapterMeasurement.covers(chapter: Chapter): Boolean =
+    isMeasurementComplete(sentenceStartOffsets.size, measurableOffsetCount(chapter))
+
+/**
  * Construit la clé d'invalidation à partir des valeurs **réellement
  * appliquées au rendu** (Tâche 3b.2) — jamais de constante déconnectée
  * du style effectif. Avant ce lot, `lineHeightSp`/`fontFamilyKey`
@@ -373,8 +380,6 @@ fun rememberChapterPaginationState(
 
     /** Mesure le chapitre affiché : la première page d'abord, puis tout le chapitre (3a.3). */
     suspend fun measureCurrent(chapter: Chapter) {
-        val sentences = chapter.sentences
-        val totalSentenceCount = sentences.size
         val targetSentenceIndex = currentSentenceIndexAtOpen.value()
 
         // Première page : préfixe borné, coût indépendant de la longueur
@@ -403,7 +408,7 @@ fun rememberChapterPaginationState(
         var widenings = 0
         while (
             targetSentenceIndex >= partial.sentenceStartOffsets.size &&
-            partial.sentenceStartOffsets.size < totalSentenceCount &&
+            !partial.covers(chapter) &&
             widenings < MAX_PROGRESSIVE_WIDENINGS
         ) {
             nextBudget *= 2
@@ -419,7 +424,7 @@ fun rememberChapterPaginationState(
 
         // Complète la pagination du reste du chapitre en arrière-plan —
         // sauf si l'élargissement ci-dessus a déjà tout couvert.
-        val full = if (partial.sentenceStartOffsets.size >= totalSentenceCount) {
+        val full = if (partial.covers(chapter)) {
             partial
         } else {
             withContext(Dispatchers.Default) { newBackgroundMeasurer().measure(chapter, baseTextStyle, contentWidthPx) }

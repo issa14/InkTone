@@ -622,6 +622,28 @@ class ChapterTextMeasurerTest {
         )
     }
 
+    /** Un bloc sans phrase compte pour un offset : le préfixe peut en avoir plus que le chapitre n'a de phrases. */
+    @Test
+    fun `un prefixe riche en blocs sans phrase ne passe pas pour le chapitre entier`() {
+        val chapter = Chapter(
+            index = 0,
+            href = "chap1.xhtml",
+            title = null,
+            content = ChapterContent.Rich(
+                blocks = List(6) { i ->
+                    BookBlock.ParagraphBlock(richText = StyledText.plain("• • •"), globalOffsetRange = i * 6..i * 6 + 4)
+                } + BookBlock.ParagraphBlock(richText = StyledText.plain("La fin."), globalOffsetRange = 36..42),
+            ),
+            sentences = listOf(sentence(0, "La fin.", 36, blockIndex = 6)),
+        )
+
+        val prefix = measurer.measureFirstPage(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 2000, prefixCharBudget = 10)
+
+        assertTrue("le préfixe a au moins autant d'offsets que de phrases", prefix.sentenceStartOffsets.size >= chapter.sentences.size)
+        assertFalse("il ne couvre pourtant pas le chapitre", prefix.covers(chapter))
+        assertTrue(measurer.measure(chapter, TextStyle(fontSize = 18.sp), maxWidthPx = 2000).covers(chapter))
+    }
+
     @Test
     fun `les offsets locaux de phrase correspondent au texte mesure`() {
         val chapter = Chapter(
