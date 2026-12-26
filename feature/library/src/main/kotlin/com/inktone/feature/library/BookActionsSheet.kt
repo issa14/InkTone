@@ -56,7 +56,6 @@ import com.inktone.domain.model.Publication
 import com.inktone.domain.model.genres
 import com.inktone.domain.model.cleanedAuthorsForDisplay
 import com.inktone.domain.model.cleanedForDisplay
-import com.inktone.domain.model.PublicationFormat
 import java.util.Locale
 
 /**
@@ -370,10 +369,10 @@ private fun DetailsSectionTitle(text: String) {
     )
 }
 
-/** « EPUB · 1,7 Mo · 18 chapitres » ; pages pour un PDF, dont la pagination est fixe (Lot 12, 12.12). */
+/** « EPUB · 1,7 Mo · 18 chapitres » ; pages pour un PDF ou une BD, dont la pagination est fixe. */
 @Composable
 private fun formatSummary(publication: Publication): String {
-    val count = if (publication.format == PublicationFormat.PDF) {
+    val count = if (publication.format.hasFixedPages) {
         val pages = publication.pageCount ?: publication.chapterCount
         pluralStringResource(R.plurals.book_detail_page_count, pages, pages)
     } else {

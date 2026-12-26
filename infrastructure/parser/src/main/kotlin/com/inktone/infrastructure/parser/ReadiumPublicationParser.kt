@@ -406,7 +406,7 @@ private fun String.isPageHref(): Boolean =
     substringBefore('#').substringBefore('?').lowercase().let { it.endsWith(".xhtml") || it.endsWith(".html") || it.endsWith(".htm") }
 
 /** Hauteur des couvertures enregistrées : la plus grande vue (fiche du livre) n'en demande pas plus. */
-private const val MAX_STORED_COVER_HEIGHT_PX = 900
+internal const val MAX_STORED_COVER_HEIGHT_PX = 900
 
 private fun Bitmap.scaledToMaxHeight(maxHeight: Int): Bitmap {
     if (height <= maxHeight) return this

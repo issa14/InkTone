@@ -6,6 +6,7 @@ val PublicationFormat.fileExtension: String
         PublicationFormat.EPUB -> "epub"
         PublicationFormat.TXT -> "txt"
         PublicationFormat.PDF -> "pdf"
+        PublicationFormat.CBZ -> "cbz"
     }
 
 /**
@@ -23,6 +24,7 @@ fun detectPublicationFormat(fileName: String, header: ByteArray): PublicationFor
         name.endsWith(".txt") -> PublicationFormat.TXT
         name.endsWith(".pdf") -> PublicationFormat.PDF
         name.endsWith(".epub") -> PublicationFormat.EPUB
+        name.endsWith(".cbz") -> PublicationFormat.CBZ
         header.startsWith("%PDF") -> PublicationFormat.PDF
         header.startsWith("PK") -> PublicationFormat.EPUB
         header.isNotEmpty() && header.none { it == 0.toByte() } -> PublicationFormat.TXT

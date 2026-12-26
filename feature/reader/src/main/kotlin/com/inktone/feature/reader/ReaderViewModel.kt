@@ -502,7 +502,7 @@ class ReaderViewModel @Inject constructor(
                 // (décision actée 16). Le bouton est déjà masqué dans
                 // UnifiedControlPanel (showTtsControls = !isPdf) ; cette
                 // garde couvre un déclencheur externe éventuel.
-                if (_state.value.publicationFormat == PublicationFormat.PDF) return
+                if (_state.value.publicationFormat.hasFixedPages) return
                 val newMode = if (_state.value.readingMode == ReadingMode.SCROLL) ReadingMode.PAGED else ReadingMode.SCROLL
                 _state.value = _state.value.copy(readingMode = newMode)
                 // B.1 — persiste le mode de lecture
@@ -627,6 +627,7 @@ class ReaderViewModel @Inject constructor(
             is ReaderIntent.SetPdfMarginsCropped -> setPdfMarginsCropped(intent.cropped)
             is ReaderIntent.SetPdfLayout -> setPdfLayout(intent.layout)
             is ReaderIntent.SetPdfSpreads -> setPdfSpreads(intent.shows)
+            is ReaderIntent.SetPagesRightToLeft -> setPagesRightToLeft(intent.rightToLeft)
             is ReaderIntent.SelectPdfWord -> selectPdfWord(intent.pageIndex, intent.offset)
             // Pages voisines du mode Texte : une page illisible y reste vide, sans écran d'erreur.
             is ReaderIntent.LoadPdfPages -> if (_state.value.publicationFormat == PublicationFormat.PDF) {
@@ -677,6 +678,12 @@ class ReaderViewModel @Inject constructor(
         val publicationId = currentPublicationId ?: return
         _state.value = _state.value.copy(showsPdfSpreads = shows)
         viewModelScope.launch { publicationRepository.setShowsPdfSpreads(publicationId, shows) }
+    }
+
+    private fun setPagesRightToLeft(rightToLeft: Boolean) {
+        val publicationId = currentPublicationId ?: return
+        _state.value = _state.value.copy(pagesRightToLeft = rightToLeft)
+        viewModelScope.launch { publicationRepository.setReadsRightToLeft(publicationId, rightToLeft) }
     }
 
     private fun setPdfLayout(layout: PdfLayout) {
@@ -1201,6 +1208,8 @@ class ReaderViewModel @Inject constructor(
                         cropsPdfMargins = publication.cropsPdfMargins,
                         pdfLayout = publication.pdfLayout,
                         showsPdfSpreads = publication.showsPdfSpreads,
+                        // Un EPUB annonce le sien dans son spine, lu à l'ouverture de ses ressources.
+                        pagesRightToLeft = publication.readsRightToLeft,
                         pageOffsetY = restored?.locator?.pageOffsetY ?: 0f,
                         // Plan v3, Palier 3.6 — ID de publication + résolveur images EPUB
                         publicationId = publicationId,
@@ -1316,7 +1325,7 @@ class ReaderViewModel @Inject constructor(
                     // pour toute la session de lecture (decision actee 14),
                     // apres avoir peuple l'etat pour que errorMessage
                     // s'affiche sur le meme ecran en cas d'echec.
-                    if (publication.format == PublicationFormat.PDF) {
+                    if (publication.format.hasFixedPages) {
                         when (val openResult = fixedPageRenderer.open(publication.fileUri)) {
                             is FixedPageOpenResult.Success -> {
                                 fixedPageDocument = openResult.document
@@ -1326,7 +1335,10 @@ class ReaderViewModel @Inject constructor(
                             }
                             is FixedPageOpenResult.Failed -> {
                                 Log.w("ReaderViewModel", "openPublication: echec ouverture rendu PDF (${openResult.reason})")
-                                _state.value = _state.value.copy(errorMessage = UiText(R.string.error_pdf_open))
+                                _state.value = _state.value.copy(errorMessage = UiText(
+                                        if (publication.format == PublicationFormat.PDF) R.string.error_pdf_open else R.string.error_book_open,
+                                    ),
+                                )
                             }
                         }
                     }
@@ -1528,7 +1540,7 @@ class ReaderViewModel @Inject constructor(
 
         // Lot 12, tache 12.9, decision actee 17 — meme Locator, memes Use
         // Cases, granularite page (pas de Sentence a chercher).
-        if (_state.value.publicationFormat == PublicationFormat.PDF) {
+        if (_state.value.publicationFormat.hasFixedPages) {
             val chapterIndex = _state.value.currentChapterIndex
             val existing = _state.value.bookmarks.firstOrNull { it.locator.chapterIndex == chapterIndex }
             viewModelScope.launch {
@@ -1863,6 +1875,8 @@ class ReaderViewModel @Inject constructor(
      * l'utilisent en tir-et-oublie (changement de chapitre manuel).
      */
     private fun loadChapterContentIfNeeded(chapterIndex: Int, reportsFailure: Boolean = true): Job? {
+        // Une planche n'a rien à analyser : son image se rend à part.
+        if (!_state.value.publicationFormat.canHaveText) return null
         val chapter = _state.value.chapters.getOrNull(chapterIndex) ?: return null
         val rich = chapter.content as? ChapterContent.Rich ?: return null
         if (rich.blocks.isNotEmpty()) return null // déjà chargé
@@ -1915,6 +1929,7 @@ class ReaderViewModel @Inject constructor(
     private fun preloadAdjacentChapters(centerIndex: Int) {
         preloadScope?.coroutineContext[Job]?.cancel()
         val publicationId = currentPublicationId ?: return
+        if (!_state.value.publicationFormat.canHaveText) return
         val chapters = _state.value.chapters
         preloadScope = CoroutineScope(
             viewModelScope.coroutineContext + Job(viewModelScope.coroutineContext[Job]),
@@ -1989,7 +2004,7 @@ class ReaderViewModel @Inject constructor(
         deferredPersistJob?.cancel()
         deferredPersistJob = null
         val target = _state.value.chapters.getOrNull(chapterIndex)
-        if (_state.value.publicationFormat != PublicationFormat.PDF &&
+        if (!_state.value.publicationFormat.hasFixedPages &&
             (target?.content as? ChapterContent.Rich)?.blocks?.isEmpty() == true
         ) {
             // Chapitre pas encore chargé (on vient d'y entrer) : sans phrases, pas de Locator.
@@ -2008,7 +2023,7 @@ class ReaderViewModel @Inject constructor(
         // qui faisait echouer silencieusement ce chemin avant cette
         // branche — bug trouve en cablant cette tache). `sentenceIndex`
         // est ignore pour ce format, `pageOffsetY` deja dans l'etat.
-        val locator = if (_state.value.publicationFormat == PublicationFormat.PDF) {
+        val locator = if (_state.value.publicationFormat.hasFixedPages) {
             Locator(
                 resourceHref = "page-$chapterIndex",
                 chapterIndex = chapterIndex,

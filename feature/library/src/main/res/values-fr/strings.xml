@@ -94,6 +94,7 @@
     <string name="library_format_epub">Livres</string>
     <string name="library_format_pdf">PDF</string>
     <string name="library_format_txt">Textes</string>
+    <string name="library_format_cbz">BD</string>
     <string name="library_layout">Mise en page</string>
     <string name="library_sort_recently_added">Date d\'import</string>
     <string name="library_sort_title">Titre</string>

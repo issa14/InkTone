@@ -30,10 +30,12 @@ class CompositePublicationParser @Inject constructor(
     private val readiumParser: ReadiumPublicationParser,
     private val txtParser: TxtPublicationParser,
     private val pdfParser: PdfPublicationParser,
+    private val comicParser: ComicPublicationParser,
     private val fileStorageService: FileStorageService,
 ) : PublicationParser {
 
-    override val supportedFormats = readiumParser.supportedFormats + txtParser.supportedFormats + pdfParser.supportedFormats
+    override val supportedFormats = readiumParser.supportedFormats + txtParser.supportedFormats +
+        pdfParser.supportedFormats + comicParser.supportedFormats
 
     override suspend fun parse(fileUri: String): ParseResult = delegateFor(fileUri).parse(fileUri)
 
@@ -45,6 +47,7 @@ class CompositePublicationParser @Inject constructor(
     override suspend fun openForReading(publication: Publication): ParseResult = when (publication.format) {
         PublicationFormat.EPUB -> readiumParser
         PublicationFormat.PDF -> pdfParser
+        PublicationFormat.CBZ -> comicParser
         PublicationFormat.TXT -> txtParser
     }.openForReading(publication)
 
@@ -55,6 +58,7 @@ class CompositePublicationParser @Inject constructor(
         return when {
             fileName.endsWith(".txt", ignoreCase = true) -> txtParser
             fileName.endsWith(".pdf", ignoreCase = true) -> pdfParser
+            fileName.endsWith(".cbz", ignoreCase = true) -> comicParser
             else -> readiumParser
         }
     }

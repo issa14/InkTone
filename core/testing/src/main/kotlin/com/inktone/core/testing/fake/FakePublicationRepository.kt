@@ -187,6 +187,10 @@ class FakePublicationRepository : PublicationRepository {
         state.value = state.value.map { if (it.id == id) it.copy(cropsPdfMargins = cropsMargins) else it }
     }
 
+    override suspend fun setReadsRightToLeft(id: String, rightToLeft: Boolean) {
+        state.value = state.value.map { if (it.id == id) it.copy(readsRightToLeft = rightToLeft) else it }
+    }
+
     override suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean) {
         state.value = state.value.map { if (it.id == id) it.copy(showsPdfSpreads = showsSpreads) else it }
     }

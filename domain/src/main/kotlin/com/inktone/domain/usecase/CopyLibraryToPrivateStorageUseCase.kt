@@ -1,6 +1,6 @@
 package com.inktone.domain.usecase
 
-import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.fileExtension
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.FileStorageService
 import kotlinx.coroutines.flow.first
@@ -28,7 +28,7 @@ class CopyLibraryToPrivateStorageUseCase(
             // vient du format enregistré : le nom d'origine peut ne plus être lisible.
             val copy = fileStorageService.copyToLibrary(
                 uri = publication.fileUri,
-                fileName = "livre.${publication.format.extension()}",
+                fileName = "livre.${publication.format.fileExtension}",
                 fileHash = publication.fileHash,
             )
             if (copy == null) {
@@ -39,11 +39,5 @@ class CopyLibraryToPrivateStorageUseCase(
             }
         }
         return Outcome(copied, failed)
-    }
-
-    private fun PublicationFormat.extension(): String = when (this) {
-        PublicationFormat.EPUB -> "epub"
-        PublicationFormat.PDF -> "pdf"
-        PublicationFormat.TXT -> "txt"
     }
 }

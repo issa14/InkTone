@@ -166,7 +166,7 @@ class ResumeWidget : GlanceAppWidget() {
                 }
             }
             Spacer(GlanceModifier.width(InkToneSpacing.sm))
-            CircleIconButton(
+            if (book.canBeNarrated) CircleIconButton(
                 imageProvider = ImageProvider(
                     if (content.state.isPlaying) DesignR.drawable.ic_symbol_pause else DesignR.drawable.ic_symbol_play_filled,
                 ),

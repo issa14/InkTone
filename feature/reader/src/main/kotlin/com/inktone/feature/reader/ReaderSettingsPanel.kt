@@ -133,11 +133,16 @@ fun ReaderSettingsPanel(
     // Marges blanches d'un PDF : rognées pour grossir le texte, choix propre au livre.
     showPdfMargins: Boolean = false,
     pdfLayout: PdfLayout = PdfLayout.PAGED,
+    /** Dispositions proposées : une BD n'a pas de texte à recomposer. */
+    pdfLayouts: List<PdfLayout> = PdfLayout.entries,
+    pagesRightToLeft: Boolean = false,
+    onPagesRightToLeftChange: (Boolean) -> Unit = {},
     pdfTextAvailable: Boolean = true,
     showsPdfSpreads: Boolean = false,
     onPdfSpreadsChange: (Boolean) -> Unit = {},
     // Taille, police, interligne… : sans effet sur l'image d'une page PDF.
     showTextSettings: Boolean = true,
+    isFixedPage: Boolean = false,
     onPdfLayoutChange: (PdfLayout) -> Unit = {},
     cropsPdfMargins: Boolean = false,
     onPdfMarginsCroppedChange: (Boolean) -> Unit = {},
@@ -213,7 +218,7 @@ fun ReaderSettingsPanel(
                 Text(stringResource(R.string.appearance_display), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(InkToneSpacing.sm))
                 InkToneSegmentedControl(
-                    options = listOf(PdfLayout.PAGED, PdfLayout.CONTINUOUS, PdfLayout.TEXT),
+                    options = pdfLayouts,
                     selected = pdfLayout,
                     onSelect = onPdfLayoutChange,
                     optionLabel = {
@@ -254,29 +259,37 @@ fun ReaderSettingsPanel(
                         checked = showsPdfSpreads,
                         onCheckedChange = onPdfSpreadsChange,
                     )
+                    SettingSwitchRow(
+                        label = stringResource(R.string.appearance_right_to_left),
+                        supporting = stringResource(R.string.appearance_right_to_left_supporting),
+                        checked = pagesRightToLeft,
+                        onCheckedChange = onPagesRightToLeftChange,
+                    )
                     Spacer(Modifier.height(InkToneSpacing.lg))
                 }
             }
 
             // ── Aperçu en direct — le vrai texte du chapitre, dans la police de lecture ──
-            Text(
-                previewText,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(previewBackgroundColor, RoundedCornerShape(12.dp))
-                    .padding(InkToneSpacing.lg),
-                color = previewTextColor,
-                fontFamily = previewFontFamily,
-                fontWeight = readerFontWeightFor(currentFontWeightStep), // texte du livre
-                letterSpacing = if (letterSpacingDraft > 0f) letterSpacingDraft.em else TextUnit.Unspecified,
-                fontSize = fontSizeDraft.sp,
-                lineHeight = (fontSizeDraft * lineHeightDraft).sp,
-                // Un aperçu qui ignorerait un réglage du même panneau mentirait sur son effet.
-                textAlign = if (isTextJustified) TextAlign.Justify else TextAlign.Unspecified,
-                maxLines = 5,
-            )
+            if (showTextSettings) {
+                Text(
+                    previewText,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(previewBackgroundColor, RoundedCornerShape(12.dp))
+                        .padding(InkToneSpacing.lg),
+                    color = previewTextColor,
+                    fontFamily = previewFontFamily,
+                    fontWeight = readerFontWeightFor(currentFontWeightStep), // texte du livre
+                    letterSpacing = if (letterSpacingDraft > 0f) letterSpacingDraft.em else TextUnit.Unspecified,
+                    fontSize = fontSizeDraft.sp,
+                    lineHeight = (fontSizeDraft * lineHeightDraft).sp,
+                    // Un aperçu qui ignorerait un réglage du même panneau mentirait sur son effet.
+                    textAlign = if (isTextJustified) TextAlign.Justify else TextAlign.Unspecified,
+                    maxLines = 5,
+                )
 
-            Spacer(Modifier.height(InkToneSpacing.sm))
+                Spacer(Modifier.height(InkToneSpacing.sm))
+            }
 
             // En tête : il décide où s'enregistre tout ce qui suit.
             SettingSwitchRow(
@@ -406,27 +419,30 @@ fun ReaderSettingsPanel(
 
             // ── Confort ──
             InkToneSectionHeader(stringResource(R.string.appearance_section_comfort), startPadding = 0.dp)
-            // Mode défilement seulement, jamais sous mouvement réduit : l'explication
-            // n'apparaît que lorsque le réglage est indisponible.
-            SettingsDropdown(
-                label = stringResource(R.string.appearance_auto_scroll),
-                current = autoScrollSpeed,
-                optionLabel = { autoScrollLabels[it] ?: it.toString() },
-                options = UserPreferences.AUTO_SCROLL_SPEED_RANGE.toList(),
-                onSelect = onAutoScrollSpeedChange,
-                enabled = isScrollMode && !reduceMotion,
-                supporting = when {
-                    !isScrollMode -> stringResource(R.string.appearance_auto_scroll_scroll_only)
-                    reduceMotion -> stringResource(R.string.appearance_auto_scroll_reduced_motion)
-                    else -> null
-                },
-            )
-            SettingSwitchRow(
-                label = stringResource(R.string.appearance_reading_ruler),
-                supporting = stringResource(R.string.appearance_reading_ruler_supporting),
-                checked = isReadingRulerEnabled,
-                onCheckedChange = onReadingRulerChange,
-            )
+            // Sans effet sur l'image d'une page : ni défilement automatique, ni réglette.
+            if (!isFixedPage) {
+                // Mode défilement seulement, jamais sous mouvement réduit : l'explication
+                // n'apparaît que lorsque le réglage est indisponible.
+                SettingsDropdown(
+                    label = stringResource(R.string.appearance_auto_scroll),
+                    current = autoScrollSpeed,
+                    optionLabel = { autoScrollLabels[it] ?: it.toString() },
+                    options = UserPreferences.AUTO_SCROLL_SPEED_RANGE.toList(),
+                    onSelect = onAutoScrollSpeedChange,
+                    enabled = isScrollMode && !reduceMotion,
+                    supporting = when {
+                        !isScrollMode -> stringResource(R.string.appearance_auto_scroll_scroll_only)
+                        reduceMotion -> stringResource(R.string.appearance_auto_scroll_reduced_motion)
+                        else -> null
+                    },
+                )
+                SettingSwitchRow(
+                    label = stringResource(R.string.appearance_reading_ruler),
+                    supporting = stringResource(R.string.appearance_reading_ruler_supporting),
+                    checked = isReadingRulerEnabled,
+                    onCheckedChange = onReadingRulerChange,
+                )
+            }
             SettingSwitchRow(
                 label = stringResource(R.string.appearance_keep_screen_on),
                 supporting = stringResource(R.string.appearance_keep_screen_on_supporting),

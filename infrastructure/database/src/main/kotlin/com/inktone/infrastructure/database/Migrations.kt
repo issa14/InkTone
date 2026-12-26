@@ -1174,3 +1174,10 @@ val MIGRATION_76_77 = object : Migration(76, 77) {
         db.execSQL("ALTER TABLE `user_preferences` ADD COLUMN `onlineMetadataEnabled` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Pages fixes tournées de droite à gauche (manga) ; les livres existants gardent leur sens. */
+val MIGRATION_77_78 = object : Migration(77, 78) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `publications` ADD COLUMN `readsRightToLeft` INTEGER NOT NULL DEFAULT 0")
+    }
+}

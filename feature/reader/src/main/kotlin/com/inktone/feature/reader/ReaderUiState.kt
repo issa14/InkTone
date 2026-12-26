@@ -283,7 +283,7 @@ data class ReaderUiState(
      * fier masquerait le bouton sur tous les livres.
      */
     val supportsTts: Boolean
-        get() = publicationFormat != PublicationFormat.PDF || chapters.any { it.sentences.isNotEmpty() }
+        get() = !publicationFormat.hasFixedPages || chapters.any { it.sentences.isNotEmpty() }
 
     /**
      * Tache 9bis.3.2 — progression du LIVRE ENTIER, pas du chapitre.
@@ -297,7 +297,7 @@ data class ReaderUiState(
         get() {
             // Lot 12, tache 12.9 — PDF : page = chapitre, pageOffsetY
             // remplace le role de currentSentenceIndex.
-            if (publicationFormat == PublicationFormat.PDF) {
+            if (publicationFormat.hasFixedPages) {
                 return fixedPageProgression(currentChapterIndex, pageOffsetY, chapters.size)
             }
             val chapter = currentChapter ?: return null
@@ -348,7 +348,7 @@ data class ReaderUiState(
                 chapters.getOrNull(anchor.chapterIndex)?.title?.trim()?.takeIf { it.isNotEmpty() }
             }
             title?.let { return UiText.Verbatim(it) }
-            val progression = if (publicationFormat == PublicationFormat.PDF) {
+            val progression = if (publicationFormat.hasFixedPages) {
                 fixedPageProgression(anchor.chapterIndex, anchor.pageOffsetY ?: 0f, chapters.size)
             } else {
                 chapterLengths?.progressionAt(anchor)
@@ -392,7 +392,7 @@ data class ReaderUiState(
         // Lot 12, tache 12.9, decision actee 21 — granularite page,
         // pas phrase : un PDF n'a pas de « phrase courante » suivie en
         // navigation manuelle.
-        if (publicationFormat == PublicationFormat.PDF) {
+        if (publicationFormat.hasFixedPages) {
             return bookmarks.firstOrNull { it.locator.chapterIndex == currentChapterIndex }
         }
         val chapter = currentChapter ?: return null
@@ -789,6 +789,9 @@ sealed interface ReaderIntent {
 
     /** Double page d'un PDF en paysage, pour ce livre. */
     data class SetPdfSpreads(val shows: Boolean) : ReaderIntent
+
+    /** Sens dans lequel se tournent les pages fixes de ce livre (manga). */
+    data class SetPagesRightToLeft(val rightToLeft: Boolean) : ReaderIntent
 
     /** Mode Texte d'un PDF : texte des pages à l'écran et de leurs voisines, à charger. */
     data class LoadPdfPages(val pages: IntRange) : ReaderIntent

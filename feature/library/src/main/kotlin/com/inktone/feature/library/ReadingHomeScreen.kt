@@ -226,7 +226,7 @@ private fun HomeCard(
                 readLabel = stringResource(R.string.home_continue),
                 isNarrating = state.isCurrentBookNarrating,
                 onRead = { onIntent(ReadingHomeIntent.ContinueReading) },
-                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
+                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) }.takeIf { current.format.canHaveText },
             )
         }
         finished != null -> HeroBookCard(
@@ -253,7 +253,7 @@ private fun HomeCard(
                 readLabel = stringResource(R.string.home_start),
                 isNarrating = false,
                 onRead = { onIntent(ReadingHomeIntent.OpenPublication(suggested.id)) },
-                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) },
+                onToggleListening = { onIntent(ReadingHomeIntent.ToggleListening) }.takeIf { suggested.format.canHaveText },
             )
         }
     }
@@ -398,7 +398,7 @@ private fun FinishedBadge() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> Unit, onToggleListening: () -> Unit) {
+private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> Unit, onToggleListening: (() -> Unit)?) {
     // En grande police, les boutons s'empilent, chacun sur toute la largeur : côte à côte,
     // « Écouter » était coupé en « Écout » (audit UX 7).
     val stacked = LocalDensity.current.fontScale > StackedButtonsFontScale
@@ -426,7 +426,8 @@ private fun ReadActions(readLabel: String, isNarrating: Boolean, onRead: () -> U
         ) {
             Text(readLabel)
         }
-        FilledTonalButton(
+        // Une BD n'a rien à lire à voix haute.
+        if (onToggleListening != null) FilledTonalButton(
             onClick = onToggleListening,
             modifier = buttonWidth.weight(1f),
             // Neutre chaud plutôt que lavande : la couleur de la carte vient de la couverture.

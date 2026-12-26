@@ -696,6 +696,7 @@ class PlaybackOrchestrator @Inject constructor(
     override fun startNarration(publicationId: String) {
         scope.launch {
             val publication = publicationRepository.getById(publicationId) ?: return@launch
+            if (!publication.format.canHaveText) return@launch
             // Préchauffe comme le fait le Lecteur à l'ouverture : dans un
             // process neuf, l'init froide des modèles ONNX dépasse le timeout
             // de synthèse et le moteur retomberait sur la voix système.

@@ -116,6 +116,9 @@ interface PublicationDao {
     @Query("UPDATE publications SET showsPdfSpreads = :showsSpreads WHERE id = :id")
     suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean)
 
+    @Query("UPDATE publications SET readsRightToLeft = :rightToLeft WHERE id = :id")
+    suspend fun setReadsRightToLeft(id: String, rightToLeft: Boolean)
+
     @Query("UPDATE publications SET pdfLayout = :layout WHERE id = :id")
     suspend fun setPdfLayout(id: String, layout: String)
 

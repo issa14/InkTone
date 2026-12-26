@@ -28,6 +28,8 @@ data class ResumeWidgetState(
         val chapter: String?,
         val coverUri: String?,
         val progressPercent: Int?,
+        /** Faux pour une BD : le widget n'offre alors que de rouvrir le livre. */
+        val canBeNarrated: Boolean = true,
     )
 }
 
@@ -60,6 +62,7 @@ fun resumeWidgetState(
                 ?.takeIf { it.publicationId == resumePublication.id }
                 ?.let { resumePublication.progressionAt(it.locator) }
                 ?.let(::percent),
+            canBeNarrated = resumePublication.format.canHaveText,
         )
         else -> null
     }

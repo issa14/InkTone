@@ -2680,6 +2680,28 @@ class DatabaseMigrationTest {
         v77.close()
     }
 
+    /** Un livre déjà importé garde son sens de lecture : aucun ne se retourne à la mise à jour. */
+    @Test
+    fun migration_77_vers_78_ajoute_sens_de_lecture() {
+        val v77 = helper.createDatabase(TEST_DB_NAME, 77)
+        v77.execSQL(
+            """
+            INSERT INTO publications (id, title, authors, format, fileUri, fileHash, fileSize, chapterCount, isFavorite, isPinned, subjects, isDrmProtected, importDate, locatorAnchorVersion, searchIndexVersion, cropsPdfMargins, pdfLayout, showsPdfSpreads, seriesManualOverride, seriesDerivedVersion, tags, hasChosenCover)
+            VALUES ('book-1', 'Titre', 'Auteur', 'PDF', 'content://fake/1', 'hash-1', 100, 1, 0, 0, '', 0, 0, 0, 0, 0, 'PAGED', 1, 0, 0, '', 0)
+            """.trimIndent(),
+        )
+        v77.close()
+
+        val v78 = helper.runMigrationsAndValidate(TEST_DB_NAME, 78, true, MIGRATION_77_78)
+
+        v78.query("SELECT readsRightToLeft, showsPdfSpreads FROM publications").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+            assertEquals(1, cursor.getInt(1))
+        }
+        v78.close()
+    }
+
     /** Les tables du dossier surveillé naissent vides : rien n'est surveillé sans choix du lecteur. */
     @Test
     fun migration_75_vers_76_ajoute_dossier_surveille() {

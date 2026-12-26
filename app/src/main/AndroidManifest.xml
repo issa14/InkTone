@@ -45,6 +45,8 @@
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/vnd.comicbook+zip" />
+                <data android:mimeType="application/x-cbz" />
             </intent-filter>
             <!-- Appui long sur la tuile « Narration » des réglages rapides : ouvre l'app. -->
             <intent-filter>

@@ -82,7 +82,7 @@ class RefreshTextDerivedDataUseCase(
             publicationRepository.setRefreshFailedFor(publication.id, versionsFor(publication.format))
         }
         for (publication in publicationRepository.observeAll().first()) {
-            if (publication.format == PublicationFormat.TXT) continue
+            if (publication.format == PublicationFormat.TXT || publication.format == PublicationFormat.CBZ) continue
             val isPdf = publication.format == PublicationFormat.PDF
             val textVersion = if (isPdf) PDF_TEXT_VERSION else currentParserVersion
             val versions = versionsFor(publication.format)

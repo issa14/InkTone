@@ -112,4 +112,6 @@ data class PublicationMetadata(
      * un format donné, que le Lecteur recompose ; l'import le signale.
      */
     val isFixedLayout: Boolean = false,
+    /** Pages fixes à tourner de droite à gauche (manga). */
+    val readsRightToLeft: Boolean = false,
 )

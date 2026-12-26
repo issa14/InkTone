@@ -848,8 +848,15 @@ private fun NavHostController.leaveReader() {
     }
 }
 
-/** Formats proposés au sélecteur d'import (EPUB, TXT, PDF). */
-private val IMPORT_MIME_TYPES = arrayOf("application/epub+zip", "text/plain", "application/pdf")
+/**
+ * Types proposés au sélecteur d'import. Bien des fournisseurs de fichiers ne typent pas une BD :
+ * sans les deux derniers, elle y serait grisée.
+ */
+private val IMPORT_MIME_TYPES = arrayOf(
+    "application/epub+zip", "text/plain", "application/pdf",
+    "application/vnd.comicbook+zip", "application/x-cbz",
+    "application/zip", "application/octet-stream",
+)
 
 /** Zoom d'entrée d'un onglet : à peine perceptible, il signale le changement de contexte. */
 private const val TAB_ENTER_INITIAL_SCALE = 0.96f

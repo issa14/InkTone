@@ -78,7 +78,7 @@ fun fixedPageProgression(pageIndex: Int, pageOffsetY: Float, pageCount: Int): Fl
  * aucun pourcentage plutôt qu'un chiffre faux.
  */
 fun Publication.progressionAt(locator: Locator): Float? = when (format) {
-    PublicationFormat.PDF -> fixedPageProgression(locator.chapterIndex, locator.pageOffsetY ?: 0f, chapterCount)
+    PublicationFormat.PDF, PublicationFormat.CBZ -> fixedPageProgression(locator.chapterIndex, locator.pageOffsetY ?: 0f, chapterCount)
     PublicationFormat.EPUB, PublicationFormat.TXT -> chapterLengths?.progressionAt(locator)
 }
 
@@ -132,7 +132,7 @@ const val FINISHED_PROGRESSION = 0.98f
  * inconnue : jamais terminé.
  */
 fun Publication.isFinishedAt(locator: Locator): Boolean = when (format) {
-    PublicationFormat.PDF -> chapterCount > 0 && locator.chapterIndex >= chapterCount - 1
+    PublicationFormat.PDF, PublicationFormat.CBZ -> chapterCount > 0 && locator.chapterIndex >= chapterCount - 1
     else -> (progressionAt(locator) ?: 0f) >= FINISHED_PROGRESSION
 }
 

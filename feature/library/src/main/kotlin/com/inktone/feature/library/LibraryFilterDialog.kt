@@ -272,4 +272,5 @@ internal fun PublicationFormat.labelRes(): Int = when (this) {
     PublicationFormat.EPUB -> R.string.library_format_epub
     PublicationFormat.PDF -> R.string.library_format_pdf
     PublicationFormat.TXT -> R.string.library_format_txt
+    PublicationFormat.CBZ -> R.string.library_format_cbz
 }

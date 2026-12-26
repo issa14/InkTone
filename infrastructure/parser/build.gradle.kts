@@ -36,6 +36,8 @@ dependencies {
     implementation(libs.readium.streamer)
     implementation(libs.pdfium.android)
     implementation(libs.jsoup)
+    // Accès direct aux pages d'une BD (CBZ) par descripteur, sans extraire l'archive.
+    implementation(libs.commons.compress)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     androidTestImplementation(libs.androidx.test.ext.junit)

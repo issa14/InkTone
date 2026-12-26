@@ -93,6 +93,8 @@ internal fun FixedPageContent(
     cropsMargins: Boolean = false,
     continuous: Boolean = false,
     spreads: Boolean = false,
+    /** Pages tournées de droite à gauche ; sans effet en défilement continu. */
+    rightToLeft: Boolean = false,
     initialPageOffset: Float = 0f,
     onTap: () -> Unit = {},
     pageTurnRequests: Flow<Int> = emptyFlow(),
@@ -146,7 +148,7 @@ internal fun FixedPageContent(
         PagedFixedPages(
             pageCount, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
             reduceMotion, isRenderReady, onTap, pageTurnRequests, modifier, spreads, onLinkTapped,
-            marks, marksInput, textActions, narration, tapZones,
+            marks, marksInput, textActions, narration, tapZones, rightToLeft,
         )
     }
 }
@@ -175,6 +177,7 @@ private fun PagedFixedPages(
     textActions: PdfTextActions,
     narration: PdfNarration?,
     tapZones: PageTapZones,
+    rightToLeft: Boolean,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val layout = remember(pageCount, spreads, maxWidth > maxHeight) {
@@ -185,7 +188,7 @@ private fun PagedFixedPages(
             SpreadPager(
                 layout, currentPageIndex, onPageIndexChanged, onPageOffsetChanged, bitmaps, pageColors,
                 reduceMotion, isRenderReady, onTap, pageTurnRequests, onLinkTapped, marks, marksInput, textActions, narration,
-                tapZones,
+                tapZones, rightToLeft,
             )
         }
     }
@@ -209,6 +212,7 @@ private fun SpreadPager(
     textActions: PdfTextActions,
     narration: PdfNarration?,
     tapZones: PageTapZones,
+    rightToLeft: Boolean,
 ) {
     val pagerState = rememberPagerState(initialPage = layout.spreadOf(currentPageIndex).coerceIn(0, layout.count - 1)) {
         layout.count
@@ -273,6 +277,7 @@ private fun SpreadPager(
     var pagerSize by remember { mutableStateOf(IntSize.Zero) }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentTapZones by rememberUpdatedState(tapZones)
+    val currentRightToLeft by rememberUpdatedState(rightToLeft)
     // Une page zoomée garde l'appui pour le menu : son bord n'est pas celui de l'écran.
     val onPageTap: (zoomed: Boolean) -> Unit = remember {
         { zoomed ->
@@ -281,6 +286,7 @@ private fun SpreadPager(
             } else {
                 pageTurnDeltaAtTap(
                     lastDown[0], lastDown[1], pagerSize.width.toFloat(), pagerSize.height.toFloat(), currentTapZones,
+                    currentRightToLeft,
                 )
             }
             if (delta == null) currentOnTap() else tapTurns.tryEmit(delta)
@@ -289,6 +295,7 @@ private fun SpreadPager(
 
     HorizontalPager(
         state = pagerState,
+        reverseLayout = rightToLeft,
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { pagerSize = it }
@@ -302,14 +309,15 @@ private fun SpreadPager(
     ) { spread ->
         val pages = layout.pagesOf(spread)
         Row(modifier = Modifier.fillMaxSize()) {
-            pages.forEachIndexed { position, pageIndex ->
+            // La première page lue est à droite dans un livre de droite à gauche.
+            (if (rightToLeft) pages.asReversed() else pages).forEach { pageIndex ->
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     FixedPage(
                         pageIndex = pageIndex,
                         isActivePage = spread == pagerState.currentPage,
                         colors = pageColors(pageIndex),
-                        // Une seule page porte la position dans la planche : celle de gauche.
-                        onPageOffsetChanged = if (position == 0) onPageOffsetChanged else { _ -> },
+                        // Une seule page porte la position dans la planche : la première lue.
+                        onPageOffsetChanged = if (pageIndex == pages.first()) onPageOffsetChanged else { _ -> },
                         onTap = onPageTap,
                         onLinkTapped = onLinkTapped,
                         reduceMotion = reduceMotion,

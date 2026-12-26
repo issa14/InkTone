@@ -92,6 +92,7 @@
     <string name="library_format_epub">Books</string>
     <string name="library_format_pdf">PDF</string>
     <string name="library_format_txt">Text</string>
+    <string name="library_format_cbz">Comics</string>
     <string name="library_layout">Layout</string>
     <string name="library_sort_recently_added">Date imported</string>
     <string name="library_sort_title">Title</string>

@@ -30,6 +30,7 @@ fun Publication.toEntity(): PublicationEntity = PublicationEntity(
     seriesManualOverride = seriesManualOverride,
     chapterHeadings = chapterHeadings?.toColumn(), finishedAt = finishedAt,
     cropsPdfMargins = cropsPdfMargins, pdfLayout = pdfLayout.name, showsPdfSpreads = showsPdfSpreads,
+    readsRightToLeft = readsRightToLeft,
     metadataUpdatedAt = metadataUpdatedAt, tags = tags, tagsUpdatedAt = tagsUpdatedAt,
     chosenGenres = chosenGenres?.toGenresColumn(), genresUpdatedAt = genresUpdatedAt,
     hasChosenCover = hasChosenCover,
@@ -58,6 +59,7 @@ fun PublicationEntity.toDomain(): Publication = Publication(
     // Une valeur inconnue (version future rétrogradée) retombe sur la page à page.
     pdfLayout = PdfLayout.entries.firstOrNull { it.name == pdfLayout } ?: PdfLayout.PAGED,
     showsPdfSpreads = showsPdfSpreads,
+    readsRightToLeft = readsRightToLeft,
     metadataUpdatedAt = metadataUpdatedAt,
     // Nettoyées à la lecture : une liste écrite par une version antérieure ne fait jamais planter.
     tags = Tags.normalize(tags), tagsUpdatedAt = tagsUpdatedAt,

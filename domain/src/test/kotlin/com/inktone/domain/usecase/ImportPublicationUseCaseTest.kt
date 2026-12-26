@@ -97,6 +97,38 @@ class ImportPublicationUseCaseTest {
         assertEquals("2. Des étrangers", headings?.titleAt(inChapter2))
     }
 
+    /** Une BD n'a que des images : rien à analyser ni à indexer, mais des pages et un sens de lecture. */
+    @Test
+    fun `une BD s'importe avec ses pages et son sens de lecture, sans index de recherche`() = runTest {
+        val publicationRepository = FakePublicationRepository()
+        val searchService = FakeSearchService()
+        val chapterParser = FakeChapterParser()
+        val pages = (0 until 3).map { Chapter(index = it, href = "page-$it", title = null, content = ChapterContent.Rich(emptyList())) }
+        val importPublication = ImportPublicationUseCase(
+            publicationParser = FakePublicationParser(
+                result = ParseResult.Success(
+                    documentModel = DocumentModel(chapters = pages, tableOfContents = emptyList(), resources = emptyList()),
+                    isDrmProtected = false,
+                    metadata = PublicationMetadata(readsRightToLeft = true),
+                ),
+            ),
+            publicationRepository = publicationRepository,
+            fileStorageService = FakeFileStorageService(),
+            searchService = searchService,
+            chapterParser = chapterParser,
+            currentParserVersion = 1,
+        )
+
+        val publication = (importPublication("content://fake/Tome 1.cbz") as ImportResult.Success).publication
+
+        assertEquals("Tome 1", publication.title)
+        assertEquals(com.inktone.domain.model.PublicationFormat.CBZ, publication.format)
+        assertEquals(3, publication.pageCount)
+        assertTrue(publication.readsRightToLeft)
+        assertTrue(searchService.indexedDocumentCalls.isEmpty())
+        assertEquals(null, publicationRepository.getById(publication.id)?.chapterLengths)
+    }
+
     @Test
     fun `l'import pose les longueurs de tous les chapitres`() = runTest {
         val publicationRepository = FakePublicationRepository()

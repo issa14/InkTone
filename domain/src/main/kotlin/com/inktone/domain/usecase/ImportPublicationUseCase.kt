@@ -217,7 +217,7 @@ class ImportPublicationUseCase(
                     )
                 }
                 chapterParser.invalidate(publication.id)
-            } else {
+            } else if (publication.format == PublicationFormat.TXT) {
                 searchService.indexPublication(publication.id, documentModel)
                 publicationRepository.setSearchIndexVersion(publication.id, SEARCH_INDEX_VERSION)
                 // TXT : chapitres peuplés d'emblée par son parseur.
@@ -274,7 +274,7 @@ class ImportPublicationUseCase(
             // ce champ) - derive du DocumentModel deja construit, qui
             // coincide par construction avec chapterCount pour un PDF
             // (page = chapitre, PdfPublicationParser).
-            pageCount = result.documentModel.chapters.size.takeIf { format == PublicationFormat.PDF },
+            pageCount = result.documentModel.chapters.size.takeIf { format.hasFixedPages },
             // La donnée brute reste intacte ; la forme dérivée (clé, nom affiché, statut) est
             // calculée une seule fois ici, pour que le filtre Séries n'ait qu'une clé à comparer.
             seriesName = metadata.seriesName?.trim()?.takeIf { it.isNotEmpty() },
@@ -290,6 +290,7 @@ class ImportPublicationUseCase(
             importDate = now,
             coverUri = metadata.coverUri,
             coverAspectRatio = metadata.coverAspectRatio,
+            readsRightToLeft = metadata.readsRightToLeft,
         )
     }
 
@@ -304,6 +305,7 @@ class ImportPublicationUseCase(
     private fun formatOf(fileName: String): PublicationFormat = when {
         fileName.endsWith(".txt", ignoreCase = true) -> PublicationFormat.TXT
         fileName.endsWith(".pdf", ignoreCase = true) -> PublicationFormat.PDF
+        fileName.endsWith(".cbz", ignoreCase = true) -> PublicationFormat.CBZ
         else -> PublicationFormat.EPUB
     }
 }

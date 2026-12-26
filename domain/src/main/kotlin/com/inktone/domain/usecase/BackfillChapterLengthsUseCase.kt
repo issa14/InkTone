@@ -41,7 +41,7 @@ class BackfillChapterLengthsUseCase(
                 val lengths = when (publication.format) {
                     PublicationFormat.TXT -> (publicationParser.openForReading(publication) as? ParseResult.Success)
                         ?.documentModel?.chapters?.let(ChapterLengths::of)
-                    PublicationFormat.EPUB, PublicationFormat.PDF -> null
+                    PublicationFormat.EPUB, PublicationFormat.PDF, PublicationFormat.CBZ -> null
                 }
                 when {
                     lengths == null -> pending++

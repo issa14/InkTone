@@ -487,7 +487,7 @@ fun ReaderScreen(
     val volumeKeysActive = volumeKeysDriveReading(
         enabled = state.volumeKeysTurnPages,
         readingMode = state.readingMode,
-        isPdf = state.publicationFormat == PublicationFormat.PDF,
+        isPdf = state.publicationFormat.hasFixedPages,
         isPlaying = state.isPlaying,
     )
     val pageTurnRequests = remember { kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 8) }
@@ -834,7 +834,7 @@ fun ReaderScreen(
         // Bornes du menu de sélection posées par la page PDF elle-même (image de la page).
         var pdfSelectionBounds by remember { mutableStateOf<Rect?>(null) }
         LaunchedEffect(freeSelectedRange) { if (freeSelectedRange == null) pdfSelectionBounds = null }
-        val pdfShowsImage = state.publicationFormat == PublicationFormat.PDF && state.pdfLayout != PdfLayout.TEXT
+        val pdfShowsImage = state.publicationFormat.hasFixedPages && state.pdfLayout != PdfLayout.TEXT
         val pdfShowsText = state.publicationFormat == PublicationFormat.PDF && state.pdfLayout == PdfLayout.TEXT
         val selectionBoundsInWindow = if (pdfShowsImage) {
             pdfSelectionBounds
@@ -976,7 +976,8 @@ fun ReaderScreen(
         // un PDF (chapter = null neutralise rememberChapterPaginationState,
         // deja nullable) : ce format est rendu par FixedPageContent
         // (bitmap), la pagination EPUB/TXT n'a pas de sens pour lui.
-        val isPdf = state.publicationFormat == PublicationFormat.PDF
+        // Une BD (CBZ) partage tout l'affichage du PDF, sans texte ni mode Texte.
+        val isPdf = state.publicationFormat.hasFixedPages
         val pagination = rememberChapterPaginationState(
             chapter = if (isPdf) null else state.currentChapter,
             nextChapter = if (isPdf) null else state.chapters.getOrNull(state.currentChapterIndex + 1),
@@ -1094,7 +1095,7 @@ fun ReaderScreen(
                     haptics.confirm()
                     viewModel.onIntent(ReaderIntent.ToggleBookmarkOnPage(currentPageSentences()))
                 },
-                onSearch = { chrome.keepHudVisible(); onSearchClick() },
+                onSearch = { chrome.keepHudVisible(); onSearchClick() }.takeIf { state.publicationFormat.canHaveText },
             )
         }
 
@@ -1416,6 +1417,7 @@ fun ReaderScreen(
                     cropsMargins = state.cropsPdfMargins,
                     continuous = state.pdfLayout == PdfLayout.CONTINUOUS,
                     spreads = state.showsPdfSpreads,
+                    rightToLeft = state.pagesRightToLeft,
                     pageLinks = viewModel::pdfPageLinks,
                     marksInput = PdfTextMarksInput(
                         selectionPage = state.currentChapterIndex,
@@ -2214,7 +2216,10 @@ SelectionActionPopup(
                 onStatusLineShowsClockChange = { enabled -> viewModel.onIntent(ReaderIntent.SetStatusLineShowsClock(enabled)) },
                 brightness = state.readerBrightness,
                 onBrightnessChange = { value -> viewModel.onIntent(ReaderIntent.SetReaderBrightness(value)) },
-                showPdfInversion = isPdf,
+                showPdfInversion = state.publicationFormat == PublicationFormat.PDF,
+                pdfLayouts = if (state.publicationFormat.canHaveText) PdfLayout.entries else listOf(PdfLayout.PAGED, PdfLayout.CONTINUOUS),
+                pagesRightToLeft = state.pagesRightToLeft,
+                onPagesRightToLeftChange = { rightToLeft -> viewModel.onIntent(ReaderIntent.SetPagesRightToLeft(rightToLeft)) },
                 showPdfMargins = isPdf,
                 pdfLayout = state.pdfLayout,
                 // Un PDF sans texte n'a rien à montrer en mode Texte.
@@ -2222,6 +2227,7 @@ SelectionActionPopup(
                 showsPdfSpreads = state.showsPdfSpreads,
                 onPdfSpreadsChange = { shows -> viewModel.onIntent(ReaderIntent.SetPdfSpreads(shows)) },
                 showTextSettings = !isPdf || state.pdfLayout == PdfLayout.TEXT,
+                isFixedPage = isPdf,
                 onPdfLayoutChange = { layout -> viewModel.onIntent(ReaderIntent.SetPdfLayout(layout)) },
                 cropsPdfMargins = state.cropsPdfMargins,
                 onPdfMarginsCroppedChange = { cropped -> viewModel.onIntent(ReaderIntent.SetPdfMarginsCropped(cropped)) },

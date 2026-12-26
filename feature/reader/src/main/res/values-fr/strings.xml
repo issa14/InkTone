@@ -51,6 +51,8 @@
     <string name="appearance_pdf_margins_cropped">Rognées</string>
     <string name="appearance_spreads">Double page en paysage</string>
     <string name="appearance_spreads_supporting">Deux pages côte à côte, couverture seule</string>
+    <string name="appearance_right_to_left">Lire de droite à gauche</string>
+    <string name="appearance_right_to_left_supporting">Sens de lecture des mangas</string>
     <string name="appearance_book_specific">Pour ce livre uniquement</string>
     <string name="appearance_book_specific_supporting">Taille et thème propres à ce livre</string>
     <string name="appearance_section_page">Page</string>

@@ -29,6 +29,9 @@ interface PublicationRepository {
     suspend fun setLanguage(id: String, language: String)
     suspend fun setCropsPdfMargins(id: String, cropsMargins: Boolean)
     suspend fun setShowsPdfSpreads(id: String, showsSpreads: Boolean)
+
+    /** Sens de lecture des pages fixes de ce livre. */
+    suspend fun setReadsRightToLeft(id: String, rightToLeft: Boolean)
     suspend fun setPdfLayout(id: String, layout: com.inktone.domain.model.PdfLayout)
     suspend fun setLastOpened(id: String, lastOpened: Long)
 

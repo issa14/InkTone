@@ -54,12 +54,12 @@ découlent pour la plupart.
 ### Formats
 
 `detectPublicationFormat` (`domain/model/PublicationFormatDetection.kt`) et le
-filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
+filtre « Ouvrir avec » du manifeste connaissent EPUB, PDF, TXT et CBZ.
 
 - **MOBI et AZW3 sans DRM** : les anciennes bibliothèques Kindle ; Moon+,
   ReadEra et KOReader les ouvrent.
-- **Bandes dessinées CBZ et CBR** : lecture image par image, double page,
-  sens de lecture.
+- **Bandes dessinées CBR** (archives RAR) : refusées à l'import, y compris sous
+  l'extension `.cbz` ; il faudrait un décodeur RAR.
 - **Autres formats texte** : FB2, DOCX, HTML, Markdown, RTF.
 
 ### Réglages de lecture

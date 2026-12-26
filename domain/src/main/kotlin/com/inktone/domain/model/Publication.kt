@@ -2,7 +2,21 @@ package com.inktone.domain.model
 
 import com.inktone.domain.valueobject.ContentLanguage
 
-enum class PublicationFormat { EPUB, TXT, PDF }
+enum class PublicationFormat {
+    EPUB,
+    TXT,
+    PDF,
+
+    /** Bande dessinée : archive ZIP d'images, une par page. */
+    CBZ,
+    ;
+
+    /** Pages dessinées une fois pour toutes, affichées telles quelles : page = chapitre, sans recomposition. */
+    val hasFixedPages: Boolean get() = this == PDF || this == CBZ
+
+    /** Le livre peut porter du texte : recherche, dictionnaire et narration ont un objet. */
+    val canHaveText: Boolean get() = this != CBZ
+}
 
 /** Disposition des pages d'un PDF à l'écran. */
 enum class PdfLayout {
@@ -117,6 +131,8 @@ data class Publication(
     val pdfLayout: PdfLayout = PdfLayout.PAGED,
     /** PDF en mode Page : deux pages côte à côte en paysage, choix propre à ce livre. */
     val showsPdfSpreads: Boolean = false,
+    /** Pages fixes tournées de droite à gauche (manga), choix propre à ce livre. */
+    val readsRightToLeft: Boolean = false,
     /**
      * Date (ms) de la dernière édition du titre ou des auteurs par l'utilisateur ; `null` = jamais
      * édité. Arbitre la propagation de ces métadonnées entre appareils (dernier écrit gagne).

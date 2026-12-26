@@ -1,6 +1,7 @@
 package com.inktone.domain.usecase
 
 import com.inktone.domain.model.PublicationFormat
+import com.inktone.domain.model.fileExtension
 import com.inktone.domain.repository.PublicationRepository
 import com.inktone.domain.service.FileStorageService
 import kotlinx.coroutines.flow.first
@@ -83,11 +84,7 @@ class ExportLibraryUseCase(
     }
 
     private fun uniqueEntryName(title: String, format: PublicationFormat, usedNames: MutableSet<String>): String {
-        val extension = when (format) {
-            PublicationFormat.EPUB -> "epub"
-            PublicationFormat.TXT -> "txt"
-            PublicationFormat.PDF -> "pdf"
-        }
+        val extension = format.fileExtension
         val sanitizedTitle = title.replace(Regex("""[/\\:*?"<>|]"""), "_").ifBlank { "publication" }
         var candidate = "$sanitizedTitle.$extension"
         var suffix = 1

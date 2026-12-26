@@ -29,6 +29,7 @@ class CompositePublicationParserPdfTest {
             readiumParser = ReadiumPublicationParser(context, CoverStorage(context)),
             txtParser = TxtPublicationParser(fileStorageService),
             pdfParser = PdfPublicationParser(fileStorageService, CoverStorage(context)),
+            comicParser = ComicPublicationParser(fileStorageService, CoverStorage(context)),
             fileStorageService = fileStorageService,
         )
 
