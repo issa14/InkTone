@@ -119,7 +119,7 @@ class PdfChapterParser @Inject constructor(
                 runCatching { toClose.pdf.close() }
             }
         }
-        fileUris.remove(publicationId)
+        // L'adresse reste connue, comme dans [ReadiumPublicationRegistry.release].
     }
 
     /** Appelé uniquement depuis [pdfiumDispatcher]. */

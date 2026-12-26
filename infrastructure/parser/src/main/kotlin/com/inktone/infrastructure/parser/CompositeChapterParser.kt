@@ -6,7 +6,6 @@ import com.inktone.domain.model.ChapterOpening
 import com.inktone.domain.service.ChapterParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,11 +26,7 @@ class CompositeChapterParser @Inject constructor(
     private val pdfChapterParser: PdfChapterParser,
 ) : ChapterParser {
 
-    /** Publications enregistrées, pour ne relayer `invalidate` qu'aux concernés. */
-    private val registered = ConcurrentHashMap<String, Unit>()
-
     override fun registerPublication(publicationId: String, fileUri: String, language: ContentLanguage) {
-        registered[publicationId] = Unit
         // Enregistré des DEUX côtés : le format n'est pas connu ici, et
         // chaque délégué ne fait qu'un `put` en mémoire — aucun fichier
         // n'est ouvert avant la première page réellement demandée.
@@ -55,7 +50,6 @@ class CompositeChapterParser @Inject constructor(
         if (chapterHrefs.any { pageIndexOf(it) != null }) emptyList() else epubChapterParser.readOpenings(publicationId, chapterHrefs)
 
     override fun invalidate(publicationId: String) {
-        if (registered.remove(publicationId) == null) return
         epubChapterParser.invalidate(publicationId)
         pdfChapterParser.invalidate(publicationId)
     }

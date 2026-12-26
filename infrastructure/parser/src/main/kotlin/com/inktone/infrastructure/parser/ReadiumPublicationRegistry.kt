@@ -92,10 +92,12 @@ class ReadiumPublicationRegistry @Inject constructor(
         }
     }
 
-    /** Ferme la [Publication] et oublie le mapping pour `publicationId`. Idempotent. */
+    /**
+     * Ferme la [Publication]. Son adresse reste connue : l'import libère le livre en finissant,
+     * alors qu'un Lecteur peut déjà l'avoir ouvert ; l'accès suivant le rouvre. Idempotent.
+     */
     fun release(publicationId: String) {
         openPublications.remove(publicationId)?.close()
-        publicationFiles.remove(publicationId)
     }
 
     /**
