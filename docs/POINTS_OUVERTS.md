@@ -13,8 +13,6 @@ Ordre de traitement proposé : **P0**, prérequis de publication ; **P1**,
 fiabilité du parcours de lecture ; **P2**, capacités utiles du lecteur et de la
 bibliothèque ; **P3**, extensions non bloquantes.
 
-1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
-   traiter comme un livre recomposable.
 8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
 10. **P3 — Le reste des manques**, selon l'usage : formats, rendu, annotations,
     liseuses à encre électronique.
@@ -46,7 +44,8 @@ découlent pour la plupart.
   (`writing-mode`) n'a aucun rendu : Compose ne met pas de texte en colonnes
   verticales, il faudrait un moteur à part. Hors de la cible francophone.
 - **EPUB à mise en page fixe** (`pre-paginated`, ex. « Gagner aux échecs ») :
-  affiché comme un livre recomposable ; il faudrait des pages fixes, soit un
+  affiché comme un livre recomposable. Écarté par Issa le 2026-12-26,
+  à ne pas reprendre sans sa demande : il faudrait des pages fixes, soit un
   second moteur de rendu (WebView par page ou navigateur Readium), sans
   narration synchronisée ni annotations : 2 à 4 semaines au moins. L'import
   les reconnaît déjà et prévient d'un rendu recomposé
