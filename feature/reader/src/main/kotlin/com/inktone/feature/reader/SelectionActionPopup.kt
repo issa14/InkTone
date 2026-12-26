@@ -122,6 +122,10 @@ fun SelectionActionPopup(
     onAssistantAppChosen: (String) -> Unit = {},
     // `null` : le livre n'a rien de narrable, ou la recherche n'est pas offerte ici.
     onReadAloud: (() -> Unit)? = null,
+    // Un dictionnaire hors ligne est installé : « Définir » répond dans le livre.
+    onDefineOffline: ((String) -> Unit)? = null,
+    // Ouvre le catalogue de dictionnaires ; proposé tant qu'aucun n'est installé.
+    onDownloadDictionary: (() -> Unit)? = null,
     onSearchInBook: (() -> Unit)? = null,
     // Ouvre la feuille de partage (image ou texte) ; `null` : partage du texte, directement.
     onShare: ((text: String, message: String) -> Unit)? = null,
@@ -144,7 +148,9 @@ fun SelectionActionPopup(
     }
     // Une application retenue puis désinstallée ne se lance plus : on la fait choisir à nouveau.
     val define: () -> Unit = {
-        if (dictionaryApp != null && launchDictionary(context, dictionaryApp, term)) {
+        if (onDefineOffline != null) {
+            onDefineOffline(term)
+        } else if (dictionaryApp != null && launchDictionary(context, dictionaryApp, term)) {
             onDismiss()
         } else {
             mode = SelectionPopupMode.DICTIONARY_PICKER
@@ -284,9 +290,10 @@ fun SelectionActionPopup(
                         PopupActionButton(icon = AppSymbol.Search, label = stringResource(R.string.selection_search_in_book), onClick = onSearchInBook)
                     }
                     // Le choix fait à la première utilisation se change ici, sans détour par les Réglages.
-                    if (dictionaryApp != null && isDefinable(selectedText)) {
+                    // Avec un dictionnaire hors ligne, c'est aussi le chemin vers une autre application.
+                    if ((dictionaryApp != null || onDefineOffline != null) && isDefinable(selectedText)) {
                         TextButton(onClick = { mode = SelectionPopupMode.DICTIONARY_PICKER }) {
-                            Text(stringResource(R.string.selection_change_dictionary))
+                            Text(stringResource(if (onDefineOffline != null) R.string.dictionary_open_other_app else R.string.selection_change_dictionary))
                         }
                     }
                     if (assistantApp != null) {
@@ -310,6 +317,7 @@ fun SelectionActionPopup(
                         if (launchDictionary(context, app.component, term)) onDismiss()
                     },
                     onBack = { mode = SelectionPopupMode.ACTIONS },
+                    onDownload = onDownloadDictionary,
                 )
 
                 SelectionPopupMode.ASSISTANT_PICKER -> TextAppPicker(
@@ -354,6 +362,7 @@ private fun TextAppPicker(
     selected: String?,
     onPick: (TextApp) -> Unit,
     onBack: () -> Unit,
+    onDownload: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.padding(InkToneSpacing.sm).width(popupContentWidth(InkToneSpacing.sm))) {
         Text(
@@ -361,7 +370,7 @@ private fun TextAppPicker(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(horizontal = InkToneSpacing.sm, vertical = InkToneSpacing.xs),
         )
-        if (apps.isEmpty()) {
+        if (apps.isEmpty() && onDownload == null) {
             Text(
                 emptyMessage,
                 style = MaterialTheme.typography.bodyMedium,
@@ -394,6 +403,12 @@ private fun TextAppPicker(
                         AppIcon(AppSymbol.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
+            }
+        }
+        if (onDownload != null) {
+            TextButton(onClick = onDownload) {
+                AppIcon(AppSymbol.Download, contentDescription = null, modifier = Modifier.padding(end = InkToneSpacing.xs))
+                Text(stringResource(R.string.dictionary_download))
             }
         }
         TextButton(onClick = onBack) {

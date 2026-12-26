@@ -246,4 +246,9 @@
     <string name="narration_voice_not_responding">La voix ne répond plus : narration arrêtée.</string>
     <!-- Texte d'un PDF -->
     <string name="pdf_textless_page">Page sans texte</string>
+    <!-- Dictionnaire hors ligne -->
+    <string name="dictionary_not_found">Ce mot n\'est dans aucun de vos dictionnaires.</string>
+    <string name="dictionary_download">Télécharger un dictionnaire hors ligne</string>
+    <string name="dictionary_previous_word">Revenir au mot précédent</string>
+    <string name="dictionary_open_other_app">Chercher dans une autre application</string>
 </resources>

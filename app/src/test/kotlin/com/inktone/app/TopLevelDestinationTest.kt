@@ -37,7 +37,7 @@ class TopLevelDestinationTest {
     @Test
     fun les_ecrans_de_tache_ouverts_depuis_plus_n_ont_pas_de_barre() {
         listOf(
-            SettingsRoute::class, PronunciationRulesRoute::class, ThemeGalleryRoute::class,
+            SettingsRoute::class, PronunciationRulesRoute::class, DictionariesRoute::class, DictionaryCatalogRoute::class, ThemeGalleryRoute::class,
             ThemeStudioRoute::class, SyncRoute::class, OpdsRoute::class, AboutRoute::class,
             ReadingJournalRoute::class,
         ).forEach { assertFalse(it.simpleName, it in allRoutes) }

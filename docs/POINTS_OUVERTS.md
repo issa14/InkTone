@@ -16,7 +16,6 @@ bibliothèque ; **P3**, extensions non bloquantes.
 1. **P1 — EPUB à mise en page fixe** : préserver sa pagination au lieu de le
    traiter comme un livre recomposable.
 8. **P2 — Android Auto et montre** : catalogue à parcourir sur la session Media3.
-9. **P2 — Dictionnaire hors ligne en fenêtre.**
 10. **P3 — Le reste des manques**, selon l'usage : formats, rendu, annotations,
     liseuses à encre électronique.
 
@@ -78,13 +77,12 @@ filtre « Ouvrir avec » du manifeste ne connaissent qu'EPUB, PDF et TXT.
 
 ### Dictionnaire et traduction
 
-- **Dictionnaire hors ligne en fenêtre** : « Définir » envoie le mot à une
-  autre app (`ACTION_PROCESS_TEXT`, `selection/SelectionTextApps.kt`) et quitte
-  le livre. Kindle, Apple Books, KOReader et Moon+ montrent la définition dans
-  une fenêtre, sans réseau. Piste : dictionnaires StarDict, Wiktionnaire
-  français en premier.
-- **Wikipédia et traduction dans le livre** : mêmes renvois vers une autre app,
-  sans aperçu en fenêtre.
+- **Dictionnaire français de définitions à télécharger** : FreeDict, seule source
+  proposée (`FreeDictCatalog`), n'a que des dictionnaires bilingues ; un
+  dictionnaire français-français s'ajoute encore par fichier.
+- **Wikipédia et traduction dans le livre** : renvois vers une autre app
+  (`ACTION_PROCESS_TEXT`, `selection/SelectionTextApps.kt`), sans aperçu en
+  fenêtre.
 - **Carnet de vocabulaire** : les mots cherchés ne sont pas retenus (Kindle,
   « Vocabulary Builder »).
 

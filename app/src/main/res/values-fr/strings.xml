@@ -25,4 +25,6 @@
     <!-- Recherche (glossaire) -->
     <string name="search_title_books">Rechercher dans les livres</string>
     <string name="search_title_this_book">Rechercher dans ce livre</string>
+    <string name="dictionaries_title">Dictionnaires</string>
+    <string name="dictionary_catalog_title">Télécharger un dictionnaire</string>
 </resources>

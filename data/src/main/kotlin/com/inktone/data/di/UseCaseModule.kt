@@ -4,6 +4,9 @@ import com.inktone.domain.usecase.ApplyOnlineMetadataUseCase
 import com.inktone.domain.usecase.FindOnlineMetadataUseCase
 import com.inktone.domain.service.RemoteImageDownloader
 import com.inktone.domain.service.OnlineMetadataSource
+import com.inktone.domain.service.OnlineDictionaryCatalog
+import com.inktone.domain.repository.DictionaryRepository
+import com.inktone.domain.usecase.InstallOnlineDictionaryUseCase
 import com.inktone.domain.usecase.StopWatchingFolderUseCase
 import com.inktone.domain.usecase.WatchFolderUseCase
 import com.inktone.domain.usecase.ScanWatchedFolderUseCase
@@ -200,6 +203,12 @@ object UseCaseModule {
         readingStateRepository: ReadingStateRepository,
         conflictQueueRepository: ConflictQueueRepository,
     ): ResolvePositionConflictUseCase = ResolvePositionConflictUseCase(readingStateRepository, conflictQueueRepository)
+
+    @Provides
+    fun provideInstallOnlineDictionaryUseCase(
+        catalog: OnlineDictionaryCatalog,
+        repository: DictionaryRepository,
+    ): InstallOnlineDictionaryUseCase = InstallOnlineDictionaryUseCase(catalog, repository)
 
     @Provides
     fun provideFindOnlineMetadataUseCase(

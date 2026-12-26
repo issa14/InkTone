@@ -17,6 +17,7 @@ import com.inktone.domain.model.Chapter
 import com.inktone.domain.model.ChapterLengths
 import com.inktone.domain.model.EffectiveReadingSettings
 import com.inktone.domain.model.FontFamily
+import com.inktone.domain.model.DictionaryEntry
 import com.inktone.domain.model.ImportedFont
 import com.inktone.domain.model.PdfLayout
 import com.inktone.domain.model.PublicationFormat
@@ -139,6 +140,10 @@ data class ReaderUiState(
     val narrationError: UiText? = null,
     /** Texte de la note de bas de page affichée en fenêtre (audit UX D15), ou null. */
     val footnote: String? = null,
+    /** Au moins un dictionnaire hors ligne : « Définir » répond dans le livre. */
+    val hasOfflineDictionary: Boolean = false,
+    /** Mot affiché par la feuille du dictionnaire, ou null. */
+    val dictionaryLookup: DictionaryLookup? = null,
     /** Normal, ou Détour : la position affichée n'est pas écrite (lot Détour, `ReadingNavigationReducer`). */
     val navigationMode: NavigationMode = NavigationMode.Normal,
     // B.1 — Mode de lecture actif (scroll vertical ou paginé horizontal).
@@ -460,6 +465,10 @@ sealed interface ReaderIntent {
     data class OpenLink(val chapterIndex: Int, val fragment: String?) : ReaderIntent
     data class OpenFootnote(val path: String, val fragment: String) : ReaderIntent
     data object DismissFootnote : ReaderIntent
+    /** Cherche [term] dans les dictionnaires hors ligne ; depuis un article ouvert, garde le mot quitté. */
+    data class LookUpWord(val term: String) : ReaderIntent
+    data object PreviousDictionaryWord : ReaderIntent
+    data object CloseDictionary : ReaderIntent
     data object ToggleToc : ReaderIntent
     data object PlayCurrentSentence : ReaderIntent
     data object Pause : ReaderIntent
@@ -814,3 +823,15 @@ internal fun Chapter.sentenceAtOffset(offset: Int): Pair<Int, Int>? {
     val sentence = sentences.firstOrNull { offset <= it.endOffset } ?: return null
     return sentence.index to maxOf(offset, sentence.startOffset)
 }
+
+/**
+ * Recherche affichée par la feuille du dictionnaire.
+ *
+ * @param entries articles trouvés ; `null` pendant la recherche, vide si aucun dictionnaire ne connaît le mot.
+ * @param previousTerms mots quittés en suivant un renvoi, le plus récent en dernier.
+ */
+data class DictionaryLookup(
+    val term: String,
+    val entries: List<DictionaryEntry>? = null,
+    val previousTerms: List<String> = emptyList(),
+)

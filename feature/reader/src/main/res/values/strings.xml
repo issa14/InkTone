@@ -246,4 +246,9 @@
     <string name="narration_voice_not_responding">The voice is not responding: narration stopped.</string>
     <!-- Texte d'un PDF -->
     <string name="pdf_textless_page">Page without text</string>
+    <!-- Dictionnaire hors ligne -->
+    <string name="dictionary_not_found">This word isn\'t in any of your dictionaries.</string>
+    <string name="dictionary_download">Download an offline dictionary</string>
+    <string name="dictionary_previous_word">Back to the previous word</string>
+    <string name="dictionary_open_other_app">Look up in another app</string>
 </resources>

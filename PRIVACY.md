@@ -1,6 +1,6 @@
 # Politique de confidentialité — InkTone
 
-**Dernière mise à jour : 19 décembre 2026**
+**Dernière mise à jour : 26 décembre 2026**
 
 InkTone est un lecteur d'ebooks avec synthèse vocale, conçu pour fonctionner
 sans connexion. Ce document décrit précisément ce que l'application collecte,
@@ -140,7 +140,14 @@ demandez l'installation, il télécharge l'APK depuis GitHub. Aucune donnée
 personnelle n'accompagne ces requêtes. La version du Play Store ne contient pas
 cette fonction.
 
-### 3.6 Rapports de plantage
+### 3.6 Dictionnaires à télécharger
+
+Quand vous ouvrez la liste des dictionnaires à télécharger, InkTone la lit sur
+`freedict.org`, puis télécharge depuis `download.freedict.org` ceux que vous
+choisissez. Aucune donnée personnelle n'accompagne ces requêtes. Les mots que
+vous cherchez ensuite ne quittent pas le téléphone.
+
+### 3.7 Rapports de plantage
 
 InkTone n'envoie aucun rapport de plantage et n'embarque aucun outil d'analyse.
 Si vous avez installé l'application depuis le Play Store et autorisé Android à
@@ -164,7 +171,7 @@ nulle part.
 
 | Permission | Pourquoi |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix, synchroniser, consulter un catalogue OPDS ou, hors Play Store, utiliser Edge-TTS |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | télécharger une voix ou un dictionnaire, synchroniser, consulter un catalogue OPDS ou, hors Play Store, utiliser Edge-TTS |
 | `REQUEST_INSTALL_PACKAGES` (hors Play Store) | installer une mise à jour que vous avez demandée |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | poursuivre la narration écran éteint |
 | `FOREGROUND_SERVICE_DATA_SYNC` | poursuivre le téléchargement et l'installation d'une voix hors de l'application |

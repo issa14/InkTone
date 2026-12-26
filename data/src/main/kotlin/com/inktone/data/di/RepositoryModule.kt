@@ -1,7 +1,9 @@
 package com.inktone.data.di
 
+import com.inktone.data.dictionary.FreeDictCatalog
 import com.inktone.data.metadata.HttpRemoteImageDownloader
 import com.inktone.data.metadata.OpenLibraryMetadataSource
+import com.inktone.domain.service.OnlineDictionaryCatalog
 import com.inktone.domain.service.OnlineMetadataSource
 import com.inktone.domain.service.RemoteImageDownloader
 import android.content.Context
@@ -74,6 +76,7 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun bindBookmarkRepository(impl: RoomBookmarkRepository): BookmarkRepository
     @Binds @Singleton abstract fun bindFreeNoteRepository(impl: RoomFreeNoteRepository): FreeNoteRepository
     @Binds @Singleton abstract fun bindWatchedFolderRepository(impl: RoomWatchedFolderRepository): WatchedFolderRepository
+    @Binds @Singleton abstract fun bindOnlineDictionaryCatalog(impl: FreeDictCatalog): OnlineDictionaryCatalog
     @Binds @Singleton abstract fun bindOnlineMetadataSource(impl: OpenLibraryMetadataSource): OnlineMetadataSource
     @Binds @Singleton abstract fun bindRemoteImageDownloader(impl: HttpRemoteImageDownloader): RemoteImageDownloader
     @Binds @Singleton abstract fun bindSyncTombstoneRepository(impl: RoomSyncTombstoneRepository): SyncTombstoneRepository

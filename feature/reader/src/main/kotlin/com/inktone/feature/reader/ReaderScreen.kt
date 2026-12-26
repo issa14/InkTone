@@ -178,6 +178,7 @@ import com.inktone.feature.reader.rendering.BookBlockItem
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
 import com.inktone.feature.reader.rendering.EpubImageFetcher
 import com.inktone.feature.reader.rendering.EpubImageKeyer
+import com.inktone.feature.reader.selection.launchDictionary
 import com.inktone.feature.reader.selection.LocalVisibleTextRegistry
 import com.inktone.feature.reader.selection.SelectionHandlesOverlay
 import com.inktone.feature.reader.selection.VisibleTextRegistry
@@ -264,6 +265,7 @@ fun ReaderScreen(
     onSearchText: (String) -> Unit = {},
     onBack: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
+    onOpenDictionaryCatalog: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     /** Réglages ouverts sur la carte de la voix neuronale (audit UX A7). */
     /** Reçoit le code de la langue de la voix proposée (`fr`, `en`). */
@@ -1862,6 +1864,22 @@ SelectionActionPopup(
                 },
                 dictionaryApp = state.dictionaryApps[state.contentLanguage],
                 assistantApp = state.assistantApp,
+                onDefineOffline = if (state.hasOfflineDictionary) {
+                    { term ->
+                        clearSelectionAndPopup()
+                        viewModel.onIntent(ReaderIntent.LookUpWord(term))
+                    }
+                } else {
+                    null
+                },
+                onDownloadDictionary = if (state.hasOfflineDictionary) {
+                    null
+                } else {
+                    {
+                        clearSelectionAndPopup()
+                        onOpenDictionaryCatalog()
+                    }
+                },
                 onDictionaryAppChosen = { component ->
                     viewModel.onIntent(ReaderIntent.ChooseDictionaryApp(state.contentLanguage, component))
                 },
@@ -2520,6 +2538,20 @@ SelectionActionPopup(
                     androidx.compose.material3.TextButton(onClick = { viewModel.onIntent(ReaderIntent.DismissFootnote) }) {
                         Text(stringResource(R.string.reader_close))
                     }
+                },
+            )
+        }
+        state.dictionaryLookup?.let { lookup ->
+            val externalDictionary = state.dictionaryApps[state.contentLanguage]
+            DictionarySheet(
+                lookup = lookup,
+                onLookUp = { viewModel.onIntent(ReaderIntent.LookUpWord(it)) },
+                onBack = { viewModel.onIntent(ReaderIntent.PreviousDictionaryWord) },
+                onDismiss = { viewModel.onIntent(ReaderIntent.CloseDictionary) },
+                onOpenExternal = externalDictionary?.let { app -> { launchDictionary(context, app, lookup.term) } },
+                onDownload = {
+                    viewModel.onIntent(ReaderIntent.CloseDictionary)
+                    onOpenDictionaryCatalog()
                 },
             )
         }

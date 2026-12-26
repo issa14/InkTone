@@ -97,6 +97,8 @@ import com.inktone.feature.reader.ReaderScreen
 import com.inktone.feature.reader.ReaderViewModel
 import com.inktone.feature.search.SearchScreen
 import com.inktone.feature.settings.AboutViewModel
+import com.inktone.feature.settings.DictionariesScreen
+import com.inktone.feature.settings.DictionaryCatalogScreen
 import com.inktone.feature.settings.PronunciationRulesScreen
 import com.inktone.feature.settings.SettingsScreen
 import com.inktone.feature.settings.PlusScreen
@@ -408,6 +410,7 @@ fun InkToneNavHost(
                 onSearchText = { query -> navController.navigate(SearchRoute(publicationId = route.publicationId, query = query)) },
                 onBack = { navController.leaveReader() },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
+                onOpenDictionaryCatalog = { navController.navigate(DictionaryCatalogRoute) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 // Cible de la transition de CET écran : `Visible` dès sa
                 // première frame, `PostExit` dès le DÉBUT d'une transition
@@ -494,6 +497,7 @@ fun InkToneNavHost(
                 },
                 onOpenPronunciationRules = { navController.navigate(PronunciationRulesRoute) },
                 onOpenThemes = { navController.navigate(ThemeGalleryRoute) },
+                onOpenDictionaries = { navController.navigate(DictionariesRoute) },
             )
 
             if (isExportPasswordDialogVisible) {
@@ -587,6 +591,16 @@ fun InkToneNavHost(
         composable<PronunciationRulesRoute> {
             BackScaffold(title = stringResource(R.string.pronunciation_title), onBack = navController::popBackStack) {
                 PronunciationRulesScreen()
+            }
+        }
+        composable<DictionariesRoute> {
+            BackScaffold(title = stringResource(R.string.dictionaries_title), onBack = navController::popBackStack) {
+                DictionariesScreen(onOpenCatalog = { navController.navigate(DictionaryCatalogRoute) })
+            }
+        }
+        composable<DictionaryCatalogRoute> {
+            BackScaffold(title = stringResource(R.string.dictionary_catalog_title), onBack = navController::popBackStack) {
+                DictionaryCatalogScreen()
             }
         }
         composable<PlusRoute> {

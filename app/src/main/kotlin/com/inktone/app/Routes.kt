@@ -76,6 +76,14 @@ data class WebCatalogRoute(val catalogId: String)
 @Serializable
 object PronunciationRulesRoute
 
+/** Dictionnaires hors ligne, ouverts depuis les Réglages. */
+@Serializable
+object DictionariesRoute
+
+/** Dictionnaires libres à télécharger, ouverts depuis les dictionnaires. */
+@Serializable
+object DictionaryCatalogRoute
+
 @Serializable
 object StatisticsRoute
 

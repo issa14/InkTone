@@ -48,6 +48,9 @@ import com.inktone.domain.model.UserPreferences
 import com.inktone.domain.model.VoiceProfile
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
+import com.inktone.domain.model.dictionaryLookupForms
+import com.inktone.domain.repository.DictionaryRepository
+import com.inktone.domain.repository.EmptyDictionaryRepository
 import com.inktone.domain.repository.EmptyImportedFontRepository
 import com.inktone.domain.repository.ImportedFontRepository
 import com.inktone.domain.repository.PreferencesRepository
@@ -176,6 +179,7 @@ class ReaderViewModel @Inject constructor(
     // route est déjà appliquée (lot Détour, décision 9).
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     private val importedFontRepository: ImportedFontRepository = EmptyImportedFontRepository,
+    private val dictionaryRepository: DictionaryRepository = EmptyDictionaryRepository,
 ) : ViewModel() {
 
     /** Sérialise les réécritures du profil vocal actif (audit UX D67). */
@@ -200,6 +204,12 @@ class ReaderViewModel @Inject constructor(
         // effectiveSettings : observation continue, independante de toute
         // publication ouverte (meme principe que ImportProgressObserver
         // dans LibraryViewModel).
+        viewModelScope.launch {
+            dictionaryRepository.observe().collect { dictionaries ->
+                _state.value = _state.value.copy(hasOfflineDictionary = dictionaries.isNotEmpty())
+            }
+        }
+
         viewModelScope.launch {
             importedFontRepository.observe().collect { fonts ->
                 _state.value = _state.value.copy(importedFonts = fonts)
@@ -460,6 +470,16 @@ class ReaderViewModel @Inject constructor(
             }
             is ReaderIntent.OpenFootnote -> openFootnote(intent.path, intent.fragment)
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
+            is ReaderIntent.LookUpWord -> _state.value.dictionaryLookup.let { current ->
+                lookUpWord(intent.term, previousTerms = current?.let { it.previousTerms + it.term }.orEmpty())
+            }
+            ReaderIntent.PreviousDictionaryWord -> _state.value.dictionaryLookup?.previousTerms?.let { terms ->
+                if (terms.isNotEmpty()) lookUpWord(terms.last(), previousTerms = terms.dropLast(1))
+            }
+            ReaderIntent.CloseDictionary -> {
+                dictionaryJob?.cancel()
+                _state.value = _state.value.copy(dictionaryLookup = null)
+            }
             is ReaderIntent.ToggleToc -> _state.value = _state.value.copy(isTocVisible = !_state.value.isTocVisible)
             is ReaderIntent.PlayCurrentSentence -> requestNarration()
             is ReaderIntent.Pause -> {
@@ -1170,6 +1190,7 @@ class ReaderViewModel @Inject constructor(
                         effectiveSettings = effectiveSettings,
                         resolvedTheme = resolvedTheme,
                         importedFonts = _state.value.importedFonts,
+                        hasOfflineDictionary = _state.value.hasOfflineDictionary,
                         // B.1 — restaure le mode de lecture persisté
                         readingMode = if (prefs.readingMode == "PAGED") ReadingMode.PAGED else ReadingMode.SCROLL,
                         currentOverrides = restored?.overrides,
@@ -2443,6 +2464,19 @@ class ReaderViewModel @Inject constructor(
                 .onFailure {
                     _effects.send(ReaderEffect.FontImportMessage(UiText(R.string.appearance_font_import_error)))
                 }
+        }
+    }
+
+    private var dictionaryJob: Job? = null
+
+    private fun lookUpWord(term: String, previousTerms: List<String>) {
+        val word = term.trim()
+        if (word.isEmpty()) return
+        dictionaryJob?.cancel()
+        _state.value = _state.value.copy(dictionaryLookup = DictionaryLookup(word, previousTerms = previousTerms))
+        dictionaryJob = viewModelScope.launch {
+            val entries = dictionaryRepository.lookup(dictionaryLookupForms(word, _state.value.contentLanguage))
+            _state.value = _state.value.copy(dictionaryLookup = _state.value.dictionaryLookup?.copy(entries = entries))
         }
     }
 

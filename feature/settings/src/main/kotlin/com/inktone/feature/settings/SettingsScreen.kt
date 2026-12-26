@@ -114,6 +114,7 @@ fun SettingsScreen(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
+    onOpenDictionaries: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val watchedFolder by watchedFolderViewModel.state.collectAsStateWithLifecycle()
@@ -159,6 +160,7 @@ fun SettingsScreen(
                 onImportData = onImportData,
                 onOpenPronunciationRules = onOpenPronunciationRules,
                 onOpenThemes = onOpenThemes,
+                onOpenDictionaries = onOpenDictionaries,
             )
         }
     }
@@ -195,6 +197,7 @@ internal fun SettingsContent(
     onImportData: () -> Unit = {},
     onOpenPronunciationRules: () -> Unit = {},
     onOpenThemes: () -> Unit = {},
+    onOpenDictionaries: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val resources = LocalContext.current.resources
@@ -391,6 +394,7 @@ internal fun SettingsContent(
                 value = durationText(preferences.dailyGoalMinutes.toLong()).resolve(),
                 onClick = { showGoalPicker = true },
             )
+            DestinationRow(stringResource(R.string.settings_dictionaries), AppSymbol.Dictionary, onOpenDictionaries)
             // Le repos oculaire se règle au seul Lecteur, panneau Minuteur, là
             // où l'on en a besoin : deux endroits, deux libellés (audit UI P2-16).
         }

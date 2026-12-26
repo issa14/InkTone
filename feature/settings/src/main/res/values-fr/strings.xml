@@ -254,4 +254,31 @@
     <string name="settings_update_check_failed">Recherche impossible. Vérifiez votre connexion.</string>
     <string name="settings_update_download_failed">Le téléchargement a échoué.</string>
     <string name="settings_update_invalid_file">Le fichier reçu n\'est pas une mise à jour valide.</string>
+    <!-- Dictionnaires hors ligne -->
+    <string name="settings_dictionaries">Dictionnaires hors ligne</string>
+    <string name="dictionaries_intro">Sélectionnez un mot dans un livre, puis «\u00A0Définir\u00A0»\u00A0: la définition s\'affiche sans quitter la page, même sans réseau. Vous pouvez aussi ajouter les vôtres, au format StarDict\u00A0: une archive (.zip, .tar.gz, .tar.bz2 ou .tar.xz), ou les fichiers .ifo, .idx et .dict sélectionnés ensemble.</string>
+    <string name="dictionaries_download">Télécharger un dictionnaire</string>
+    <string name="dictionary_catalog_intro">Dictionnaires bilingues libres du projet FreeDict, tirés pour la plupart du Wiktionnaire. Une fois installés, ils fonctionnent sans réseau.</string>
+    <string name="dictionary_catalog_unreachable">La liste des dictionnaires n\'a pas pu être chargée. Vérifiez votre connexion.</string>
+    <string name="dictionary_catalog_retry">Réessayer</string>
+    <string name="dictionary_catalog_search">Chercher une langue</string>
+    <string name="dictionary_catalog_search_clear">Effacer la recherche</string>
+    <string name="dictionary_catalog_no_match">Aucun dictionnaire pour cette langue.</string>
+    <string name="dictionary_catalog_pair">%1$s vers %2$s</string>
+    <string name="dictionary_catalog_detail">%1$s · %2$s</string>
+    <string name="dictionary_catalog_installed">Installé</string>
+    <string name="dictionary_catalog_download">Télécharger %1$s</string>
+    <string name="dictionary_catalog_download_unreachable">Téléchargement interrompu. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="dictionary_catalog_download_failed">Installation impossible. Vérifiez qu\'il reste de la place sur le téléphone, puis réessayez.</string>
+    <string name="dictionaries_add">Ajouter depuis un fichier</string>
+    <string name="dictionaries_importing">Installation en cours…</string>
+    <string name="dictionaries_added">Ajouté\u00A0: %1$s</string>
+    <string name="dictionaries_import_failed">Ce dictionnaire n\'a pas pu être ajouté. Vérifiez qu\'il est au format StarDict, complet, et qu\'il reste de la place sur le téléphone.</string>
+    <string name="dictionaries_delete">Supprimer %1$s</string>
+    <string name="dictionaries_delete_title">Supprimer ce dictionnaire\u00A0?</string>
+    <plurals name="dictionaries_words">
+        <item quantity="one">%1$,d mot</item>
+        <item quantity="many">%1$,d mots</item>
+        <item quantity="other">%1$,d mots</item>
+    </plurals>
 </resources>
