@@ -52,6 +52,8 @@ internal data class CssEffect(
     val fontFamilies: List<String>? = null,
     /** `color` en `0xRRGGBB` ; `initial` vaut le noir d'un navigateur. */
     val color: Int? = null,
+    /** `vertical-align` d'un texte : au-dessus (`true`) ou au-dessous (`false`) de sa ligne. */
+    val raised: Boolean? = null,
 ) {
     /** [other] l'emporte là où il précise quelque chose. */
     fun overriddenBy(other: CssEffect) = CssEffect(
@@ -78,6 +80,7 @@ internal data class CssEffect(
         paddingBottom = other.paddingBottom ?: paddingBottom,
         fontFamilies = other.fontFamilies ?: fontFamilies,
         color = other.color ?: color,
+        raised = other.raised ?: raised,
     )
 
     val isEmpty get() = this == EMPTY
@@ -382,6 +385,13 @@ internal fun parseDeclarations(block: String): CssEffect {
                     "small-caps", "all-small-caps" -> CssEffect(smallCaps = true)
                     "normal" -> CssEffect(smallCaps = false)
                     else -> CssEffect()
+                }
+                // `baseline` ne dit rien : une feuille courante le pose sur `<sup>` et le remonte autrement.
+                "vertical-align" -> when (value) {
+                    "super" -> CssEffect(raised = true)
+                    "sub" -> CssEffect(raised = false)
+                    // L'un des deux est toujours nul.
+                    else -> parseLength(value)?.let { it.em + it.fraction }?.takeIf { it != 0f }?.let { CssEffect(raised = it > 0f) } ?: CssEffect()
                 }
                 "font-family" -> fontFamilyNames(value).let { names ->
                     CssEffect(monospace = if (names.any { it in MONOSPACE_FAMILIES }) true else null, fontFamilies = names)

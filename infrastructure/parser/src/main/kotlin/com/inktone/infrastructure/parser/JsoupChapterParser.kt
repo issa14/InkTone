@@ -213,6 +213,8 @@ class JsoupChapterParser {
             effect.italic?.let { element.attr(ITALIC_ATTRIBUTE, it.toString()) }
             effect.bold?.let { element.attr(BOLD_ATTRIBUTE, it.toString()) }
             effect.smallCaps?.let { element.attr(SMALL_CAPS_ATTRIBUTE, it.toString()) }
+            // Sur un bloc, une cellule ou une image, `vertical-align` ne place pas un texte dans sa ligne.
+            if (name !in BLOCK_LEVEL_TAGS) effect.raised?.let { element.attr(RAISED_ATTRIBUTE, it.toString()) }
             effect.monospace?.let { element.attr(MONOSPACE_ATTRIBUTE, it.toString()) }
             effect.textTransform?.let { element.attr(TRANSFORM_ATTRIBUTE, it.name) }
             effect.fontSize?.let { element.attr(FONT_SIZE_ATTRIBUTE, (if (it.relative) "r" else "a") + it.value) }
@@ -1758,6 +1760,10 @@ class JsoupChapterParser {
         apply(BOLD_ATTRIBUTE, SpanStyles.STRONG)
         apply(SMALL_CAPS_ATTRIBUTE, SpanStyles.SMALL_CAPS)
         apply(MONOSPACE_ATTRIBUTE, SpanStyles.MONOSPACE)
+        when (element.attr(RAISED_ATTRIBUTE)) {
+            "true" -> result = result - SpanStyles.SUBSCRIPT + SpanStyles.SUPERSCRIPT
+            "false" -> result = result - SpanStyles.SUPERSCRIPT + SpanStyles.SUBSCRIPT
+        }
         val transform = when (element.attr(TRANSFORM_ATTRIBUTE)) {
             CssTextTransform.UPPERCASE.name -> SpanStyles.UPPERCASE
             CssTextTransform.LOWERCASE.name -> SpanStyles.LOWERCASE
@@ -2121,6 +2127,7 @@ class JsoupChapterParser {
         /** Attributs posés par [applyStyles] : italique, gras déclarés par le CSS (`true`, ou `false` pour `normal`). */
         private const val ITALIC_ATTRIBUTE = "data-inktone-italic"
         private const val BOLD_ATTRIBUTE = "data-inktone-bold"
+        private const val RAISED_ATTRIBUTE = "data-inktone-raised"
         private const val SMALL_CAPS_ATTRIBUTE = "data-inktone-small-caps"
         private const val MONOSPACE_ATTRIBUTE = "data-inktone-monospace"
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import com.inktone.domain.model.BookBlock
+import com.inktone.domain.model.Span
 import com.inktone.domain.model.SpanStyles
 import com.inktone.domain.model.StyledText
 
@@ -177,8 +178,17 @@ object BookBlockStyleMapper {
     }
 
     private fun buildFontSize(styles: SpanStyles): TextUnit = when {
-        SpanStyles.SUPERSCRIPT in styles || SpanStyles.SUBSCRIPT in styles -> 0.7.em
+        SpanStyles.SUPERSCRIPT in styles || SpanStyles.SUBSCRIPT in styles -> SHIFTED_SIZE.em
         else -> TextUnit.Unspecified
+    }
+
+    /**
+     * Taille propre au livre, à composer avec celle du style de [span]. Celle que le livre donne à un
+     * exposant remplace la nôtre au lieu de s'y ajouter, sans descendre sous une taille lisible.
+     */
+    internal fun sizeWithin(span: Span): Float {
+        val isShifted = SpanStyles.SUPERSCRIPT in span.styles || SpanStyles.SUBSCRIPT in span.styles
+        return if (isShifted && span.sizeEm < 1f) maxOf(span.sizeEm, MIN_SHIFTED_SIZE) / SHIFTED_SIZE else span.sizeEm
     }
 
     // ---- Build AnnotatedString (partagé avec ChapterTextMeasurer) ----
@@ -215,10 +225,11 @@ object BookBlockStyleMapper {
                 withStyle(spanStyleFor(span.styles).let { if (bookFont != null) it.copy(fontFamily = bookFont) else it }) {
                     // Taille du passage dans son bloc : une taille relative de plus, qui se compose
                     // avec celle d'un exposant ou d'une petite capitale.
-                    if (span.sizeEm == 1f) {
+                    val size = sizeWithin(span)
+                    if (size == 1f) {
                         appendWithInlineImages(plainText, span.start, span.end, images)
                     } else {
-                        withStyle(SpanStyle(fontSize = span.sizeEm.em)) { appendWithInlineImages(plainText, span.start, span.end, images) }
+                        withStyle(SpanStyle(fontSize = size.em)) { appendWithInlineImages(plainText, span.start, span.end, images) }
                     }
                 }
             }
@@ -271,4 +282,6 @@ object BookBlockStyleMapper {
 
     /** Part de la largeur que les retraits de début et de fin laissent toujours au texte. */
     private const val MIN_TEXT_SHARE = 0.4f
+    private const val SHIFTED_SIZE = 0.7f
+    private const val MIN_SHIFTED_SIZE = 0.6f
 }

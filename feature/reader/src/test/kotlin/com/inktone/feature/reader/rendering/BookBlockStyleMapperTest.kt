@@ -57,4 +57,13 @@ class BookBlockStyleMapperTest {
         assertEquals("3 em du texte, en em d'un titre 1,5 fois plus grand", 2f, style.textIndent!!.restLine.value, 0.001f)
         assertEquals(2f, BookBlockStyleMapper.endIndentFor(heading.copy(endIndentEm = 2f), columnWidthEm = 20f), 0.001f)
     }
+
+    @Test
+    fun `la taille que le livre donne a un exposant remplace la notre`() {
+        fun shown(size: Float, styles: SpanStyles = SpanStyles.SUPERSCRIPT) = BookBlockStyleMapper.sizeWithin(Span(styles, 0, 1, sizeEm = size))
+        assertEquals("à composer avec les 0,7 du style", 0.75f, shown(0.75f) * 0.7f, 0.001f)
+        assertEquals("jamais illisible", 0.6f, shown(0.4f) * 0.7f, 0.001f)
+        assertEquals("sans taille propre, la nôtre", 1f, shown(1f), 0f)
+        assertEquals(0.5f, shown(0.5f, SpanStyles.EMPHASIS), 0f)
+    }
 }

@@ -131,6 +131,19 @@ class JsoupChapterParserTest {
     }
 
     @Test
+    fun `vertical-align met un appel de note en exposant`() {
+        fun stylesOf(css: String, tag: String = "span"): SpanStyles? =
+            paragraphs(parseWithCss("<html><head><style>.n { $css }</style></head><body><p>Mot<$tag class=\"n\">1</$tag></p></body></html>"))
+                .single().richText.spans.singleOrNull()?.styles
+
+        assertEquals(SpanStyles.SUPERSCRIPT, stylesOf("vertical-align: super"))
+        assertEquals(SpanStyles.SUPERSCRIPT, stylesOf("vertical-align: 0.4em"))
+        assertEquals(SpanStyles.SUBSCRIPT, stylesOf("vertical-align: -25%"))
+        assertEquals(null, stylesOf("vertical-align: baseline"))
+        assertEquals("remonté autrement par la feuille", SpanStyles.SUPERSCRIPT, stylesOf("vertical-align: baseline; top: -0.5em", tag = "sup"))
+    }
+
+    @Test
     fun `le code et le texte preformate sont en chasse fixe`() {
         val html = "<html><head><style>.mono { font-family: \"Fira Code\", monospace }</style></head>" +
             "<body><p>Tapez <code>ls</code> ou <span class=\"mono\">pwd</span></p><pre>a  b</pre></body></html>"
