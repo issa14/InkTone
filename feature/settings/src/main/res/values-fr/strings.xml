@@ -316,4 +316,7 @@
     <string name="vocabulary_share">Partager la liste</string>
     <string name="vocabulary_open_book">Ouvrir le livre à ce mot</string>
     <string name="vocabulary_delete">Supprimer « %1$s »</string>
+    <string name="vocabulary_delete_title">Supprimer «\u00A0%1$s\u00A0»\u00A0?</string>
+    <string name="vocabulary_delete_message">Le mot, sa phrase et ses révisions seront perdus.</string>
+    <string name="vocabulary_delete_confirm">Supprimer</string>
 </resources>

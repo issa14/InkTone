@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +23,8 @@ data class VocabularyUiState(
     /** Mots que proposerait une séance de révision maintenant. */
     val dueCount: Int = 0,
     val session: ReviewSession? = null,
+    /** Mot dont la suppression attend d'être confirmée. */
+    val pendingDelete: String? = null,
 )
 
 /** Séance de révision : un mot à la fois, un mot oublié revient avant la fin. */
@@ -49,7 +52,9 @@ data class ReviewSession(
 }
 
 sealed interface VocabularyIntent {
-    data class Delete(val headword: String) : VocabularyIntent
+    data class RequestDelete(val headword: String) : VocabularyIntent
+    data object ConfirmDelete : VocabularyIntent
+    data object CancelDelete : VocabularyIntent
     data object StartReview : VocabularyIntent
     data object Reveal : VocabularyIntent
     data class Answer(val remembered: Boolean) : VocabularyIntent
@@ -63,14 +68,17 @@ class VocabularyViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val session = MutableStateFlow<ReviewSession?>(null)
+    private val pendingDelete = MutableStateFlow<String?>(null)
 
-    val state: StateFlow<VocabularyUiState> = combine(repository.observe(), session) { words, session ->
-        VocabularyUiState(words, words.dueForReview(clock.millis()).size.coerceAtMost(MAX_SESSION_WORDS), session)
+    val state: StateFlow<VocabularyUiState> = combine(repository.observe(), session, pendingDelete) { words, session, pendingDelete ->
+        VocabularyUiState(words, words.dueForReview(clock.millis()).size.coerceAtMost(MAX_SESSION_WORDS), session, pendingDelete)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VocabularyUiState())
 
     fun onIntent(intent: VocabularyIntent) {
         when (intent) {
-            is VocabularyIntent.Delete -> viewModelScope.launch { repository.delete(intent.headword) }
+            is VocabularyIntent.RequestDelete -> pendingDelete.value = intent.headword
+            VocabularyIntent.ConfirmDelete -> pendingDelete.getAndUpdate { null }?.let { viewModelScope.launch { repository.delete(it) } }
+            VocabularyIntent.CancelDelete -> pendingDelete.value = null
             VocabularyIntent.StartReview -> {
                 val due = state.value.words.orEmpty().dueForReview(clock.millis()).take(MAX_SESSION_WORDS)
                 if (due.isNotEmpty()) session.value = ReviewSession(due, due.size)

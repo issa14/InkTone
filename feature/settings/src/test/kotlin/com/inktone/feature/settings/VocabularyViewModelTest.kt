@@ -66,4 +66,24 @@ class VocabularyViewModelTest {
         viewModel.onIntent(VocabularyIntent.CloseReview)
         assertNull(viewModel.state.value.session)
     }
+
+    @Test
+    fun `un mot ne se supprime qu apres confirmation`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeRepository(listOf("phare", "cheval").map { VocabularyWord(it, "sens", null, null, null, null, lookedUpAt = 0L) })
+        val viewModel = VocabularyViewModel(repository, Clock.systemUTC())
+        backgroundScope.launch { viewModel.state.collect {} }
+
+        viewModel.onIntent(VocabularyIntent.RequestDelete("phare"))
+        assertEquals("phare", viewModel.state.value.pendingDelete)
+        assertEquals(2, repository.words.value.size)
+
+        viewModel.onIntent(VocabularyIntent.CancelDelete)
+        viewModel.onIntent(VocabularyIntent.ConfirmDelete)
+        assertEquals("annulée, rien ne part", 2, repository.words.value.size)
+
+        viewModel.onIntent(VocabularyIntent.RequestDelete("phare"))
+        viewModel.onIntent(VocabularyIntent.ConfirmDelete)
+        assertEquals(listOf("cheval"), repository.words.value.map { it.headword })
+        assertNull(viewModel.state.value.pendingDelete)
+    }
 }

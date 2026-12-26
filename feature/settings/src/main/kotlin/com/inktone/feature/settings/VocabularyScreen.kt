@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +34,7 @@ import com.inktone.core.designsystem.InkToneCard
 import com.inktone.core.designsystem.InkToneSpacing
 import com.inktone.core.designsystem.LocalBottomBarInset
 import com.inktone.domain.model.VocabularyWord
+import com.inktone.core.designsystem.R as DesignR
 
 /** Mots cherchés pendant la lecture. Titre porté par la barre (InkToneNavHost). */
 @Composable
@@ -57,12 +60,27 @@ fun VocabularyScreen(
                 onNavigateToReader(publicationId, locator.resourceHref, locator.chapterIndex, locator.charOffset)
             }
         },
-        onDelete = { viewModel.onIntent(VocabularyIntent.Delete(it)) },
+        onDelete = { viewModel.onIntent(VocabularyIntent.RequestDelete(it)) },
         onShare = { words ->
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vocabularyAsText(words))
             context.startActivity(Intent.createChooser(send, null))
         },
     )
+    state.pendingDelete?.let { headword ->
+        AlertDialog(
+            onDismissRequest = { viewModel.onIntent(VocabularyIntent.CancelDelete) },
+            title = { Text(stringResource(R.string.vocabulary_delete_title, headword)) },
+            text = { Text(stringResource(R.string.vocabulary_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onIntent(VocabularyIntent.ConfirmDelete) }) {
+                    Text(stringResource(R.string.vocabulary_delete_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onIntent(VocabularyIntent.CancelDelete) }) { Text(stringResource(DesignR.string.common_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable

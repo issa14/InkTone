@@ -306,4 +306,7 @@
     <string name="vocabulary_share">Share the list</string>
     <string name="vocabulary_open_book">Open the book at this word</string>
     <string name="vocabulary_delete">Delete “%1$s”</string>
+    <string name="vocabulary_delete_title">Delete “%1$s”?</string>
+    <string name="vocabulary_delete_message">The word, its sentence and its review progress will be lost.</string>
+    <string name="vocabulary_delete_confirm">Delete</string>
 </resources>
