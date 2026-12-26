@@ -8,10 +8,12 @@ import com.inktone.domain.model.Bookmark
 import com.inktone.domain.model.FreeNote
 import com.inktone.domain.model.SyncTombstone
 import com.inktone.domain.model.TombstoneKind
+import com.inktone.domain.model.VocabularyWord
 import com.inktone.domain.repository.AnnotationRepository
 import com.inktone.domain.repository.BookmarkRepository
 import com.inktone.domain.repository.FreeNoteRepository
 import com.inktone.domain.repository.SyncTombstoneRepository
+import com.inktone.domain.repository.VocabularyRepository
 import kotlinx.coroutines.flow.first
 
 /**
@@ -22,12 +24,14 @@ import kotlinx.coroutines.flow.first
  * - un élément déjà connu prend la version la plus récente (`updatedAt`) ;
  * - un élément inconnu dont le livre est présent est inséré ; une note libre l'est toujours,
  *   détachée de son livre s'il est absent, car elle vaut par son texte.
+ * Un mot du carnet suit la même règle que les notes libres, sa date étant celle de sa dernière recherche.
  * Les tombes reçues sont gardées pour être relayées.
  */
 internal class LibraryItemMerger(
     private val bookmarkRepository: BookmarkRepository,
     private val annotationRepository: AnnotationRepository,
     private val freeNoteRepository: FreeNoteRepository,
+    private val vocabularyRepository: VocabularyRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
 ) {
     /** Contenu local, tenu à jour pendant la fusion de plusieurs instantanés de suite. */
@@ -35,6 +39,8 @@ internal class LibraryItemMerger(
         val bookmarks: MutableMap<String, Bookmark>,
         val annotations: MutableMap<String, Annotation>,
         val freeNotes: MutableMap<String, FreeNote>,
+        /** Mots du carnet, par identifiant de tombe. */
+        val vocabulary: MutableMap<String, VocabularyWord>,
         val tombstones: MutableMap<String, SyncTombstone>,
     )
 
@@ -45,6 +51,7 @@ internal class LibraryItemMerger(
         bookmarks = bookmarkRepository.observeAll().first().associateBy { it.id }.toMutableMap(),
         annotations = annotationRepository.getAll().associateBy { it.id }.toMutableMap(),
         freeNotes = freeNoteRepository.getAll().associateBy { it.id }.toMutableMap(),
+        vocabulary = vocabularyRepository.observe().first().associateBy { VocabularyWord.tombstoneId(it.headword) }.toMutableMap(),
         tombstones = syncTombstoneRepository.getAll().associateBy { it.id }.toMutableMap(),
     )
 
@@ -79,6 +86,13 @@ internal class LibraryItemMerger(
                     if (local.updatedAt <= tombstone.deletedAt) {
                         freeNoteRepository.delete(tombstone.id)
                         state.freeNotes.remove(tombstone.id)
+                        changed++
+                    }
+                }
+                TombstoneKind.VOCABULARY_WORD -> state.vocabulary[tombstone.id]?.let { local ->
+                    if (local.lookedUpAt <= tombstone.deletedAt) {
+                        vocabularyRepository.delete(local.headword)
+                        state.vocabulary.remove(tombstone.id)
                         changed++
                     }
                 }
@@ -160,6 +174,19 @@ internal class LibraryItemMerger(
             if (local == null) forgetTombstone(state, backup.id)
             freeNoteRepository.upsert(merged)
             state.freeNotes[backup.id] = merged
+            changed++
+        }
+
+        payload.vocabulary.forEach { backup ->
+            val remote = backup.toDomain().let { it.copy(publicationId = it.publicationId?.let { id -> matcher.localIdOf(id) }) }
+            val id = VocabularyWord.tombstoneId(remote.headword)
+            if (isDeletedSince(state.tombstones[id], remote.lookedUpAt)) return@forEach
+            val local = state.vocabulary[id]
+            val merged = local?.mergedWith(remote) ?: remote
+            if (merged == local) return@forEach
+            if (local == null) forgetTombstone(state, id)
+            vocabularyRepository.remember(merged)
+            state.vocabulary[id] = merged
             changed++
         }
         return Outcome(changed, skippedOrphans)

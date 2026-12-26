@@ -63,10 +63,11 @@ private fun backupManager(
     publicationRepository: PublicationRepository = FakePublicationRepository(),
     syncTombstoneRepository: com.inktone.domain.repository.SyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
     freeNoteRepository: com.inktone.domain.repository.FreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
+    vocabularyRepository: com.inktone.domain.repository.VocabularyRepository = com.inktone.core.testing.fake.FakeVocabularyRepository(),
 ) = BackupManager(
     NoopFileStorageService(), bookmarkRepository, FakePronunciationRuleRepository(),
     readingStateRepository, readingSessionRepository, publicationRepository,
-    FakeThemeRepository(), annotationRepository, syncTombstoneRepository, freeNoteRepository,
+    FakeThemeRepository(), annotationRepository, syncTombstoneRepository, freeNoteRepository, vocabularyRepository,
 )
 
 private fun publication(id: String, title: String = "Livre $id") = Publication(
@@ -89,13 +90,14 @@ class SyncNowManagerTest {
         val syncAccountRepository: FakeSyncAccountRepository = FakeSyncAccountRepository(),
         val tombstoneRepository: com.inktone.core.testing.fake.FakeSyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
         val freeNoteRepository: com.inktone.core.testing.fake.FakeFreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
+        val vocabularyRepository: com.inktone.core.testing.fake.FakeVocabularyRepository = com.inktone.core.testing.fake.FakeVocabularyRepository(),
         deviceIdentity: DeviceIdentity = DeviceIdentity("device-a", "Téléphone A"),
     ) {
         val fleetRepository = RemoteDeviceFleetRepository(syncProvider)
         val activityLogRepository = RemoteSyncActivityLogRepository(syncProvider)
         val manager = SyncNowManager(
             syncProvider = syncProvider,
-            backupManager = backupManager(bookmarkRepository, annotationRepository, readingStateRepository, readingSessionRepository, publicationRepository, tombstoneRepository, freeNoteRepository),
+            backupManager = backupManager(bookmarkRepository, annotationRepository, readingStateRepository, readingSessionRepository, publicationRepository, tombstoneRepository, freeNoteRepository, vocabularyRepository),
             syncOperationTracker = syncOperationTracker,
             syncAccountRepository = syncAccountRepository,
             syncFleetRepository = fleetRepository,
@@ -111,6 +113,7 @@ class SyncNowManagerTest {
             conflictQueueRepository = conflictQueueRepository,
             syncTombstoneRepository = tombstoneRepository,
             freeNoteRepository = freeNoteRepository,
+            vocabularyRepository = vocabularyRepository,
         )
     }
 
@@ -125,6 +128,32 @@ class SyncNowManagerTest {
         assertEquals(1, fixture.fleetRepository.listDevices().size)
         assertEquals("device-a", fixture.fleetRepository.listDevices().first().deviceId)
         assertEquals(SyncActivityEventType.SUCCESS, fixture.activityLogRepository.listEvents().first().type)
+    }
+
+    @Test
+    fun le_carnet_de_vocabulaire_passe_d_un_appareil_a_l_autre_puis_ses_revisions_et_ses_suppressions() = runTest {
+        val provider = FakeSyncProvider()
+        val phone = Fixture(syncProvider = provider)
+        val tablet = Fixture(syncProvider = provider, deviceIdentity = DeviceIdentity("device-b", "Tablette B"))
+        suspend fun Fixture.words() = vocabularyRepository.observe().first().associate { it.headword to it.review.streak }
+        listOf("phare", "houle").forEach {
+            phone.vocabularyRepository.remember(com.inktone.domain.model.VocabularyWord(it, "sens", "Une phrase.", "Livre", null, null, lookedUpAt = 100L))
+        }
+
+        phone.manager.synchronizeNow()
+        tablet.manager.synchronizeNow()
+        assertEquals(mapOf("phare" to 0, "houle" to 0), tablet.words())
+
+        // Révisé et supprimé sur la tablette : le téléphone suit, et rien ne revient ensuite.
+        tablet.vocabularyRepository.setReview("phare", com.inktone.domain.model.VocabularyReview(1, nextAt = 900L))
+        tablet.vocabularyRepository.delete("houle")
+        tablet.tombstoneRepository.record(com.inktone.domain.model.SyncTombstone("word:houle", com.inktone.domain.model.TombstoneKind.VOCABULARY_WORD, deletedAt = 500L))
+        repeat(2) {
+            tablet.manager.synchronizeNow()
+            phone.manager.synchronizeNow()
+        }
+        assertEquals(mapOf("phare" to 1), phone.words())
+        assertEquals(mapOf("phare" to 1), tablet.words())
     }
 
     @Test

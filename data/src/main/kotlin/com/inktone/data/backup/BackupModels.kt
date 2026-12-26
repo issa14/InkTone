@@ -15,6 +15,8 @@ import com.inktone.domain.model.ReadingOverrides
 import com.inktone.domain.model.ReadingSession
 import com.inktone.domain.model.ReadingState
 import com.inktone.domain.model.ReadingTheme
+import com.inktone.domain.model.VocabularyReview
+import com.inktone.domain.model.VocabularyWord
 import com.inktone.domain.model.toHex
 import com.inktone.domain.valueobject.Locator
 import com.inktone.domain.valueobject.LocatorText
@@ -53,9 +55,11 @@ data class BackupPayload(
     val deletions: List<TombstoneBackup> = emptyList(),
     // Notes libres, absentes des sauvegardes antérieures (défaut vide).
     val freeNotes: List<FreeNoteBackup> = emptyList(),
+    // Carnet de vocabulaire, absent des sauvegardes antérieures (défaut vide).
+    val vocabulary: List<VocabularyWordBackup> = emptyList(),
 )
 
-/** Suppression d'un signet (`BOOKMARK`), d'une annotation (`ANNOTATION`) ou d'une note libre (`FREE_NOTE`), et quand. */
+/** Suppression d'un signet, d'une annotation, d'une note libre ou d'un mot du carnet ([TombstoneKind]), et quand. */
 @Serializable
 data class TombstoneBackup(
     val id: String,
@@ -170,6 +174,20 @@ data class FreeNoteBackup(
     val citations: List<FreeNoteCitationBackup> = emptyList(),
 )
 
+/** Mot du carnet et ses révisions ; [publicationId] désigne le livre sur l'appareil d'origine. */
+@Serializable
+data class VocabularyWordBackup(
+    val headword: String,
+    val definition: String,
+    val sentence: String? = null,
+    val bookTitle: String? = null,
+    val publicationId: String? = null,
+    val locator: LocatorBackup? = null,
+    val lookedUpAt: Long,
+    val reviewStreak: Int = 0,
+    val nextReviewAt: Long = 0L,
+)
+
 @Serializable
 data class FreeNoteCitationBackup(
     val id: String,
@@ -218,6 +236,13 @@ fun LocatorBackup.toDomain(): Locator = Locator(
 fun Bookmark.toBackup(): BookmarkBackup = BookmarkBackup(id, publicationId, locator.toBackup(), title, note, createdAt, updatedAt)
 fun BookmarkBackup.toDomain(): Bookmark =
     Bookmark(id, publicationId, locator.toDomain(), title, note, createdAt = createdAt, updatedAt = if (updatedAt == 0L) createdAt else updatedAt)
+
+fun VocabularyWord.toBackup(): VocabularyWordBackup = VocabularyWordBackup(
+    headword, definition, sentence, bookTitle, publicationId, locator?.toBackup(), lookedUpAt, review.streak, review.nextAt,
+)
+fun VocabularyWordBackup.toDomain(): VocabularyWord = VocabularyWord(
+    headword, definition, sentence, bookTitle, publicationId, locator?.toDomain(), lookedUpAt, VocabularyReview(reviewStreak, nextReviewAt),
+)
 
 fun SyncTombstone.toBackup(): TombstoneBackup = TombstoneBackup(id, kind.name, deletedAt)
 fun TombstoneBackup.toDomain(): SyncTombstone? =

@@ -81,8 +81,9 @@ Si — et seulement si — vous configurez la synchronisation :
   `http://` sont refusées, y compris si une redirection HTTPS pointe vers HTTP.
 
 La synchronisation transmet les positions et statistiques de lecture, les
-signets, annotations, notes libres, thèmes personnalisés et règles de
-prononciation. Elle transmet aussi des identifiants de publications, leurs
+signets, annotations, notes libres, thèmes personnalisés, règles de
+prononciation et le carnet de vocabulaire (mots cherchés, définitions, phrases
+d'où ils viennent, titres des livres et révisions). Elle transmet aussi des identifiants de publications, leurs
 empreintes de fichiers, les marqueurs de suppression et des données de
 réconciliation.
 

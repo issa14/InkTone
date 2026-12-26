@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.inktone.infrastructure.database.entity.BookmarkEntity
 import com.inktone.infrastructure.database.entity.PublicationEntity
+import com.inktone.infrastructure.database.entity.VocabularyWordEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -58,6 +59,19 @@ class SyncTombstoneDaoTest {
         assertEquals("bm-1", tombstone.id)
         assertEquals("BOOKMARK", tombstone.kind)
         assertEquals(5000L, tombstone.deletedAt)
+    }
+
+    @Test
+    fun supprimer_un_mot_du_carnet_le_retire_et_ecrit_sa_tombe() = runTest {
+        listOf("phare", "houle").forEach {
+            db.vocabularyDao().upsert(VocabularyWordEntity(it, "sens", null, null, null, null, null, null, lookedUpAt = 1L))
+        }
+
+        db.syncTombstoneDao().deleteVocabularyWord("phare", "word:phare", deletedAt = 5000L)
+
+        assertEquals(listOf("houle"), db.vocabularyDao().observeAll().first().map { it.headword })
+        val tombstone = db.syncTombstoneDao().getAll().single()
+        assertEquals("word:phare" to "VOCABULARY_WORD", tombstone.id to tombstone.kind)
     }
 
     @Test

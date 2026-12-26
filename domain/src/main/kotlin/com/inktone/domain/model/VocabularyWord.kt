@@ -20,6 +20,21 @@ data class VocabularyWord(
     init {
         require(headword.isNotBlank()) { "headword ne peut pas être vide" }
     }
+
+    /**
+     * Ce qu'il faut garder quand le même mot arrive d'un autre appareil. La dernière recherche
+     * l'emporte ; à recherche égale, la dernière réponse, qui repousse toujours la révision plus loin.
+     */
+    fun mergedWith(other: VocabularyWord): VocabularyWord = when {
+        other.lookedUpAt > lookedUpAt -> other
+        other.lookedUpAt == lookedUpAt && other.review.nextAt > review.nextAt -> copy(review = other.review)
+        else -> this
+    }
+
+    companion object {
+        /** Identifiant de la [SyncTombstone] d'un mot, distinct de ceux des signets et des notes. */
+        fun tombstoneId(headword: String): String = "word:$headword"
+    }
 }
 
 /** Définition en une ligne de texte simple, coupée entre deux mots : de quoi se rappeler le sens. */

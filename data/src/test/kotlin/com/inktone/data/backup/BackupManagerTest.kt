@@ -53,10 +53,11 @@ private fun backupManager(
     annotationRepository: com.inktone.domain.repository.AnnotationRepository = FakeAnnotationRepository(),
     syncTombstoneRepository: com.inktone.domain.repository.SyncTombstoneRepository = com.inktone.core.testing.fake.FakeSyncTombstoneRepository(),
     freeNoteRepository: com.inktone.domain.repository.FreeNoteRepository = com.inktone.core.testing.fake.FakeFreeNoteRepository(),
+    vocabularyRepository: com.inktone.domain.repository.VocabularyRepository = com.inktone.core.testing.fake.FakeVocabularyRepository(),
 ) = BackupManager(
     fileStorageService, bookmarkRepository, pronunciationRuleRepository,
     readingStateRepository, readingSessionRepository, publicationRepository,
-    themeRepository, annotationRepository, syncTombstoneRepository, freeNoteRepository,
+    themeRepository, annotationRepository, syncTombstoneRepository, freeNoteRepository, vocabularyRepository,
 )
 
 /**
@@ -343,6 +344,33 @@ class BackupManagerTest {
         manager.importFrom("backup://suppression-note", "secret-1234")
 
         assertTrue(notes.getAll().isEmpty())
+    }
+
+    private fun word(headword: String, lookedUpAt: Long, review: com.inktone.domain.model.VocabularyReview = com.inktone.domain.model.VocabularyReview()) =
+        com.inktone.domain.model.VocabularyWord(headword, "sens", "Une phrase.", "Le livre", "livre-absent", Locator("ch1.xhtml", 0, charOffset = 4), lookedUpAt, review)
+
+    @Test
+    fun le_carnet_de_vocabulaire_revient_avec_ses_revisions_et_sans_ses_mots_supprimes() = runTest {
+        val storage = InMemoryFileStorageService()
+        val source = com.inktone.core.testing.fake.FakeVocabularyRepository()
+        val learned = com.inktone.domain.model.VocabularyReview(streak = 3, nextAt = 900L)
+        listOf(word("phare", 100L, learned), word("houle", 100L), word("vigie", 100L), word("amarre", 100L)).forEach { source.remember(it) }
+        assertTrue(backupManager(storage, vocabularyRepository = source).exportTo("backup://carnet", appVersion = "1.0", password = "secret-1234"))
+
+        val local = com.inktone.core.testing.fake.FakeVocabularyRepository()
+        val relearned = com.inktone.domain.model.VocabularyReview(streak = 1, nextAt = 400L)
+        local.remember(word("phare", 100L))
+        local.remember(word("houle", 500L, relearned))
+        val tombstones = com.inktone.core.testing.fake.FakeSyncTombstoneRepository()
+        tombstones.record(com.inktone.domain.model.SyncTombstone("word:vigie", com.inktone.domain.model.TombstoneKind.VOCABULARY_WORD, deletedAt = 300L))
+        val manager = backupManager(storage, vocabularyRepository = local, syncTombstoneRepository = tombstones)
+        manager.importFrom("backup://carnet", "secret-1234")
+
+        val words = local.observe().first().associateBy { it.headword }
+        assertEquals(setOf("phare", "houle", "amarre"), words.keys)
+        assertEquals("la révision la plus avancée", learned, words.getValue("phare").review)
+        assertEquals("la recherche la plus récente", relearned, words.getValue("houle").review)
+        assertEquals("livre absent : le mot reste, sans lien", null, words.getValue("amarre").publicationId)
     }
 
     private fun freeNote(id: String, publicationId: String?) = com.inktone.domain.model.FreeNote(

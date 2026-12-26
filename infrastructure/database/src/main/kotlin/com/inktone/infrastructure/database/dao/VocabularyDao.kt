@@ -24,7 +24,4 @@ interface VocabularyDao {
 
     @Query("UPDATE vocabulary_words SET reviewStreak = :streak, nextReviewAt = :nextAt WHERE headword = :headword")
     suspend fun setReview(headword: String, streak: Int, nextAt: Long)
-
-    @Query("DELETE FROM vocabulary_words WHERE headword = :headword")
-    suspend fun delete(headword: String)
 }

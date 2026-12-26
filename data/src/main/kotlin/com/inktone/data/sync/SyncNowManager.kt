@@ -28,6 +28,7 @@ import com.inktone.domain.repository.SyncActivityLogRepository
 import com.inktone.domain.repository.SyncFleetRepository
 import com.inktone.domain.repository.SyncTombstoneRepository
 import com.inktone.domain.repository.ThemeRepository
+import com.inktone.domain.repository.VocabularyRepository
 import com.inktone.domain.service.SyncFailureReason
 import com.inktone.domain.service.SyncNowService
 import com.inktone.domain.service.SyncOperation
@@ -83,6 +84,7 @@ class SyncNowManager @Inject constructor(
     private val conflictQueueRepository: ConflictQueueRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
     private val freeNoteRepository: FreeNoteRepository,
+    private val vocabularyRepository: VocabularyRepository,
 ) : SyncNowService {
 
     override suspend fun synchronizeNow(): SyncOperationResult {
@@ -161,7 +163,7 @@ class SyncNowManager @Inject constructor(
         if (remoteFiles.isEmpty()) return
 
         val fleetLabels = syncFleetRepository.listDevices().associate { it.deviceId to it.displayName }
-        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, syncTombstoneRepository)
+        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, vocabularyRepository, syncTombstoneRepository)
         val mergeState = merger.load()
         // Lot 22, tâche 13 — union des sessions par clé primaire (id stable),
         // idempotente par construction : on ne réinsère jamais un id déjà

@@ -10,6 +10,7 @@ import com.inktone.domain.repository.ReadingSessionRepository
 import com.inktone.domain.repository.ReadingStateRepository
 import com.inktone.domain.repository.SyncTombstoneRepository
 import com.inktone.domain.repository.ThemeRepository
+import com.inktone.domain.repository.VocabularyRepository
 import com.inktone.domain.service.FileStorageService
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
@@ -57,6 +58,7 @@ class BackupManager @Inject constructor(
     private val annotationRepository: AnnotationRepository,
     private val syncTombstoneRepository: SyncTombstoneRepository,
     private val freeNoteRepository: FreeNoteRepository,
+    private val vocabularyRepository: VocabularyRepository,
 ) {
     /**
      * @param password mot de passe E2EE — un mot de passe perdu rend la
@@ -107,6 +109,7 @@ class BackupManager @Inject constructor(
         },
         deletions = syncTombstoneRepository.getAll().map { it.toBackup() },
         freeNotes = freeNoteRepository.getAll().map { it.toBackup() },
+        vocabulary = vocabularyRepository.observe().first().map { it.toBackup() },
     )
 
     /** @param password ignoré si le fichier est un export antérieur en clair (compatibilité ascendante). */
@@ -153,7 +156,7 @@ class BackupManager @Inject constructor(
 
         // Signets, annotations et notes libres : même règle que la synchronisation (audit UX D61) —
         // les suppressions de la sauvegarde s'appliquent, un élément déjà connu prend la version la plus récente.
-        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, syncTombstoneRepository)
+        val merger = LibraryItemMerger(bookmarkRepository, annotationRepository, freeNoteRepository, vocabularyRepository, syncTombstoneRepository)
         val merged = merger.merge(merger.load(), payload, matcher)
         restored += merged.changed
         restored += applyRemoteTags(payload, matcher, publicationRepository)

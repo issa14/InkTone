@@ -9,8 +9,8 @@ import com.inktone.infrastructure.database.entity.SyncTombstoneEntity
 
 /**
  * Tombes de synchronisation (audit UX D61). Porte aussi les suppressions de signets,
- * d'annotations et de notes libres qui les écrivent : la suppression et sa tombe tiennent dans la même transaction,
- * sans quoi un arrêt entre les deux laisserait l'élément supprimé sans trace.
+ * d'annotations, de notes libres et de mots du carnet qui les écrivent : la suppression et sa tombe
+ * tiennent dans la même transaction, sans quoi un arrêt entre les deux laisserait l'élément supprimé sans trace.
  */
 @Dao
 abstract class SyncTombstoneDao {
@@ -35,6 +35,9 @@ abstract class SyncTombstoneDao {
     @Query("DELETE FROM free_notes WHERE id = :id")
     protected abstract suspend fun deleteFreeNoteRow(id: String)
 
+    @Query("DELETE FROM vocabulary_words WHERE headword = :headword")
+    protected abstract suspend fun deleteVocabularyWordRow(headword: String)
+
     @Transaction
     open suspend fun deleteBookmark(id: String, deletedAt: Long) {
         deleteBookmarkRow(id)
@@ -53,9 +56,16 @@ abstract class SyncTombstoneDao {
         upsert(SyncTombstoneEntity(id, KIND_FREE_NOTE, deletedAt))
     }
 
+    @Transaction
+    open suspend fun deleteVocabularyWord(headword: String, tombstoneId: String, deletedAt: Long) {
+        deleteVocabularyWordRow(headword)
+        upsert(SyncTombstoneEntity(tombstoneId, KIND_VOCABULARY_WORD, deletedAt))
+    }
+
     companion object {
         const val KIND_BOOKMARK = "BOOKMARK"
         const val KIND_ANNOTATION = "ANNOTATION"
         const val KIND_FREE_NOTE = "FREE_NOTE"
+        const val KIND_VOCABULARY_WORD = "VOCABULARY_WORD"
     }
 }
