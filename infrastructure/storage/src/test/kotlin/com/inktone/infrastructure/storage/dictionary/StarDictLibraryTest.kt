@@ -195,6 +195,20 @@ class StarDictLibraryTest {
         assertEquals(listOf("œil", "oeil"), library.lookup(listOf("yeux")).map { it.headword })
     }
 
+    @Test
+    fun `une flexion mene d abord a sa forme de base, sauf si elle a son propre sens`() {
+        val words = listOf(
+            "build" to "To construct something.", "building" to "A closed structure with walls and a roof.",
+            "go" to "To move from one place to another, and many other senses besides.", "went" to "A path.",
+            "marier" to "Unir deux personnes, et bien d'autres sens encore.", "Marie" to "Prénom.",
+        )
+        library.import(listOf(source("d.zip", zip(files(words, synonyms = listOf("Marie" to 4, "building" to 0, "went" to 2), sort = false)))))
+
+        assertEquals(listOf("go", "went"), library.lookup(listOf("went")).map { it.headword })
+        assertEquals(listOf("building", "build"), library.lookup(listOf("building")).map { it.headword })
+        assertEquals("une majuscule garde le nom propre devant", listOf("Marie", "marier"), library.lookup(listOf("Marie")).map { it.headword })
+    }
+
     private fun source(name: String, bytes: ByteArray) = DictionarySource(name) { bytes.inputStream() }
 
     /** Fichiers StarDict bruts ; un synonyme cite le rang de son mot dans [words]. */

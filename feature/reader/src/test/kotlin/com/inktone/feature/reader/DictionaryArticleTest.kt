@@ -32,6 +32,14 @@ class DictionaryArticleTest {
     @Test
     fun `les synonymes tiennent sur une ligne, les sens restent numerotes`() {
         val html = "<p><b>Verbe</b></p><ol><li>Reposer.</li></ol><p><b>Synonymes</b></p><ol><li>pioncer</li><li><i>ronfler</i></li></ol>"
-        assertEquals("<p><b>Verbe</b></p><ol><li>Reposer.</li></ol><p><b>Synonymes</b><br>pioncer, <i>ronfler</i></p>", withInlineSynonyms(html))
+        assertEquals("<p><b>Verbe</b></p><ol><li>Reposer.</li></ol><p><b>Synonymes</b><br>pioncer, <i>ronfler</i></p>", withInlineWordLists(html))
+    }
+
+    @Test
+    fun `un article anglais numerote ses sens et puce ses nuances`() {
+        val html = "<p><b>Noun</b></p><ol><li>A child.</li><ol style=\"list-style-type:lower-alpha\"><li>Synonym: child</li></ol><li>A young goat.</li></ol>" +
+            "<p><b>Derived Term</b></p><ol><li>kiddo</li><li>kiddy</li></ol>"
+        val text = withListMarkers(withInlineWordLists(html)).replace("<br>", "\n").replace(Regex("<[^>]+>"), "")
+        assertEquals("Noun1. A child.\n– Synonym: child\n2. A young goat.\nDerived Term\nkiddo, kiddy", text)
     }
 }

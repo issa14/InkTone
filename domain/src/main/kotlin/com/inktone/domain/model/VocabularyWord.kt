@@ -58,10 +58,10 @@ private fun Int.asCharacter(): String? = takeIf(Character::isValidCodePoint)?.le
 
 // Une balise de mise en forme ne sépare pas deux mots, une balise de bloc si.
 private val INLINE_TAG = Regex("</?(?:a|abbr|b|em|font|i|small|span|strong|sub|sup|u)(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
-private val NEXT_ITEM = Regex("</li>\\s*<li>", RegexOption.IGNORE_CASE)
+private val NEXT_ITEM = Regex("</li>(?:\\s|</?[ou]l\\b[^>]*>)*<li>", RegexOption.IGNORE_CASE)
 
-// « \dɔʁ.miʁ\ », en tête des articles tirés du Wiktionnaire : elle n'aide pas à se rappeler le sens.
-private val PRONUNCIATION = Regex("^\\\\[^\\\\\\s][^\\\\\\n]*\\\\\\s*")
+// Ligne « \dɔʁ.miʁ\ » ou « UK: /wɒz/ », en tête des articles tirés du Wiktionnaire : elle n'aide pas à se rappeler le sens.
+private val PRONUNCIATION = Regex("^[^<\\n]*[/\\\\]\\s*(?=<p>)")
 private val HTML_TAG = Regex("<[^>]*>")
 private val HTML_ENTITY = Regex("&(#x[0-9A-Fa-f]+|#\\d+|[a-z]+);")
 private val BLANKS = Regex("\\s+")

@@ -112,6 +112,15 @@ class FreeDictionaryCatalog internal constructor(
                 url = "https://github.com/issa14/InkTone/releases/download/dico-fr-1/reader.dict-fr-fr.zip",
                 checksum = "ab549bd5aa827aa00ce4941a4ba07a90f75257b9072da9175ead98d2a47605d373b51015506f39b77d927f51de172bf24dcec87156c3c1db6d2b4090de1c836f",
             ),
+            OnlineDictionary(
+                id = "reader.dict-en",
+                sourceLanguage = "en",
+                targetLanguage = "en",
+                wordCount = 855_075,
+                sizeBytes = 52_575_043,
+                url = "https://github.com/issa14/InkTone/releases/download/dico-en-1/reader.dict-en-en.zip",
+                checksum = "a6ec8b88744aa35882929f9facaf76ba8806e29d80470216e919a7970af97488b273774974e5ff12fbd48b63b2e271905db2e3cd0f4da31dda938406fbbab164",
+            ),
         )
     }
 }

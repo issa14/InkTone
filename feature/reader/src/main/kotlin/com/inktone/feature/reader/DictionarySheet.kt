@@ -170,7 +170,7 @@ private fun DictionaryArticle(entry: DictionaryEntry, onLookUp: (String) -> Unit
             AnnotatedString(entry.definition)
         } else {
             AnnotatedString.fromHtml(
-                withListMarkers(withInlineSynonyms(entry.definition)),
+                withListMarkers(withInlineWordLists(entry.definition)),
                 linkStyles = TextLinkStyles(SpanStyle(color = linkColor)),
                 linkInteractionListener = LinkInteractionListener { link ->
                     val url = (link as? LinkAnnotation.Url)?.url.orEmpty()
@@ -195,11 +195,11 @@ internal fun dictionaryLinkTarget(url: String): String? {
     return runCatching { URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw).takeIf { it.isNotBlank() }
 }
 
-private val SYNONYMS = Regex("<p><b>((?:Synonym|Antonym)[^<]*)</b></p>\\s*<ol>((?:(?!<ol|</ol>).)*)</ol>", RegexOption.DOT_MATCHES_ALL)
+private val WORD_LISTS = Regex("<p><b>((?:Synonym|Antonym|Derived Term)[^<]*)</b></p>\\s*<ol>((?:(?!<ol|</ol>).)*)</ol>", RegexOption.DOT_MATCHES_ALL)
 private val LIST_ITEM = Regex("<li>(.*?)</li>", RegexOption.DOT_MATCHES_ALL)
 
-/** Les synonymes tiennent sur une ligne : une liste numérotée, comme celle des sens, les ferait prendre pour des sens. */
-internal fun withInlineSynonyms(html: String): String = SYNONYMS.replace(html) { match ->
+/** Synonymes et dérivés tiennent sur une ligne : une liste numérotée, comme celle des sens, les ferait prendre pour des sens. */
+internal fun withInlineWordLists(html: String): String = WORD_LISTS.replace(html) { match ->
     val words = LIST_ITEM.findAll(match.groupValues[2]).joinToString(", ") { it.groupValues[1].trim() }
     "<p><b>${match.groupValues[1]}</b><br>$words</p>"
 }

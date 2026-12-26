@@ -31,5 +31,8 @@ class VocabularyWordTest {
     fun `la prononciation en tete s efface et les sens se separent`() {
         val excerpt = entry("\\faʁ\\\n<p><b>Nom</b></p><ol><li>Tour.</li><li>Projecteur.</li></ol>", isHtml = true).definitionExcerpt()
         assertEquals("Nom Tour. · Projecteur.", excerpt)
+
+        val english = entry("UK: /wɒz/ · US: /wʌz/\n<p><b>Verb</b></p><ol><li>To be.</li><ol><li>Synonym: exist</li></ol><li>To live.</li></ol>", isHtml = true)
+        assertEquals("Verb To be. · Synonym: exist · To live.", english.definitionExcerpt())
     }
 }

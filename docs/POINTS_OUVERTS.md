@@ -80,9 +80,10 @@ documents convertis (`ConvertibleDocument`).
 
 ### Dictionnaire et traduction
 
-- **Dictionnaire anglais de définitions** : seul le français se télécharge
-  (`FreeDictionaryCatalog.DEFINITIONS`, copie d'une édition de reader.dict dans
-  la release `dico-fr-1`, à republier pour en suivre les mises à jour).
+- **Mise à jour des dictionnaires de définitions** : le français et l'anglais
+  (`FreeDictionaryCatalog.DEFINITIONS`) sont des copies figées d'une édition de
+  reader.dict (releases `dico-fr-1` et `dico-en-1`), à republier pour en suivre
+  les corrections ; un dictionnaire déjà installé ne se met pas à jour.
 - **Wikipédia et traduction dans le livre** : renvois vers une autre app
   (`ACTION_PROCESS_TEXT`, `selection/SelectionTextApps.kt`), sans aperçu en
   fenêtre.

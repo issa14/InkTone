@@ -45,8 +45,10 @@ internal class StarDictDictionary private constructor(
     /** Articles de la première des [forms] connue, comme mot-vedette ou comme synonyme. */
     fun lookup(forms: List<String>): List<DictionaryEntry> {
         for (form in forms) {
-            val entries = (index.find(form) + synonymPositions(form)).distinct().take(MAX_CANDIDATES).mapNotNull(::entryAt)
-            if (entries.isNotEmpty()) return entries.sortedWith(byRelevance(form)).take(MAX_ENTRIES)
+            val inflected = synonymPositions(form).toSet()
+            val candidates = (index.find(form) + inflected).distinct().take(MAX_CANDIDATES)
+                .mapNotNull { position -> entryAt(position)?.let { Candidate(it, isBaseOf = position in inflected) } }
+            if (candidates.isNotEmpty()) return candidates.sortedWith(byRelevance(form, candidates)).take(MAX_ENTRIES).map { it.entry }
         }
         return emptyList()
     }
@@ -54,11 +56,27 @@ internal class StarDictDictionary private constructor(
     /**
      * La casse exacte d'abord : « Mars » n'est pas « mars », mais les deux peuvent servir. Puis le nom commun
      * avant le nom propre, et l'article le plus fourni avant une simple variante (« œil » avant « oeil »).
+     * Un mot-vedette bien plus fourni que la forme cherchée la précède : « went » est « go » avant d'être
+     * un vieux nom, mais « building » reste un bâtiment avant « build ».
      */
-    private fun byRelevance(form: String) = compareBy<DictionaryEntry>(
-        { if (it.headword == form) 0 else if (it.headword.first().isUpperCase()) 2 else 1 },
-        { -it.definition.length },
-    )
+    private fun byRelevance(form: String, candidates: List<Candidate>): Comparator<Candidate> {
+        val exactLength = candidates.filter { it.entry.headword == form }.maxOfOrNull { it.entry.definition.length } ?: 0
+        val isCommonWord = form.first().isLowerCase()
+        return compareBy(
+            { (entry, isBase) ->
+                when {
+                    entry.headword == form -> 1
+                    entry.headword.first().isUpperCase() -> 3
+                    isBase && isCommonWord && entry.definition.length >= exactLength * PROMINENT_BASE -> 0
+                    else -> 2
+                }
+            },
+            { -it.entry.definition.length },
+        )
+    }
+
+    /** Article trouvé pour une forme ; [isBaseOf] si cette forme en est une flexion. */
+    private data class Candidate(val entry: DictionaryEntry, val isBaseOf: Boolean)
 
     private fun synonymPositions(form: String): List<Int> {
         val file = synonyms ?: return emptyList()
@@ -98,6 +116,9 @@ internal class StarDictDictionary private constructor(
         private const val DATA_ZIPPED = "articles.dict.dz"
         private const val MAX_ENTRIES = 8
         private const val MAX_CANDIDATES = 24
+
+        /** Réglé sur une centaine de formes françaises et anglaises courantes des dictionnaires proposés. */
+        private const val PROMINENT_BASE = 4
         private const val MAX_ENTRY_BYTES = 4 shl 20
 
         fun open(directory: File): StarDictDictionary {
