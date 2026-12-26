@@ -101,7 +101,7 @@ class JsoupChapterParser {
     ): Chapter {
         val document = Jsoup.parse(inputStream, "UTF-8", baseUrl)
         val body = document.body()
-        val fonts = applyStyles(document, chapterHref, loadStyleSheet)
+        val fonts = applyStyles(document, chapterHref, loadStyleSheet, fragment)
 
         // Ancres collectées seulement pour un chapitre entier : un fragment fait repartir les offsets de 0.
         val anchors = if (fragment == null) mutableMapOf<String, Int>() else null
@@ -157,6 +157,7 @@ class JsoupChapterParser {
         document: org.jsoup.nodes.Document,
         chapterHref: String,
         loadStyleSheet: ((String) -> String?)?,
+        fragment: String?,
     ): List<EmbeddedFont> {
         var sheet = StyleSheet.EMPTY
         val fonts = mutableListOf<EmbeddedFont>()
@@ -182,6 +183,7 @@ class JsoupChapterParser {
         }
         val body = document.body()
         val hidden = mutableListOf<Element>()
+        val requested = fragment?.let { findFragmentAnchor(body, it) }?.let { it.parents() + it }.orEmpty()
         for (element in body.allElements) {
             if (element === body) {
                 // Le sens d'écriture et la police d'un livre se posent souvent sur le corps : eux seuls y sont lus.
@@ -194,7 +196,7 @@ class JsoupChapterParser {
             var effect = sheet.effectFor(element)
             element.attr("style").takeIf { it.isNotBlank() }?.let { effect = effect.overriddenBy(parseDeclarations(it)) }
             applyFontFamily(element, effect)
-            if (effect.hidden == true) {
+            if (effect.hidden == true || element.hasAttr("hidden")) {
                 hidden += element
                 continue
             }
@@ -229,7 +231,8 @@ class JsoupChapterParser {
                 element.attr(COLOR_ATTRIBUTE, if (isNeutral(color)) NO_COLOR else "%06x".format(color))
             }
         }
-        hidden.forEach { it.remove() }
+        // Une note masquée dans la page (`<aside>` d'un EPUB 3) reste lisible quand son appel la demande.
+        hidden.filter { it !in requested }.forEach { it.remove() }
         numberListItems(body)
         return fonts.distinct()
     }
@@ -282,39 +285,35 @@ class JsoupChapterParser {
      * Extrait la liste des [BookBlock] depuis le corps du document.
      *
      * @param body Élément `<body>` du DOM Jsoup.
-     * @param fragment Fragment optionnel : si présent, seuls les nœuds à
-     *   partir de l'élément ciblé sont extraits.
+     * @param fragment Fragment optionnel : si présent, seul le passage ciblé est extrait ([passageOf]).
      */
     private fun extractBlocks(body: Element, fragment: String?, chapterHref: String): List<BookBlock> {
-        val blocks = mutableListOf<BookBlock>()
-        var runningOffset = 0
+        val anchor = fragment?.let { findFragmentAnchor(body, it) } ?: return extractBlocksFromChildren(body.childNodes(), body, 0, chapterHref)
+        val passage = passageOf(anchor)
+        return extractBlocksFromChildren(passage, passage.first().parent() as? Element ?: body, 0, chapterHref)
+    }
 
-        // Déterminer le point de départ dans le DOM
-        val startNode: Node = if (fragment != null) {
-            findFragmentAnchor(body, fragment) ?: body
-        } else {
-            body
+    /**
+     * Nœuds du passage que désigne [anchor], une note le plus souvent : son bloc entier, et les
+     * suivants tant qu'il n'y a rien à lire (ancre vide, numéro de note seul dans son paragraphe).
+     */
+    private fun passageOf(anchor: Element): List<Node> {
+        var start = anchor
+        // L'ancre ouvre souvent la note sans l'entourer : son paragraphe, puis l'élément qui réunit la note.
+        if (!isBlock(start)) start.closest(NOTE_PARAGRAPHS)?.let { start = it }
+        while (!isBlock(start) && start.parent()?.let { it.normalName() != "body" && !isBlock(it) } == true) start = start.parent()!!
+        while (start.parent()?.normalName() in NOTE_HOLDERS && start.previousElementSibling() == null) start = start.parent()!!
+
+        val passage = mutableListOf<Node>()
+        var hasText = false
+        for (node in generateSequence<Node>(start) { it.nextSibling() }) {
+            // Des notes en ligne, séparées par de simples sauts, s'arrêtent à l'ancre de la suivante.
+            if (hasText && (isBlock(start) || node is Element && (isBlock(node) || node.selectFirst("a[id], a[name]") != null))) break
+            passage += node
+            val text = if (node is Element) node.text() else (node as? TextNode)?.text().orEmpty()
+            hasText = hasText || text.any { it.isLetter() }
         }
-
-        // Parcourir les enfants du nœud de départ (ou body entier si pas
-        // de fragment). On ne parcourt QUE les enfants directs — pas de
-        // récursion profonde qui dupliquerait le contenu.
-        val childrenToProcess = if (fragment != null && startNode !== body) {
-            // Le fragment cible un élément spécifique : on extrait à
-            // partir de cet élément et on inclut ses frères suivants.
-            val parent = startNode.parent() ?: body
-            val startIndex = parent.childNodes().indexOf(startNode)
-            if (startIndex >= 0) {
-                parent.childNodes().subList(startIndex, parent.childNodes().size)
-            } else {
-                listOf(startNode)
-            }
-        } else {
-            body.childNodes()
-        }
-
-        val container = if (fragment != null && startNode !== body) startNode.parent() as? Element ?: body else body
-        return extractBlocksFromChildren(childrenToProcess, container, runningOffset, chapterHref)
+        return passage
     }
 
     /**
@@ -421,8 +420,7 @@ class JsoupChapterParser {
         // Chercher par id
         body.getElementById(targetId)?.let { return it }
         // Chercher par <a name="...">
-        body.selectFirst("a[name=$targetId]")?.let { return it }
-        return null
+        return body.getElementsByAttributeValue("name", targetId).firstOrNull { it.normalName() == "a" }
     }
 
     /**
@@ -1016,6 +1014,8 @@ class JsoupChapterParser {
             else -> {
                 // Vérifier si l'élément contient du texte significatif
                 if (element.ownText().isBlank() && element.children().isEmpty()) emptyList()
+                // `<aside>`, `<header>`, `<dd>`… à plusieurs paragraphes : un bloc par enfant.
+                else if (hasBlockLevelChild(element)) extractContainerBlocks(element, runningOffset, chapterHref)
                 else if (element.selectFirst("img, svg") != null) {
                     // <figure><img/></figure>, <pre> avec image, etc.
                     extractInlineBlocks(element, runningOffset, chapterHref)
@@ -1039,7 +1039,11 @@ class JsoupChapterParser {
      * des [BookBlock] distincts) plutôt que comme paragraphe aplati.
      */
     private fun hasBlockLevelChild(element: Element): Boolean =
-        element.children().any { it.normalName() in BLOCK_LEVEL_TAGS }
+        element.children().any(::isBlock)
+
+    /** Vrai pour un bloc, et pour une balise en ligne qui en entoure (`<font><p>…`, `<a><h2>…`), courante dans les vieux livres. */
+    private fun isBlock(element: Element): Boolean =
+        element.normalName() in BLOCK_LEVEL_TAGS || (element.normalName() in INLINE_WRAPPER_TAGS && hasBlockLevelChild(element))
 
     /**
      * Vrai si [node] doit être dispatché comme son propre bloc plutôt que
@@ -1051,7 +1055,7 @@ class JsoupChapterParser {
      * les images).
      */
     private fun isStandaloneBlockNode(node: Node): Boolean =
-        node is Element && (node.normalName() in BLOCK_LEVEL_TAGS || node.normalName() in STANDALONE_IMAGE_TAGS)
+        node is Element && (node.normalName() in STANDALONE_IMAGE_TAGS || isBlock(node))
 
     /**
      * Extrait les blocs d'un conteneur structurel (`<div>`, `<section>`,
@@ -1241,7 +1245,7 @@ class JsoupChapterParser {
         }
         fun walk(parent: Element) {
             for (child in parent.childNodes()) {
-                if (child is Element && child.normalName() in BLOCK_LEVEL_TAGS) {
+                if (child is Element && isBlock(child)) {
                     flush()
                     walk(child)
                     flush()
@@ -1767,17 +1771,18 @@ class JsoupChapterParser {
 
     /**
      * Ce que [node] hérite de ses ancêtres, balises et CSS, jusqu'au corps : l'extraction d'un
-     * bloc part de lui, pas de la racine. Le lien n'est pas hérité : il ne vaut que pour le
-     * texte d'un `<a>`.
+     * bloc part de lui, pas de la racine.
      */
     private fun inheritedContextOf(node: Node): InlineContext {
         // Le corps n'est pas un ancêtre parcouru : sa police, la plus souvent posée, est lue à part.
         val root = node.ownerDocument()?.body()?.let { InlineContext.ROOT.copy(fontFamily = fontFamilyOf(it, null), color = colorOf(it, null)) }
             ?: InlineContext.ROOT
         return ancestorsFromTop(node.parent()).fold(root) { context, ancestor ->
+            val href = ancestor.takeIf { it.normalName() == "a" }?.attr("href")?.takeIf { it.isNotBlank() } ?: context.href
+            val styles = cssStyles(ancestor, context.styles + tagStyles(ancestor.normalName()))
             InlineContext(
-                styles = cssStyles(ancestor, context.styles + tagStyles(ancestor.normalName())) - SpanStyles.REFERENCE,
-                href = null,
+                styles = if (href == null) styles - SpanStyles.REFERENCE else styles,
+                href = href,
                 scale = scaleOf(ancestor, context.scale),
                 fontFamily = fontFamilyOf(ancestor, context.fontFamily),
                 color = colorOf(ancestor, context.color),
@@ -2102,6 +2107,14 @@ class JsoupChapterParser {
 
         /** Cf. [isStandaloneBlockNode] — exclues de [BLOCK_LEVEL_TAGS] mais jamais fondues dans du texte inline. */
         val STANDALONE_IMAGE_TAGS = setOf("img", "svg")
+
+        /** Balises en ligne qui entourent des blocs quand un livre s'écarte du HTML strict. */
+        private val INLINE_WRAPPER_TAGS = setOf(
+            "a", "abbr", "b", "big", "cite", "del", "em", "font", "i", "ins", "mark", "q", "s", "small",
+            "span", "strike", "strong", "tt", "u",
+        )
+        private const val NOTE_PARAGRAPHS = "p, li, dt, dd, td, th, h1, h2, h3, h4, h5, h6, blockquote, aside"
+        private val NOTE_HOLDERS = setOf("li", "aside", "dd", "td", "th", "tr", "blockquote")
 
         private const val MAX_ANCHORS = 5000
 

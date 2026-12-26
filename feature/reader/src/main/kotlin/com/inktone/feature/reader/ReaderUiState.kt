@@ -139,7 +139,7 @@ data class ReaderUiState(
     // reste affichée — contrairement à errorMessage, qui remplace l'écran.
     val narrationError: UiText? = null,
     /** Texte de la note de bas de page affichée en fenêtre (audit UX D15), ou null. */
-    val footnote: String? = null,
+    val footnote: Footnote? = null,
     /** Au moins un dictionnaire hors ligne : « Définir » répond dans le livre. */
     val hasOfflineDictionary: Boolean = false,
     /** Mot affiché par la feuille du dictionnaire, ou null. */
@@ -464,6 +464,9 @@ sealed interface ReaderIntent {
      */
     data class OpenLink(val chapterIndex: Int, val fragment: String?) : ReaderIntent
     data class OpenFootnote(val path: String, val fragment: String) : ReaderIntent
+
+    /** Appel de note vers un chapitre du livre : la note s'affiche en fenêtre, sans quitter la page. */
+    data class OpenNote(val chapterIndex: Int, val fragment: String) : ReaderIntent
     data object DismissFootnote : ReaderIntent
     /** Cherche [term] dans les dictionnaires hors ligne ; depuis un article ouvert, garde le mot quitté. */
     data class LookUpWord(val term: String) : ReaderIntent
@@ -826,6 +829,9 @@ internal fun Chapter.sentenceAtOffset(offset: Int): Pair<Int, Int>? {
     val sentence = sentences.firstOrNull { offset <= it.endOffset } ?: return null
     return sentence.index to maxOf(offset, sentence.startOffset)
 }
+
+/** Note ouverte en fenêtre ; [source] mène à sa place dans le livre, `null` si elle est hors des chapitres. */
+data class Footnote(val text: String, val source: ReaderIntent.OpenLink? = null)
 
 /**
  * Recherche affichée par la feuille du dictionnaire.

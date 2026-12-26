@@ -199,7 +199,10 @@ class FilePreAnalysisStore @Inject constructor(
          * 36 : retraits de début et de fin des titres.
          * 37 : couleurs du texte.
          * 38 : polices intégrées en WOFF 2.
+         * 39 : un bloc par paragraphe sous une balise en ligne (`<font>`, `<span>`, `<a>`) et dans
+         *     `<aside>`, `<header>`, `<dd>`… Les offsets de ces livres changent et les positions sont
+         *     ré-ancrées par leur contexte (ADR-027).
          */
-        const val PARSER_VERSION = 38
+        const val PARSER_VERSION = 39
     }
 }

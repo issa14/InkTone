@@ -218,6 +218,7 @@
     <string name="reader_bookmark_added">Signet ajouté</string>
     <string name="reader_go_to_page">Aller à une page</string>
     <string name="reader_footnote_title">Note</string>
+    <string name="reader_footnote_open">Aller à la note</string>
     <string name="reader_close">Fermer</string>
     <string name="reader_library">Bibliothèque</string>
     <string name="reader_bookmark_note_title">Note sur ce signet</string>

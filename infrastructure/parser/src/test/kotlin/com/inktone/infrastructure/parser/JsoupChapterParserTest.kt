@@ -1125,9 +1125,60 @@ class JsoupChapterParserTest {
             "Le <div id='header'> avant l'ancre ne doit pas apparaître dans les BookBlock extraits",
             allText.contains("En-tête du document"),
         )
-        // Le contenu APRÈS le fragment (chapter1) doit être présent
-        // (le fragment dit « commencer ici », on lit jusqu'à la fin du fichier)
-        assertTrue("Le contenu après le fragment doit être présent", allText.contains("Chapitre 1"))
+        assertTrue("Le bloc suivant n'appartient pas au passage", !allText.contains("Chapitre 1"))
+    }
+
+    private fun passage(html: String, fragment: String): List<String> =
+        paragraphs(parse("<html><body>$html</body></html>", fragment)).map { it.richText.plainText }
+
+    @Test
+    fun `une note se lit en entier et sans la suivante`() {
+        val expected = listOf("1. Première.", "Suite.")
+        val next = "Deuxième."
+        assertEquals(expected, passage("<aside id=\"n1\"><p>1. Première.</p><p>Suite.</p></aside><aside id=\"n2\"><p>$next</p></aside>", "n1"))
+        assertEquals(expected, passage("<ol><li><p><a id=\"n1\"></a>1. Première.</p><p>Suite.</p></li><li id=\"n2\"><p>$next</p></li></ol>", "n1"))
+        assertEquals(listOf("1. Première."), passage("<p><a id=\"n1\">1.</a> Première.</p><p><a id=\"n2\">2.</a> $next</p>", "n1"))
+        assertEquals("exposant dans un bloc", listOf("1 Première."), passage("<div><sup><a id=\"n1\">1</a></sup> Première.</div><div>$next</div>", "n1"))
+        assertEquals("notes en ligne", listOf("1 Première."), passage("<div><a id=\"n1\">1</a> Première.<br/><a id=\"n2\">2</a> $next</div>", "n1"))
+        assertEquals("numéro seul dans son bloc", listOf("1", "Première."), passage("<p id=\"n1\">1</p><p>Première.</p><p>$next</p>", "n1"))
+        assertEquals("ancre vide avant le bloc", listOf("Première."), passage("<a id=\"n1\"></a><p>Première.</p><p>$next</p>", "n1"))
+    }
+
+    @Test
+    fun `une note masquee dans la page se lit quand son appel la demande`() {
+        val html = "<p>Texte<a href=\"#n1\">1</a>.</p><aside id=\"n1\" style=\"display:none\"><p>Première.</p></aside><aside hidden id=\"n2\"><p>Deuxième.</p></aside>"
+
+        assertEquals(listOf("Texte1."), paragraphs(parse("<html><body>$html</body></html>")).map { it.richText.plainText })
+        assertEquals(listOf("Première."), passage(html, "n1"))
+        assertEquals(listOf("Deuxième."), passage(html, "n2"))
+    }
+
+    // ---- Paragraphes sous une balise en ligne ou un conteneur secondaire ----
+
+    @Test
+    fun `une balise en ligne autour de paragraphes ne les colle pas`() {
+        for (tag in listOf("font", "span", "b", "a")) {
+            val blocks = paragraphs(parse("<html><body><$tag><p>Un.</p><p>Deux.</p></$tag><p>Trois.</p></body></html>"))
+            assertEquals(tag, listOf("Un.", "Deux.", "Trois."), blocks.map { it.richText.plainText })
+        }
+    }
+
+    @Test
+    fun `des paragraphes gardent le style et le lien de la balise qui les entoure`() {
+        val blocks = paragraphs(parse("<html><body><a href=\"ch2.xhtml\"><i><p>Un.</p></i></a><p>Deux.</p></body></html>"))
+
+        val span = blocks[0].richText.spans.single()
+        assertEquals("ch2.xhtml", span.href)
+        assertTrue(SpanStyles.EMPHASIS in span.styles && SpanStyles.REFERENCE in span.styles)
+        assertTrue(blocks[1].richText.spans.isEmpty())
+    }
+
+    @Test
+    fun `un conteneur secondaire garde un bloc par paragraphe`() {
+        for (tag in listOf("aside", "header", "footer", "address", "dd", "details", "form")) {
+            val blocks = paragraphs(parse("<html><body><$tag><p>Un.</p><p>Deux.</p></$tag></body></html>"))
+            assertEquals(tag, listOf("Un.", "Deux."), blocks.map { it.richText.plainText })
+        }
     }
 
     // ---- Tests de globalOffsetRange ----

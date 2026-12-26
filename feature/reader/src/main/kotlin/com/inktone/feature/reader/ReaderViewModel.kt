@@ -469,6 +469,7 @@ class ReaderViewModel @Inject constructor(
                 )
             }
             is ReaderIntent.OpenFootnote -> openFootnote(intent.path, intent.fragment)
+            is ReaderIntent.OpenNote -> openNote(intent)
             ReaderIntent.DismissFootnote -> _state.value = _state.value.copy(footnote = null)
             is ReaderIntent.LookUpWord -> _state.value.dictionaryLookup.let { current ->
                 lookUpWord(intent.term, previousTerms = current?.let { it.previousTerms + it.term }.orEmpty())
@@ -2221,28 +2222,50 @@ class ReaderViewModel @Inject constructor(
 
     /**
      * Charge la note ciblée par [fragment] dans [path] (ressource hors lecture linéaire) et
-     * l'expose en fenêtre : son premier bloc de texte (audit UX D15). Rien ne s'affiche si la
+     * l'expose en fenêtre, un paragraphe par ligne (audit UX D15). Rien ne s'affiche si la
      * ressource ou l'ancre est introuvable.
      */
     private fun openFootnote(path: String, fragment: String) {
         val publicationId = currentPublicationId ?: return
         viewModelScope.launch {
             val text = listOf(path, "/$path").firstNotNullOfOrNull { candidate ->
-                runCatching { chapterParser.parseChapter(publicationId, candidate, fragment) }.getOrNull()
-                    ?.let { chapter ->
-                        (chapter.content as? ChapterContent.Rich)?.blocks.orEmpty()
-                            .firstNotNullOfOrNull { block ->
-                                when (block) {
-                                    is BookBlock.ParagraphBlock -> block.richText.plainText
-                                    is BookBlock.HeadingBlock -> block.richText.plainText
-                                    else -> null
-                                }?.trim()?.takeIf { it.isNotEmpty() }
-                            }
-                    }
+                passageBlocks(publicationId, candidate, fragment).asPlainText()
             }
-            if (text != null) _state.value = _state.value.copy(footnote = text)
+            if (text != null) _state.value = _state.value.copy(footnote = Footnote(text))
         }
     }
+
+    /** Un titre ou un passage trop long n'est pas une note : le renvoi s'ouvre alors comme un lien ordinaire. */
+    private fun openNote(intent: ReaderIntent.OpenNote) {
+        val publicationId = currentPublicationId ?: return
+        val href = _state.value.chapters.getOrNull(intent.chapterIndex)?.href ?: return
+        val link = ReaderIntent.OpenLink(intent.chapterIndex, intent.fragment)
+        viewModelScope.launch {
+            val blocks = passageBlocks(publicationId, href, intent.fragment)
+            val text = blocks.asPlainText()?.takeIf { blocks.none { block -> block is BookBlock.HeadingBlock } && it.length <= MAX_NOTE_LENGTH }
+            if (text != null) _state.value = _state.value.copy(footnote = Footnote(text, link)) else onIntent(link)
+        }
+    }
+
+    private suspend fun passageBlocks(publicationId: String, href: String, fragment: String): List<BookBlock> =
+        try {
+            (chapterParser.parseChapter(publicationId, href, fragment).content as? ChapterContent.Rich)?.blocks.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+
+    private fun List<BookBlock>.asPlainText(): String? = mapNotNull { block ->
+        when (block) {
+            is BookBlock.ParagraphBlock -> block.richText.plainText
+            is BookBlock.HeadingBlock -> block.richText.plainText
+            else -> null
+        }?.trim()?.takeIf { it.isNotEmpty() }
+    }
+        // Un numéro seul sur sa ligne n'apprend rien : le lecteur vient de le toucher.
+        .let { lines -> lines.dropWhile { line -> line.none(Char::isLetter) }.ifEmpty { lines } }
+        .joinToString("\n").ifEmpty { null }
 
     /**
      * Repli `delay()` du surlignage mot-à-mot (mécanique inchangée depuis le
@@ -2909,6 +2932,9 @@ private const val FLASH_HIGHLIGHT_DURATION_MS = 2_500L
 
 /** 3d.5 — snooze court du popup de repos oculaire, distinct de l'intervalle configuré. */
 private const val EYE_REST_REMINDER_SNOOZE_MINUTES = 10
+
+/** Au-delà, le renvoi mène à un passage du livre, pas à une note. */
+private const val MAX_NOTE_LENGTH = 4_000
 
 /**
  * Correctif Lot 21 — coupe [maxLength] caractères en ajoutant une

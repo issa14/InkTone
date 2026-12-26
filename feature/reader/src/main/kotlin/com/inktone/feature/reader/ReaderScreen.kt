@@ -31,6 +31,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.snapshotFlow
@@ -173,6 +175,7 @@ import com.inktone.feature.reader.rendering.LinkTarget
 import com.inktone.feature.reader.rendering.LocalBookTextColors
 import com.inktone.feature.reader.rendering.LocalLinkColor
 import com.inktone.feature.reader.rendering.LocalLinkTapHandler
+import com.inktone.feature.reader.rendering.isNoteCall
 import com.inktone.feature.reader.rendering.resolveLinkTarget
 import com.inktone.feature.reader.rendering.BookBlockItem
 import com.inktone.feature.reader.rendering.BookBlockStyleMapper
@@ -1231,11 +1234,17 @@ fun ReaderScreen(
         // Tap sur un lien (audit UX D15) : renvoi interne vers le chapitre visé, adresse
         // extérieure ouverte par le système. Un renvoi introuvable ne fait rien.
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-        val currentChapterHref = state.currentChapter?.href.orEmpty()
-        val chapterHrefs = state.chapters.map { it.href }
         val onLinkTapped: (String) -> Unit = { href ->
-            when (val target = resolveLinkTarget(href, currentChapterHref, chapterHrefs)) {
-                is LinkTarget.Chapter -> viewModel.onIntent(ReaderIntent.OpenLink(target.index, target.fragment))
+            // État lu à l'appui : le geste d'une page garde le rappel reçu à sa création, parfois
+            // avant que le texte du chapitre soit chargé.
+            val live = viewModel.state.value
+            val chapter = live.currentChapter
+            when (val target = resolveLinkTarget(href, chapter?.href.orEmpty(), live.chapters.map { it.href })) {
+                is LinkTarget.Chapter -> {
+                    val fragment = target.fragment
+                    val isNote = fragment != null && chapter != null && isNoteCall(chapter, href)
+                    viewModel.onIntent(if (isNote) ReaderIntent.OpenNote(target.index, fragment!!) else ReaderIntent.OpenLink(target.index, fragment))
+                }
                 is LinkTarget.External -> runCatching { uriHandler.openUri(target.url) }
                 is LinkTarget.Resource -> viewModel.onIntent(ReaderIntent.OpenFootnote(target.path, target.fragment))
                 LinkTarget.None -> Unit
@@ -2539,10 +2548,20 @@ SelectionActionPopup(
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { viewModel.onIntent(ReaderIntent.DismissFootnote) },
                 title = { Text(stringResource(R.string.reader_footnote_title)) },
-                text = { Text(note) },
+                text = { Text(note.text, modifier = Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = { viewModel.onIntent(ReaderIntent.DismissFootnote) }) {
                         Text(stringResource(R.string.reader_close))
+                    }
+                },
+                dismissButton = note.source?.let { source ->
+                    {
+                        androidx.compose.material3.TextButton(onClick = {
+                            viewModel.onIntent(ReaderIntent.DismissFootnote)
+                            viewModel.onIntent(source)
+                        }) {
+                            Text(stringResource(R.string.reader_footnote_open))
+                        }
                     }
                 },
             )

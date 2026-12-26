@@ -226,6 +226,28 @@ class ReaderViewModelNavigateToLocatorTest {
         }
     }
 
+    @Test
+    fun un_appel_de_note_ouvre_une_fenetre_sans_quitter_la_page() = runTest {
+        val viewModel = openBook(FakeReadingStateRepository())
+        try {
+            val chapter = viewModel.state.value.currentChapterIndex
+            viewModel.onIntent(ReaderIntent.OpenNote(chapterIndex = 2, fragment = "suite"))
+            dispatcher.scheduler.runCurrent()
+
+            val note = viewModel.state.value.footnote!!
+            assertEquals("Début ch2.xhtml. Suite ch2.xhtml.", note.text)
+            assertEquals(chapter, viewModel.state.value.currentChapterIndex)
+
+            viewModel.onIntent(ReaderIntent.DismissFootnote)
+            viewModel.onIntent(note.source!!)
+            dispatcher.scheduler.runCurrent()
+            assertEquals(null, viewModel.state.value.footnote)
+            assertEquals(2, viewModel.state.value.currentChapterIndex)
+        } finally {
+            stopTimers(viewModel)
+        }
+    }
+
     /** Lot Détour, tâche 8 — un renvoi interne est un détour : rien n'est écrit, la puce ramène à l'origine. */
     @Test
     fun le_retour_d_un_renvoi_ramene_a_la_position_quittee() = runTest {
